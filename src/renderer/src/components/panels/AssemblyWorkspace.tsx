@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -11,6 +11,7 @@ import { useSteps } from '../../store/useCheckRuns'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import { SEVERITY_STATE } from '../../utils/findings'
 import { leadLabel, rowName, runOf, stepRuns, titleKind } from '../../utils/stepNames'
+import { treeStep } from '../../utils/treeKeys'
 import { Icon } from '../layout/Icon'
 
 /*
@@ -133,10 +134,61 @@ const ROW_GRID = 'grid grid-cols-[1.25rem_minmax(0,1fr)_0.875rem_1.25rem_1.5rem]
 const SLOT = 'mt-0.5 font-mono text-meta leading-4'
 
 /**
+ * Scrolls the list's box so that `row` shows whole under the list's heading: by as little as that takes, or into the
+ * middle where it lies more than half a view away (a step shown from the far end of the timeline).
+ */
+function bringIntoView(box: HTMLElement, row: HTMLElement): void {
+  const b = box.getBoundingClientRect()
+  const r = row.getBoundingClientRect()
+  const head = box.querySelector<HTMLElement>('[data-step-list-head]')?.offsetHeight ?? 0
+  const top = b.top + head + 4
+  const bottom = b.bottom - 4
+  const off = r.top < top ? r.top - top : r.bottom > bottom ? r.bottom - bottom : 0
+  if (!off) return
+  box.scrollTop += Math.abs(off) > (bottom - top) / 2 ? r.top + r.height / 2 - (top + bottom) / 2 : off
+}
+
+/**
+ * The step list's keys, as the parts tree has them (utils/treeKeys, decisions 0297 and 0326): ↑ ↓ Home End move, → ←
+ * unfold and fold a run or move into and out of it, Enter and Space do what a click on the row does — show the step,
+ * fold the run. Moving shows no step.
+ *
+ * Taken where the window's keys start: the workspace's own stepping keys (the step panel) and the global shortcuts
+ * listen on the window, the first of them before any element sees a key. So the list listens there too, from the
+ * moment this module loads and so before every listener a component adds, and a key it takes goes no further. It takes
+ * a key only while a row of the list has the focus: everywhere else ← → ↑ ↓ go on stepping through the plan.
+ */
+function onStepListKey(e: KeyboardEvent): void {
+  if (e.altKey || e.ctrlKey || e.metaKey) return
+  const row = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'treeitem' ? e.target : null
+  const tree = row?.closest<HTMLElement>('[data-step-tree]')
+  if (!row || !tree) return
+  const rows = [...tree.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+  const expanded = (r: HTMLElement): boolean | undefined => (r.hasAttribute('aria-expanded') ? r.getAttribute('aria-expanded') === 'true' : undefined)
+  const step = treeStep(rows.map((r) => ({ level: +(r.getAttribute('aria-level') ?? '1') || 1, expanded: expanded(r) })), rows.indexOf(row), e.key)
+  if (!step) return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  const to = step.focus !== undefined ? rows[step.focus] : undefined
+  if (to) {
+    to.focus({ preventScroll: true })
+    const box = tree.closest<HTMLElement>('[data-step-scroll]')
+    if (box) bringIntoView(box, to)
+  }
+  // a click made by a key (detail 0): the row keeps the focus, see the rows' onClick
+  if (step.toggle || step.choose) row.click()
+}
+if (typeof window !== 'undefined') window.addEventListener('keydown', onStepListKey, true)
+
+/**
  * Left column in the assembly workspace: every step, the shown one highlighted. Steps that follow each other and share
  * a leading part of their titles are a run (utils/stepNames, decision 0326): its header says that part once, with how
  * many steps it holds, which they are and the worst of their marks, and its rows say only what differs. A run folds to
  * its header — but not the one that holds the shown step: showing a step opens its run.
+ *
+ * The list is a tree for the keyboard, with one tab stop (onStepListKey): the row the keyboard is on, else the shown
+ * step. A click with the pointer shows a step or folds a run and leaves the keys with the workspace, so ← → go on
+ * stepping. The shown step is brought into view whenever it changes.
  */
 export function AssemblyStepList() {
   const { t } = useTranslation()
@@ -163,6 +215,37 @@ export function AssemblyStepList() {
   useEffect(() => {
     if (on && shownRun && folded.includes(shownRun)) setStepRunFolded(shownRun, false)
   }, [on, shownRun, folded, setStepRunFolded])
+
+  const scroller = useRef<HTMLDivElement>(null)
+  const tree = useRef<HTMLOListElement>(null)
+  // the shown step in view whenever it changes — by the timeline, a key, a finding, the step panel — and on entering;
+  // not when the person scrolls or folds: the list is theirs to look through
+  useEffect(() => {
+    const row = tree.current?.querySelector<HTMLElement>('[aria-current="step"]')
+    if (on && scroller.current && row) bringIntoView(scroller.current, row)
+  }, [on, index, total])
+  // one tab stop: the row the keyboard is on while it is in the list, else the shown step's row
+  const keyRow = useRef<string | null>(null)
+  const setTabStop = (): void => {
+    const rows = [...(tree.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])]
+    const stop = rows.find((r) => r.dataset.treeKey === keyRow.current) ?? rows.find((r) => r.getAttribute('aria-current') === 'step') ?? rows[0]
+    for (const r of rows) r.tabIndex = r === stop ? 0 : -1
+  }
+  useLayoutEffect(setTabStop)
+  const onTreeFocus = (e: React.FocusEvent): void => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]')
+    if (!row) return
+    keyRow.current = row.dataset.treeKey ?? null
+    setTabStop()
+  }
+  const onTreeBlur = (e: React.FocusEvent): void => {
+    if (e.relatedTarget instanceof Node && tree.current?.contains(e.relatedTarget)) return
+    keyRow.current = null
+    setTabStop()
+  }
+  /** A click with the pointer (detail > 0) gives the keys back to the workspace; one made by a key keeps the row */
+  const afterClick = (e: React.MouseEvent<HTMLElement>): void => { if (e.detail > 0) e.currentTarget.blur() }
+
   if (!on) return null
   const kindWord = (kind: StepMark): string => (kind === 'support' ? t('montage.markSupport') : kind === 'reach' ? t('montage.markReach') : t('montage.markInsert'))
   const kindsOf = (of: readonly StepMarkLevel[]): StepMark[] => MARK_KINDS.filter((k) => of.some((m) => m.kind === k))
@@ -195,23 +278,28 @@ export function AssemblyStepList() {
   )
   /** A row in words, for a screen reader: every column said, none left to a sign */
   const rowLabel = (...said: string[]): string => said.filter(Boolean).join(' – ')
-  const stepRow = (i: number, lead: string) => {
+  /** A row of a step: `level` 2 in a run, `at` of `of` among its neighbours */
+  const stepRow = (i: number, lead: string, level: 1 | 2, at: number, of: number) => {
     const s = plan.steps[i]
     const current = i === index
     const done = i < index
     const own = marks ? marks[i] ?? [] : null
     const attention = markWords(own, (kinds) => t('montage.attentionMark', { what: kinds.map(kindWord).join(', ') }))
     return (
-      <li key={s.step.id}>
-        <button
-          type="button"
-          onClick={() => setAssemblyStep(i)}
+      <li key={s.step.id} role="none">
+        <div
+          role="treeitem"
+          aria-level={level}
+          aria-posinset={at}
+          aria-setsize={of}
+          data-tree-key={`s:${s.step.id}`}
+          onClick={(e) => { setAssemblyStep(i); afterClick(e) }}
           aria-current={current ? 'step' : undefined}
           aria-label={rowLabel(`${t('montage.step', { n: i + 1 })}: ${s.step.title}`, t('montage.list.parts', { count: s.boards.length }), twoPeople[i] ? t('montage.twoPeopleMark') : '', attention)}
           title={s.step.title}
           data-testid="assembly-step-row"
           data-step={i + 1}
-          className={`w-full ${ROW_GRID} px-2 py-1 rounded text-left text-xs ${
+          className={`${ROW_GRID} px-2 py-1 rounded text-xs cursor-pointer ${
             current ? 'bg-ws-assembly/20 text-chrome-text' : done ? 'text-chrome-muted hover:bg-chrome-surface' : 'text-chrome-secondary hover:bg-chrome-surface'
           }`}
         >
@@ -227,7 +315,7 @@ export function AssemblyStepList() {
             ? <span className={`${SLOT} text-center rounded bg-ws-assembly/30 text-chrome-text`} title={t('montage.twoPeopleMark')} aria-label={t('montage.twoPeopleMark')} data-testid="assembly-two-people">2×</span>
             : <span aria-hidden="true" />}
           {partsSlot(s.boards.length)}
-        </button>
+        </div>
       </li>
     )
   }
@@ -239,62 +327,72 @@ export function AssemblyStepList() {
     >
       {/* the heading scrolls with nothing but stands in the scrolling box, so "Parts" stays over its column whatever
           the scroll bar takes */}
-      <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin]" data-testid="assembly-step-scroll">
-        <div className="sticky top-0 z-10 flex items-center gap-2 h-8 px-4 border-b border-chrome-border bg-chrome-bg" data-testid="assembly-step-list-head">
+      <div ref={scroller} className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin]" data-step-scroll="" data-testid="assembly-step-scroll">
+        <div className="sticky top-0 z-10 flex items-center gap-2 h-8 px-4 border-b border-chrome-border bg-chrome-bg" data-step-list-head="" data-testid="assembly-step-list-head">
           <h3 className="section-label text-chrome-hint">{t('montage.steps')}</h3>
           <span className="font-mono text-meta text-chrome-muted tabular-nums" data-testid="assembly-step-count">{total}</span>
           {computing && total > 0 && <span className={`text-meta text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-marks-computing" title={t('montage.marksComputing')}>…</span>}
           {!computing && !marks && total > 0 && <span className={`font-mono text-meta ${STATE_CLASSES.unknown.soft}`} data-testid="assembly-marks-unknown" title={t('montage.list.marksUnknown')}>?</span>}
           {total > 0 && <span className="ml-auto section-label text-chrome-hint" data-testid="assembly-step-parts-head">{t('montage.list.partsHead')}</span>}
         </div>
-        <ol className="p-2 space-y-0.5">
-          {total === 0 && <li className="px-2 py-1 text-xs text-chrome-muted">{t('montage.noStepsHint')}</li>}
-          {runs.map((run) => {
-            if (!run.lead) return stepRow(run.from, '')
-            const key = runKey(run.from)
-            // the run of the shown step stays open, whatever was folded
-            const holdsShown = index >= run.from && index <= run.to
-            const open = holdsShown || !folded.includes(key)
-            const steps = Array.from({ length: run.to - run.from + 1 }, (_, k) => run.from + k)
-            // the worst mark of its steps, with how many of them carry one
-            const runMarks = marks ? steps.map((i) => marks[i] ?? []) : null
-            const attention = markWords(runMarks ? runMarks.flat() : null, (kinds) => t('montage.list.runMarks', { count: runMarks!.filter((m) => m.length).length, what: kinds.map(kindWord).join(', ') }))
-            const summary = t('montage.list.run', { count: steps.length, from: run.from + 1, to: run.to + 1 })
-            const parts = steps.reduce((n, i) => n + plan.steps[i].boards.length, 0)
-            const { kind, rest } = titleKind(leadLabel(run.lead))
-            return (
-              <li key={`run:${key}`} data-testid="assembly-step-run" data-open={open} data-lead={run.lead}>
-                <button
-                  type="button"
-                  onClick={() => { if (!holdsShown) setStepRunFolded(key, open) }}
-                  aria-expanded={open}
-                  aria-disabled={holdsShown || undefined}
-                  aria-label={rowLabel(leadLabel(run.lead), summary, t('montage.list.parts', { count: parts }), attention)}
-                  title={holdsShown ? t('montage.list.foldShown') : open ? t('montage.list.fold') : t('montage.list.unfold')}
-                  data-testid="assembly-step-run-head"
-                  className={`w-full ${ROW_GRID} px-2 py-1 rounded text-left text-xs text-chrome-text ${holdsShown ? '' : 'hover:bg-chrome-surface'}`}
-                >
-                  <span className={`w-5 h-5 grid place-items-center ${holdsShown ? 'text-chrome-hint' : 'text-chrome-muted'}`}>
-                    <Icon name={open ? 'chevronDown' : 'chevronRight'} className="w-3 h-3" strokeWidth={2.25} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block py-0.5 leading-4 font-medium [overflow-wrap:anywhere]">
-                      {kind && <span className="text-chrome-muted font-normal" data-part="kind">{kind} </span>}{rest}
+        {total === 0 && <p className="px-4 py-3 text-xs text-chrome-muted">{t('montage.noStepsHint')}</p>}
+        {total > 0 && (
+          <ol ref={tree} role="tree" aria-label={t('montage.steps')} data-step-tree="" onFocus={onTreeFocus} onBlur={onTreeBlur} className="p-2 space-y-0.5">
+            {runs.map((run, r) => {
+              if (!run.lead) return stepRow(run.from, '', 1, r + 1, runs.length)
+              const key = runKey(run.from)
+              // the run of the shown step stays open, whatever was folded
+              const holdsShown = index >= run.from && index <= run.to
+              const open = holdsShown || !folded.includes(key)
+              const steps = Array.from({ length: run.to - run.from + 1 }, (_, k) => run.from + k)
+              // the worst mark of its steps, with how many of them carry one
+              const runMarks = marks ? steps.map((i) => marks[i] ?? []) : null
+              const attention = markWords(runMarks ? runMarks.flat() : null, (kinds) => t('montage.list.runMarks', { count: runMarks!.filter((m) => m.length).length, what: kinds.map(kindWord).join(', ') }))
+              const summary = t('montage.list.run', { count: steps.length, from: run.from + 1, to: run.to + 1 })
+              const parts = steps.reduce((n, i) => n + plan.steps[i].boards.length, 0)
+              const { kind, rest } = titleKind(leadLabel(run.lead))
+              return (
+                <li key={`run:${key}`} role="none" data-testid="assembly-step-run" data-open={open} data-lead={run.lead}>
+                  <div
+                    role="treeitem"
+                    aria-level={1}
+                    aria-posinset={r + 1}
+                    aria-setsize={runs.length}
+                    data-tree-key={`r:${key}`}
+                    onClick={(e) => { if (!holdsShown) setStepRunFolded(key, open); afterClick(e) }}
+                    aria-expanded={open}
+                    aria-disabled={holdsShown || undefined}
+                    aria-label={rowLabel(leadLabel(run.lead), summary, t('montage.list.parts', { count: parts }), attention)}
+                    title={holdsShown ? t('montage.list.foldShown') : open ? t('montage.list.fold') : t('montage.list.unfold')}
+                    data-testid="assembly-step-run-head"
+                    className={`${ROW_GRID} px-2 py-1 rounded text-xs text-chrome-text ${holdsShown ? '' : 'cursor-pointer hover:bg-chrome-surface'}`}
+                  >
+                    <span className={`w-5 h-5 grid place-items-center ${holdsShown ? 'text-chrome-hint' : 'text-chrome-muted'}`}>
+                      <Icon name={open ? 'chevronDown' : 'chevronRight'} className="w-3 h-3" strokeWidth={2.25} />
                     </span>
-                    <span className="block text-meta leading-4 text-chrome-muted tabular-nums" data-testid="assembly-step-run-range">
-                      {summary}
+                    <span className="min-w-0">
+                      <span className="block py-0.5 leading-4 font-medium [overflow-wrap:anywhere]">
+                        {kind && <span className="text-chrome-muted font-normal" data-part="kind">{kind} </span>}{rest}
+                      </span>
+                      <span className="block text-meta leading-4 text-chrome-muted tabular-nums" data-testid="assembly-step-run-range">
+                        {summary}
+                      </span>
                     </span>
-                  </span>
-                  {markSlot(runMarks ? runMarks.flat() : null, attention, 'assembly-run-mark')}
-                  <span aria-hidden="true" />
-                  {partsSlot(parts)}
-                </button>
-                {/* its rows, under a rule that stands in the list's own margin: they keep the columns of the other rows */}
-                {open && <ol className="mt-0.5 -ml-1.5 pl-1 border-l-2 border-chrome-divider space-y-0.5">{steps.map((i) => stepRow(i, run.lead))}</ol>}
-              </li>
-            )
-          })}
-        </ol>
+                    {markSlot(runMarks ? runMarks.flat() : null, attention, 'assembly-run-mark')}
+                    <span aria-hidden="true" />
+                    {partsSlot(parts)}
+                  </div>
+                  {/* its rows, under a rule that stands in the list's own margin: they keep the columns of the other rows */}
+                  {open && (
+                    <ol role="none" className="mt-0.5 -ml-1.5 pl-1 border-l-2 border-chrome-divider space-y-0.5">
+                      {steps.map((i, k) => stepRow(i, run.lead, 2, k + 1, steps.length))}
+                    </ol>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        )}
       </div>
       {/* the parts in no step are listed once, in the step panel on the right (AssemblyModePanel) */}
     </aside>

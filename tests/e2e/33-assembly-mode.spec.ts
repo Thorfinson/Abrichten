@@ -40,7 +40,7 @@ test.describe('Assembly mode', () => {
     // no substructure: the carcass first, the back panel is fixed to it afterwards
     await expect(panel.getByRole('textbox', { name: /Titel des Schritts|Step title/ })).toHaveValue(/^(Korpus|Carcass)/)
     await expect(page.getByTestId('assembly-band')).toContainText(/(Schritt|Step) 1 (von|of) 2/)
-    await expect(page.getByTestId('assembly-step-list').getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByTestId('assembly-step-list').getByTestId('assembly-step-row')).toHaveCount(2)
 
     // step 1: only the carcass, highlighted; its fixings listed
     await expect.poll(async () => Object.keys(await drawn(page)).length).toBe(5)

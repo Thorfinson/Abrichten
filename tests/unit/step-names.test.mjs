@@ -146,3 +146,25 @@ test('a plan the size the app is made for: most rows lose their shared words, an
     assert.ok(rows.every((x) => x.length <= 'Rahmen, Abschnitt 5 (8)'.length))
   }
 })
+
+test('the step list is a tree of tree items with one tab stop; its keys are the tree keys, taken before the stepping keys', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { srcPath } = await import('./src-paths.mjs')
+  const src = (await readFile(srcPath('../../src/renderer/src/components/panels/AssemblyWorkspace.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(src, /role="tree"/)
+  assert.ok((src.match(/role="treeitem"/g) ?? []).length >= 2, 'the rows of the steps and the headers of the runs')
+  assert.match(src, /aria-level=\{level\}/)
+  assert.match(src, /aria-expanded=\{open\}/)
+  assert.match(src, /treeStep\(/)
+  assert.match(src, /r\.tabIndex = r === stop \? 0 : -1/, 'one tab stop')
+  // the workspace's stepping keys listen on the window before any element sees a key: the list's keys are taken there,
+  // by a listener added when the module loads (before every listener a component adds), and go no further
+  assert.match(src, /^if \(typeof window !== 'undefined'\) window\.addEventListener\('keydown', onStepListKey, true\)$/m)
+  assert.match(src, /e\.stopImmediatePropagation\(\)/)
+  // a click with the pointer leaves the keys with the workspace
+  assert.match(src, /if \(e\.detail > 0\) e\.currentTarget\.blur\(\)/)
+  // the names are not cut: no truncate and no line clamp on a row of the list
+  const list = src.slice(src.indexOf('export function AssemblyStepList'), src.indexOf('export function AssemblyTimeline'))
+  assert.ok(list.length > 1000)
+  assert.doesNotMatch(list, /\btruncate\b|line-clamp|text-ellipsis/)
+})
