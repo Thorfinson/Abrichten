@@ -3,6 +3,7 @@ import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type Static
 import { grainUse, type GrainUse } from '../utils/grainUse'
 import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, readByStatics, shelfPinCount, type AnyHardwareItem } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
+import { pullOutAxis } from '../utils/pullOut'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
 import { isBuilt, jointGroove } from '../utils/machining'
@@ -2094,7 +2095,7 @@ interface Pass {
   assumed: [string, StaticUnsure][]
   clampedOn: { carrier: string; by: string }[]
   unweighed: string[]
-  /** Per board (appliance placeholders too), the boards it hands load to, and those that hand load to the floor */
+  /** Per board (appliance placeholders too), the boards it hands load to, pressing or pulling, and those that hand load to the floor */
   flows: Map<string, string[]>
   down: Set<string>
   /**
@@ -2250,7 +2251,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         })
       }
       let handedN = 0
-      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0).map((t) => t.toId))].sort())
+      // what it hands on, pressing or pulling (decision 0301): a part its joints lift hands the pull to what holds it down,
+      // and the load path goes on through it
+      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0 || t.load.F < -UNHELD_N).map((t) => t.toId))].sort())
       for (const t of outcome.transfers) {
         const to = indexById.get(t.toId)
         handedN += t.load.F
@@ -2562,8 +2565,9 @@ const RUNNER_DEDUCTION_TOL_MM = 1
 /**
  * A runner pair carries its drawer (decision 0121). For each part with a runner (hardware of the category slides) the
  * drawer box is that part and the parts of its box: those stored in the same assembly with the role drawer box (without
- * the assemblies, the drawer-box parts touching it). The box runs along the depth axis of the part with the runner
- * (decision 0051); across it, on each side, the parts standing beside the whole box within the gap the runner bridges
+ * the assemblies, the drawer-box parts touching it). The box runs the way the part with the runner pulls out: toward
+ * its front, else along its depth axis (utils/pullOut, decisions 0051, 0302); across it, on each side, the parts
+ * standing beside the whole box within the gap the runner bridges
  * (its bridgesMm range; without a range up to MAX_RUNNER_GAP_MM, then the part is unsure 'spalt') are what it is mounted
  * on, overlapping the box along its travel and in height. Bound on both sides, the box's parts at its outer faces rest on
  * the runner along their lower edge, over their length beside each such part, across the gap: a support that presses
@@ -2598,9 +2602,10 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
     const unitKey = unit.join('|')
     if (boundUnits.has(unitKey)) continue
     boundUnits.add(unitKey)
-    const d = dimDirection(c.raw, 'depth')
-    const axis: HAxis | null = Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.x) - 1) < 1e-9 ? 'x' : Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.z) - 1) < 1e-9 ? 'z' : null
-    if (!axis) { c.runner = { ...base, state: 'noAxis' }; continue }
+    // the way it pulls out: toward the front of the part with the runner, else along its depth (utils/pullOut, decision 0302)
+    const way = pullOutAxis(c.raw)
+    if (!way) { c.runner = { ...base, state: 'noAxis' }; continue }
+    const axis = way[1] as HAxis
     const across = other(axis)
     const parts = unit.map((i) => members[i])
     // the gap it is mounted across: in its range; else as wide as its box rule takes off each side (within 1 mm); else
@@ -2611,7 +2616,7 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
         : gap >= -GAP_SHOWN_MM - GAP_EPS_MM && gap <= MAX_RUNNER_GAP_MM)
     // it runs its nominal length back from the box's front (the end it pulls out to, decision 0051); not given: the whole box
     const nominal = typeof item?.nominalLengthMm === 'number' && item.nominalLengthMm > 0 ? item.nominalLengthMm : undefined
-    const forward = (d.x + d.z) > 0
+    const forward = way[0] === '+'
     const front = forward ? Math.max(...parts.map((m) => hi(m.box, axis))) : Math.min(...parts.map((m) => lo(m.box, axis)))
     const reach: [number, number] = nominal === undefined ? [-Infinity, Infinity] : forward ? [front - nominal, front] : [front, front + nominal]
     // the box beside part s: its parts that overlap s along the travel and in height (a front in front of the carcass is
