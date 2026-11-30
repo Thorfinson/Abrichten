@@ -69,9 +69,14 @@ test('the measure counts the steps as the step list marks them, from the checks 
   assert.equal(m.wayUnknown, marked('insert', 'unknown'))
   assert.ok(m.withSupport >= 2, `parts on nothing need a support: ${JSON.stringify(m)}`)
   assert.ok(m.outOfReach >= 1, `a part put in early lies in the path of the tool: ${JSON.stringify(m)}`)
+  // the same checks counted by part and by fastener, so that a finer or coarser cut of the steps does not change them
+  assert.equal(m.partsShutOut, insertion.filter((x) => x.state === 'blocked').length)
+  assert.equal(m.fastenersOutOfReach, reach.filter((r) => !r.sameStep).reduce((n, r) => n + r.count, 0))
+  assert.equal(m.fastenersLeftToStep, reach.filter((r) => r.sameStep).reduce((n, r) => n + r.count, 0))
+  assert.ok(m.fastenersOutOfReach >= m.outOfReach && m.fastenersLeftToStep > 0, `a part of the same step in the path is left to the order within the step: ${JSON.stringify(m)}`)
   // the empty step is passed over: plinth (the covers lead the first step), substructure, plinth
   assert.deepEqual(kindsOf(p, steps), ['plinth', undefined, 'substructure', 'plinth'])
   assert.equal(m.kindChanges, 2)
   // without steps there is nothing to count
-  assert.deepEqual(measurePlan(p), { steps: 0, kindChanges: 0, withSupport: 0, outOfReach: 0, cannotPutIn: 0, wayUnknown: 0 })
+  assert.deepEqual(measurePlan(p), { steps: 0, kindChanges: 0, withSupport: 0, outOfReach: 0, cannotPutIn: 0, wayUnknown: 0, partsShutOut: 0, fastenersOutOfReach: 0, fastenersLeftToStep: 0 })
 })

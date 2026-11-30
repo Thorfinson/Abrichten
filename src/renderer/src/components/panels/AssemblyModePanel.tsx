@@ -189,7 +189,7 @@ export function AssemblyModePanel() {
       const now = useProjectStore.getState().project
       if (now.assemblies !== asked.assemblies || now.assemblySteps !== asked.assemblySteps) return
       const kept = (asked.assemblySteps ?? []).slice(0, Math.max(0, keep))
-      const steps = [...kept, ...stepsOfOrder(o.result, stepTitle, () => crypto.randomUUID())]
+      const steps = [...kept, ...stepsOfOrder(o.result.order, stepTitle, () => crypto.randomUUID())]
       store().setAssemblySteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
       setAssemblyStep(keep)
     })
