@@ -1,16 +1,35 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { CANVAS } from '../canvasTheme'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, shownStep } from '../../store/useUIStore'
 import { assemblyCounts } from '../../utils/activeParts'
-import { buildStepOutline, outlineRange } from '../../utils/stepOutline'
+import { buildStepOutline, outlineRange, type StepOutline } from '../../utils/stepOutline'
+import type { Assembly, AssemblyStep } from '../../types/furniture'
 
 /** One line material for the outline, never disposed: a chrome grey, no state's colour and not the workspace's hue.
  *  It writes no depth, so it never hides a part; a part in front of it hides it. */
 const MATERIAL = new THREE.LineBasicMaterial({ color: CANVAS.finishedOutline, depthWrite: false })
 /** Not to be picked: no ray ever hits it */
 const NO_RAY = (): void => {}
+
+/** An outline and the steps it was built for (its ranges are theirs) */
+interface Built { outline: StepOutline; steps: AssemblyStep[] | undefined }
+
+/**
+ * The outline's buffer for the model and the steps as they are, built in a task of its own after the step view has
+ * shown: entering the workspace and loading a project do not wait for it (the step comes first, its context a moment
+ * later). While a newer one is being built the one before stays, with the steps it was built for.
+ */
+function useBuiltOutline(on: boolean, assemblies: Assembly[], steps: AssemblyStep[] | undefined): Built | null {
+  const [built, setBuilt] = useState<Built | null>(null)
+  useEffect(() => {
+    if (!on) { setBuilt(null); return }
+    const id = setTimeout(() => setBuilt({ outline: buildStepOutline(assemblies.filter(assemblyCounts).flatMap((a) => a.boards), steps), steps }), 0)
+    return () => clearTimeout(id)
+  }, [on, assemblies, steps])
+  return on ? built : null
+}
 
 /**
  * The outline of the finished piece in the step view (decision 0327): what the shown step does not show yet — the
@@ -29,11 +48,8 @@ export function StepOutline3D() {
   const wanted = useUIStore((s) => s.showFinishedOutline)
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const steps = useProjectStore((s) => s.project.assemblySteps)
-  const on = wanted && current >= 0 && !!steps?.length
-  const outline = useMemo(
-    () => (on ? buildStepOutline(assemblies.filter(assemblyCounts).flatMap((a) => a.boards), steps) : null),
-    [on, assemblies, steps]
-  )
+  const built = useBuiltOutline(wanted && current >= 0 && !!steps?.length, assemblies, steps)
+  const outline = built?.outline ?? null
   const geometry = useMemo(() => {
     if (!outline) return null
     const g = new THREE.BufferGeometry()
@@ -41,7 +57,7 @@ export function StepOutline3D() {
     return g
   }, [outline])
   useEffect(() => () => geometry?.dispose(), [geometry])
-  const range = outline ? outlineRange(outline, steps, current) : null
+  const range = built ? outlineRange(built.outline, built.steps, current) : null
   const start = range?.start ?? 0
   const count = range?.count ?? 0
   // the step shown: only what is drawn of the one geometry changes
