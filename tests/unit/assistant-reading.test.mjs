@@ -240,8 +240,8 @@ test('the list of tools: readers and those that propose; none decides, confirms,
     ['project_outline', 'read'], ['find_parts', 'read'], ['part_details', 'read'], ['statics', 'read'], ['findings', 'read'], ['key_dimensions', 'read'],
     ['room', 'read'], ['appliance_installation', 'read'], ['entries', 'read'], ['proposal_impact', 'read'], ['actions_reference', 'read'],
     ['propose_changes', 'propose'], ['propose_entries', 'propose'],
-    // research (spec 11 part 5): what was read becomes a proposal too
-    ['propose_source', 'propose'], ['propose_values', 'propose']
+    // research (spec 11 part 5) and build (part 7): what was read and what the person measured become proposals too
+    ['propose_source', 'propose'], ['propose_values', 'propose'], ['propose_measurement', 'propose'], ['propose_variant', 'propose'], ['compare_options', 'read']
   ])
   for (const t of tools) {
     assert.match(t.name, /^[a-z]+(_[a-z]+)*$/)

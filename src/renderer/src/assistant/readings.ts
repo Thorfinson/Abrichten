@@ -455,5 +455,7 @@ export const READERS: Readonly<Record<string, (input: unknown) => Promise<Readin
   room,
   appliance_installation: applianceInstallation,
   entries,
-  proposal_impact: proposalImpact
+  proposal_impact: proposalImpact,
+  // two options compared by the checks (spec 11 part 7): its reader lives with the variants (./build), loaded when asked
+  compare_options: async (input) => (await import('./build')).compareOptions(input)
 }

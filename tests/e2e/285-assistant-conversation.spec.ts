@@ -52,7 +52,7 @@ test('an answer is written as it comes, a tool it names is answered, and every a
   const asked = await standInLog(page)
   expect(asked).toHaveLength(2)
   expect(asked[1].messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool'])
-  expect(asked[1].messages[2].answers).toEqual([{ callId: expect.any(String), name: 'count_parts', ok: false, text: expect.stringMatching(/^There is no tool "count_parts"\. The tools are: project_outline, find_parts, .*propose_changes, propose_entries\.$/) }])
+  expect(asked[1].messages[2].answers).toEqual([{ callId: expect.any(String), name: 'count_parts', ok: false, text: expect.stringMatching(/^There is no tool "count_parts"\. The tools are: project_outline, find_parts, .*propose_changes, propose_entries, .*compare_options\.$/) }])
   // every request of the run had the same start
   expect(asked[1].system).toEqual(asked[0].system)
 

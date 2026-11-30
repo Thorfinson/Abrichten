@@ -13,6 +13,7 @@ import type { AssistantTool, AssistantToolResult } from './toolTypes'
 const readings = (): Promise<typeof import('./readings')> => import('./readings')
 const propose = (): Promise<typeof import('./propose')> => import('./propose')
 const research = (): Promise<typeof import('./research')> => import('./research')
+const build = (): Promise<typeof import('./build')> => import('./build')
 
 type Schema = Record<string, unknown>
 const object = (properties: Schema, required: string[] = []): Schema => ({ type: 'object', properties, required, additionalProperties: false })
@@ -123,12 +124,38 @@ const TOOLS: AssistantTool[] = [
       title: { type: 'string' }
     }, ['source']),
     run: async (input) => (await research()).proposeValues(input)
-  }
+  },
+  // ── build (spec 11 part 7): measurements the person gives, and options as variants ──
+  {
+    name: 'propose_measurement', kind: 'propose',
+    description: 'Records a measurement the person gave, as a proposal for the place the app has for it. "wording": the person\'s own words. With "room" ({ element_id, value: "position.x" | "position.y" | "position.z" | "width" | "height" | "depth" | "keepFree.depth" | "keepFree.margin", at?: "min" | "middle" | "max" }) and "mm": that value of the room element becomes the number with the status "measured" and the person as its source; the value it replaces stays in its history (the room tool lists elements, values and how each is known). With "part" ({ part_id, size: "width" | "height" | "depth" }) and "mm": the part\'s size as measured after machining — a record beside the design that the chains of the key dimensions read; the part keeps its size in the model. With neither: an entry of the kind "measurement" with the wording (a gap, a distance the model has no value for), pointing at "part_ids". Use this, not propose_changes, for what the person measured; never for a value from the web (propose_values). Nothing is changed: the person accepts or discards the proposal.',
+    inputSchema: object({
+      wording: { type: 'string' }, mm: { type: 'number' }, statement: { type: 'string', description: 'For an entry: what was measured, in one sentence; missing: the wording' },
+      room: object({ element_id: { type: 'string' }, value: { type: 'string', enum: ['position.x', 'position.y', 'position.z', 'width', 'height', 'depth', 'keepFree.depth', 'keepFree.margin'] }, at: { type: 'string', enum: ['min', 'middle', 'max'] } }, ['element_id', 'value']),
+      part: object({ part_id: { type: 'string' }, size: { type: 'string', enum: ['width', 'height', 'depth'] } }, ['part_id', 'size']),
+      part_ids: IDS, title: { type: 'string' }
+    }, ['wording']),
+    run: async (input) => (await build()).proposeMeasurement(input)
+  },
+  {
+    name: 'propose_variant', kind: 'propose',
+    description: `Proposes an option as a variant, to try something without changing what counts: a copy of the assembly "assembly_id" (its parts, cut-outs and joints; an assembly without sub-assemblies) that is unticked, so it counts in no list and no check, with "changes" made on the copy. Write the changes with the ids of the original: they are read for the copy. ${ACTIONS_NOTE} The proposal shows what the checks would say if the variant stood in place of the original, each copy read as the part it copies — findings that would go and come, key dimensions, the statics — so the option is compared by the checks. Accepting adds the variant; choosing it is the person's. To change the design itself use propose_changes, whose card shows the effect of the change. A suggestion that goes against a decision in force must say so and name the entry.`,
+    inputSchema: object({
+      title: { type: 'string', description: 'One line that says what the option tries, shown to the person' },
+      assembly_id: { type: 'string' }, name: { type: 'string', description: 'The variant\'s name; missing: the original\'s with "variant"' },
+      changes: { type: 'array', minItems: 1, items: object({ action: { type: 'string' }, args: { type: 'array' }, id: { type: 'string' }, ids: IDS }, ['action']) }
+    }, ['assembly_id', 'changes']),
+    run: async (input) => (await build()).proposeVariant(input)
+  },
+  read('compare_options',
+    'Compares two options by what the checks say: the model with the assemblies "counting" ticked (option B) against the model as it is, or against "counting_a" (option A). An unticked assembly is a variant; project_outline lists the assemblies with their ids. Answers the statics\' verdict, the findings B has and A has not and the other way round, and the key dimensions that differ; where one assembly is exchanged for one other, the second is compared with the first part by part of the same name, so only what differs is said. "full": true adds every workshop output compared (costly). Read only: nothing is chosen.',
+    object({ counting: IDS, counting_a: IDS, full: { type: 'boolean' } }, ['counting']))
 ]
 
 /**
- * The tools the assistant has, in the order a provider is told them (spec 11, parts 2, 3 and 5): the reading tools,
- * the two that propose a change and entries, then those that take over what research found (./research).
+ * The tools the assistant has, in the order a provider is told them (spec 11, parts 2, 3, 5 and 7): the reading tools,
+ * the two that propose a change and entries, then those that take over what research found (./research) and those for
+ * measurements and options (./build).
  */
 export function assistantTools(): AssistantTool[] {
   return TOOLS

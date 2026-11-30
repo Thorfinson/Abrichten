@@ -28,6 +28,8 @@ test('guard: Assembly.joints is read only where it is stored and changed; which 
     'utils/bulkEdit.ts': 'moves the joints of the parts a plane edit moves, where they are stored',
     'utils/splitPart.ts': 're-points and shares the joints of a split part, where they are stored',
     'utils/jointsFromContacts.ts': 'skips a pair that already has a joint, wherever it is stored',
+    // a design variant is a copy of an assembly (decision 0366): its joints are copied where they are stored; it counts none
+    'utils/variantCopy.ts': 'copies the joints of an assembly for its variant, where they are stored',
     // their dialogs name a joint the plan lists by its id, wherever it is stored
     'components/modelling/PlaneEditDialog.tsx': 'names a joint of the plan by its id',
     'components/modelling/SplitPartDialog.tsx': 'names a joint of the plan by its id'
