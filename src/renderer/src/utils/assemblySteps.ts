@@ -762,7 +762,7 @@ export function suggestOrder(project: Project, { keep = 0, finished, blocks, ins
   })
 }
 
-function kindOf(b: Board): SuggestedStepKind {
+function kindOf(b: Board): WorkKind {
   switch (b.role) {
     case 'back': case 'substructure': case 'carcass': case 'worktop': case 'appliance': case 'drawer': case 'plinth':
       return b.role
@@ -770,6 +770,68 @@ function kindOf(b: Board): SuggestedStepKind {
       return boardFace(worldAligned(b)).thicknessAxis === 'depth' ? 'fronts' : 'endPanels'
     default:
       return 'other'
+  }
+}
+
+// ── A plan measured by the app's own checks ─────────────────────────────────────
+
+/**
+ * The kinds of work a plan goes through, in the order of the part roles: what a step of the suggested order is about
+ * (SuggestedStepKind), the substructure as one kind however it is split into assemblies and bays.
+ */
+export const WORK_KINDS = ['plinth', 'substructure', 'back', 'carcass', 'endPanels', 'worktop', 'appliance', 'drawer', 'fronts', 'other'] as const
+export type WorkKind = (typeof WORK_KINDS)[number]
+
+/** The kind of work a suggested step is about: the substructure of an assembly or of a bay is the substructure */
+export const workKind = (kind: SuggestedStepKind): WorkKind => (kind === 'substructureOf' || kind === 'substructureBay' ? 'substructure' : kind)
+
+/** The kind of work a part belongs to, by its role (a visible part facing forward is a front, any other an end panel or cover) */
+export const workKindOf = (b: Board): WorkKind => kindOf(b)
+
+/** The kind of work of a step: the kind most of its parts have, of several the one that comes first in WORK_KINDS; none without a part */
+export function stepWorkKind(boards: readonly Board[]): WorkKind | undefined {
+  const count = new Map<WorkKind, number>()
+  for (const b of boards) count.set(kindOf(b), (count.get(kindOf(b)) ?? 0) + 1)
+  return WORK_KINDS.reduce<WorkKind | undefined>((best, k) => (count.has(k) && (best === undefined || count.get(k)! > count.get(best)!) ? k : best), undefined)
+}
+
+/** What the checks of the steps say about a plan, as far as a plan is measured by it (utils/findings StepResults fits) */
+export interface PlanChecks {
+  states: readonly { temporarySupport: boolean }[]
+  reach: readonly { step: number; sameStep: boolean }[]
+  insertion: readonly { step: number; state: 'free' | 'blocked' | 'unknown' }[]
+}
+
+/**
+ * A plan in numbers, by the checks the app already has: what a builder meets along it. A step is counted as the step
+ * list marks it (utils/assemblyLevels stepMarksOf), so the numbers are those of the overview.
+ */
+export interface PlanMeasure {
+  steps: number
+  /** How many times the kind of work changes from one step to the next (steps without a part are passed over) */
+  kindChanges: number
+  /** Steps after which something needs a temporary support or a prop (utils/buildStates BuildState.temporarySupport) */
+  withSupport: number
+  /** Steps with a fastener the tool cannot reach any more: a part of an earlier step lies in its path (utils/drillingReach) */
+  outOfReach: number
+  /** Steps with a part that cannot be put in any more: blocked on every way (utils/insertionPaths) */
+  cannotPutIn: number
+  /** Steps with a part whose way in is not known, and none that is blocked: never counted as free */
+  wayUnknown: number
+}
+
+/** The plan of `project` measured by the results of its checks (`checks`: every step's build state, the reach and the insertion check) */
+export function measureOf(project: Project, checks: PlanChecks): PlanMeasure {
+  const plan = planAssembly(project)
+  const kinds = plan.steps.flatMap((s) => { const k = stepWorkKind(s.boards.map((p) => p.board)); return k ? [k] : [] })
+  const blocked = new Set(checks.insertion.filter((p) => p.state === 'blocked').map((p) => p.step))
+  return {
+    steps: plan.steps.length,
+    kindChanges: kinds.filter((k, i) => i > 0 && k !== kinds[i - 1]).length,
+    withSupport: checks.states.filter((s) => s.temporarySupport).length,
+    outOfReach: new Set(checks.reach.filter((r) => !r.sameStep).map((r) => r.step)).size,
+    cannotPutIn: blocked.size,
+    wayUnknown: new Set(checks.insertion.filter((p) => p.state === 'unknown' && !blocked.has(p.step)).map((p) => p.step)).size
   }
 }
 
