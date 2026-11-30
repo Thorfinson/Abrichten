@@ -150,19 +150,19 @@ function check(project: Pick<Project, 'assemblies'>): BodyCheck {
       problems.push(...mine)
     }
   }
-  // two bodies of different fasteners in the same space: once per pair, at the first of the two
+  // two bodies of different fasteners in the same space: once per pair, at the first of the two. Of two joints: a
+  // shared place, naming the other joint; of one joint: its pieces lie on each other
   const where = (x: CheckedBody): SeatRef | undefined => (x.seat?.taken ? refOf(x.seat.taken) : undefined)
   for (const [i, j] of overlappingBodies(bodies)) {
     const x = bodies[i], y = bodies[j]
-    const base = (p: CheckedBody, q: CheckedBody): BodyProblem => ({
-      reason: 'shared', jointId: p.jointId, jointType: p.jointType, fastenerId: p.fastener.id, fastenerType: p.fastener.type, body: fastenerRule(p.fastener)!.body!,
-      boardA: p.boardA, boardB: p.boardB, ...(where(p) ? { at: where(p) } : {}), other: { jointId: q.jointId, jointType: q.jointType, boardA: q.boardA, boardB: q.boardB }
+    const said = (p: CheckedBody, q: CheckedBody): BodyProblem => ({
+      reason: p.jointId === q.jointId ? 'crowded' : 'shared', jointId: p.jointId, jointType: p.jointType, fastenerId: p.fastener.id, fastenerType: p.fastener.type,
+      body: fastenerRule(p.fastener)!.body!, boardA: p.boardA, boardB: p.boardB, ...(where(p) ? { at: where(p) } : {}),
+      ...(p.jointId === q.jointId ? { count: 2 } : { other: { jointId: q.jointId, jointType: q.jointType, boardA: q.boardA, boardB: q.boardB } })
     })
-    // two brackets of one joint: its pieces lie on each other
-    const own = x.jointId === y.jointId
-    const first: BodyProblem = own ? { ...base(x, y), reason: 'crowded', other: undefined, count: 2 } : base(x, y)
+    const first = said(x, y)
     x.problems.push(first)
-    y.problems.push(own ? { ...base(y, x), reason: 'crowded', other: undefined, count: 2 } : base(y, x))
+    y.problems.push(said(y, x))
     problems.push(first)
   }
   return { bodies, problems }
