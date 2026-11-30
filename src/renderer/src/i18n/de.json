@@ -2317,7 +2317,9 @@
       "wand": "unsicher: hängt an seiner Wandbefestigung ({{count}} Stück, {{kg}} kg), deren Tragkraft nicht eingetragen ist: Befestigung und Wand werden nicht geprüft",
       "zug": "unsicher: seine Verbindung zu {{part}} müsste ziehen, aber nichts hält {{part}} unten (es höbe ab); gerechnet, als drücke die Verbindung nur",
       "schiene": "unsicher: trägt einen Schubkasten auf seinem Auszugspaar ({{kg}} kg), dessen Tragkraft nicht eingetragen ist: der Auszug wird nicht geprüft",
-      "spalt": "unsicher: sein Auszugspaar sitzt über {{kg}} mm, und der Auszug gibt keinen Bereich für den Spalt an, den er überbrückt: ob er passt, wird nicht geprüft"
+      "spalt": "unsicher: sein Auszugspaar sitzt über {{kg}} mm, und der Auszug gibt keinen Bereich für den Spalt an, den er überbrückt: ob er passt, wird nicht geprüft",
+      "konsole": "unsicher: sitzt als Klotz seitlich an {{part}} und wird von dieser Verbindung auf Abscheren getragen, nicht als Kragarm gebogen: {{kg}} kg auf {{count}} Schrauben (je {{each}} kg), {{mm}} mm vor der Fläche. Die Festigkeit der Schrauben wird nicht geprüft",
+      "konsolmoment": "unsicher: {{part}} sitzt als Klotz daran; das Moment aus der Last dieses Klotzes wirkt quer zur Ebene dieses Teils und ist in seiner Rechnung nicht enthalten"
 
     },
     "countNotChecked": "{{count}} nicht geprüft",
@@ -2363,7 +2365,7 @@
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "auf einem schräg gedrehten Teil", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "auf einem schräg gedrehten Teil", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft", "konsole": "Klotz an seinen Schrauben, nicht geprüft", "konsolmoment": "trägt einen Klotz, dessen Moment nicht gerechnet" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",
