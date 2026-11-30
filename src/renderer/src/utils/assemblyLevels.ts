@@ -40,6 +40,52 @@ export function stepTraits(checks: StepChecks, fasteners: readonly FastenerLine[
   return [...out]
 }
 
+// ── The overview (level 1): what the step list does not answer (decision 0324) ─────────────────────────────────────
+
+/**
+ * What the overview shows of the plan: the steps a filter matches, each with what the filter is about. The step list
+ * on the left already lists every step; the overview answers which steps ask for something.
+ *  attention  a part that cannot be put in (or may not), a fastener the tool cannot reach: does not work as planned
+ *  support    a temporary support or a prop is needed
+ *  twoPeople  two people are needed, by weight or size
+ *  holdPoint  it cannot be undone: it glues, sets a slab of stone or glass, or installs a part cut to measure
+ *  all        every step
+ */
+export const OVERVIEW_FILTERS = ['attention', 'support', 'twoPeople', 'holdPoint', 'all'] as const
+export type OverviewFilter = (typeof OVERVIEW_FILTERS)[number]
+
+/** What the overview knows of a step without a run: who does it, whether it can be undone, how much goes in */
+export interface StepFacts { twoPeople: boolean; holdPoint: boolean; parts: number; fasteners: number }
+
+/** The facts of a step from its check list and its fastener lines */
+export function stepFacts(checks: StepChecks, fasteners: readonly FastenerLine[], parts: number): StepFacts {
+  return {
+    twoPeople: !!checks.twoPeople, holdPoint: cannotBeUndone(stepTraits(checks, fasteners)), parts,
+    fasteners: fasteners.reduce((n, l) => n + (l.kind === 'fastener' ? l.qty : 0), 0)
+  }
+}
+
+/**
+ * The steps (by index) a filter of the overview matches. `marks`: the marks of every step from the checks worked out
+ * in the background (stepMarksOf), or null while they are — then a filter that reads them answers null: not known
+ * yet, never "no step" (never a false OK).
+ */
+export function overviewSteps(filter: OverviewFilter, facts: readonly StepFacts[], marks: readonly (readonly StepMarkLevel[])[] | null): number[] | null {
+  const all = facts.map((_, i) => i)
+  switch (filter) {
+    case 'attention': return marks ? all.filter((i) => (marks[i] ?? []).some((m) => m.kind !== 'support')) : null
+    case 'support': return marks ? all.filter((i) => (marks[i] ?? []).some((m) => m.kind === 'support')) : null
+    case 'twoPeople': return all.filter((i) => facts[i].twoPeople)
+    case 'holdPoint': return all.filter((i) => facts[i].holdPoint)
+    case 'all': return all
+  }
+}
+
+/** How many steps each filter matches; null: being worked out */
+export function overviewCounts(facts: readonly StepFacts[], marks: readonly (readonly StepMarkLevel[])[] | null): Record<OverviewFilter, number | null> {
+  return Object.fromEntries(OVERVIEW_FILTERS.map((f) => [f, overviewSteps(f, facts, marks)?.length ?? null])) as Record<OverviewFilter, number | null>
+}
+
 /** What a step does that cannot be undone (decision 0215): it glues, it sets a slab of stone or glass, it installs a
  *  part that is cut to measure on site. Such a step gets a hold point with more help. */
 export const IRREVERSIBLE = ['glue', 'brittle', 'toMeasure'] as const satisfies readonly StepTrait[]

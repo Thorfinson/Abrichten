@@ -466,8 +466,34 @@
       "label": "Ebene der Montage",
       "back": "Zurück (Esc)",
       "open": "Handgriff zeigen",
-      "summary": "{{steps}} Schritte · {{support}} mit Hilfsstütze · {{blocked}} mit einem Teil oder Verbindungsmittel, das nicht geht · {{two}} zu zweit · {{glue}} nicht rückgängig zu machen",
       "glueMark": "Nicht rückgängig zu machen (Leim, Platte aus Stein oder Glas, Zuschnitt nach Aufmaß)",
+      "filterLabel": "Welche Schritte die Übersicht zeigt",
+      "filter": {
+        "attention": "Zu klären",
+        "support": "Hilfsstütze",
+        "twoPeople": "Zu zweit",
+        "holdPoint": "Nicht rückgängig",
+        "all": "Alle Schritte"
+      },
+      "filterTitle": {
+        "attention": "Schritte mit einem Teil, das sich nicht (oder vielleicht nicht) einsetzen lässt, oder einem Verbindungsmittel, das das Werkzeug nicht erreicht",
+        "support": "Schritte, nach denen etwas eine Hilfsstütze oder Abstützung braucht",
+        "twoPeople": "Schritte, für die zwei Personen nötig sind, nach Gewicht oder Größe",
+        "holdPoint": "Schritte, die nicht rückgängig zu machen sind: Leim, Platte aus Stein oder Glas, Zuschnitt nach Aufmaß",
+        "all": "Jeder Schritt des Plans"
+      },
+      "none": {
+        "attention": "Die Prüfungen finden keinen Schritt mit einem Teil, das sich nicht einsetzen lässt, oder einem Verbindungsmittel außer Reichweite (kein Nachweis).",
+        "support": "Kein Schritt braucht eine Hilfsstütze, jeder geprüft wie gebaut (kein Nachweis).",
+        "twoPeople": "Kein Schritt braucht zwei Personen, nach Gewicht oder Größe.",
+        "holdPoint": "Jeder Schritt ist rückgängig zu machen: keiner leimt, setzt eine Platte aus Stein oder Glas oder baut ein Teil nach Aufmaß ein.",
+        "all": "Keine Schritte."
+      },
+      "reason": {
+        "glue": "leimt",
+        "brittle": "setzt eine Platte aus Stein oder Glas",
+        "toMeasure": "baut ein Teil nach Aufmaß ein"
+      },
       "partsCount_one": "{{count}} Teil",
       "partsCount_other": "{{count}} Teile",
       "fastenersCount_one": "{{count}} Verbindungsmittel",

@@ -5,6 +5,7 @@ import { useProjectStore } from './useProjectStore'
 import { isInputDevice, type InputDevice } from '../utils/canvasInput'
 import type { ChangedProjectFile, ProjectFileRef } from '../utils/changedFile'
 import { stepHiddenIds } from '../utils/assemblySteps'
+import type { OverviewFilter } from '../utils/assemblyLevels'
 import type { Board, Project } from '../types/furniture'
 import { setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
@@ -236,6 +237,10 @@ export interface UIState {
    */
   assemblyEdit: boolean
   setAssemblyEdit: (on: boolean) => void
+  /** Which steps the overview (level 1) shows (utils/assemblyLevels OverviewFilter, decision 0324): it starts on those
+   *  that need attention. Not saved. */
+  assemblyOverview: OverviewFilter
+  setAssemblyOverview: (filter: OverviewFilter) => void
 }
 
 export type StaticLevel = 1 | 2 | 3
@@ -479,6 +484,8 @@ export const useUIStore = create<UIState>((set, get) => ({
   setAssemblyLevel: (level, focus = null) => set(level === 3 && focus ? { assemblyLevel: 3, assemblyFocus: focus } : { assemblyLevel: level === 3 ? 2 : level, assemblyFocus: null }),
   assemblyEdit: false,
   setAssemblyEdit: (on) => set({ assemblyEdit: on }),
+  assemblyOverview: 'attention',
+  setAssemblyOverview: (filter) => set({ assemblyOverview: filter }),
   // another step may hide selected parts: they leave the selection, so Del never hits a part you cannot see
   setAssemblyStep: (index) => set((s) => {
     const assemblyStep = Number.isFinite(index) ? Math.max(0, Math.round(index)) : 0

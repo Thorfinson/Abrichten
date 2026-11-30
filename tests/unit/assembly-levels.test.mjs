@@ -76,3 +76,32 @@ test('many fastener lines are grouped by what they are; a few stand one by one',
   ])
   assert.equal(fastenerGroups(many, labelOf).reduce((n, g) => n + g.qty, 0), many.reduce((n, l) => n + l.qty, 0), 'no piece is lost')
 })
+
+test('the overview filters the steps by what they ask for; a count still being worked out is not 0', async () => {
+  const { overviewSteps, overviewCounts, stepFacts, OVERVIEW_FILTERS } = await import('../../src/renderer/src/utils/assemblyLevels.ts')
+  assert.deepEqual([...OVERVIEW_FILTERS], ['attention', 'support', 'twoPeople', 'holdPoint', 'all'], 'what needs attention first, every step last')
+  const facts = [
+    { twoPeople: false, holdPoint: false, parts: 3, fasteners: 0 },
+    { twoPeople: true, holdPoint: false, parts: 1, fasteners: 4 },
+    { twoPeople: false, holdPoint: true, parts: 2, fasteners: 0 },
+    { twoPeople: true, holdPoint: true, parts: 1, fasteners: 2 }
+  ]
+  const marks = [[], [{ kind: 'support', severity: 'warning' }], [{ kind: 'insert', severity: 'critical' }, { kind: 'support', severity: 'warning' }], [{ kind: 'reach', severity: 'critical' }]]
+  assert.deepEqual(overviewSteps('attention', facts, marks), [2, 3], 'a part that cannot be put in, a fastener out of reach')
+  assert.deepEqual(overviewSteps('support', facts, marks), [1, 2])
+  assert.deepEqual(overviewSteps('twoPeople', facts, marks), [1, 3])
+  assert.deepEqual(overviewSteps('holdPoint', facts, marks), [2, 3])
+  assert.deepEqual(overviewSteps('all', facts, marks), [0, 1, 2, 3])
+  assert.deepEqual(overviewCounts(facts, marks), { attention: 2, support: 2, twoPeople: 2, holdPoint: 2, all: 4 })
+  // a way that may be blocked (not known) asks for attention too: never read as "goes in"
+  assert.deepEqual(overviewSteps('attention', facts, [[{ kind: 'insert', severity: 'unknown' }], [], [], []]), [0])
+  // while the checks of the steps are worked out, what reads them is not known: null, never "no step"
+  assert.equal(overviewSteps('attention', facts, null), null)
+  assert.equal(overviewSteps('support', facts, null), null)
+  assert.deepEqual(overviewCounts(facts, null), { attention: null, support: null, twoPeople: 2, holdPoint: 2, all: 4 })
+  // the facts of a step from its check list: two people, a hold point, how much goes in
+  const p = project([...carcass(), board('rueck', 600, 700, 8, [0, 0, -8])], [['sl', 'sr', 'boden', 'deckel'], ['rueck']], [screw('j1', 'boden', 'sl'), glue('j2', 'rueck', 'boden')])
+  const plan = planAssembly(p)
+  assert.deepEqual(stepFacts(stepChecks(p, plan, 0), fastenerLines(plan.steps[0].joints), plan.steps[0].boards.length), { twoPeople: false, holdPoint: false, parts: 4, fasteners: 4 })
+  assert.deepEqual(stepFacts(stepChecks(p, plan, 1), fastenerLines(plan.steps[1].joints), 1), { twoPeople: false, holdPoint: true, parts: 1, fasteners: 0 })
+})

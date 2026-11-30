@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { SECTION_LABEL_CLASS, buttonClass } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useUIStore, type AssemblyFocus } from '../../store/useUIStore'
+import type { StepResults } from '../../utils/findings'
+import { COMPUTING_DOT } from '../overlays/hudLight'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
 import { stepChecks, type BuildState, type StepChecks } from '../../utils/buildStates'
-import { checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, insertionWayLines, keyDimensionStepLines, needSupportLine, partsMark, reachLines, stepLine, type StepLine, type Translate } from '../../utils/assemblyInstructions'
-import { cannotBeUndone, fastenersOfPart, jointsOfLine, partsOfLine, stepTraits, type StepMarkLevel } from '../../utils/assemblyLevels'
+import { buildStateLines, checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, insertionWayLines, keyDimensionStepLines, lineSummary, needSupportLine, partsMark, reachLines, stepLine, type LineState, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { fastenersOfPart, jointsOfLine, overviewCounts, overviewSteps, partsOfLine, stepFacts, OVERVIEW_FILTERS, type OverviewFilter, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor, type WorkshopTip } from '../../utils/workshopTips'
 import { renderStepPicture } from '../../utils/assemblySnapshots'
 import { collectDrillings } from '../../utils/drillings'
@@ -20,11 +22,11 @@ import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { WorkshopTips } from './WorkshopTips'
 import { StepName } from './AssemblyWorkspace'
-import { LineBody, StateMark, StepLineList, leadClass } from './StepLines'
+import { LineBody, StateDot, StateMark, StepLineList, leadClass } from './StepLines'
 
 /*
- * The three levels of the assembly workspace's step panel (decision 0183): the overview of every step with its marks
- * (level 1), the step itself (level 2, in AssemblyModePanel), and the hand move — one part or one line of fasteners of
+ * The three levels of the assembly workspace's step panel (decision 0183): the overview — the plan's summary as chips
+ * that filter, and the steps the chosen one matches (level 1, decision 0324), the step itself (level 2, in AssemblyModePanel), and the hand move — one part or one line of fasteners of
  * the step with its picture, its check and the workshop tips that belong to it (level 3). A step that cannot be undone
  * gets a hold point with more help on level 2 (HoldPoint). Everything here is read from the checks the step panel shows.
  */
@@ -57,52 +59,95 @@ export function LevelCrumbs({ index, total, grip }: { index: number; total: numb
   )
 }
 
-/** Level 1: every step with its parts, fasteners and marks; a click shows the step */
-export function AssemblyOverview({ project, plan, marks, index }: { project: Project; plan: AssemblyPlan; marks: StepMarkLevel[][] | null; index: number }) {
-  const { t } = useTranslation()
+/**
+ * Level 1, the overview (decision 0324): what the step list beside it does not answer. The plan's summary is a row of
+ * chips that filter — the steps with a part or fastener that does not work, with a temporary support, for two people,
+ * that cannot be undone, and all — and below them only the steps the chosen chip matches, each with what it is about in
+ * one line: the lead of the step's own line and its parts as chips. It starts on what needs attention. A count that is
+ * still being worked out says so and is never 0 (the marks come from the checks of every step, worked out in the
+ * background). A click on a step shows it.
+ */
+export function AssemblyOverview({ project, plan, marks, checks, index }: {
+  project: Project; plan: AssemblyPlan; marks: StepMarkLevel[][] | null
+  /** The checks of every step (utils/findings StepResults, from services/checkJobs) of the model as it is; null while they are worked out */
+  checks: StepResults | null; index: number
+}) {
+  const { t, i18n } = useTranslation()
+  const tr = t as unknown as Translate
+  const lang = i18n.language as 'de' | 'en'
   const setStep = useUIStore((s) => s.setAssemblyStep)
   const setLevel = useUIStore((s) => s.setAssemblyLevel)
-  const facts = useMemo(() => plan.steps.map((s) => {
-    const checks = stepChecks(project, plan, s.index)
-    const lines = fastenerLines(s.joints)
-    return { traits: stepTraits(checks, lines), fasteners: lines.reduce((n, l) => n + (l.kind === 'fastener' ? l.qty : 0), 0) }
-  }), [project, plan])
-  const count = (f: (i: number) => boolean): number => plan.steps.filter((_, i) => f(i)).length
-  const summary = {
-    steps: plan.steps.length,
-    support: marks ? count((i) => marks[i]?.some((m) => m.kind === 'support')) : '…',
-    blocked: marks ? count((i) => marks[i]?.some((m) => m.severity === 'critical')) : '…',
-    two: count((i) => facts[i].traits.includes('twoPeopleWeight') || facts[i].traits.includes('twoPeopleSize')),
-    glue: count((i) => cannotBeUndone(facts[i].traits))
+  const filter = useUIStore((s) => s.assemblyOverview)
+  const setFilter = useUIStore((s) => s.setAssemblyOverview)
+  const lists = useMemo(() => plan.steps.map((s) => stepChecks(project, plan, s.index)), [project, plan])
+  const facts = useMemo(() => plan.steps.map((s, i) => stepFacts(lists[i], fastenerLines(s.joints), s.boards.length)), [plan, lists])
+  const counts = overviewCounts(facts, marks)
+  const matched = overviewSteps(filter, facts, marks)
+  /** What a filter marks its chip with, where it counts something that asks for attention */
+  const dot: Partial<Record<OverviewFilter, LineState>> = { attention: 'critical', support: 'warning' }
+  /** What the chosen filter is about at a step, in one line each: the lead of the step's own line and its parts */
+  const about = (i: number): StepLine[] => {
+    switch (filter) {
+      case 'attention': return checks ? [...insertionProblemLines(checks.insertion, i, tr), ...reachLines(checks.reach.filter((r) => !r.sameStep), i, tr)].map((l) => lineSummary(l, t('montage.reachTitle'))) : []
+      case 'support': return checks?.states[i] ? buildStateLines(checks.states[i], tr).filter((l) => l.kind === 'needSupport' || l.kind === 'pathBroken' || l.kind === 'tips').map((l) => lineSummary(l)) : []
+      case 'twoPeople': return checkLines(lists[i], tr, lang).filter((l) => l.kind === 'crew')
+      case 'holdPoint': return [stepLine('hold', undefined, undefined, (holdPoint(lists[i], tr)?.reasons ?? []).map((r) => t(`montage.level.reason.${r}`)).join(' · '))]
+      case 'all': return []
+    }
   }
   return (
-    <div className="space-y-2" data-testid="assembly-overview">
-      <p className="text-[11px] text-chrome-muted" data-testid="assembly-overview-summary">{t('montage.level.summary', summary)}</p>
-      <ol className="space-y-0.5">
-        {plan.steps.map((s, i) => {
-          const m = marks?.[i] ?? []
+    <div className="space-y-2" data-testid="assembly-overview" data-filter={filter}>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('montage.level.filterLabel')} data-testid="assembly-overview-summary">
+        {OVERVIEW_FILTERS.map((f) => {
+          const n = counts[f]
+          const on = f === filter
           return (
-            <li key={s.step.id}>
-              <button type="button" onClick={() => { setStep(i); setLevel(2) }} data-testid="assembly-overview-step" aria-current={i === index ? 'step' : undefined}
-                className={`w-full text-left px-2 py-1 rounded ${i === index ? 'bg-ws-assembly/20' : 'hover:bg-white/5'}`}>
-                <div className="flex items-center gap-1.5 text-[11px]">
+            <button key={f} type="button" aria-pressed={on} onClick={() => setFilter(f)} title={t(`montage.level.filterTitle.${f}`)}
+              className={`inline-flex items-center gap-1 h-6 px-2 rounded-full border text-meta whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-action ${
+                on ? 'border-ws-assembly bg-ws-assembly/25 text-chrome-text' : 'border-chrome-border text-chrome-secondary hover:text-chrome-text hover:bg-white/5'}`}
+              data-testid="assembly-overview-filter" data-filter={f} data-count={n ?? undefined} data-computing={n === null || undefined}>
+              {n !== null && n > 0 && dot[f] && <StateDot state={dot[f]!} />}
+              {/* a count still being worked out says so: never 0 */}
+              {n === null
+                ? <span className={COMPUTING_DOT} title={t('montage.marksComputing')} aria-label={t('montage.marksComputing')}>…</span>
+                : <span className="font-mono tabular-nums">{n}</span>}
+              {t(`montage.level.filter.${f}`)}
+            </button>
+          )
+        })}
+      </div>
+      {matched === null ? (
+        <p className={`text-meta text-chrome-muted ${COMPUTING_DOT}`} data-testid="assembly-overview-computing">{t('montage.marksComputing')}</p>
+      ) : matched.length === 0 ? (
+        <p className="text-meta text-chrome-muted" data-testid="assembly-overview-none">{t(`montage.level.none.${filter}`)}</p>
+      ) : (
+        <ol className="space-y-0.5" data-testid="assembly-overview-steps">
+          {matched.map((i) => {
+            const s = plan.steps[i]
+            const m = marks?.[i] ?? []
+            const lines = about(i)
+            return (
+              <li key={s.step.id} className={`rounded ${i === index ? 'bg-ws-assembly/20' : ''}`}>
+                <button type="button" onClick={() => { setStep(i); setLevel(2) }} data-testid="assembly-overview-step" data-step={i} aria-current={i === index ? 'step' : undefined}
+                  className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-left text-meta hover:bg-white/5">
                   <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-meta">{i + 1}</span>
                   <StepName title={s.step.title} className="flex-1" />
-                  {m.map((x) => (
+                  {/* every step: its marks, as the step list has them */}
+                  {filter === 'all' && m.map((x) => (
                     <StateMark key={x.kind} state={x.severity} mark={x.kind}
                       title={t(x.kind === 'support' ? 'montage.markSupport' : x.kind === 'reach' ? 'montage.markReach' : 'montage.markInsert')}>!</StateMark>
                   ))}
-                  {cannotBeUndone(facts[i].traits) && <StateMark state="warning" mark="glue" title={t('montage.level.glueMark')}>↯</StateMark>}
-                  {(facts[i].traits.includes('twoPeopleWeight') || facts[i].traits.includes('twoPeopleSize')) && <span className="shrink-0 font-mono text-[11px] leading-4 px-1 rounded bg-ws-assembly/30" title={t('montage.twoPeopleMark')}>2×</span>}
-                </div>
-                <div className="pl-6 text-[11px] text-chrome-muted">
-                  {t('montage.level.partsCount', { count: s.boards.length })} · {t('montage.level.fastenersCount', { count: facts[i].fasteners })}
-                </div>
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+                  {filter === 'all' && facts[i].holdPoint && <StateMark state="warning" mark="glue" title={t('montage.level.glueMark')}>↯</StateMark>}
+                  {filter === 'all' && facts[i].twoPeople && <span className="shrink-0 font-mono text-meta leading-4 px-1 rounded bg-ws-assembly/30" title={t('montage.twoPeopleMark')}>2×</span>}
+                </button>
+                {filter === 'all'
+                  ? <div className="pl-9 pr-2 pb-1 text-meta text-chrome-muted">{t('montage.level.partsCount', { count: facts[i].parts })} · {t('montage.level.fastenersCount', { count: facts[i].fasteners })}</div>
+                  : <StepLineList lines={lines} className="pl-5 pr-2 pb-1" testId="assembly-overview-about" />}
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </div>
   )
 }

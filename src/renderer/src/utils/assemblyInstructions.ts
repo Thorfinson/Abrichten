@@ -139,6 +139,14 @@ export function lineText(l: StepLine, nameOf: (id: string) => string, list: (ids
   return l.lead ? (body ? `${l.lead}: ${body}` : l.lead) : body
 }
 
+/** A line in short, for a list of many steps: its lead (`lead` where it has none) and the parts it is about first,
+ *  without its sentence. Its state and what it is about stay. */
+export function lineSummary(l: StepLine, lead?: string): StepLine {
+  const first = l.body.find((s): s is { parts: string[] } => typeof s !== 'string')
+  const head = l.lead ?? lead
+  return { ...(l.kind ? { kind: l.kind } : {}), ...(l.state ? { state: l.state } : {}), ...(head ? { lead: head } : {}), body: first ? [first] : [] }
+}
+
 /** Groups, in the order their key first comes up */
 function groupsOf<T>(list: readonly T[], key: (x: T) => string): T[][] {
   const by = new Map<string, T[]>()
