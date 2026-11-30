@@ -146,7 +146,7 @@ test('a part from stock of a material the supplier cuts is not ordered: listed w
 // cut longer than it; the order list ordered the finished section, and the bar plan packed the finished lengths.
 test('bars bought rough: the raw section is ordered, each piece takes its allowance in length on the bar', async () => {
   const { cleanStockForm } = await import('../../src/renderer/src/utils/stockForms.ts')
-  const { barRawText } = await import('../../src/renderer/src/utils/cutListDocument.ts')
+  const { barRawText } = await import('../../src/renderer/src/utils/barPlanDocument.ts')
   const { orderLineCells } = await import('../../src/renderer/src/utils/orderList.ts')
   const battens = [1, 2, 3, 4].map(() => board(45, 45, 1480, { materialId: 'fichte' }))
   const bars = (stock) => planBars(battens.map((b) => ({ name: b.name, materialId: b.materialId, length: 1480, width: 45, thickness: 45 })), DEFAULT_BAR_SETTINGS, undefined, stock)

@@ -11,8 +11,8 @@ import { ENTRIES_NAME, entries, startWithEntries } from './design-fixture'
  * The window and the command write the same documents (scripts/export-documents.mjs, utils/documentSet): for the same
  * project and the same settings, every workshop document the window exports or prints is byte for byte what the
  * command writes — cut list (CSV, print), DXF, sheet SVG, drilling list and drilling diagram, shop drawings (all and
- * one part), order list (CSV, print), list of findings, assembly instruction, bar plan, plan set and binder — and under
- * the same name.
+ * one part), order list (CSV, print), list of findings, assembly instruction, bar plan (CSV, print), plan set and binder
+ * — and under the same name.
  * The project file the command reads is the window's project as it saves it. Pictures need WebGL in the window; here
  * WebGL is taken away for them, and the command makes none ("pictures": "none"), so both print the same pages.
  */
@@ -198,12 +198,28 @@ test.describe('Every workshop document without the window', () => {
     }
     const binder = dialog(page, 'Werkstattmappe')
 
-    // the bar plan as the binder prints it alone
+    // a batten, so the bar plan holds a bar
+    await page.evaluate(() => {
+      const st = window.__projectStore.getState()
+      st.addBoard(st.project.assemblies[0].id, { name: 'Musterlatte', width: 1500, height: 40, depth: 60, position: { x: 0, y: 0, z: 500 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#f5deb3' })
+    })
+    // the bar plan, an output of its own (decision 0383): its panel's CSV and print are the set's two files
     const before = await saveProject(page, dir, 'vorher.abrichten.json')
-    const [bars] = await exportSet(dir, before, ['barPlan'], 'bars')
+    const bars = await exportSet(dir, before, ['barPlan'], 'bars')
+    expect(bars.map((d) => d.file.replace(/^.*(?=_bar_plan)/, ''))).toEqual(['_bar_plan_Entwurf.csv', '_bar_plan_Entwurf.html'])
+    const [barsCsv, barsPrint] = bars
+    await page.evaluate(() => window.__uiStore.getState().setShowBarPlanPanel(true))
+    const barPlan = dialog(page, 'Stangenplan')
+    const csv = await download(page, () => barPlan.getByRole('button', { name: 'Als CSV exportieren' }).click())
+    expect(csv.name).toBe(barsCsv.file)
+    expect(csv.text === barsCsv.text, 'bar plan CSV: the same bytes').toBe(true)
+    expect(csv.text).toContain('Musterlatte')
+    expect(await print(() => barPlan.getByRole('button', { name: 'PDF drucken' }).click()) === barsPrint.text, 'bar plan print: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowBarPlanPanel(false))
+    // and it is what the binder prints as its bar plan alone
     await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
     await binder.getByRole('button', { name: 'Stangenplan: nur dieser' }).click()
-    expect(await print(() => binder.getByRole('button', { name: 'Mappe drucken' }).click()) === bars.text, 'bar plan: the same bytes').toBe(true)
+    expect(await print(() => binder.getByRole('button', { name: 'Mappe drucken' }).click()) === barsPrint.text, 'bar plan: the binder\'s section alone is the same bytes').toBe(true)
     await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(false))
 
     // the plan set: printing records Rev. 1; the command reads the file with it and writes the set as printed

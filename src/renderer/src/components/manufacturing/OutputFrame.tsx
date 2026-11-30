@@ -10,8 +10,8 @@ import { useOutputModelShown, useOutputSlot } from './OutputDock'
 import { PART_ROW_CLASSES, usePartRowLink } from './partRowLink'
 
 /*
- * The outer frame of a workshop output's panel (decision 0328): the cut list, the sheet layout, the drilling list, the
- * shop drawings, the order list, the workshop binder, the plan set and the key dimensions.
+ * The outer frame of a workshop output's panel (decision 0328): the cut list, the bar plan, the sheet layout, the
+ * drilling list, the shop drawings, the order list, the workshop binder, the plan set and the key dimensions.
  *
  * - In the design and assembly workspaces it is the one dialog (components/ui/Dialog), as before: same size, title,
  *   footer and Esc.

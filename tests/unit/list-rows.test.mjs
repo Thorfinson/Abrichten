@@ -10,7 +10,6 @@ import { app, translator } from '../../scripts/lib/app.mjs'
 const { lastPathSegment, nameEnds, entryCounts, worstOf, NAME_TAIL_MAX } = await app('renderer/src/utils/listRows.ts')
 const { chipLines } = await app('renderer/src/utils/stateChipItems.ts')
 const { cutList, cutListCsv, cutListPrintHtml, cutRowOpen, cutRowHasOpen, DEFAULT_CUT_LIST_VIEW } = await app('renderer/src/utils/cutListDocument.ts')
-const { DEFAULT_BAR_SETTINGS } = await app('renderer/src/utils/barCutting.ts')
 const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
 const de = await translator('de')
 
@@ -68,7 +67,7 @@ const notes = { notes: new Map([
   ['b2', { checks: [], notOk: [{ kind: 'unchecked', text: 'ungeprüft: E1', ids: ['E1'] }] }],
   ['b3', { checks: [{ entry: 'E2', text: 'E2 Boden mindestens 18 mm', result: 'met', resultText: 'erfüllt (18 mm)' }], notOk: [] }]
 ]) }
-const list = (view = {}) => cutList(project, { ...DEFAULT_CUT_LIST_VIEW, ...view }, DEFAULT_BAR_SETTINGS, de, 'de', notes)
+const list = (view = {}) => cutList(project, { ...DEFAULT_CUT_LIST_VIEW, ...view }, de, 'de', notes)
 const ctx = { t: de, lang: 'de', release: releaseMarkOf(project, de, 'de'), csvDelimiter: ';' }
 
 test('the cutting list counts the parts with open design entries, and a requirement met is not open', () => {

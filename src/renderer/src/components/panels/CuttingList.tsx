@@ -8,8 +8,6 @@ import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { usePartIdsOf } from '../manufacturing/partRowLink'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
-import { workshopOf } from '../../utils/workshopSettings'
-import { BarCutPlan } from './BarCutPlan'
 import { roleKey } from '../../utils/boardRole'
 import { BOARD_ROLES, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
 import { joinLabels } from '../../utils/partLabel'
@@ -88,8 +86,6 @@ export function CuttingList() {
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set())
   const [entriesOpen, setEntriesOpen] = useState(false)
   const [exportToast, setExportToast] = useState<string | null>(null)
-  // the bar plan's bars are the project's workshop settings (decision 0265), edited in the sheet layout
-  const barSettings = useMemo(() => workshopOf(project).bars, [project])
   // draft or released for cutting (decision 0080): on the screen, the print, the CSV and the DXF
   const release = useReleaseMark(showCuttingList)
   // the check list per part and the "not OK yet" marks of the optional design module: null without an entries file
@@ -110,7 +106,7 @@ export function CuttingList() {
   // The list as listed, printed and exported: one builder for the window and a script (utils/cutListDocument)
   const list = useMemo(() => (showCuttingList ? cutList(project, {
     sortCol, sortDir, filterText, filterMaterial, filterRole: filterRoleState, groupIdentical, groupRole: groupRoleState, ...(filterOpen ? { filterOpen } : {})
-  }, barSettings, t, lang, notes ?? undefined) : null), [showCuttingList, project, sortCol, sortDir, filterText, filterMaterial, filterRoleState, groupIdentical, groupRoleState, filterOpen, barSettings, t, lang, notes])
+  }, t, lang, notes ?? undefined) : null), [showCuttingList, project, sortCol, sortDir, filterText, filterMaterial, filterRoleState, groupIdentical, groupRoleState, filterOpen, t, lang, notes])
 
   const handleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -124,7 +120,7 @@ export function CuttingList() {
   // Early return only AFTER every hook: a conditional return above the useMemos
   // changes the hook count between renders and crashes React (#310).
   if (!showCuttingList || !list) return null
-  const { itemRows, rolesUsed, designColumn, designOpen, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, barGroups, doubled, hiddenCount, totalPieces } = list
+  const { itemRows, rolesUsed, designColumn, designOpen, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, doubled, hiddenCount, totalPieces } = list
   // the screen leaves out a column that is empty in every row it shows (print and CSV keep theirs); cut-outs and
   // machining are flags in one narrow column, not two columns of dashes (decision 0331)
   const bandsUsed = sorted.some((r) => r.ebLabel)
@@ -149,8 +145,7 @@ export function CuttingList() {
 
   // Lengths in the project's display unit (status bar), as plain numbers: the headers name the unit
   const unit = project.displayUnit
-  const lengths = lengthFormat(project, lang)
-  const dim = lengths.fmt
+  const dim = lengthFormat(project, lang).fmt
   const dimHeaders = [`${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`]
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
   // what the letters of the flags stand for: the head's tooltip and its name for a screen reader
@@ -484,7 +479,6 @@ export function CuttingList() {
             </table>
           </section>
         )}
-        <BarCutPlan groups={barGroups} settings={barSettings} format={lengths} onLeave={() => setShowCuttingList(false)} />
       </div>
     </OutputFrame>
   )

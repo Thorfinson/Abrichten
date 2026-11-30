@@ -26,7 +26,7 @@ import { gradeApplies } from './materialGrades'
  *    (Project.materialStock) or the size given, per material and thickness, priced as price per m² × sheet area where
  *    the material has a price. A sheet form with a planing allowance (a glued sheet of solid wood, decision 0205) is
  *    ordered at its raw thickness, and the line names the finished one and what each part is cut out larger by.
- *  - Bar stock: the bars of the cut list's bar plan (utils/barCutting planBars), per material and section, at the
+ *  - Bar stock: the bars of the bar plan (utils/barCutting planBars), per material and section, at the
  *    material's own bar length or the one given; the app keeps no price per bar, so they read "no price". A material
  *    with a planing allowance (StockForm.allowanceMm, decision 0202) is ordered at its raw section, and the line
  *    names the finished one.

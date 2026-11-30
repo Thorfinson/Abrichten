@@ -150,7 +150,7 @@ test('each document is what the window\'s builder gives for the same settings', 
   const set = documentSet(p, settings, { t: de, lang: 'de' })
   const release = releaseMarkOf(p, de, 'de')
   // the cut list as the panel exports it: its start view, the bar plan's start values, the settings' delimiter
-  const csv = cutListCsv(p, cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de'), { t: de, lang: 'de', release, csvDelimiter: ';' })
+  const csv = cutListCsv(p, cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de'), { t: de, lang: 'de', release, csvDelimiter: ';' })
   assert.equal(set.files.find((f) => f.document === 'cutList' && f.format === 'csv').content, csv)
   // the shop drawings as the panel prints them, dated by the day given
   const drawings = shopDrawingsHtml(p, { lang: 'de', t: de, workshop: workshopOutput(p, de, 'de', settings.rows), release, date: dayDate(settings.date) })
@@ -360,14 +360,14 @@ test('the cut list takes check lines per part: a column only when a part has som
   const p = useProjectStore.getState().project
   const release = releaseMarkOf(p, de, 'de')
   const ctx = { t: de, lang: 'de', release, csvDelimiter: ';' }
-  const plain = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
+  const plain = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de')
   assert.equal(plain.designColumn, undefined)
   // no notes on any part: no column, the same list
-  const none = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', { notes: new Map() })
+  const none = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de', { notes: new Map() })
   assert.equal(cutListCsv(p, none, ctx), cutListCsv(p, plain, ctx))
   const check = { entry: 'E1', text: 'E1 Höhe am Bau prüfen', result: 'unknown', resultText: 'unbekannt' }
   const notes = { notes: new Map([['seite-l', { checks: [check], notOk: [{ kind: 'unchecked', text: 'ungeprüft: E1' }] }]]), problem: 'Einträge nicht gelesen' }
-  const list = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de', notes)
+  const list = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de', notes)
   assert.equal(list.designColumn, 'Prüfliste (Entwurf)')
   assert.equal(list.columnCount, plain.columnCount + 1)
   assert.deepEqual(list.rawRows.find((r) => r.labels[0] === 'Regal 1').designLines, ['☐ E1 Höhe am Bau prüfen – Modell: ? unbekannt', 'Nicht OK – ungeprüft: E1'])
@@ -381,9 +381,9 @@ test('the cut list takes check lines per part: a column only when a part has som
   // in print a line each, marked when one asks for attention
   assert.match(html, /<td class="d w" data-design-notes>☐ E1 Höhe am Bau prüfen – Modell: \? unbekannt\nNicht OK – ungeprüft: E1<\/td>/)
   // the two sides are alike but for the check line: grouped apart
-  const grouped = cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, DEFAULT_BAR_SETTINGS, de, 'de', notes)
+  const grouped = cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, de, 'de', notes)
   assert.ok(grouped.shown.some((r) => r.labels.join() === 'Regal 1') && grouped.shown.some((r) => r.labels.join() === 'Regal 2'))
-  assert.ok(cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, DEFAULT_BAR_SETTINGS, de, 'de').shown.some((r) => r.labels.length === 2), 'without lines they group')
+  assert.ok(cutList(p, { ...DEFAULT_CUT_LIST_VIEW, groupIdentical: true }, de, 'de').shown.some((r) => r.labels.length === 2), 'without lines they group')
 })
 
 // the model's fields (decisions 0131, 0134–0136) reach the set as they reach the panels: the materials' own stock forms,

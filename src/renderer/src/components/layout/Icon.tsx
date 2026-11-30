@@ -73,6 +73,8 @@ const ICONS = {
   release: <><circle cx="12" cy="10" r="6.5" /><path d="m9.2 10 2 2 3.6-3.8" /><path d="M8.5 15.5 7 22l5-2.5 5 2.5-1.5-6.5" /></>,
   // the cut list: rows with a saw tooth line at the side
   cutList: <><path d="M9 5h12M9 12h12M9 19h12" /><path d="M3 4l2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2" /></>,
+  // the bar plan: three stock bars, each with its saw cuts
+  bars: <><rect x="3" y="4" width="18" height="3.5" rx="0.75" /><rect x="3" y="10.25" width="18" height="3.5" rx="0.75" /><rect x="3" y="16.5" width="18" height="3.5" rx="0.75" /><path d="M10 4v3.5M16 10.25v3.5M7 16.5V20M13 16.5V20" /></>,
   // the order list: a basket
   cart: <><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6" /><circle cx="9.5" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></>,
   // the plan set: three views of one body

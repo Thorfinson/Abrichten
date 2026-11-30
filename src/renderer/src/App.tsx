@@ -7,6 +7,7 @@ import { SettingsDialog } from './components/layout/SettingsDialog'
 import { AssemblyDrawer } from './components/layout/AssemblyDrawer'
 import { UnifiedCanvas } from './components/UnifiedCanvas'
 import { CuttingList } from './components/panels/CuttingList'
+import { BarPlanPanel } from './components/panels/BarPlanPanel'
 import { ContextMenu } from './components/ui/ContextMenu'
 import { ParametersPanel } from './components/panels/ParametersPanel'
 import { HardwarePanel } from './components/panels/HardwarePanel'
@@ -145,6 +146,7 @@ export default function App() {
       <CommandPalette />
       <SettingsDialog />
       <CuttingList />
+      <BarPlanPanel />
       <ContextMenu />
       <ParametersPanel />
       <HardwarePanel />

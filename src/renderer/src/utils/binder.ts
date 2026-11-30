@@ -15,8 +15,9 @@ import { formatNumber } from './units'
 import { fastenerSummary } from './usage'
 import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
 import { sheetGroupNotes } from './nestingDocument'
-import { planBars, type BarGroup, type BarSettings } from './barCutting'
-import { barRawText } from './cutListDocument'
+import type { BarSettings } from './barCutting'
+import { barGroupSummary, barGroupTitle, barLengths, barNames, barPlan, barSettingsLine, barTooLongText } from './barPlanDocument'
+import { lengthFormat } from './cutListDocument'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
@@ -220,16 +221,16 @@ ${leftOut.length ? `<p class="muted">${e(t('binder.barStockElsewhere', { parts: 
 
     bars: () => {
       if (!(opts.bars.stockMm > 0 && opts.bars.kerfMm >= 0 && opts.bars.trimMm >= 0)) return `<p class="muted">${e(t('binder.fieldBad'))}</p>`
-      const parts = sawn.map(({ board: b }) => ({ name: b.name, labels: [labels.get(b.id) ?? ''], materialId: b.materialId, role: b.role, origin: b.origin, ...cuttingDims(b) })) // part-name-ok: the labels go with it
-      const groups: BarGroup[] = planBars(parts, opts.bars, project.customMaterials, project.materialStock)
+      // the bar plan's own builder and words (utils/barPlanDocument, decision 0383): the plan's panel, its CSV and this
+      // section — which is also the plan's print — hold the same bars, pieces and words
+      const { groups } = barPlan(project, opts.bars, t)
       if (groups.length === 0) return `<p class="muted">${e(t('binder.noBars'))}</p>`
-      const m = (mm: number): string => (mm / 1000).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 2 })
-      const piece = (p: { name: string; labels?: string[] }): string => `${(p.labels ?? []).join(', ')} ${p.name}`.trim()
-      return `<p>${e(`${t('cutting.barStock')} ${opts.bars.stockMm} mm · ${t('cutting.barKerf')} ${opts.bars.kerfMm} mm · ${t('cutting.barTrim')} ${opts.bars.trimMm} mm`)}</p>` + groups.map((g) => `
-<h2>${e(`${materialName(g.materialId)} ${dim(g.width)} × ${dim(g.thickness)} ${unit}`)} — ${e(t('cutting.barSummary', { count: g.count, total: m(g.totalMm), bars: t('cutting.barBars', { count: g.bars.length }), stock: m(g.stockMm) }) + (barRawText(g, t) ? ` · ${barRawText(g, t)}` : ''))}</h2>
+      const f = lengthFormat(project, lang)
+      return `<p>${e(barSettingsLine(opts.bars, t))}</p>` + groups.map((g) => `
+<h2>${e(barGroupTitle(g, f))} — ${e(barGroupSummary(g, opts.bars, f, t))}</h2>
 <table data-bar-group><thead><tr><th class="n">${e(t('cutting.barNr'))}</th><th>${e(t('cutting.barPieces', { unit }))}</th><th class="n">${e(t('cutting.barRest', { unit }))}</th></tr></thead>
-<tbody>${g.bars.map((b, i) => `<tr><td class="n">${i + 1}</td><td>${e(b.pieces.map((p) => dim(p.length)).join(' + '))}<br><small>${e(b.pieces.map(piece).join(' · '))}</small></td><td class="n">${e(dim(b.restMm))}</td></tr>`).join('')}</tbody></table>
-${g.tooLong.length ? `<p class="warn">${e(t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${piece(p)} (${dim(p.length)} ${unit})`).join(', ') }))}</p>` : ''}`).join('')
+<tbody>${g.bars.map((b, i) => `<tr><td class="n">${i + 1}</td><td>${e(barLengths(b, f))}<br><small>${e(barNames(b))}</small></td><td class="n">${e(f.fmt(b.restMm))}</td></tr>`).join('')}</tbody></table>
+${g.tooLong.length ? `<p class="warn">${e(barTooLongText(g, f, t))}</p>` : ''}`).join('')
     },
 
     drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop: opts.workshop, release: mark, date: opts.date })}</div>`,

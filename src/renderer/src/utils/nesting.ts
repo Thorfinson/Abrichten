@@ -60,7 +60,7 @@ export interface NestingGroup {
 }
 
 /** A part the sheet layout does not place, and why (utils/stockForms partSupply): not sawn (an appliance, a bought
- *  part, bought ready), cut from bar stock (the cut list's bar plan), cut by the supplier, bought by the piece or by
+ *  part, bought ready), cut from bar stock (the bar plan), cut by the supplier, bought by the piece or by
  *  the m², or made to measure after a site survey */
 export interface LeftOutPart {
   boardId: string

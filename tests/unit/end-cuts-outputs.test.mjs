@@ -17,6 +17,9 @@ const { describeMachining, jointMachining, machiningRefs } = await app('renderer
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { cutList, cutListCsv, cutListPrintHtml, DEFAULT_CUT_LIST_VIEW } = await app('renderer/src/utils/cutListDocument.ts')
 const { DEFAULT_BAR_SETTINGS } = await app('renderer/src/utils/barCutting.ts')
+const { barPlan, barPlanCsv } = await app('renderer/src/utils/barPlanDocument.ts')
+const { barPlanPrintHtml } = await app('renderer/src/utils/documentSet.ts')
+const { DEFAULT_ROWS } = await app('renderer/src/utils/drillings.ts')
 const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
 const { shopDrawingsHtml } = await app('renderer/src/utils/binderDrawings.ts')
 const { workshopOutput } = await app('renderer/src/utils/machiningOutput.ts')
@@ -89,7 +92,7 @@ test('the words of an end cut: which end, the angle, across what, the long point
 
 test('the cut list names the cuts, marks the length as the long point, and the bar plan names the piece so', () => {
   const p = frame(STRUT_CUTS)
-  const list = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
+  const list = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de')
   const row = list.rawRows.find((r) => r.name === 'Strebe')
   // the length stays the long point: the size of the stock piece
   assert.equal(row.length, part(p, 'strebe').width)
@@ -102,14 +105,22 @@ test('the cut list names the cuts, marks the length as the long point, and the b
   const csv = cutListCsv(p, list, ctx)
   assert.match(csv, /"Gestell 5";"Gestell";"Strebe";[^\n]*Schrägschnitt 35° an E3 unten/)
   assert.match(cutListPrintHtml(p, list, ctx), /Spitze an E4 oben: zwei Schrägschnitte/)
-  // the bar plan: the piece by its long point, named as such; the other battens as before
-  const names = list.barGroups.flatMap((g) => g.bars.flatMap((b) => b.pieces.map((x) => [x.name, x.lengthNote])))
+  // the bar plan, an output of its own (decision 0383): the piece by its long point, named as such on the screen's
+  // rows, in the CSV and in the print (the binder's section printed alone); the other battens as before
+  const plan = barPlan(p, DEFAULT_BAR_SETTINGS, de)
+  const names = plan.groups.flatMap((g) => g.bars.flatMap((b) => b.pieces.map((x) => [x.name, x.lengthNote])))
   assert.deepEqual(names.filter(([, note]) => note), [['Strebe', 'Spitzmaß']])
-  assert.match(csv, /Gestell 5 Strebe \(Spitzmaß\)/)
-  assert.match(cutListPrintHtml(p, list, ctx), /Gestell 5 Strebe \(Spitzmaß\)/)
-  assert.doesNotMatch(csv, /Pfosten links \(/)
+  const barCsv = barPlanCsv(p, plan, ctx)
+  const barPrint = barPlanPrintHtml(p, { t: de, lang: 'de', release: ctx.release, date: new Date(2026, 0, 2), rows: DEFAULT_ROWS })
+  assert.match(barCsv, /Gestell 5 Strebe \(Spitzmaß\)/)
+  assert.match(barPrint, /Gestell 5 Strebe \(Spitzmaß\)/)
+  assert.doesNotMatch(barCsv, /Pfosten links \(/)
+  assert.doesNotMatch(barPrint, /Pfosten links \(/)
+  // and the cut list holds no bar plan any more
+  assert.doesNotMatch(csv, /Stangenplan|Spitzmaß\)/)
+  assert.doesNotMatch(cutListPrintHtml(p, list, ctx), /Stangenplan/)
   // English
-  const listEn = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, en, 'en')
+  const listEn = cutList(p, DEFAULT_CUT_LIST_VIEW, en, 'en')
   assert.equal(listEn.rawRows.find((r) => r.name === 'Strebe').lengthNote, 'long point')
   assert.match(listEn.rawRows.find((r) => r.name === 'Strebe').machLabel, /End cut 35° at E3 bottom · across the width/)
 })
@@ -121,7 +132,7 @@ test('an end cut that does not fit its part is a finding of the machining check,
   const found = collectFindings(bad, words, sources).findings.filter((f) => f.kind === 'machining')
   assert.deepEqual(found.map((f) => [f.key, f.severity, f.partIds]), [['machining:latte:endCut:max', 'warning', ['latte']]])
   assert.match(found[0].text, /der First liegt nicht im Querschnitt – nicht ausgeführt/)
-  const list = cutList(bad, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
+  const list = cutList(bad, DEFAULT_CUT_LIST_VIEW, de, 'de')
   assert.equal(list.rawRows[0].machWarn, true)
   assert.equal(list.rawRows[0].lengthNote, undefined, 'not cut: its length is between two square ends')
   // the frame's strut fits: no finding of the machining check, and no collision
@@ -202,7 +213,7 @@ test('with nothing stated every document is as before: the same project with and
   })
   const documents = (p) => {
     const release = releaseMarkOf(p, de, 'de')
-    const list = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
+    const list = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de')
     const ctx = { t: de, lang: 'de', release, csvDelimiter: ';' }
     const words = { t: de, lang: 'de', unit: 'mm', part: (id) => id }
     return {

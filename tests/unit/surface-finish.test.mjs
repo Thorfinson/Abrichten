@@ -77,10 +77,9 @@ test('the cut list and the drawings print the finish', async () => {
   // the cut list's builder, which the panel and the export command call alike (utils/cutListDocument): the finish,
   // the part's own or its role's, before the machining
   const { cutList, DEFAULT_CUT_LIST_VIEW } = await import('../../src/renderer/src/utils/cutListDocument.ts')
-  const { DEFAULT_BAR_SETTINGS } = await import('../../src/renderer/src/utils/barCutting.ts')
   const p = validateProject({ id: 'p', name: 'Musterregal', createdAt: 'x', updatedAt: 'x', assemblies: [{ id: 'a', name: 'Regal', visible: true, joints: [], boards: [
     side, { ...bottom, finish: { kind: 'oiled' } }] }], roleFinishes: { carcass: { kind: 'lacquered' } } })
-  const rows = cutList(p, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, t, 'de').rawRows
+  const rows = cutList(p, DEFAULT_CUT_LIST_VIEW, t, 'de').rawRows
   assert.match(rows.find((r) => r.name === 'side').machLabel, /^finish\.label: finish\.kind\.lacquered/)
   assert.match(rows.find((r) => r.name === 'bottom').machLabel, /^finish\.label: finish\.kind\.oiled/)
   const drawings = await readFile(srcPath('../../src/renderer/src/utils/binderDrawings.ts', import.meta.url), 'utf8')

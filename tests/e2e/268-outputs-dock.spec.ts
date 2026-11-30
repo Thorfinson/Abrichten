@@ -24,7 +24,7 @@ async function loadMusterregal(page: Page): Promise<void> {
 const box = async (page: Page, testId: string) => (await page.getByTestId(testId).boundingBox())!
 const outputsOpen = (page: Page) => page.evaluate(() => {
   const s = window.__uiStore.getState()
-  return ['showCuttingList', 'showNestingPanel', 'showBoringPanel', 'showShopDrawingsPanel', 'showOrderListPanel', 'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel'].filter((f) => s[f])
+  return ['showCuttingList', 'showBarPlanPanel', 'showNestingPanel', 'showBoringPanel', 'showShopDrawingsPanel', 'showOrderListPanel', 'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel'].filter((f) => s[f])
 })
 
 test('in the design workspace an output is the dialog it was: modal, closed by its button and by Esc', async ({ page }) => {

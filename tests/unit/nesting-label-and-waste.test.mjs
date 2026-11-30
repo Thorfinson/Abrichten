@@ -12,7 +12,6 @@ import { srcPath } from './src-paths.mjs'
 const { nestingLayout, nestingSheetSvg, nestingFiles, sheetWaste, groupWaste, totalWaste, percentText } = await app('renderer/src/utils/nestingDocument.ts')
 const { nestingPrintHtml } = await app('renderer/src/utils/documentSet.ts')
 const { cutList, DEFAULT_CUT_LIST_VIEW } = await app('renderer/src/utils/cutListDocument.ts')
-const { DEFAULT_BAR_SETTINGS } = await app('renderer/src/utils/barCutting.ts')
 const { DEFAULT_ROWS } = await app('renderer/src/utils/drillings.ts')
 const { partLabels } = await app('renderer/src/utils/partLabel.ts')
 const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
@@ -36,7 +35,7 @@ const labels = partLabels(project.assemblies)
 const texts = (svg) => [...svg.matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ size: Number(m[1]), text: m[2] }))
 
 test('a piece\'s big label is the part\'s number as the cutting list has it, its name the small line', () => {
-  const cut = cutList(project, DEFAULT_CUT_LIST_VIEW, DEFAULT_BAR_SETTINGS, de, 'de')
+  const cut = cutList(project, DEFAULT_CUT_LIST_VIEW, de, 'de')
   const cutLabels = new Map(cut.sorted.map((r) => [r.name, r.labels[0]]))
   assert.deepEqual([...cutLabels], [['Musterseite links', 'Schrank 1'], ['Musterboden unten', 'Schrank 2'], ['Musterdeckel', 'Schrank 3']])
   const result = nestingLayout(project, SHEET)
