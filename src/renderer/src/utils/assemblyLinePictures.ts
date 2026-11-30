@@ -174,7 +174,7 @@ function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0:
   // the step's own parts: their edges once more, dashed and over everything, so those another part hides show through
   const current = axes ? [...new Map(shown.filter((f) => stateOf(f.board.id) === 'current').map((f) => [f.board.id, f.board])).values()] : []
   const hidden = current.length && current.length <= DASHED_PARTS_MAX
-    ? `\n<g data-hidden-edges fill="none" stroke="${STYLE.current.edge}" stroke-width="0.7" stroke-dasharray="5 4" stroke-linecap="round">${current.map((b) => `<path d="${edgesOf(b, axes!).map(([p, q]) => `M${px(p)} L${px(q)}`).join(' ')}"/>`).join('')}</g>`
+    ? `\n<g data-hidden-edges="" fill="none" stroke="${STYLE.current.edge}" stroke-width="0.7" stroke-dasharray="5 4" stroke-linecap="round">${current.map((b) => `<path d="${edgesOf(b, axes!).map(([p, q]) => `M${px(p)} L${px(q)}`).join(' ')}"/>`).join('')}</g>`
     : ''
   const ground = look.ground ? `<rect width="${WIDTH}" height="${HEIGHT}" fill="${look.ground}"/>\n` : ''
   const caption = look === PAPER || label ? `\n<text x="${MARGIN}" y="${HEIGHT - 10}" font-family="Arial,sans-serif" font-size="12" fill="#6b7280" data-picture="lines">${escapeHtml(label)}</text>` : ''
