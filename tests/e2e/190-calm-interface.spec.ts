@@ -173,7 +173,9 @@ test('the card shows what is set; "+ N more" opens the fields at their default, 
   await selectBoard(page, 'r', 'boden')
   await showAllCardFields(page)
   await expect(card.locator('[data-card-field="load"]')).toBeVisible()
-  const loose = await card.evaluate((root) => [...root.querySelectorAll<HTMLElement>('select, input, textarea, button[aria-pressed]')]
+  // a part chip in the card's findings (components/ui/PartRef, decision 0322) names another part and selects it in the
+  // model: it is a reference, no control of this part's fields, so it is left out by its own mark
+  const loose = await card.evaluate((root) => [...root.querySelectorAll<HTMLElement>('select, input, textarea, button[aria-pressed]:not([data-testid="part-ref"])')]
     .filter((el) => !el.closest('[data-card-field]')).map((el) => el.getAttribute('aria-label') ?? el.outerHTML.slice(0, 80)))
   expect(loose).toEqual([])
 })
