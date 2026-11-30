@@ -1,7 +1,7 @@
 // Every workshop document without the window (scripts/export-documents.mjs, utils/documentSet.ts): one command writes a
 // project's whole set of documents, or those named, into a folder with a manifest. Known answers on an invented shelf
 // unit "Musterregal":
-//  - the set holds the cut list (CSV, print), the bar plan, a sheet per layout sheet, the drilling list and a diagram per
+//  - the set holds the cut list (CSV, print), the bar plan (CSV, print), a sheet per layout sheet, the drilling list and a diagram per
 //    drilled part, the shop drawings (all, and one per part), the DXF, the order list (CSV, print), the assembly
 //    instruction, the plan set and the binder; each carries the release mark, its file name says "Entwurf";
 //  - the manifest names every file with its document, release state, model fingerprint and SHA-256, and the settings

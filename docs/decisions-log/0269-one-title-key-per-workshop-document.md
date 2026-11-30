@@ -1,6 +1,6 @@
 # 0269. One title key per workshop document, shared by the hub, the dialog and the binder; the binder's dialog as every output's
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0385](0385-the-bar-plan-is-the-stangenplan-and-a-bar-a-stange-everywhere.md): the bar plan's title is "Stangenplan".
 - **Code:** `utils/binder.ts` (`BINDER_SECTION_TITLE`), `utils/binderDrawings.ts` (`shopDrawingsHtml`), `components/panels/BinderPanel.tsx`, the title keys `cutting.title`, `nesting.title`, `cutting.barPlan`, `boring.title`, `shopDrawings.title`, `planSet.title`, `order.title`, `binder.title` in `i18n/de.json` and `i18n/en.json`
 - **Guard:** `tests/unit/binder.test.mjs`, `tests/unit/part-sheet.test.mjs`, `tests/e2e/209-binder-chrome.spec.ts`
 

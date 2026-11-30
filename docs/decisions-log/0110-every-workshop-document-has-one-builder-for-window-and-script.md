@@ -1,6 +1,6 @@
 # 0110. Every workshop document has one builder, which the window and a script call alike
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0383](0383-the-bar-plan-is-a-workshop-output-of-its-own-with-its-bars-edited-in-it.md) (the bar plan has its own builder and is no part of the cut list's) and [0384](0384-the-cut-list-lists-what-is-sawn-and-the-fasteners-stand-in-the-order-list.md) (the cut list's builder holds no fasteners).
 - **Code:** `utils/cutListDocument.ts`, `utils/drillingDocument.ts`, `utils/nestingDocument.ts`, `utils/orderListDocument.ts`, `utils/dxfDocument.ts`, `utils/instructionDocument.ts`, `utils/binderDrawings.ts` (`shopDrawingsHtml`), `utils/binder.ts`, `utils/planSet.ts`, `utils/documentSet.ts` (`documentSet`, `readDocumentSettings`, `planSetRevision`, `binderOptions`), `scripts/export-documents.mjs`, `scripts/lib/app.mjs`, `scripts/lib/hidden-window.mjs`, `scripts/lib/hidden-window.cjs`
 - **Guard:** `tests/e2e/100-documents-headless.spec.ts`, `tests/unit/export-documents.test.mjs`, `tests/unit/script-loader.test.mjs`
 

@@ -1,6 +1,6 @@
 # 0172. The outputs are checked against each other, and every change has an impact report
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0383](0383-the-bar-plan-is-a-workshop-output-of-its-own-with-its-bars-edited-in-it.md) (the bar plan is read from its own builder) and [0384](0384-the-cut-list-lists-what-is-sawn-and-the-fasteners-stand-in-the-order-list.md) (the fasteners: the order list against the model's joints, no longer against the cut list).
 - **Code:** `src/renderer/src/utils/outputCrossCheck.ts` (`crossCheckOutputs`, `crossCheckLines`, `dxfParts`), `src/renderer/src/utils/impactReport.ts` (`impactReport`, `impactLines`), `src/renderer/src/components/onboarding/FileChecksDialog.tsx`, `scripts/check-project.mjs`
 - **Guard:** `tests/unit/output-cross-check.test.mjs`, `tests/e2e/132-file-checks.spec.ts`
 
