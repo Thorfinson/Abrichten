@@ -126,7 +126,9 @@ test('the HUD, the 3D overlays, the layout, the findings, the workspaces and the
   const covered = ['components/overlays/ContextHUD.tsx', 'components/overlays/RoomHudPill.tsx', 'components/overlays/hudLight.ts',
     'components/overlays/CollisionOverlay3D.tsx', 'components/overlays/KeyDimensions3D.tsx', 'components/overlays/StaticOverlay3D.tsx',
     'components/overlays/StaticLegend.tsx', 'components/release/ReleaseMark.tsx', 'utils/releaseText.ts',
-    'components/findings/FindingsPanel.tsx', 'components/findings/FindingsHudPill.tsx', 'utils/findings.ts',
+    // the list of findings: its rows and its markers read the palette (decision 0334: a severity is a dot; the panel
+    // itself writes no state colour any more)
+    'components/findings/FindingRow.tsx', 'components/findings/FindingMarks.tsx', 'components/findings/FindingsHudPill.tsx', 'utils/findings.ts',
     // since decision 0218: the room's list, the drawer calculators and the release gate
     'components/panels/RoomPanel.tsx', 'components/panels/DrawerCalcPanel.tsx', 'components/panels/DrawerTravelCheck.tsx', 'components/release/ReleasePanel.tsx',
     'components/findings/FindingHover3D.tsx', 'utils/stepPictureMarks.ts', 'components/ui/KnownKey.tsx',

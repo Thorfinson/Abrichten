@@ -189,7 +189,7 @@ test('where a person stands with a finding is in no document: the window\'s list
   assert.equal(await readFile(join(out, 'Musterregal_findings_Entwurf.html'), 'utf8'), page)
   // the window's print hands the builder what the filters of the checks show, never a list a state has narrowed
   const panel = await readFile(srcPath('../../src/renderer/src/components/findings/FindingsPanel.tsx', import.meta.url), 'utf8')
-  const print = panel.slice(panel.indexOf('const print = (): void => {'), panel.indexOf('// seen: the window\'s mark on the finding as it is now'))
+  const print = panel.slice(panel.indexOf('const print = (): void => {'), panel.indexOf('// what an acceptance says, without a value'))
   assert.ok(print.length > 100, 'the print function is found')
   assert.match(print, /const printed = filterFindings\(all, \{/)
   assert.match(print, /printHtml\(findingsHtml\(project, list, printed, /)

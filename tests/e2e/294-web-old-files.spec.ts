@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 import './helpers'
+import { openFinding } from './findings-helpers'
 import { heldAttachments, heldEntries, heldFile, openEntries, openFile, openFindings, openPage, originStorage, save, sha256, startSite, type Site } from './web-page-site'
 
 /**
@@ -103,7 +104,7 @@ test('a project is held once it is saved; what is written in the tab since is un
   expect(await heldFile(page)).toBeNull()
   let list = await openFindings(page)
   let row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
-  await row.locator('button').first().click()
+  await openFinding(row)
   // as in the desktop app: an acceptance needs a project file. On the page that is the next "Save"
   await expect(row.getByTestId('finding-accept')).toBeDisabled()
   await expect(row.getByTestId('finding-accept')).toHaveAttribute('title', NO_FILE)
@@ -114,6 +115,7 @@ test('a project is held once it is saved; what is written in the tab since is un
   // held: the finding can be accepted, and the entry lives in the tab
   list = await openFindings(page)
   row = list.locator('[data-testid="finding"][data-finding-key="statics:fb"]')
+  await openFinding(row)
   await expect(row.getByTestId('finding-accept')).toBeEnabled()
   await row.getByTestId('finding-accept').click()
   await row.getByTestId('finding-reason-input').fill('Trägt nur leichte Dinge.')

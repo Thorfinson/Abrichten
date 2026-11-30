@@ -4,6 +4,7 @@ import { undoState } from './helpers'
 import { fakeDesignMain, PROJECT_PATH } from './design-fixture'
 import { musterregal, projectOf, tool } from './door-fixture'
 import { say, standIn, standInLog } from './assistant-fixture'
+import { openFinding, unfoldAllChecks, unfoldCheck } from './findings-helpers'
 
 /**
  * Check (spec 11 part 6; decision 0361). The checks stay rules: the assistant runs none and is never the source of a
@@ -62,11 +63,13 @@ test('"Ask the assistant" at a finding: it explains with the check\'s numbers an
   await page.getByTestId('hud-findings').click()
   const panel = page.getByTestId('findings-panel')
   await panel.getByTestId('findings-severity-all').click()
+  // the list opens as its checks, and what can be done with a finding stands in its opened row (decision 0334)
+  await unfoldCheck(panel, 'collision')
   const row = panel.locator('[data-testid="finding"][data-kind="collision"]')
-  const words = (await row.locator('button').first().locator('span.block').last().textContent()) ?? ''
+  await openFinding(row)
+  const words = (await row.getByTestId('finding-text').textContent()) ?? ''
   expect(words).toContain('8 mm')
-  await row.locator('button').first().click()
-  const ask = row.getByTestId('ask-assistant')
+  const ask = row.getByTestId('finding-actions').getByTestId('ask-assistant')
   await expect(ask).toHaveText('Assistenten fragen')
   await ask.click()
 
@@ -126,15 +129,14 @@ test('"Ask the assistant" in a part\'s menu asks what the checks say about that 
   // outside the design workspace the conversation is not shown: the entry point is there and says why it waits
   await page.evaluate(() => { window.__uiStore.getState().setShowChatPanel(false); window.__uiStore.getState().setWorkspace('manufacturing') })
   await page.evaluate(() => window.__uiStore.getState().setShowFindingsPanel(true))
-  const row = page.getByTestId('findings-panel').locator('[data-testid="finding"]').first()
-  if (await row.count()) {
-    await row.locator('button').first().click()
-    const ask = row.getByTestId('ask-assistant')
-    if (await ask.count()) {
-      await expect(ask).toBeDisabled()
-      await expect(ask).toHaveAttribute('title', 'Der Assistent ist im Arbeitsbereich Entwurf.')
-    }
-  }
+  const list = page.getByTestId('findings-panel')
+  await expect(list.getByTestId('findings-check').first()).toBeVisible({ timeout: 20_000 })
+  await unfoldAllChecks(list)
+  const row = list.locator('[data-testid="finding"]').first()
+  await openFinding(row)
+  const ask = row.getByTestId('ask-assistant')
+  await expect(ask).toBeDisabled()
+  await expect(ask).toHaveAttribute('title', 'Der Assistent ist im Arbeitsbereich Entwurf.')
 })
 
 test('"Review the plan": each point is a proposed entry of the kind question or finding, written as an AI\'s; nothing is marked checked', async ({ page }) => {
@@ -218,6 +220,8 @@ test('a review that names nothing writes nothing and shows nothing as OK; the as
   await expect(page.getByTestId('proposal-card')).toHaveCount(0)
   // the findings the checks give are all still there, open
   await page.getByTestId('hud-findings').click()
+  await expect(page.getByTestId('findings-panel').getByTestId('findings-check').first()).toBeVisible({ timeout: 20_000 })
+  await unfoldAllChecks(page.getByTestId('findings-panel'))
   const rows = page.getByTestId('findings-panel').locator('[data-testid="finding"]')
   expect(await rows.count()).toBeGreaterThan(0)
   expect(await rows.evaluateAll((all) => all.map((el) => el.getAttribute('data-state')).filter((s) => s !== 'open'))).toEqual([])

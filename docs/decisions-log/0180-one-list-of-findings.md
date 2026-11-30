@@ -1,6 +1,6 @@
 # 0180. One list of findings gathers every check, in the checks' own words
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0334](0334-the-list-of-findings-has-a-summary-level-and-a-finding-is-one-line.md): the list is not one flat run of findings any more. It opens as its checks, a finding is one line, and what can be done with it shows where its row is opened.
 - **Code:** `utils/findings.ts` (`collectFindings`, `filterFindings`, `findingsPrintHtml`), `components/findings/` (`useFindings`, `FindingsPanel`, `FindingsHudPill`, `findingJump`, `designFindings`, `crossCheckSource`)
 - **Guard:** `tests/unit/findings.test.mjs`, `tests/e2e/135-findings.spec.ts`; `tests/unit/design-module-guard.test.mjs` (the list reads the design entries as its own type)
 

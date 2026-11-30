@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { bootWithSample, selectBoard } from './helpers'
+import { openFinding, unfoldAllChecks } from './findings-helpers'
 
 /**
  * The docking rules (decision 0287). The findings column was 384 px and docked whatever was left of the canvas; the
@@ -34,8 +35,9 @@ test('at 1280 px the findings dock at 320 px; a part chosen on the model comes f
   await expect(page.getByTestId('right-column-tab-card')).toBeVisible()
   // a finding clicked in the list selects its part and keeps the list in front
   await page.evaluate(() => window.__projectStore.getState().updateBoard('asm-1', 'b-einlegeboden', { hardware: [] }))
+  await unfoldAllChecks(page.getByTestId('findings-panel'))
   const row = page.locator('[data-testid="finding"]').first()
-  await row.locator('button').first().click()
+  await openFinding(row)
   await expect.poll(() => page.evaluate(() => window.__uiStore.getState().selectedBoardIds.length)).toBeGreaterThan(0)
   await expect(column(page)).toHaveAttribute('data-front', 'findings')
   // the tab brings the card back
