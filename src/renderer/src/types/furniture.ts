@@ -349,7 +349,16 @@ export interface Fastener {
    *  positions the first `intoA` are part A's. Missing: half into each part (stated positions alternately), as
    *  before. An older build keeps the field unread and splits the pieces half and half. */
   intoA?: number
-
+  /** Of a fastener with a body (an angle bracket, a joist hanger, a flat connector): on which side of the joint it sits,
+   *  as a direction of the room (decision 0376, utils/fastenerSeat). An angle sits in the inner corner on that side of
+   *  the part that meets with its end or edge: one leg on that part's face looking that way ('-y': under it), the other
+   *  on the face of the part that reaches past it there. A flat connector lies across the seam on the two parts' faces
+   *  looking that way. The drilling list (the bracket's own screws), the 3D body and the reach of the tool follow it.
+   *  Missing: the app chooses — an angle as before toward the middle of the part that meets with its face, or, where
+   *  another part is in the way there or the angle does not fit its faces, the next corner that is free; a plate as
+   *  before. A side that names no inner corner of the joint as the parts lie is said by the check of the body and not
+   *  followed. An older build keeps the field unread and places the angle by its own rule. */
+  seat?: PartFace
 }
 
 /**

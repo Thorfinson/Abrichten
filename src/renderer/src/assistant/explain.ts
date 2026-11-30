@@ -69,6 +69,10 @@ const KIND: Readonly<Record<FindingKind, { looks: string; clears: string }>> = {
     looks: 'The drilling list\'s notes: a fastener that does not reach, comes out of the part or does not fit as entered, and what is not drilled and why.',
     clears: 'Another length, kind or place of the fastener in its joint, or another joint.'
   },
+  fastenerBody: {
+    looks: 'The bodies of angle brackets, joist hangers and flat connectors, as the app places them at their joints: a bracket wider than a face it sits on or with a leg longer than the face reaches, one that passes through another part, two that take the same place, and a place the rule cannot read (a part turned at an angle, parts that do not meet, a stated side that names no inner corner).',
+    clears: 'Another side for the bracket in its joint (the fastener\'s seat: a direction of the room such as "-y", under the part that meets with its end), a narrower or shorter bracket, or another kind of fastener. The finding names the corner that would be free where one is.'
+  },
   machining: {
     looks: 'Machining that cannot be built as entered, and cut edges of a coated board that are neither banded nor sealed.',
     clears: 'The machining step is changed to what the part can take; an edge gets its banding or the part\'s finish says it is sealed.'

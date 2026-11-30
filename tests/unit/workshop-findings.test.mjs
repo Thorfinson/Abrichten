@@ -24,7 +24,7 @@ const finding = (key, kind, severity, partIds = []) => ({ key, kind, severity, t
 const keys = (list) => list.map((f) => f.key)
 
 test('the workshop\'s findings: its kinds, what needs attention, in the list\'s order', () => {
-  assert.deepEqual([...WORKSHOP_KINDS], ['collision', 'drilling', 'machining', 'cutout', 'glue', 'keyDimension', 'installation', 'release', 'crossCheck'])
+  assert.deepEqual([...WORKSHOP_KINDS], ['collision', 'drilling', 'fastenerBody', 'machining', 'cutout', 'glue', 'keyDimension', 'installation', 'release', 'crossCheck'])
   const all = [
     finding('a', 'statics', 'critical'), finding('b', 'collision', 'critical'), finding('c', 'drilling', 'warning'), finding('d', 'keyDimension', 'unknown'),
     finding('e', 'release', 'info'), finding('f', 'room', 'warning'), finding('g', 'crossCheck', 'critical'), finding('h', 'machining', 'notChecked')
@@ -36,7 +36,7 @@ test('the workshop\'s findings: its kinds, what needs attention, in the list\'s 
 
 test('one table says which kinds of findings concern which output, and every kind of the workshop has its place', () => {
   assert.deepEqual(OUTPUT_KINDS.map((o) => [o.id, [...o.kinds]]), [
-    ['cutList', ['cutout', 'machining', 'glue']], ['drilling', ['drilling']], ['drawings', ['keyDimension']], ['keyDims', ['keyDimension']]
+    ['cutList', ['cutout', 'machining', 'glue']], ['drilling', ['drilling', 'fastenerBody']], ['drawings', ['keyDimension']], ['keyDims', ['keyDimension']]
   ])
   assert.deepEqual([...outputKinds('cutList')], ['cutout', 'machining', 'glue'])
   assert.deepEqual([...outputKinds('nesting')], [], 'an output no finding concerns')

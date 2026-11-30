@@ -41,12 +41,12 @@ export function worstSeverity(counts: SeverityCounts): Severity | null {
 }
 
 /**
- * The checks whose findings are about a part: its statics, a collision, the room, a drilling, a machining step, a
+ * The checks whose findings are about a part: its statics, a collision, the room, a drilling, a bracket at it, a machining step, a
  * cut-out, glue, putting it in, the reach of a fastener through it, an appliance's installation. Their findings are
  * grouped by that part. The other checks are about something else — a piece of several parts, a step, a key dimension,
  * a group of parts of one role, an entry, the release, two outputs — and each of their findings stands for itself.
  */
-export const PART_CHECKS: ReadonlySet<FindingKind> = new Set<FindingKind>(['statics', 'collision', 'room', 'drilling', 'machining', 'cutout', 'glue', 'insertion', 'reach', 'installation'])
+export const PART_CHECKS: ReadonlySet<FindingKind> = new Set<FindingKind>(['statics', 'collision', 'room', 'drilling', 'fastenerBody', 'machining', 'cutout', 'glue', 'insertion', 'reach', 'installation'])
 
 /** The part a finding is filed under: the first part it names (the one a click on it selects), for a check about parts */
 export function leadPart(f: Pick<Finding, 'kind' | 'partIds'>): string | undefined {

@@ -891,6 +891,15 @@
     "positionsBad": "\"{{entry}}\" is no distance in mm – not taken",
     "positionsField": "Distances {{n}}",
     "positionsMode": "Places {{n}}",
+    "seat": "Where brackets and plates sit",
+    "seatMode": "Seat of fastener {{n}}",
+    "seatAuto": "chosen by the app: {{where}}",
+    "seatAutoUnknown": "chosen by the app: not known",
+    "seatTaken": "{{part}} in the way",
+    "seatMisfit": "does not fit the faces",
+    "seatGone": "{{side}} – no inner corner there",
+    "seatMoved": "The inner corner taken first ({{usual}}) is not free, or the bracket does not fit there.",
+    "seatHint": "A bracket sits in an inner corner of the two parts: one leg on the named side of one, the other on the face of the other beside it. Without a statement the app takes the corner toward the middle of the part that meets with its face – else the one whose face reaches furthest –, and moves on where another part is in the way there or the bracket does not fit its faces. The drillings of its screws and the body in 3D follow the seat.",
     "list": "Joints",
     "delete": "Remove joint"
   },
@@ -3036,6 +3045,51 @@
     "estimated": "estimated, assumed, from a photo or to check again",
     "open": "open or superseded"
   },
+  "fastenerBody": {
+    "joint": "{{a}} – {{b}} ({{type}})",
+    "at": {
+      "bottom": "under {{part}}",
+      "top": "above {{part}}",
+      "left": "left of {{part}}",
+      "right": "right of {{part}}",
+      "back": "behind {{part}}",
+      "front": "in front of {{part}}"
+    },
+    "on": {
+      "bottom": "underneath",
+      "top": "on top",
+      "left": "on the left",
+      "right": "on the right",
+      "back": "at the back",
+      "front": "at the front"
+    },
+    "reason": {
+      "wider": "{{body}} mm wide on a face of {{part}} that is {{face}} mm wide: {{over}} mm too wide",
+      "overEdge": "at its place it hangs {{over}} mm over the edge of the face of {{part}} (the face {{face}} mm wide, the fastener {{body}} mm)",
+      "legLong": {
+        "bracket": "its leg is {{body}} mm long, the face of {{part}} reaches {{face}} mm there: {{over}} mm too long",
+        "plate": "{{body}} mm of it lie on {{part}}, which is {{face}} mm long there: {{over}} mm too long"
+      },
+      "notFlush": "the face of {{part}} stands back {{over}} mm: it does not lie on both parts",
+      "through": "passes through {{part}}",
+      "throughFree": "free would be: {{free}}",
+      "throughNone": {
+        "bracket": "no inner corner of this joint is free",
+        "plate": "no side of this joint is free"
+      },
+      "throughUnknown": "{{part}} is turned at an angle: whether it passes through it is not known",
+      "shared": "lies on the place of the bracket or plate of {{other}}",
+      "crowded": "{{count}} pieces of this joint lie on each other",
+      "turned": "a part is turned at an angle: where it sits is not known, and its body is not checked",
+      "apart": "the parts do not touch: where it sits is not known",
+      "noCorner": "the parts end flush all round, there is no inner corner: where it sits is not known",
+      "faceToFace": "face to face: on which side it sits is not known – state the side in the joint",
+      "statedGone": {
+        "noCorner": "stated is \"{{stated}}\", where the parts form no inner corner; it sits as the app chooses",
+        "acrossJoint": "stated is \"{{stated}}\", which lies across the joint and is no side of it; it sits as the app chooses"
+      }
+    }
+  },
   "findings": {
     "certainty": {
       "decided": "decided",
@@ -3047,7 +3101,8 @@
     "value": {
       "utilisation": "{{u}} % used",
       "overlap": "{{depth}} into each other",
-      "pieces": "{{count}} × out of reach"
+      "pieces": "{{count}} × out of reach",
+      "over": "{{mm}} mm too large"
     },
     "hover": {
       "more": "… and {{count}} more (in the list)"
@@ -3161,6 +3216,7 @@
       "collision": "Collisions",
       "room": "Room",
       "drilling": "Drillings",
+      "fastenerBody": "Brackets and plates",
       "machining": "Machining",
       "cutout": "Cut-outs",
       "glue": "Glue",
@@ -3181,6 +3237,7 @@
       "collision": "Collision boxes",
       "room": "Room list",
       "drillings": "Drilling list",
+      "joint": "Joint",
       "card": "Properties card",
       "step": "Assembly step",
       "keyDimensions": "Key dimensions",

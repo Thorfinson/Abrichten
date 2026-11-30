@@ -5,6 +5,8 @@ import type { Finding } from '../../utils/findings'
 import { openDesignEntry } from './designFindings'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { useModellingStore } from '../../store/useModellingStore'
+import { activeJoints } from '../../utils/activeParts'
+import { openJointEditor } from '../panels/JointDialog'
 
 /**
  * Following a finding (decision 0180): to its part — selected and framed in every view, shown where the eye hid it,
@@ -61,6 +63,14 @@ export function openFindingDetail(f: Finding): void {
     case 'drillings':
       ui.setShowBoringPanel(true)
       return
+    case 'joint': {
+      // the joint dialog is a tool of the design: there the side a bracket sits on is stated (decision 0376)
+      if (ui.workspace !== 'design') ui.setWorkspace('design')
+      showFindingPart(f)
+      const owner = activeJoints(useProjectStore.getState().project).find((j) => j.joint.id === d.jointId)
+      if (owner) openJointEditor(owner.ownerId, d.jointId)
+      return
+    }
     case 'card':
       // the properties card is the design's: there it shows the part's machining, cut-outs, finish, installation
       if (ui.workspace !== 'design') ui.setWorkspace('design')

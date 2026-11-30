@@ -31,6 +31,8 @@ import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
+import { fastenerRule } from '../data/fasteners'
+import { isSeatSide } from './fastenerSeat'
 import { evaluateFormulas } from './boardFormulas'
 import { cleanMaterialValues } from '../data/materials'
 import { cleanLookName } from './realisticLooks'
@@ -113,7 +115,7 @@ export const KNOWN_FIELDS = {
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
-  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom', 'intoA']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom', 'intoA', 'seat']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain', 'look']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
@@ -402,10 +404,13 @@ function validateFastener(f: unknown): Fastener[] {
   // its own direction (a bracket's screws into each part): one of 'a', 'b', 'each', else dropped (reported)
   // how many of the pieces fixed into each part go into part A (decision 0200): a whole number from 0 to the quantity,
   // on a fastener fixed into each part; else dropped (reported), and the pieces are split half and half as before
-  const { positions: _p, positionsFrom: _pf, fastenFrom: _ff, intoA: _ia, ...rest } = f
+  // the side of the joint a bracket or plate sits on (decision 0376): a direction of the room, on a fastener that has
+  // a body; else dropped (reported), and the app chooses the place as before
+  const { positions: _p, positionsFrom: _pf, fastenFrom: _ff, intoA: _ia, seat: _st, ...rest } = f
   const positions = cleanPositions(f.positions)
   const quantity = positions ? positions.length : (f.quantity as number)
   const intoA = f.fastenFrom === 'each' && typeof f.intoA === 'number' && Number.isInteger(f.intoA) && f.intoA >= 0 && f.intoA <= quantity ? f.intoA : undefined
+  const seat = isSeatSide(f.seat) && fastenerRule({ type: f.type as FastenerType })?.body ? f.seat : undefined
   return [{
     ...rest,   // unknown fields stay (a newer version's data), see KNOWN_FIELDS
     id: str(f.id, crypto.randomUUID()),
@@ -418,8 +423,8 @@ function validateFastener(f: unknown): Fastener[] {
     ...(positions && { positions }),
     ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom }),
     ...((f.fastenFrom === 'a' || f.fastenFrom === 'b' || f.fastenFrom === 'each') && { fastenFrom: f.fastenFrom }),
-    ...(intoA !== undefined && { intoA })
-
+    ...(intoA !== undefined && { intoA }),
+    ...(seat !== undefined && { seat })
   }]
 }
 

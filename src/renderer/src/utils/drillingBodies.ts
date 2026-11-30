@@ -1,91 +1,57 @@
-import type { Board, Joint } from '../types/furniture'
-import { FASTENER_RULES } from '../data/fasteners'
-import { boardFace } from './boardFace'
-import { boardBox } from './snap'
-import { bracketCorner, bridgedGap, jointContact, jointDrillings } from './drillings'
-import { roomAxisOfDim } from './machiningFace'
-import type { RoomAxis } from './cutoutPlace'
+import type { Board, Fastener, Joint } from '../types/furniture'
+import { fastenerRule } from '../data/fasteners'
+import { bridgedGap, jointContact, jointDrillings } from './drillings'
+import { bodyFasteners, groundedBoxes, seatBoxes, type BodyBox, type JointSeat } from './fastenerSeat'
 
-/** Sheet metal of a bracket or plate (mm) */
-const METAL_MM = 2
+export type { BodyBox }
 
-export interface BodyBox { centre: [number, number, number]; size: [number, number, number] }
-
-const AXES: RoomAxis[] = ['x', 'y', 'z']
-const idx = (k: RoomAxis): number => AXES.indexOf(k)
-
-/** A box from ranges per room axis. */
-function box(r: Record<RoomAxis, [number, number]>): BodyBox {
-  const c = AXES.map((k) => (r[k][0] + r[k][1]) / 2) as [number, number, number]
-  const s = AXES.map((k) => Math.max(0.5, Math.abs(r[k][1] - r[k][0]))) as [number, number, number]
-  return { centre: c, size: s }
+/** The body of one fastener of a joint: its pieces as boxes of the room, and the seat they were placed by */
+export interface PlacedBody {
+  jointId: string
+  fastener: Fastener
+  /** where it sits and how that came about (utils/fastenerSeat); null: the parts do not meet, so it has no place */
+  seat: JointSeat | null
+  /** one entry per piece: an angle's two legs (on the wall, on the stem), or a plate */
+  pieces: BodyBox[][]
+  /** per piece, the part of it that lies on the faces of its two parts (utils/fastenerSeat groundedBoxes): what the
+   *  check asks other parts and other brackets of */
+  grounded: BodyBox[][]
 }
-const span = (a: number, b: number): [number, number] => [Math.min(a, b), Math.max(a, b)]
 
 /**
  * The bodies of a joint's fasteners that have one (data/fasteners body: angle brackets, joist hangers, flat
- * connectors), as boxes of the room, at the places the drilling list gives them (jointDrillings). A bracket is an L
- * in the inner corner: one leg on the face of the part that touches with its face, one on the face of the other
- * that looks toward the first part's middle; its width is the fastener's diameter, each leg as long as its length.
- * A flat connector is a plate across the seam, on the face both parts share, or on the face of the part that
- * touches with its edge. Where the parts are apart and the joint's screws are fixed into each part, the bracket reaches
- * over the gap (utils/drillings bridgedGap): its corner on the part that meets with its face, the other leg over the gap
- * onto the other part. One rule for the 3D view and its test.
+ * connectors), each with the place it was given: at the places the drilling list gives its pieces along the joint
+ * (jointDrillings), in the seat the one rule gives it (utils/fastenerSeat, decision 0376) — an angle as an L in an
+ * inner corner, its width the fastener's diameter and each leg as long as its length; a flat connector as a plate
+ * across the seam. Where the parts are apart and the joint's screws are fixed into each part, the bracket reaches over
+ * the gap (utils/drillings bridgedGap): its corner on the wall, the other leg over the gap onto the stem. `others`: the
+ * parts that count, which an angle's corner is chosen clear of. One rule for the 3D view, the check of the bodies
+ * (utils/fastenerBodyCheck) and their tests.
  */
-export function fastenerBodies(joint: Joint, a: Board, b: Board): BodyBox[] {
-  const withBody = joint.fasteners.filter((f) => f.quantity > 0 && FASTENER_RULES[f.type]?.body)
+export function placedBodies(joint: Joint, a: Board, b: Board, others?: Board[]): PlacedBody[] {
+  const withBody = bodyFasteners(joint)
   if (withBody.length === 0) return []
+  const none = (): PlacedBody[] => withBody.map((fastener) => ({ jointId: joint.id, fastener, seat: null, pieces: [], grounded: [] }))
   const touching = jointContact(a, b)
-  if (touching === 'turned') return []
+  if (touching === 'turned') return none()
   // apart: only a bracket whose own screws are fixed into each part, and whose leg reaches the other part
   const bridged = touching === 'noContact' ? bridgedGap(joint, a, b) : null
-  if (touching === 'noContact' && !bridged?.bridges) return []
-  const contact = touching === 'noContact' ? bridged!.contact : touching
-  const gap = bridged?.gap ?? 0
+  if (touching === 'noContact' && !bridged?.bridges) return none()
   // over a gap the bracket is placed with its own screws, so the joint is read with them
-  const places = jointDrillings(bridged ? joint : { ...joint, fasteners: withBody }, a, b).places
-  const A = boardBox(a), B = boardBox(b)
-  const out: BodyBox[] = []
-  for (const p of places) {
-    const f = withBody.find((x) => x.id === p.fastenerId)
-    if (!f) continue
-    const w = Math.max(10, f.diameter), leg = Math.max(10, f.length)
-    const n = contact.normal, l = contact.line
-    const pt = [p.point.x, p.point.y, p.point.z]
-    const along: [number, number] = [pt[idx(l)] - w / 2, pt[idx(l)] + w / 2]
-    // the part touching with its face, and the other (with an edge); face to face: a plate only
-    const faceIsA = contact.faceA && !contact.faceB, faceIsB = contact.faceB && !contact.faceA
-    const body = FASTENER_RULES[f.type].body
-    if (body === 'bracket' && (faceIsA || faceIsB)) {
-      const E = faceIsA ? b : a, F = faceIsA ? a : b
-      const sideE = faceIsA ? contact.sideB : contact.sideA
-      // the face part's face toward the edge part: the contact plane, or its side of a gap
-      const plane = contact.plane - sideE * gap / 2
-      // the inner corner, as the bracket's own screws are placed (utils/drillings bracketCorner)
-      const { tE, up, faceE } = bracketCorner(E, F)
-      const r1 = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
-      const r2 = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
-      // leg on the face part: flat on the contact plane, standing off the edge part's face
-      r1[n] = span(plane, plane + sideE * METAL_MM); r1[tE] = span(faceE, faceE + up * leg); r1[l] = along
-      // leg on the edge part's face, running into it from the contact plane
-      r2[n] = span(plane, plane + sideE * leg); r2[tE] = span(faceE, faceE + up * METAL_MM); r2[l] = along
-      out.push(box(r1), box(r2))
-      continue
+  const { places, seats } = jointDrillings(bridged ? joint : { ...joint, fasteners: withBody }, a, b, others)
+  return withBody.map((fastener) => {
+    const seat = seats.get(fastener.id) ?? null
+    const at = seat?.taken?.seat
+    const pieces: BodyBox[][] = []
+    if (at) {
+      const width = Math.max(10, fastener.diameter), length = Math.max(10, fastener.length)
+      for (const p of places) if (p.fastenerId === fastener.id && fastenerRule(fastener)?.body) pieces.push(seatBoxes(at, p.point[at.along], width, length))
     }
-    // a plate across the seam, on a face: both parts' common face (same thickness axis), else the edge part's
-    const tA = roomAxisOfDim(a, boardFace(a).thicknessAxis).room, tB = roomAxisOfDim(b, boardFace(b).thicknessAxis).room
-    const host = tA === tB ? null : faceIsA ? b : faceIsB ? a : null
-    const t = host ? roomAxisOfDim(host, boardFace(host).thicknessAxis).room : tA
-    if (t === n) continue   // face to face: no seam to cover on a face
-    const hostBox = host ? boardBox(host) : { max: { x: Math.max(A.max.x, B.max.x), y: Math.max(A.max.y, B.max.y), z: Math.max(A.max.z, B.max.z) } }
-    const top = hostBox.max[t]
-    const r = { x: [0, 0], y: [0, 0], z: [0, 0] } as Record<RoomAxis, [number, number]>
-    r[t] = span(top, top + METAL_MM)
-    const plane = contact.plane
-    r[n] = host ? span(plane, plane + (host === a ? contact.sideA : contact.sideB) * leg / 2) : span(plane - leg / 2, plane + leg / 2)
+    return { jointId: joint.id, fastener, seat, pieces, grounded: at ? pieces.map((boxes) => groundedBoxes(boxes, at, a, b)) : [] }
+  })
+}
 
-    r[l] = along
-    out.push(box(r))
-  }
-  return out
+/** The boxes of every body of a joint, piece by piece (placedBodies) */
+export function fastenerBodies(joint: Joint, a: Board, b: Board, others?: Board[]): BodyBox[] {
+  return placedBodies(joint, a, b, others).flatMap((body) => body.pieces.flat())
 }

@@ -8,7 +8,7 @@ import { partNodes, worstSeverity, type FindingNode, type SeverityCounts } from 
  */
 
 /** The kinds of findings the workshop acts on */
-export const WORKSHOP_KINDS: readonly FindingKind[] = ['collision', 'drilling', 'machining', 'cutout', 'glue', 'keyDimension', 'installation', 'release', 'crossCheck']
+export const WORKSHOP_KINDS: readonly FindingKind[] = ['collision', 'drilling', 'fastenerBody', 'machining', 'cutout', 'glue', 'keyDimension', 'installation', 'release', 'crossCheck']
 
 /** Of the findings of every check, those the workshop acts on and has to look at, in the order the list gives them (worst first) */
 export function workshopFindings(findings: readonly Finding[] | undefined): Finding[] {
@@ -18,11 +18,12 @@ export function workshopFindings(findings: readonly Finding[] | undefined): Find
 /**
  * The outputs of the column that findings concern, in the column's order, each with the kinds of findings that concern
  * it: what the column counts beside an output and what it lists under it. A key dimension is on the shop drawings and
- * in the list of key dimensions, so its findings concern both.
+ * in the list of key dimensions, so its findings concern both. A bracket's body decides where its screws are drilled
+ * (decision 0377), so what the check of the bodies finds stands with the drilling list.
  */
 export const OUTPUT_KINDS = [
   { id: 'cutList', kinds: ['cutout', 'machining', 'glue'] },
-  { id: 'drilling', kinds: ['drilling'] },
+  { id: 'drilling', kinds: ['drilling', 'fastenerBody'] },
   { id: 'drawings', kinds: ['keyDimension'] },
   { id: 'keyDims', kinds: ['keyDimension'] }
 ] as const satisfies readonly { id: string; kinds: readonly FindingKind[] }[]

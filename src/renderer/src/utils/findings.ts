@@ -31,10 +31,12 @@ import { formatValue } from './units'
 import { STATE_COLORS, type UiState } from './stateColors'
 import { escapeHtml } from './textSafety'
 import { groupFindings } from './findingGroups'
+import { BODY_SEVERITY, bodyProblemKey, fastenerBodyCheck } from './fastenerBodyCheck'
+import { bodyProblemText } from './fastenerBodyText'
 
 /**
  * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
- * overlaps not judged, the room, the drilling list's notes, machining and cut-outs that are not built, glue on a face
+ * overlaps not judged, the room, the drilling list's notes, the bodies of brackets and plates, machining and cut-outs that are not built, glue on a face
  * that takes none, the assembly steps (putting a part in, reach, the build state), key dimensions and the parts that
  * compensate them, an appliance's installation requirements, same function same material, the design entries not OK
  * yet, the release, and the cross-checks of the outputs
@@ -49,7 +51,7 @@ import { groupFindings } from './findingGroups'
  * own type, FindingAcceptance) and from the window's marks, and fills `state`.
  */
 
-export const FINDING_KINDS = ['statics', 'stability', 'collision', 'room', 'drilling', 'machining', 'cutout', 'glue', 'insertion',
+export const FINDING_KINDS = ['statics', 'stability', 'collision', 'room', 'drilling', 'fastenerBody', 'machining', 'cutout', 'glue', 'insertion',
   'reach', 'buildState', 'keyDimension', 'compensation', 'installation', 'sameMaterial', 'design', 'release', 'crossCheck'] as const
 export type FindingKind = (typeof FINDING_KINDS)[number]
 
@@ -81,6 +83,7 @@ export type FindingDetail =
   | { view: 'collision' }
   | { view: 'room' }
   | { view: 'drillings' }
+  | { view: 'joint'; jointId: string }
   | { view: 'card' }
   | { view: 'step'; step: number }
   | { view: 'keyDimensions' }
@@ -210,7 +213,7 @@ const RANK: Record<Severity, number> = { critical: 0, warning: 1, unknown: 2, no
  */
 const KEY_KINDS: Readonly<Record<string, FindingKind>> = {
   statics: 'statics', piece: 'statics', stability: 'stability', racking: 'stability', collision: 'collision', 'collision?': 'collision',
-  room: 'room', 'room-cutout': 'room', drilling: 'drilling', machining: 'machining', openEdges: 'machining', cutout: 'cutout', glue: 'glue',
+  room: 'room', 'room-cutout': 'room', drilling: 'drilling', fastenerBody: 'fastenerBody', machining: 'machining', openEdges: 'machining', cutout: 'cutout', glue: 'glue',
   insertion: 'insertion', reach: 'reach', build: 'buildState', keyDimension: 'keyDimension', chain: 'keyDimension', compensation: 'compensation',
   installation: 'installation', 'installation?': 'installation', sameMaterial: 'sameMaterial', design: 'design', release: 'release', crossCheck: 'crossCheck'
 }
@@ -392,6 +395,15 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       add({ key: `drilling:${n.boardId}:${n.jointId ?? n.hardwareId ?? n.source}:${n.reason}`, kind: 'drilling', severity: drillingSeverity(n),
         partIds: n.partnerId ? [n.boardId, n.partnerId] : [n.boardId], text: `${w.part(n.boardId)}: ${drillingNoteText(n, t, lang, w.part)}`, detail: { view: 'drillings' } })
     }
+  }
+
+  // the bodies of brackets and plates (decision 0377): wider than its face, through another part, on another joint's
+  // bracket, or a place the rule cannot read. Its detail is the joint, where the side it sits on is stated
+  const partOf = new Map(activeAssemblies(project).flatMap((a) => a.boards.map((b) => [b.id, b] as const)))
+  for (const p of fastenerBodyCheck(project).problems) {
+    const partIds = [...new Set([p.boardA, p.boardB, ...(p.reason === 'through' || p.reason === 'throughUnknown' ? [p.partId!] : []), ...(p.other ? [p.other.boardA, p.other.boardB] : [])])]
+    add({ key: bodyProblemKey(p), kind: 'fastenerBody', severity: BODY_SEVERITY[p.reason], partIds, text: bodyProblemText(p, partOf, t, w.part),
+      ...(p.overMm !== undefined ? { value: p.overMm } : {}), detail: { view: 'joint', jointId: p.jointId } })
   }
 
   // machining and cut-outs that are not built as entered, glue on a face that takes none
@@ -588,13 +600,14 @@ export function filterFindings(list: readonly Finding[], f: FindingFilter): Find
 
 /**
  * The number a finding is about, as it is said beside the part (decision 0216): the utilisation in percent, the depth
- * of an overlap in the project's unit, the pieces out of reach. Undefined for a finding without a number.
+ * of an overlap in the project's unit, the pieces out of reach, the millimetres a bracket is larger than its face. Undefined for a finding without a number.
  */
 export function findingValueText(f: Pick<Finding, 'kind' | 'value'>, w: Pick<FindingWords, 't' | 'lang' | 'unit'>): string | undefined {
   if (f.value === undefined) return undefined
   if (f.kind === 'statics') return w.t('findings.value.utilisation', { u: f.value })
   if (f.kind === 'collision') return w.t('findings.value.overlap', { depth: formatValue(f.value, w.unit, w.lang) })
   if (f.kind === 'reach') return w.t('findings.value.pieces', { count: f.value })
+  if (f.kind === 'fastenerBody') return w.t('findings.value.over', { mm: f.value.toLocaleString(w.lang, { maximumFractionDigits: 1 }) })
   return undefined
 }
 

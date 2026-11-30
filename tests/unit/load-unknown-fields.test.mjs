@@ -20,6 +20,8 @@ const { validateProject, KNOWN_FIELDS, FIELD_KINDS, MAP_KINDS } = await import('
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 
 const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each', intoA: 1 })
+// a bracket with the side of the joint it sits on (decision 0376): the field is kept only on a fastener with a body
+const bracket = () => ({ id: 'f2', type: 'angle_bracket', diameter: 40, length: 40, quantity: 1, headType: 'countersunk', material: 'steel', seat: '-y' })
 const full = () => ({
   // the file's format (decision 0170): this app's, so not kept in the project and not reported
   formatVersion: 2,
@@ -81,7 +83,7 @@ const full = () => ({
         installation: { source: 'Anleitung S. 4', status: 'estimated', niche: { width: { min: 560, max: 570 }, height: { min: 590 }, depth: { min: 550 } },
           gaps: [{ side: '+y', mm: 5, note: 'Lüftung' }], connections: [{ name: 'Steckdose', x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }],
           fixings: [{ side: '-x', note: 'zwei Schrauben' }] } }
-    ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener()], note: 'vorbohren', fastenFrom: 'a' }] },
+    ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener(), bracket()], note: 'vorbohren', fastenFrom: 'a' }] },
     { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
   ],
   // the workshop's tolerances and a measured size (utils/toleranceChains)
