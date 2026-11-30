@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore, type AssemblyDrop } from '../../store/useProjectStore'
@@ -11,6 +11,7 @@ import { subtreeIds, ancestorIds, assemblyPath } from '../../utils/assemblyTree'
 import { computeJointPosition } from '../../utils/geometry'
 import { Button, Dialog } from '../ui/Dialog'
 import { PopupMenu, type MenuEntry } from '../ui/ContextMenu'
+import { treeStep } from '../../utils/treeKeys'
 import { groupBoards } from '../../utils/boardGroups'
 import { cleanShortName, doubledShortNames, partTitle, shortNameOf, MAX_SHORT_NAME } from '../../utils/partLabel'
 import { usePartLabels } from '../../hooks/usePartLabels'
@@ -225,6 +226,36 @@ export function AssemblyDrawer() {
     setPresetMenuOpen(null)
   }
 
+  // the rows as a tree for the keyboard (utils/treeKeys, decision 0297): one tab stop, the row last focused (else the
+  // first); ↑ ↓ Home End move, → ← open, close or move in and out, Enter or Space choose as a click does (with Ctrl:
+  // added to the selection). Keys in a field or a button of a row stay theirs; the window's shortcuts do not see these.
+  const treeRef = useRef<HTMLDivElement>(null)
+  const treeFocus = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const rows = [...(treeRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])]
+    const stop = rows.find((r) => r.dataset.treeKey === treeFocus.current) ?? rows[0]
+    for (const r of rows) r.tabIndex = r === stop ? 0 : -1
+  })
+  const onTreeFocus = (e: React.FocusEvent): void => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]')
+    if (!row || !treeRef.current?.contains(row)) return
+    treeFocus.current = row.dataset.treeKey ?? null
+    for (const r of treeRef.current.querySelectorAll<HTMLElement>('[role="treeitem"]')) r.tabIndex = r === row ? 0 : -1
+  }
+  const onTreeKey = (e: React.KeyboardEvent): void => {
+    const row = e.target as HTMLElement
+    if (row.getAttribute('role') !== 'treeitem') return
+    const rows = [...(treeRef.current?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])]
+    const expanded = (r: HTMLElement): boolean | undefined => (r.hasAttribute('aria-expanded') ? r.getAttribute('aria-expanded') === 'true' : undefined)
+    const step = treeStep(rows.map((r) => ({ level: +(r.getAttribute('aria-level') ?? '1') || 1, expanded: expanded(r) })), rows.indexOf(row), e.key)
+    if (!step) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (step.focus !== undefined) rows[step.focus]?.focus()
+    if (step.toggle) (row.querySelector<HTMLElement>('[data-tree-toggle]') ?? row).click()
+    if (step.choose) row.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey }))
+  }
+
   const closeAssemblyMenu = useCallback(() => setAssemblyMenu(null), [])
   const assemblyMenuEntries = (id: string): MenuEntry[] => {
     const assembly = project.assemblies.find((a) => a.id === id)
@@ -358,8 +389,15 @@ export function AssemblyDrawer() {
           }`}
           onClick={() => selectBoard(assembly.id, null)}
           onContextMenu={(e) => handleAssemblyContextMenu(e, assembly.id)}
+          role="treeitem"
+          aria-level={depth + 1}
+          aria-expanded={open}
+          aria-selected={selectedAssemblyId === assembly.id && selectedBoardIds.length === 0}
+          data-tree-key={`a:${assembly.id}`}
         >
           <button
+            data-tree-toggle=""
+            tabIndex={-1}
             onClick={(e) => {
               e.stopPropagation()
               setExpandedIds((prev) => {
@@ -486,6 +524,10 @@ export function AssemblyDrawer() {
                       selectBoard(assembly.id, board.id)
                     }
                   }}
+                  role="treeitem"
+                  aria-level={depth + 2}
+                  aria-selected={selectedBoardIds.includes(board.id)}
+                  data-tree-key={`b:${board.id}`}
                 >
                   <span
                     className="inline-block w-2 h-2 rounded-sm shrink-0 border border-white/30"
@@ -634,8 +676,9 @@ export function AssemblyDrawer() {
             </button>}
           </div>
 
-          {/* Assemblies & boards */}
-          <div className="px-2 py-2 flex-1 overflow-y-auto">
+          {/* Assemblies & boards: a tree for the keyboard */}
+          <div ref={treeRef} role="tree" aria-label={t('layout.drawer.title')} onKeyDown={onTreeKey} onFocus={onTreeFocus}
+            className="px-2 py-2 flex-1 overflow-y-auto">
             {groupBy === 'assembly' && project.assemblies.filter((a) => !a.parentId).map((a) => renderNode(a, 0))}
             {groupBy !== 'assembly' && groupBoards(project.assemblies, groupBy, project.customMaterials, lang).map((g) => {
               const open = !closedGroups.has(g.key)
@@ -644,7 +687,10 @@ export function AssemblyDrawer() {
                   <div className="flex items-center gap-1 pr-1">
                   <button
                     type="button"
+                    role="treeitem"
+                    aria-level={1}
                     aria-expanded={open}
+                    data-tree-key={`g:${g.key}`}
                     onClick={() => setClosedGroups((prev) => {
                       const next = new Set(prev)
                       if (next.has(g.key)) next.delete(g.key); else next.add(g.key)
@@ -677,6 +723,10 @@ export function AssemblyDrawer() {
                         if (e.ctrlKey || e.metaKey) toggleBoardSelection(assemblyId, board.id)
                         else selectBoard(assemblyId, board.id)
                       }}
+                      role="treeitem"
+                      aria-level={2}
+                      aria-selected={selectedBoardIds.includes(board.id)}
+                      data-tree-key={`b:${board.id}`}
                     >
                       <span className="inline-block w-2 h-2 rounded-sm shrink-0 border border-white/30" style={{ backgroundColor: board.color }} />
                       <div className="flex-1 min-w-0">
