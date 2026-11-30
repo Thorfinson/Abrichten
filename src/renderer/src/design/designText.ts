@@ -4,7 +4,7 @@ import { formatValue } from '../utils/units'
 import { roleKey } from '../utils/boardRole'
 import { getMaterialById } from '../data/materials'
 import { partFieldValue, partTitleOf, resolveLink, type ModelIndex } from './designRefs'
-import { PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type EntryDoor, type PartField } from './designModel'
+import { enteredThrough, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type EntryDoor, type PartField } from './designModel'
 import type { DesignReason, PartResult, UnknownWhy } from './designChecks'
 
 /*
@@ -110,7 +110,7 @@ export function resultText(r: PartResult, w: DesignWords): string {
 export function reasonText(r: DesignReason, w: DesignWords): string {
   const t = w.t
   switch (r.code) {
-    case 'neverChecked': case 'noCriterion': case 'isolated': case 'openQuestion': case 'cycle': case 'viaScript':
+    case 'neverChecked': case 'noCriterion': case 'isolated': case 'openQuestion': case 'cycle': case 'viaScript': case 'viaAssistant':
       return t(`design.reason.${r.code}`)
     case 'criterionUnknown': return t('design.reason.criterionUnknown', { part: (r.part ? partTitleOf(w.index, r.part) : '—') + (r.step ? ` ${atStepText(r.step, w)}` : ''), why: whyText(r.why, t) })
     case 'known': return t(`design.reason.${r.known}`)
@@ -138,11 +138,13 @@ export const viaWord = (s: Pick<DesignStamp, 'via'> | undefined, t: Translate): 
  * Through which door an entry came as it stands, in words (decision 0194), the same for the panel, the decisions log
  * and a script: "Per Skript eingetragen, im Fenster nicht bestätigt", "Per Skript eingetragen, im Fenster bestätigt
  * am 2026-03-05" (one a script entered keeps saying so), "Im Fenster bestätigt am 2026-03-05", "Im Fenster
- * eingetragen", "Nicht bekannt, ob im Fenster oder per Skript eingetragen".
+ * eingetragen", "Nicht bekannt, ob im Fenster oder per Skript eingetragen"; and for what the assistant wrote (decision
+ * 0342) "Vom Assistenten eingetragen, im Fenster nicht bestätigt", which keeps saying so once confirmed.
  */
 export function doorText(door: EntryDoor, e: Pick<DesignEntry, 'confirmedInWindow' | 'entered'>, t: Translate): string {
   if (door !== 'confirmed') return t(`design.door.${door}`)
-  const said = t(e.entered?.via === 'script' ? 'design.door.confirmedScript' : 'design.door.confirmed')
+  const through = enteredThrough(e)
+  const said = t(through === 'script' ? 'design.door.confirmedScript' : through === 'assistant' ? 'design.door.confirmedAssistant' : 'design.door.confirmed')
   const at = e.confirmedInWindow?.at
   return at ? `${said} ${t('design.panel.at', { at })}` : said
 }

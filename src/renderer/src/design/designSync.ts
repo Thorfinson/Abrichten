@@ -7,7 +7,7 @@ import { isExampleTarget } from '../services/webFiles'
 import { conflictOf, ipcErrorReason, refusalOf } from '../utils/changedFile'
 import { designFileContent, type DesignObservation } from '../../../shared/designFile'
 import { attachmentReport, namedAttachments, reportSaysSomething, soundAttachmentNames, type AttachmentFile } from '../../../shared/bundle'
-import { applyDesignAction, DesignRefusal, emptyDesign, readDesignText, todayText, type DesignActionName, type DesignContext } from './designModel'
+import { applyDesignAction, DesignRefusal, emptyDesign, readDesignText, todayText, type Agent, type DesignActionName, type DesignContext, type DesignFile } from './designModel'
 import { refusalText } from './designText'
 import { attachmentReportLines } from './attachmentText'
 import { OFF, useDesignStore } from './useDesignStore'
@@ -199,52 +199,87 @@ export function acceptFindingInWindow(key: string, statement: string, reason: st
   }, true)
 }
 
+/** The files in attachments/ as last listed, by name: what an entry may name; null while they are not listed */
+const soundNames = (files: AttachmentFile[] | null): Set<string> | null => (files ? soundAttachmentNames(files) : null)
+
+/** What an action from the window is applied against: the window's model, today, the findings as the window has them
+ *  now (what a pointer at a finding is written and checked against), the files in attachments/ as last listed (what an
+ *  entry may name), through the door "window". `agent`: who writes */
+const windowContext = (agent: Agent): DesignContext => ({ project: useProjectStore.getState().project, at: todayText(), agent, findings: ds().findings, attachments: soundNames(ds().attachments), via: 'window' })
+
+/** What `plan` applies, in order */
+export type DesignPlan = (apply: (action: DesignActionName, args: unknown[]) => unknown) => void
+
+/**
+ * What `plan` would make of the entries as the window holds them, without writing anything: the entries after it, or
+ * why not, in words — where the window writes no entries (notWritable), or an action that is refused. The same rules
+ * and the same context as the write (writeInWindow): what a proposal of entries is tried against before a person
+ * takes it over (assistant/entryProposals, spec 11 part 3). `create`: also where there is no entries file yet.
+ */
+export function tryInWindow(plan: DesignPlan, create = false, agent: Agent = 'person'): { design: DesignFile; before: DesignFile; hash: string | null } | { refused: string } {
+  const why = notWritable(create)
+  if (why) return { refused: t('design.refused.notWritable', { why }) }
+  const s = ds()
+  const ref = ui().projectFile
+  const before = s.design ?? (create && s.status === 'none' ? emptyDesign(useProjectStore.getState().project.id) : null)
+  if (!window.electronAPI?.designWrite || !ref || ref.target !== s.projectTarget || !before) return { refused: t('design.refused.noProject') }
+  let next = before
+  try {
+    const ctx = windowContext(agent)
+    plan((action, args) => {
+      const out = applyDesignAction(next, action, args, ctx)
+      next = out.design
+      return out.returned
+    })
+  } catch (err) {
+    if (err instanceof DesignRefusal) return { refused: refusalText(err, t) }
+    throw err
+  }
+  return { design: next, before, hash: s.design ? s.hash : null }
+}
+
+/** What a write from the window came to: written, or not, with why in words ('' where nothing is to be said) */
+export type WindowWrite = { written: true } | { written: false; why: string }
+
 /**
  * One write from the window of what `plan` applies (`apply` gives back what an action returns, a new entry's id): all
  * of it applies, or nothing is written. With `create`, where the held project file has no entries file beside it yet,
  * the actions are applied to an empty one and it is written as a new file (none expected: a file that appeared
- * meanwhile is not overwritten). True when written.
+ * meanwhile is not overwritten). `agent`: who writes — a person, or the assistant ('ai'), whose entries then read
+ * "entered by the assistant, not confirmed in the window" (decision 0342); the code path that calls says it, never
+ * what is written. Refused, changed outside or not written: the entries stay as they were, and the reason comes back
+ * in words.
  */
-export function writeInWindow(plan: (apply: (action: DesignActionName, args: unknown[]) => unknown) => void, create = false): Promise<boolean> {
-  return serial(async () => {
-    const why = notWritable(create)
-    if (why) { say(t('design.refused.notWritable', { why })); return false }
+export function writeInWindowTold(plan: DesignPlan, create = false, agent: Agent = 'person'): Promise<WindowWrite> {
+  return serial(async (): Promise<WindowWrite> => {
+    const tried = tryInWindow(plan, create, agent)
+    if ('refused' in tried) return { written: false, why: tried.refused }
     const s = ds()
     const api = window.electronAPI
     const ref = ui().projectFile
-    const project = useProjectStore.getState().project
-    const before = s.design ?? (create && s.status === 'none' ? emptyDesign(project.id) : null)
-    if (!api?.designWrite || !ref || ref.target !== s.projectTarget || !before) { say(t('design.refused.noProject')); return false }
-    let next = before
+    if (!api?.designWrite || !ref) return { written: false, why: t('design.refused.noProject') }
     try {
-      // the findings as the window has them now: what a pointer at a finding is written and checked against
-      // and the files in attachments/ as last listed: what an entry may name
-      const ctx: DesignContext = { project, at: todayText(), agent: 'person', findings: s.findings, attachments: s.attachments ? soundAttachmentNames(s.attachments) : null, via: 'window' }
-      plan((action, args) => {
-        const out = applyDesignAction(next, action, args, ctx)
-        next = out.design
-        return out.returned
-      })
-    } catch (err) {
-      if (err instanceof DesignRefusal) { say(refusalText(err, t)); return false }
-      throw err
-    }
-    try {
-      const written = await api.designWrite(ref.target, designFileContent(next), s.design ? s.hash : null)
-      if (ui().projectFile?.target !== ref.target) return false
-      useDesignStore.setState({ design: next, hash: written.hash, name: written.name, status: 'loaded', problems: [], unknown: s.design ? s.unknown : [], newer: false, reason: null })
-      return true
+      const written = await api.designWrite(ref.target, designFileContent(tried.design), tried.hash)
+      if (ui().projectFile?.target !== ref.target) return { written: false, why: '' }
+      useDesignStore.setState({ design: tried.design, hash: written.hash, name: written.name, status: 'loaded', problems: [], unknown: s.design ? s.unknown : [], newer: false, reason: null })
+      return { written: true }
     } catch (err) {
       console.error('Writing the design entries failed:', err)
       if (conflictOf(err)?.reason === 'changed') {
-        say(t('design.said.conflict', { name: s.name ?? '' }))
-        // read what is there now (after this turn of the queue); the sentence above says it already
+        // read what is there now (after this turn of the queue); the sentence says it already
         void readDesignNow(true)
-        return false
+        return { written: false, why: t('design.said.conflict', { name: s.name ?? '' }) }
       }
       const refused = refusalOf(err)
-      say(t('design.said.failed', { reason: refused ? t(refused.key, { name: refused.name, folder: refused.folder }) : ipcErrorReason(err) }))
-      return false
+      return { written: false, why: t('design.said.failed', { reason: refused ? t(refused.key, { name: refused.name, folder: refused.folder }) : ipcErrorReason(err) }) }
     }
+  })
+}
+
+/** writeInWindowTold, said in the window where it is refused or fails. True when written. */
+export function writeInWindow(plan: DesignPlan, create = false, agent: Agent = 'person'): Promise<boolean> {
+  return writeInWindowTold(plan, create, agent).then((r) => {
+    if (!r.written && r.why) say(r.why)
+    return r.written
   })
 }

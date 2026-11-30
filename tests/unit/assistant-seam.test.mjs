@@ -1,8 +1,8 @@
 // The seam between the assistant and a provider (spec 11, part 1, acceptance criterion 1; decision 0345): the same
 // conversation with tools runs through each provider's module, and comes out the same. The stand-in provider speaks
 // the seam from a script; the script is also played in each real provider's own wire format (assistant-wire.mjs), so
-// Anthropic's module (the official SDK), OpenRouter's and the custom endpoint's run as against their hosts. No request
-// leaves the machine and no key is real.
+// Anthropic's module (the official SDK), OpenRouter's, Google's, OpenAI's and the custom endpoint's run as against
+// their hosts. No request leaves the machine and no key is real.
 //  - text, tool calls, tool answers, sources and usage are the same through every module;
 //  - a tool's input that does not fit its schema, a tool that is not there, an input that is no JSON and a tool that
 //    fails are each answered as an error and the conversation goes on; several calls of one answer are answered in
@@ -14,7 +14,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { readFile } from 'node:fs/promises'
-import { anthropicWire, chatWire } from './assistant-wire.mjs'
+import { anthropicWire, chatWire, googleWire, openaiWire } from './assistant-wire.mjs'
 
 registerHooks({
   resolve(spec, ctx, next) {
@@ -100,6 +100,8 @@ test('the same conversation with tools runs through each provider\'s module and 
   const cases = [
     ['anthropic', 'claude-opus-5-5', anthropicWire(SCRIPT)],
     ['openrouter', 'anthropic/claude-opus-5.5', chatWire(SCRIPT)],
+    ['google', 'gemini-4-neon', googleWire(SCRIPT)],
+    ['openai', 'gpt-6.2-sol', openaiWire(SCRIPT)],
     ['custom', 'muster/plain-1', chatWire(SCRIPT, { cost: false }), 'http://localhost:11434/v1']
   ]
   for (const [provider, model, wire, endpoint] of cases) {
@@ -136,6 +138,13 @@ test('the cost of an answer: reported by the provider, from the published prices
   assert.equal(c.run.usage.costUsd, null)
   assert.equal(c.run.usage.costFrom, null)
   assert.equal(c.run.usage.inputTokens + c.run.usage.outputTokens, 2840)
+  // Google and OpenAI: their answers say tokens, and their lists no price, so the cost is not known either
+  for (const [provider, model, wire] of [['google', 'gemini-4-neon', googleWire(SCRIPT)], ['openai', 'gpt-6.2-sol', openaiWire(SCRIPT)]]) {
+    const got = await through(provider, model, wire)
+    assert.equal(got.run.usage.costUsd, null, provider)
+    assert.equal(got.run.usage.costFrom, null, provider)
+    assert.equal(got.run.usage.inputTokens + got.run.usage.outputTokens, 2840, provider)
+  }
 })
 
 test('a tool that is not there, an input that is no JSON and a tool that fails are answered as errors, not dropped', async () => {
@@ -143,14 +152,15 @@ test('a tool that is not there, an input that is no JSON and a tool that fails a
     { toolCalls: [{ name: 'no_such_tool', input: {} }, { name: 'count_parts', input: null, invalid: '{"assembly": "Muster' }, { name: 'break', input: {} }] },
     { text: 'Verstanden.' }
   ]
-  for (const [provider, model, wire] of [['stand-in', 'stand-in/tools', null], ['anthropic', 'claude-opus-5-5', anthropicWire(script)], ['openrouter', 'anthropic/claude-opus-5.5', chatWire(script)]]) {
+  for (const [provider, model, wire] of [['stand-in', 'stand-in/tools', null], ['anthropic', 'claude-opus-5-5', anthropicWire(script)], ['openrouter', 'anthropic/claude-opus-5.5', chatWire(script)], ['google', 'gemini-4-neon', googleWire(script)], ['openai', 'gpt-6.2-sol', openaiWire(script)]]) {
     const keys = memoryKeyStore('session')
     const host = createAssistantHost({ keys, desktop: true, ...(wire ? { fetch: wire.fetch } : {}) })
     const transport = transportOver(directChannel(host))
     if (provider === 'stand-in') await transport.standIn(script); else await transport.setKey(provider, KEY)
     const models = await transport.models(provider)
     const t = tools()
-    const run = await runAssistant({ transport, provider, model: models.find((m) => m.id === model), system: SYSTEM, history: [QUESTION], tools: t.list, research: false, limits: { spendUsd: null, tokens: null }, spent: NO_USAGE })
+    // (a limit in tokens: Google and OpenAI list no price, and nothing is sent to such a model without one)
+    const run = await runAssistant({ transport, provider, model: models.find((m) => m.id === model), system: SYSTEM, history: [QUESTION], tools: t.list, research: false, limits: { spendUsd: null, tokens: 1_000_000 }, spent: NO_USAGE })
     // Anthropic's SDK reads a broken input leniently and hands over what it could read; the schema then refuses it.
     // The other two hand the text over as it came. Either way the tool did not run and the call is answered.
     if (provider === 'anthropic' && run.end === 'error') { assert.fail(run.error.message) }
@@ -241,8 +251,20 @@ test('each provider lists its models, and starts with the model the owner named'
   assert.deepEqual({ input: opus.price.input, output: opus.price.output, cacheRead: opus.price.cacheRead }, { input: 4, output: 20, cacheRead: 0.2 })
   // a router that picks a model per request has no fixed price
   assert.equal(routerModels.find((m) => m.id === 'muster/auto').price, null)
+  // Google and OpenAI: not known before the list is read, then found in it by the name the owner gave
+  for (const [provider, wire, id] of [['google', googleWire([]), 'gemini-4-neon'], ['openai', openaiWire([]), 'gpt-6.2-sol']]) {
+    assert.equal(startModel(provider, []), null, provider)
+    assert.equal(startModelInfo(provider), null, provider)
+    const t = transportOver(directChannel(createAssistantHost({ keys: memoryKeyStore('session'), desktop: true, fetch: wire.fetch })))
+    await t.setKey(provider, KEY)
+    const listed = await t.models(provider)
+    assert.equal(startModel(provider, listed), id, provider)
+    // what the list does not say is not known, never "can"; research is not built for them
+    assert.deepEqual(listed.find((m) => m.id === id).abilities, { tools: null, images: null, pdf: null, webResearch: false, cachedStart: null, reportsCost: false }, provider)
+    assert.equal(listed.find((m) => m.id === id).price, null, provider)
+  }
   // the providers a person may choose: all in the desktop app, on the web page those whose host takes a browser
-  assert.deepEqual(providersOffered(false), ['anthropic', 'openrouter', 'custom'])
-  assert.deepEqual(providersOffered(true), ['anthropic', 'openrouter'])
+  assert.deepEqual(providersOffered(false), ['anthropic', 'openrouter', 'google', 'openai', 'custom'])
+  assert.deepEqual(providersOffered(true), ['anthropic', 'openrouter', 'google', 'openai'])
   assert.deepEqual(PROVIDERS.filter((p) => !p.listed).map((p) => p.id), ['stand-in'], 'the stand-in is never offered to a person')
 })

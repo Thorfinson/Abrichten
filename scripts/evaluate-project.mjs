@@ -14,8 +14,11 @@
  * needs a look; 1: something needs a look or is not known, or the file does not load; 2: wrong use.
  * As a module: import { evaluateProject, INTERFACE, queryProject, QUERY_INTERFACE } from './scripts/evaluate-project.mjs'.
  *
- * What is stable is INTERFACE below: the result's fields and what their values may be. A tool reads these and nothing
- * else of the app; tests/unit/evaluate-contract.test.mjs breaks when either side changes.
+ * What is stable is INTERFACE: the result's fields and what their values may be. A tool reads these and nothing
+ * else of the app; tests/unit/evaluate-contract.test.mjs breaks when either side changes. The contract and the wording
+ * of a result are the app's own (src/renderer/src/utils/evaluation.ts), where the assistant in the window reads the
+ * project the window holds through the same interface (spec 11 part 2); this script reads a file, runs the statics and
+ * reads the entries file beside it.
  *
  * `code.sources` is the hash of the sources the result was computed with (scripts/build-stamp.mjs, the hash a build is
  * stamped with), `scope.kind` 'counting' (the ticked assemblies, as the window) or 'all'.
@@ -32,18 +35,12 @@ import { sourcesHash } from './build-stamp.mjs'
 
 globalThis.performance ??= { now: () => Date.now() }
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
-const { staticInputs, assemblyCounts } = await app('renderer/src/utils/activeParts.ts')
+const { staticInputs } = await app('renderer/src/utils/activeParts.ts')
 const { simulateStatics, clearStaticCache } = await app('renderer/src/services/static-sim.ts')
-const { problemPlaces, staticAnswer, staticCounts } = await app('renderer/src/utils/staticLevels.ts')
-const { notCheckedText, unsureText, unsupportedText, loadPathText, fittingsText, sectionText, bearingText } = await app('renderer/src/services/contactText.ts')
-const { hardwareById, hardwareName } = await app('renderer/src/data/hardware.ts')
-const { collectFindings, withDesignFindings } = await app('renderer/src/utils/findings.ts')
-const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
-const { partLabels, partTitle } = await app('renderer/src/utils/partLabel.ts')
+// the reading interface itself: the contract, the scope, the wording of a run and of a spatial answer
+const evaluation = await app('renderer/src/utils/evaluation.ts')
 const { fileFormatOf } = await app('renderer/src/utils/fileFormat.ts')
 const { contentHash } = await app('main/safeWrite.ts')
-const { queryParts, isSpatialQuery } = await app('renderer/src/utils/spatialQuery.ts')
-const { activeAssemblies } = await app('renderer/src/utils/activeParts.ts')
 // the design module's entries file beside the project file, read as the window and the export command read it
 const { readDesignFile } = await app('main/designFile.ts')
 const { readDesignText } = await app('renderer/src/design/designModel.ts')
@@ -52,11 +49,11 @@ const { modelIndex } = await app('renderer/src/design/designRefs.ts')
 const { designFindingsOf } = await app('renderer/src/components/findings/designFindingList.ts')
 
 /** The payload per shelf the window starts with, kg (the statics legend's start value) */
-export const DEFAULT_PAYLOAD_KG = 20
+export const DEFAULT_PAYLOAD_KG = evaluation.DEFAULT_PAYLOAD_KG
 
 /** The scope and one run of the statics for a project that passed the file check: the ticked assemblies, or all */
 function runLoaded(loaded, { all, payloadKg }) {
-  const project = all ? { ...loaded, assemblies: loaded.assemblies.map((a) => (assemblyCounts(a) ? a : { ...a, visible: true })) } : loaded
+  const project = evaluation.inScope(loaded, all)
   const { boards, options } = staticInputs(project)
   clearStaticCache()
   return { loaded, project, boards, sim: simulateStatics(boards, { payloadKg, ...options }) }
@@ -77,37 +74,16 @@ export function runStatics(project, { all = false, payloadKg = DEFAULT_PAYLOAD_K
 /**
  * The contract: the version of this interface, the fields of a result and the values that are fixed words. A change to
  * any of them is a new version. Texts (`text`, `why`, `limits`) are the app's own sentences in the language asked for
- * and are for people: a tool does not parse them.
+ * and are for people: a tool does not parse them. The app's own object (utils/evaluation INTERFACE).
  */
-export const INTERFACE = Object.freeze({
-  version: 1,
-  result: ['ok', 'interface', 'code', 'file', 'sha256', 'format', 'scope', 'payloadKg', 'statics', 'findings', 'lines'],
-  code: ['version', 'sources'],
-  scope: ['kind', 'assemblies', 'leftOut', 'parts'],
-  scopeKinds: ['counting', 'all'],
-  statics: ['verdict', 'counts', 'limits', 'parts', 'problems'],
-  staticsVerdicts: ['none', 'fails', 'unsure', 'warnings', 'holds'],
-  part: ['id', 'label', 'name', 'status', 'unsure', 'verdict', 'why'],
-  statuses: ['ok', 'warning', 'critical', 'unsupported', 'notChecked'],
-  partVerdicts: ['ok', 'look', 'unknown'],
-  problem: ['id', 'kind', 'text'],
-  problemKinds: ['critical', 'unsupported', 'pathBroken', 'jointAir', 'contact', 'notChecked', 'unsure'],
-  findings: ['list', 'pending', 'absent'],
-  finding: ['key', 'kind', 'severity', 'partIds', 'text'],
-  severities: ['critical', 'warning', 'unknown', 'notChecked', 'info']
-})
+export const INTERFACE = evaluation.INTERFACE
 
 /**
  * The contract of a spatial question (queryProject): its own version, beside INTERFACE, which it leaves as it is.
  * `box` is the box around the part in the room's axes, mm; `turned` says that the part is turned at an angle and was
  * found by that box, which is larger than the part.
  */
-export const QUERY_INTERFACE = Object.freeze({
-  version: 1,
-  result: ['ok', 'interface', 'code', 'file', 'sha256', 'format', 'scope', 'query', 'parts', 'lines'],
-  query: ['region', 'inside', 'at', 'notAt'],
-  part: ['id', 'label', 'name', 'assemblyId', 'role', 'box', 'turned']
-})
+export const QUERY_INTERFACE = evaluation.QUERY_INTERFACE
 
 /** A project file read as every evaluation reads it: the bytes' hash, the format, the project in the scope asked for */
 async function readInScope(file, all, t) {
@@ -115,8 +91,7 @@ async function readInScope(file, all, t) {
   try {
     const bytes = await readFile(resolve(file))
     const raw = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes))
-    const loaded = validateProject(structuredClone(raw))
-    const project = all ? { ...loaded, assemblies: loaded.assemblies.map((a) => (assemblyCounts(a) ? a : { ...a, visible: true })) } : loaded
+    const project = evaluation.inScope(validateProject(structuredClone(raw)), all)
     return { head: { ...head, sha256: contentHash(bytes), format: fileFormatOf(raw) }, project }
   } catch (err) {
     return { head, error: { code: 'invalid-file', message: t('actions.invalidProjectFile', { reason: err.message }) } }
@@ -133,19 +108,12 @@ export async function queryProject(file, query, { lang = 'de', all = false } = {
   const { head, project, error } = await readInScope(file, all, t)
   const result = { ok: false, interface: QUERY_INTERFACE.version, ...head }
   if (error) return { ...result, error }
-  if (!isSpatialQuery(query)) return { ...result, error: { code: 'empty-query', message: 'The query names no region and no plane.' } }
-  const labels = partLabels(project.assemblies)
-  const round = (v) => Math.round(v * 1000) / 1000
-  const corner = (p) => ({ x: round(p.x), y: round(p.y), z: round(p.z) })
-  result.scope = { kind: all ? 'all' : 'counting', parts: activeAssemblies(project).reduce((n, a) => n + a.boards.length, 0) }
-  result.query = { ...(query.region ? { region: query.region } : {}), ...(query.inside ? { inside: true } : {}), ...(query.at ? { at: query.at } : {}), ...(query.notAt ? { notAt: query.notAt } : {}) }
-  result.parts = queryParts(project, query).map((f) => ({ id: f.board.id, label: labels.get(f.board.id) ?? '', name: f.board.name, assemblyId: f.assemblyId,
-    role: f.board.role ?? null, box: { min: corner(f.box.min), max: corner(f.box.max) }, turned: f.turned }))
-  const mm = (v) => String(round(v))
-  result.lines = [
-    `parts: ${result.parts.length} of ${result.scope.parts} · scope: ${result.scope.kind} · code: ${result.code.version} ${result.code.sources.slice(0, 12)}`,
-    ...result.parts.map((p) => `${partTitle(p.label, p.name)}: x ${mm(p.box.min.x)}–${mm(p.box.max.x)}, y ${mm(p.box.min.y)}–${mm(p.box.max.y)}, z ${mm(p.box.min.z)}–${mm(p.box.max.z)}${p.turned ? ' (turned: the box around it)' : ''}`)
-  ]
+  const answer = evaluation.queryAnswer(project, query, all)
+  if (!answer) return { ...result, error: { code: 'empty-query', message: 'The query names no region and no plane.' } }
+  result.scope = answer.scope
+  result.query = answer.query
+  result.parts = answer.parts
+  result.lines = [`${evaluation.queryHead(answer)} · code: ${result.code.version} ${result.code.sources.slice(0, 12)}`, ...answer.lines]
   result.ok = true
   return result
 }
@@ -166,9 +134,6 @@ async function designEntries(file, project, t, lang, now) {
   return { findings: designFindingsOf(designReport(design, project, now), { t, lang, unit: project.displayUnit, index: modelIndex(project, now) }), unread: false }
 }
 
-/** What a problem kind means for the part: to look at, or not known */
-const UNKNOWN_KINDS = new Set(['notChecked', 'unsure'])
-
 /**
  * A project file evaluated as the window evaluates it. `all`: every assembly, also the unticked ones (the window
  * computes the ticked ones: 'counting'). `payloadKg`: the payload per shelf. Never throws for a file that does not
@@ -188,61 +153,21 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
     return result
   }
   result.format = fileFormatOf(raw)
-  // the scope: the assemblies that count (the tick), or every one; named in the result either way
-  const { project, boards, sim } = runLoaded(loaded, { all, payloadKg })
-  const named = (a) => ({ id: a.id, name: a.name })
-  result.scope = {
-    kind: all ? 'all' : 'counting',
-    assemblies: project.assemblies.filter(assemblyCounts).map(named),
-    leftOut: project.assemblies.filter((a) => !assemblyCounts(a)).map(named),
-    parts: boards.length
-  }
-  result.payloadKg = payloadKg
-
-  const labels = partLabels(project.assemblies)
-  const byId = new Map(boards.map((b) => [b.id, b]))
-  const title = (id) => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
-  const kg = (v) => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })
-  // a fitting by its name, as the window's statics view names it (decision 0303)
-  const hardwareOf = (id) => { const item = hardwareById(id, project.customHardware); return item ? hardwareName(item, lang) : id }
-  // the "problems only" filter of the window (utils/staticLevels problemPlaces), in its order
-  const places = problemPlaces(sim)
-  const placeOf = new Map(places.map((p) => [p.id, p.kind]))
-  const parts = [...sim.results.values()].map((r) => {
-    const kind = placeOf.get(r.boardId)
-    const unsure = !!r.unsure?.length
-    const why = [
-      r.status === 'notChecked' ? notCheckedText(r, t) : null,
-      unsupportedText(r, t, title), fittingsText(r, t, hardwareOf), loadPathText(r, t, title),
-      ...(r.unsure ?? []).map((u) => unsureText(u, t, title, kg)),
-      sectionText(r, t, title), bearingText(r, t, title)
-    ].filter(Boolean)
-    // ok only when nothing asks for a look and nothing is in doubt; a doubt is never ok, whatever the rating
-    const verdict = kind && !UNKNOWN_KINDS.has(kind) ? 'look' : r.status === 'warning' ? 'look' : kind || unsure ? 'unknown' : 'ok'
-    return { id: r.boardId, label: labels.get(r.boardId) ?? '', name: byId.get(r.boardId)?.name ?? '', status: r.status, unsure, verdict, why }
-  }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-  const problems = places.map((p) => ({ id: p.id, kind: p.kind, text: `${title(p.id)}: ${t(`sim.level.place.${p.kind}`)}` }))
-  result.statics = { verdict: staticAnswer(sim).verdict, counts: staticCounts(sim), limits: t('sim.limits'), parts, problems }
-
-  // the one list of findings (utils/findings): what this run worked out; the rest is named as pending, never as none
+  // the scope: the assemblies that count (the tick), or every one; named in the result either way. One run of the
+  // statics, worded by the app (utils/evaluation evaluate): a verdict per part, the window's "problems only" filter, and
+  // the one list of findings of what this run worked out — the rest is named as pending, never as none
+  const { project, sim } = runLoaded(loaded, { all, payloadKg })
+  const ev = evaluation.evaluate(project, sim, { t, lang, all, payloadKg })
+  result.scope = ev.scope
+  result.payloadKg = ev.payloadKg
+  result.statics = ev.statics
   // the entries are read after the other checks, against their findings, and their own findings added last
-  const checked = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: null, crossChecks: null })
-  const entries = await designEntries(resolve(file), project, t, lang, findingsNow(checked, project))
-  const found = withDesignFindings(checked, entries.findings)
-  result.findings = {
-    list: found.findings.map((f) => ({ key: f.key, kind: f.kind, severity: f.severity, partIds: f.partIds, text: f.text })),
-    // an entries file that is there and cannot be read: its check was not worked out, which is not "there is none"
-    pending: entries.unread ? [...found.pending, 'design'] : found.pending,
-    absent: entries.unread ? found.absent.filter((k) => k !== 'design') : found.absent
-  }
-  const open = result.findings.list.filter((f) => f.severity !== 'info')
+  const entries = await designEntries(resolve(file), project, t, lang, ev.now)
+  const read = evaluation.withEntries(ev, entries)
+  result.findings = read.findings
   // the head line is data, not a sentence: the window's answer sentence is composed in its panel and not exported
-  result.lines = [
-    `statics: ${result.statics.verdict} · scope: ${result.scope.kind} · parts: ${result.scope.parts} · code: ${result.code.version} ${result.code.sources.slice(0, 12)}`,
-    ...problems.map((p) => p.text),
-    ...open.map((f) => `[${f.severity}] ${f.text}`)
-  ]
-  result.ok = parts.every((p) => p.verdict === 'ok') && open.length === 0
+  result.lines = [`${evaluation.evaluationHead(ev)} · code: ${result.code.version} ${result.code.sources.slice(0, 12)}`, ...read.lines]
+  result.ok = read.ok
   return result
 }
 

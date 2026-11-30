@@ -4,7 +4,7 @@ import { PART_FACES, type ApplianceInstallation, type Board, type PartFace, type
 import { useProjectStore } from '../../store/useProjectStore'
 import { fixingJoints, installationCheck, nicheAxes, nicheDimensionId, unjoinedFixings, type InstallationCheck } from '../../utils/installation'
 import { keyDimensionChecks } from '../../utils/keyDims'
-import { limitsText } from '../../utils/limits'
+import { installationCheckLines } from '../../utils/installationText'
 import { partFront } from '../../utils/partFront'
 import { activeAssemblies, countingJoints } from '../../utils/activeParts'
 import { numberFieldValue } from '../../utils/units'
@@ -122,27 +122,10 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
         <div className="mt-2 flex flex-col gap-0.5" data-testid="install-checks">
           {check.turned && <div className={STATE_CLASSES.unknown.soft}>{t('install.turned')}</div>}
           {check.niche.length > 0 && partFront(seen) !== '+z' && <div className="text-chrome-hint" data-testid="install-axes">{t('install.nicheAxes', { width: axes.width, depth: axes.depth })}</div>}
-          {check.niche.map((n) => (
-            <div key={n.dim} data-state={n.state} className={n.state === 'out' ? STATE_CLASSES.critical.soft : n.state === 'unknown' ? STATE_CLASSES.unknown.soft : 'text-white/60'}>
-              {n.value === null
-                ? t('install.nicheUnknown', { dim: t(`install.niche.${n.dim}`), why: t(`install.why.${n.why}`) })
-                : t(n.state === 'ok' ? 'install.nicheOk' : 'install.nicheOut', { dim: t(`install.niche.${n.dim}`), mm: n.value, range: limitsText(n.range) }) + (n.fromFloor ? ` ${t('install.fromFloor')}` : '')}
-            </div>
-          ))}
-          {check.gaps.map((g, i) => (
-            <div key={`g${i}`} data-state={g.state} className={g.state === 'out' ? STATE_CLASSES.critical.soft : 'text-white/60'}>
-              {g.gap === null ? t('install.gapFree', { side: side(g.side), need: g.need }) : t(g.state === 'ok' ? 'install.gapOk' : 'install.gapOut', { side: side(g.side), need: g.need, mm: g.gap, part: name(g.partId!) })}
-            </div>
-          ))}
-          {check.connections.map((c, i) => (
-            <div key={`c${i}`} data-state={c.state} className={c.state === 'out' ? STATE_CLASSES.critical.soft : 'text-white/60'}>
-              {c.state === 'out' ? t('install.zoneOut', { name: c.name, parts: c.parts.map(name).join(', ') })
-                : c.freedBy?.length ? t('install.zoneFreed', { name: c.name, parts: c.freedBy.map(name).join(', ') }) : t('install.zoneOk', { name: c.name })}
-            </div>
-          ))}
-          {check.fixings.map((f, i) => (
-            <div key={`f${i}`} data-state={f.state} className={f.state === 'out' ? STATE_CLASSES.critical.soft : 'text-white/60'}>
-              {f.state === 'ok' ? t(f.jointId ? 'install.fixingJoined' : 'install.fixingNoJoint', { side: side(f.side), part: name(f.partId!) }) : t('install.fixingOut', { side: side(f.side) })}
+          {/* one line per niche size, gap, zone and fixing side, in the words the assistant is told too (utils/installationText) */}
+          {installationCheckLines(check, (key, values) => t(key, values ?? {}), name).map((line) => (
+            <div key={line.key} data-state={line.state} className={line.state === 'out' ? STATE_CLASSES.critical.soft : line.state === 'unknown' ? STATE_CLASSES.unknown.soft : 'text-white/60'}>
+              {line.text}
             </div>
           ))}
           {toJoin.length > 0 && (

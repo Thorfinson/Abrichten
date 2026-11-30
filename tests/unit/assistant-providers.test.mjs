@@ -54,8 +54,10 @@ test('a provider\'s wire format is known to its module alone, and loads only whe
   assert.deepEqual(importers('anthropic'), ['shared/assistant/host.ts'])
   assert.deepEqual(importers('openrouter'), ['shared/assistant/host.ts'])
   assert.deepEqual(importers('custom'), ['shared/assistant/host.ts'])
-  assert.deepEqual(importers('openaiCompatible'), ['shared/assistant/custom.ts', 'shared/assistant/openrouter.ts'])
-  for (const module of ['anthropic', 'openrouter', 'custom']) assert.match(code['shared/assistant/host.ts'], new RegExp(`${module}: \\(\\) => import\\('\\./${module}'\\)`), `${module} is loaded when first asked`)
+  assert.deepEqual(importers('google'), ['shared/assistant/host.ts'])
+  assert.deepEqual(importers('openai'), ['shared/assistant/host.ts'])
+  assert.deepEqual(importers('openaiCompatible'), ['shared/assistant/custom.ts', 'shared/assistant/google.ts', 'shared/assistant/openai.ts', 'shared/assistant/openrouter.ts'])
+  for (const module of ['anthropic', 'openrouter', 'google', 'openai', 'custom']) assert.match(code['shared/assistant/host.ts'], new RegExp(`${module}: \\(\\) => import\\('\\./${module}'\\)`), `${module} is loaded when first asked`)
   // the host itself runs in the page's worker and in the main process (which loads it when the window first asks);
   // the window's other files take only its types
   const hostValue = files.filter((f) => /^import \{(?![^}]*\btype\b[^}]*\}).*\} from '[^']*shared\/assistant\/host'|^import \{[^}]*\b(createAssistantHost|memoryKeyStore|guard)\b[^}]*\} from '[^']*assistant\/host'/m.test(code[f])).sort()
@@ -105,7 +107,7 @@ test('the key\'s field keeps nothing, and nothing that holds a key writes a log'
 })
 
 test('every provider has a module, a place for its key and its limit, and a start model; the web page\'s hosts are the script\'s', () => {
-  assert.deepEqual([...PROVIDER_IDS], ['anthropic', 'openrouter', 'custom', 'stand-in'])
+  assert.deepEqual([...PROVIDER_IDS], ['anthropic', 'openrouter', 'google', 'openai', 'custom', 'stand-in'])
   for (const p of PROVIDERS) {
     for (const host of p.hosts) assert.match(host, /^https:\/\/[a-z0-9.-]+$/, `${p.id}: ${host}`)
     if (p.needsKey) {
@@ -115,14 +117,22 @@ test('every provider has a module, a place for its key and its limit, and a star
     }
     assert.equal(providerInfo(p.id).id, p.id)
   }
-  // offered on the web page: exactly the hosts the build script publishes the page with (decision 0346)
+  // offered on the web page: exactly the hosts the build script publishes the page with (decisions 0346 and 0367)
   assert.deepEqual(webPageHosts(), [...PROVIDER_HOSTS].sort())
-  assert.deepEqual(PROVIDERS.filter((p) => p.web && p.listed).map((p) => p.id), ['anthropic', 'openrouter'])
+  assert.deepEqual(webPageHosts(), ['https://api.anthropic.com', 'https://api.openai.com', 'https://generativelanguage.googleapis.com', 'https://openrouter.ai'])
+  assert.deepEqual(PROVIDERS.filter((p) => p.web && p.listed).map((p) => p.id), ['anthropic', 'openrouter', 'google', 'openai'])
+  // each provider has a host of its own: a key never travels to another provider's
+  const hosts = PROVIDERS.flatMap((p) => p.hosts)
+  assert.equal(new Set(hosts).size, hosts.length)
   // the start models, as the owner named them: Opus 5.5 at Anthropic and through OpenRouter
   assert.equal(startModel('anthropic', []), 'claude-opus-5-5')
   assert.equal(startModel('openrouter', [{ id: 'anthropic/claude-opus-5.5:batch', name: 'Anthropic: Claude Opus 5.5 (batch)' }, { id: 'anthropic/claude-opus-5.5', name: 'Anthropic: Claude Opus 5.5' }]), 'anthropic/claude-opus-5.5')
   assert.equal(startModel('openrouter', [{ id: 'muster/plain-1', name: 'Muster: Plain 1' }]), null, 'not in the list: the person chooses')
   assert.equal(startModel('custom', [{ id: 'llama', name: 'llama' }]), null)
+  // "Gemini Neon" at Google and "Sol 6.2" at OpenAI: found in the list by the name, and no id of them stands in the sources
+  assert.equal(startModel('google', [{ id: 'gemini-4-hydrogen', name: 'gemini-4-hydrogen' }, { id: 'gemini-4-neon', name: 'gemini-4-neon' }]), 'gemini-4-neon')
+  assert.equal(startModel('openai', [{ id: 'gpt-5.6-sol', name: 'gpt-5.6-sol' }, { id: 'gpt-6.2-sol', name: 'gpt-6.2-sol' }]), 'gpt-6.2-sol')
+  for (const f of files) assert.doesNotMatch(lines(code[f]), /gemini-\d|gpt-\d/i, `${f} names a model id of Google or OpenAI`)
 })
 
 test('the words of every failure, of everything a model can lack and of where a key is kept exist in both languages', async () => {

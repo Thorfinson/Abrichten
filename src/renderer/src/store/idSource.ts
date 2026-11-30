@@ -6,7 +6,7 @@
  */
 
 /** A random id, as the store has always given (8 characters, letters and digits) */
-const randomId = (): string => Math.random().toString(36).slice(2, 10)
+export const randomId = (): string => Math.random().toString(36).slice(2, 10)
 
 let idSource: (() => string | undefined) | null = null
 let clock: (() => string) | null = null
