@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { activeAssemblies } from '../../utils/activeParts'
@@ -162,7 +163,7 @@ export function KeyDimensionsPanel() {
   const partOptions = boards.map((b) => <option key={b.id} value={b.id}>{partTitle(labels.get(b.id), b.name)}</option>)
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('keyDims.title')}
       titleId="key-dimensions-title"
       onClose={() => setShow(false)}
@@ -171,7 +172,6 @@ export function KeyDimensionsPanel() {
         {/* one row: the hint gives way, the whole of it in its title */}
         <span className="mr-auto min-w-0 flex-1 truncate text-xs text-chrome-muted" title={locked ? readOnly : t('keyDims.hint')} data-testid="key-dimension-hint">{locked ? readOnly : t('keyDims.hint')}</span>
         {!locked && <Button onClick={startNew} disabled={boards.length === 0} data-testid="key-dimension-add">{t('keyDims.add')}</Button>}
-        <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
       {checks.length === 0 && !draft && <p className="text-sm italic text-chrome-hint">{t('keyDims.none')}</p>}
@@ -350,6 +350,6 @@ export function KeyDimensionsPanel() {
           </div>
         )}
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { printHtml } from '../../utils/printHtml'
-import { Dialog, Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { exportFile } from '../../services/exportFile'
 import { workshopOutput } from '../../utils/machiningOutput'
 import { currentRowSettings, rowSettings, useRowFields } from '../../utils/drillingRows'
@@ -51,7 +52,7 @@ export function ShopDrawingsPanel() {
   }
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('shopDrawings.title')}
       titleId="shop-drawings-title"
       onClose={() => setShowShopDrawingsPanel(false)}
@@ -61,7 +62,6 @@ export function ShopDrawingsPanel() {
         <span className="mr-auto text-xs text-chrome-muted">{t('dlg.shopSummary', { count: totalBoards })}</span>
         <Button onClick={handleDxf} disabled={totalBoards === 0}>{t('shopDrawings.exportDxf')}</Button>
         <Button variant="primary" onClick={() => printHtml(html)} disabled={totalBoards === 0}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShowShopDrawingsPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
@@ -99,6 +99,6 @@ export function ShopDrawingsPanel() {
           className="min-h-0 w-full flex-1 rounded border border-chrome-border bg-white"
         />
       )}
-    </Dialog>
+    </OutputFrame>
   )
 }

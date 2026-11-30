@@ -11,7 +11,8 @@ import { faceSideNames } from '../../utils/cutoutText'
 import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
-import { Dialog, Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { exportFile } from '../../services/exportFile'
 import { numberFieldValue } from '../../utils/units'
 import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
@@ -147,7 +148,7 @@ export function BoringPanel() {
   )
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('boring.title')}
       titleId="boring-panel-title"
       onClose={() => setShowBoringPanel(false)}
@@ -158,7 +159,6 @@ export function BoringPanel() {
         </span>
         <Button onClick={handleExport} disabled={holes.length === 0 && plan.notes.length === 0}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={holes.length === 0 && plan.notes.length === 0}>{t('cutting.printPdf')}</Button>
-        <Button onClick={() => setShowBoringPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} className="-mx-4 -mt-4 mb-4" />
@@ -274,6 +274,6 @@ export function BoringPanel() {
         {noteList(otherNotes, 'boring-notes', t('boring.notesTitle'))}
         <p className="text-[11px] text-chrome-muted">{t('drilling.sourceGuide')}</p>
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, LABEL_CLASS } from '../ui/Dialog'
+import { OutputFrame } from '../manufacturing/OutputFrame'
 import { printHtml } from '../../utils/printHtml'
 import { parseNumber } from '../../utils/units'
 import { PLAN_VIEWS, VIEW_FRAME, depthRange, planSetHtml, planSetSpecs, sheetTitle, type PlanView } from '../../utils/planSet'
@@ -61,7 +62,7 @@ export function PlanSetPanel() {
   }
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('planSet.title')}
       titleId="plan-set-title"
       onClose={() => setShow(false)}
@@ -70,7 +71,6 @@ export function PlanSetPanel() {
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" data-testid="plan-set-revision">{line(pending, false)}</span>
         <Button variant="primary" onClick={print}>{t('planSet.print')}</Button>
-        <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
       <ReleaseMark mark={release} className="-mx-3 -mt-3" />
@@ -101,6 +101,6 @@ export function PlanSetPanel() {
       {/* sandbox="" : no scripts, no same-origin access; tabIndex -1 keeps focus in the dialog */}
       <iframe title={t('planSet.preview')} sandbox="" srcDoc={html} tabIndex={-1}
         className="min-h-0 w-full flex-1 rounded border border-chrome-border bg-white" />
-    </Dialog>
+    </OutputFrame>
   )
 }

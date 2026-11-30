@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useUIStore, type UIState } from '../../store/useUIStore'
+import { dockedOutput, useUIStore, type OutputFlag, type UIState } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
@@ -17,10 +17,11 @@ import { Icon, type IconName } from '../layout/Icon'
 
 /*
  * The manufacturing workspace (decision 0182): a third way to work on the same model, beside design and assembly. It
- * gathers what the workshop gets — the outputs, each opened from here as from the Panels menu, the DXF exported at once
- * — with the release gate and the cross-checks of the outputs, and the findings that concern the workshop. Like the
- * assembly workspace it reads the design and changes nothing of it (store/designLock.ts); releasing waits for the
- * design workspace (decision 0081). A cyan band under the toolbar, the column on the left; the model stays in the middle.
+ * gathers what the workshop gets — the outputs, the DXF exported at once — with the release gate and the cross-checks
+ * of the outputs, and the findings that concern the workshop. Like the assembly workspace it reads the design and
+ * changes nothing of it (store/designLock.ts); releasing waits for the design workspace (decision 0081). A cyan band
+ * under the toolbar, the column on the left. The column is the index of the outputs: the one it opens docks in the main
+ * area beside the model (OutputDock, OutputFrame, decision 0328), one at a time, and is marked in the column.
  */
 
 const on = (s: Pick<UIState, 'workspace'>): boolean => s.workspace === 'manufacturing'
@@ -73,7 +74,8 @@ function useCrossChecks(active: boolean): { list: CrossCheckFinding[] | null; pe
   return { list: result?.list ?? null, pending: !result || result.project !== project }
 }
 
-interface Output { id: string; icon: IconName; open: () => void; kinds?: FindingKind[] }
+/** An output of the column: `flag` is its panel's show-flag (the DXF has none: it is exported at once) */
+interface Output { id: string; icon: IconName; open: () => void; flag?: OutputFlag; kinds?: FindingKind[] }
 
 /** Left column of the manufacturing workspace: the release, the outputs, the cross-checks, the workshop's findings */
 export function ManufacturingColumn() {
@@ -85,6 +87,8 @@ export function ManufacturingColumn() {
   const mark = useReleaseMark(shown)
   const findings = useFindings()
   const cross = useCrossChecks(shown)
+  // the output docked in the main area: marked in the column, which is its index (decision 0328)
+  const docked = useUIStore(dockedOutput)
   const [exported, setExported] = useState<string | null>(null)
   const workshop = useMemo(() => (findings?.findings ?? []).filter((f) => WORKSHOP_KINDS.includes(f.kind) && ATTENTION.includes(f.severity)), [findings])
   if (!shown) return null
@@ -97,15 +101,15 @@ export function ManufacturingColumn() {
       .then((done) => { if (done) setExported(file) })
   }
   const outputs: Output[] = [
-    { id: 'cutList', icon: 'table', open: () => ui().setShowCuttingList(true), kinds: ['cutout', 'machining', 'glue'] },
-    { id: 'nesting', icon: 'nesting', open: () => ui().setShowNestingPanel(true) },
-    { id: 'drilling', icon: 'boring', open: () => ui().setShowBoringPanel(true), kinds: ['drilling'] },
-    { id: 'drawings', icon: 'drawings', open: () => ui().setShowShopDrawingsPanel(true), kinds: ['keyDimension'] },
+    { id: 'cutList', icon: 'table', flag: 'showCuttingList', open: () => ui().setShowCuttingList(true), kinds: ['cutout', 'machining', 'glue'] },
+    { id: 'nesting', icon: 'nesting', flag: 'showNestingPanel', open: () => ui().setShowNestingPanel(true) },
+    { id: 'drilling', icon: 'boring', flag: 'showBoringPanel', open: () => ui().setShowBoringPanel(true), kinds: ['drilling'] },
+    { id: 'drawings', icon: 'drawings', flag: 'showShopDrawingsPanel', open: () => ui().setShowShopDrawingsPanel(true), kinds: ['keyDimension'] },
     { id: 'dxf', icon: 'drawings', open: exportDxf },
-    { id: 'order', icon: 'cost', open: () => ui().setShowOrderListPanel(true) },
-    { id: 'binder', icon: 'table', open: () => ui().setShowBinderPanel(true) },
-    { id: 'planSet', icon: 'drawings', open: () => ui().setShowPlanSetPanel(true) },
-    { id: 'keyDims', icon: 'tolerance', open: () => ui().setShowKeyDimensionsPanel(true), kinds: ['keyDimension'] }
+    { id: 'order', icon: 'cost', flag: 'showOrderListPanel', open: () => ui().setShowOrderListPanel(true) },
+    { id: 'binder', icon: 'table', flag: 'showBinderPanel', open: () => ui().setShowBinderPanel(true) },
+    { id: 'planSet', icon: 'drawings', flag: 'showPlanSetPanel', open: () => ui().setShowPlanSetPanel(true) },
+    { id: 'keyDims', icon: 'tolerance', flag: 'showKeyDimensionsPanel', open: () => ui().setShowKeyDimensionsPanel(true), kinds: ['keyDimension'] }
   ]
   const rel = STATE_CLASSES[releaseState(mark.state)]
   const crossCounts = cross.list ? { ok: cross.list.filter((c) => c.state === 'ok').length, differs: cross.list.filter((c) => c.state === 'differs').length, unknown: cross.list.filter((c) => c.state === 'unknown').length } : null
@@ -135,17 +139,19 @@ export function ManufacturingColumn() {
         </button>
       </section>
 
-      {/* The outputs, each opened as from the Panels menu */}
+      {/* The outputs: the column is their index. The one opened docks beside the model and is marked here */}
       <section className="px-2">
         <h3 className="px-1 section-label text-chrome-hint mb-1">{t('manufacturing.outputs')}</h3>
         <ul className="space-y-0.5">
           {outputs.map((o) => {
             const n = count(o.kinds)
+            const current = !!o.flag && o.flag === docked
             return (
               <li key={o.id}>
                 <button type="button" onClick={o.open} data-testid={`manufacturing-out-${o.id}`} title={t(`manufacturing.out.${o.id}Desc`)}
-                  className="w-full flex items-center gap-2 px-1.5 py-1 rounded text-left hover:bg-chrome-surface">
-                  <Icon name={o.icon} className="w-3.5 h-3.5 text-chrome-muted shrink-0" />
+                  aria-current={current ? 'true' : undefined}
+                  className={`w-full flex items-center gap-2 px-1.5 py-1 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-action ${current ? 'bg-chrome-surface shadow-[inset_2px_0_0_var(--color-ws-manufacturing)]' : 'hover:bg-chrome-surface'}`}>
+                  <Icon name={o.icon} className={`w-3.5 h-3.5 shrink-0 ${current ? 'text-chrome-text' : 'text-chrome-muted'}`} />
                   <span className="flex-1 min-w-0">
                     <span className="block truncate">{t(`manufacturing.out.${o.id}`)}{o.id === 'dxf' ? ` – ${t('manufacturing.export')}` : ''}</span>
                     <span className="block truncate text-meta text-chrome-hint">{t(`manufacturing.out.${o.id}Desc`)}</span>
