@@ -10,6 +10,7 @@ import { DEFLECTION_CASES as DEFLECTION_CASES_LIMITS, isDeflectionLimit, OWN_DEF
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
 import { FIELD_SM_CLASS } from '../ui/Dialog'
+import { EstimatedMark } from '../ui/EstimatedMark'
 
 interface BoardLoadFieldProps {
   assemblyId: string
@@ -183,10 +184,13 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
         step="any"
         placeholder={String(fromMaterial)}
         testId="board-weight-field"
-        onCommit={(kg) => useProjectStore.getState().updateBoard(assemblyId, board.id, { weightKg: kg })}
+        // a weight taken away takes what was said of where it came from with it (decision 0364)
+        onCommit={(kg) => useProjectStore.getState().updateBoard(assemblyId, board.id, kg === undefined && board.weightBasis ? { weightKg: kg, weightBasis: undefined } : { weightKg: kg })}
       />
       <span className="text-meta text-chrome-muted">kg</span>
     </div>
+    {/* a weight the assistant filled in, confirmed by no person yet: estimated, and said here (decision 0364) */}
+    {board.weightKg !== undefined && <EstimatedMark kind="weight" id={board.id} basis={board.weightBasis} testId="board-weight-estimated" />}
     <BoardDeflectionField assemblyId={assemblyId} board={board} />
     </>
   )

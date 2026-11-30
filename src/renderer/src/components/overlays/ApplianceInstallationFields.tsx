@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { STATE_CLASSES } from '../../utils/stateColors'
+import { STATE_CLASSES, knownClass } from '../../utils/stateColors'
 import { PART_FACES, type ApplianceInstallation, type Board, type PartFace, type SizeRange } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
 import { fixingJoints, installationCheck, nicheAxes, nicheDimensionId, unjoinedFixings, type InstallationCheck } from '../../utils/installation'
 import { keyDimensionChecks } from '../../utils/keyDims'
-import { installationCheckLines } from '../../utils/installationText'
+import { installationCheckLines, installationEstimatedText } from '../../utils/installationText'
 import { partFront } from '../../utils/partFront'
 import { activeAssemblies, countingJoints } from '../../utils/activeParts'
 import { numberFieldValue } from '../../utils/units'
@@ -31,9 +31,12 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
   const updateBoard = useProjectStore((s) => s.updateBoard)
   const labels = usePartLabels()
   const req = board.installation ?? {}
-  const write = (next: ApplianceInstallation): void => {
-    const empty = !next.source && !next.niche && !next.gaps?.length && !next.connections?.length && !next.fixings?.length
-    updateBoard(assemblyId, board.id, { installation: empty ? undefined : next })
+  const write = (given: ApplianceInstallation): void => {
+    const none = !given.niche && !given.gaps?.length && !given.connections?.length && !given.fixings?.length
+    // "estimated" says how requirements are known: with the last of them gone it says nothing, and goes too (decision 0364)
+    const { status: _status, ...bare } = given
+    const next = none ? bare : given
+    updateBoard(assemblyId, board.id, { installation: none && !next.source ? undefined : next })
   }
   const num = (s: string): number | undefined => { const n = numberFieldValue(s); return n !== null && n >= 0 ? n : undefined }
   const setRange = (dim: (typeof DIMS)[number], key: keyof SizeRange, value: string): void => {
@@ -61,8 +64,18 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
   const zoneKeys: (keyof Zone)[] = ['x', 'y', 'z', 'width', 'height', 'depth']
 
   return (
-    <div data-testid="appliance-installation" className="text-meta">
+    <div data-testid="appliance-installation" className="text-meta" data-known={req.status === 'estimated' ? 'estimated' : 'known'}>
       <div className="text-meta text-chrome-hint mt-1 mb-1">{t('install.hint')}</div>
+      {/* filled in by the assistant, confirmed by no person yet: estimated, in the one key for how a value is known
+          (decisions 0218, 0364). Only a person confirms: the mark goes, the source line stays */}
+      {req.status === 'estimated' && (
+        <div className={`mb-1 ${knownClass('estimated')}`} data-testid="install-estimated">
+          <div>{installationEstimatedText({ estimated: true, source: req.source }, (key, values) => t(key, values ?? {}))}</div>
+          {/* design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out; the store refuses the change there */}
+          <button type="button" className="mt-0.5 rounded border border-white/15 px-1.5 py-0.5 text-white/80 hover:text-white" data-testid="install-confirm"
+            title={t('estimated.confirmTitle')} onClick={() => useProjectStore.getState().confirmEstimated('installation', board.id)}>{t('estimated.confirm')}</button>
+        </div>
+      )}
       <CommitInput
         type="text" value={req.source ?? ''} placeholder={t('install.source')} aria-label={t('install.source')}
         onCommit={(v) => write({ ...req, source: cleanName(v, '') || undefined })} className={`w-full ${INPUT}`}

@@ -202,6 +202,8 @@
     "nicheUnknown": "Niche {{dim}}: unknown – {{why}}",
     "fromFloor": "(from the floor, y = 0)",
     "nicheAxes": "The niche's width and depth follow the appliance's front: width along {{width}}, depth along {{depth}}.",
+    "estimated": "The installation requirements are estimated: filled in by the assistant ({{source}}) and confirmed by no person. The check counts with them; \"met\" means met against these values.",
+    "estimatedNoSource": "The installation requirements are estimated: filled in by the assistant, with no source named, and confirmed by no person. The check counts with them; \"met\" means met against these values.",
     "asKeyDims": "The niche sizes are key dimensions ({{keys}}): in 3D, on the part drawings and at the step that installs the appliance.",
     "why": {"nothingAbove": "nothing above it in the model", "nothingBeside": "no part on both sides in the model", "nothingBehind": "nothing behind it in the model"},
     "gapFree": "{{side}}: free, no part in the model (needs {{need}} mm)",
@@ -2938,6 +2940,10 @@
     },
     "text": {
       "utilisation": "utilisation {{u}} %",
+      "weightEstimated": "The weight ({{kg}} kg) is estimated: filled in by the assistant and confirmed by no person. The statics count with it.",
+      "hardwareEstimated": "Hardware \"{{name}}\" is estimated: filled in by the assistant and confirmed by no person. The statics count with the gap it bridges.",
+      "estimatedFrom": "Source: {{source}}",
+      "estimatedNoSource": "No source is named.",
       "warningRated": "warning, utilisation {{u}} %",
       "tips": "{{piece}} tips: {{dirs}}",
       "alone": "on its own",
@@ -3020,11 +3026,22 @@
     "resultWouldChange": "Opening the result would change it:",
     "project": "project",
     "changedUndescribed": "project: changed; the change is not described here",
+    "confirmValueByPerson": "Only a person confirms an estimated value, in the window: confirming says that someone compared the value with its source. A script and the assistant can mark a value as estimated (markEstimated); they cannot confirm it.",
+    "markedEstimated_one": "{{count}} value the assistant fills in is marked as estimated until you confirm it in the window.",
+    "markedEstimated_other": "{{count}} values the assistant fills in are marked as estimated until you confirm them in the window.",
     "confirmOrderByPerson": "A script cannot confirm the assembly order: confirming says that a person has checked the order, and that is done in the window (\"Confirm the order\"). A script can mark it as a suggestion (\"suggested\") or take the statement away (null).",
     "orderAgain": {
       "script": "The assembly order was confirmed by a person; this script changed it, so it is a suggestion again until a person confirms it in the window.",
       "assistant": "The assembly order is confirmed by a person; this proposal changes it, so it would be a suggestion again until a person confirms it in the window."
     }
+  },
+  "estimated": {
+    "confirm": "Confirm",
+    "confirmTitle": "You compared the value with its source: it then reads as known. Only a person can do this.",
+    "weight": "Estimated: filled in by the assistant ({{source}}), confirmed by no person. The statics count with this weight.",
+    "weightNoSource": "Estimated: filled in by the assistant, with no source named, confirmed by no person. The statics count with this weight.",
+    "hardware": "Estimated: filled in by the assistant ({{source}}), confirmed by no person.",
+    "hardwareNoSource": "Estimated: filled in by the assistant, with no source named, confirmed by no person."
   },
   "proposal": {
     "title": "The assistant's proposal",

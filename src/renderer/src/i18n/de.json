@@ -202,6 +202,8 @@
     "nicheUnknown": "Nische {{dim}}: unbekannt – {{why}}",
     "fromFloor": "(ab Fußboden, y = 0)",
     "nicheAxes": "Breite und Tiefe der Nische folgen der Vorderseite des Geräts: Breite entlang {{width}}, Tiefe entlang {{depth}}.",
+    "estimated": "Die Einbauvorgaben sind geschätzt: vom Assistenten übernommen ({{source}}) und von keiner Person bestätigt. Die Prüfung rechnet mit ihnen; „erfüllt“ heißt erfüllt gegen diese Werte.",
+    "estimatedNoSource": "Die Einbauvorgaben sind geschätzt: vom Assistenten übernommen, ohne genannte Quelle, und von keiner Person bestätigt. Die Prüfung rechnet mit ihnen; „erfüllt“ heißt erfüllt gegen diese Werte.",
     "asKeyDims": "Die Nischenmaße sind Schlüsselmaße ({{keys}}): in 3D, auf den Teilezeichnungen und am Schritt, der das Gerät einbaut.",
     "why": {"nothingAbove": "nichts darüber im Modell", "nothingBeside": "nicht auf beiden Seiten ein Teil im Modell", "nothingBehind": "nichts dahinter im Modell"},
     "gapFree": "{{side}}: frei, kein Teil im Modell (verlangt {{need}} mm)",
@@ -2936,6 +2938,10 @@
     },
     "text": {
       "utilisation": "Auslastung {{u}} %",
+      "weightEstimated": "Das Gewicht ({{kg}} kg) ist geschätzt: vom Assistenten übernommen und von keiner Person bestätigt. Die Statik rechnet damit.",
+      "hardwareEstimated": "Beschlag „{{name}}“ ist geschätzt: vom Assistenten übernommen und von keiner Person bestätigt. Die Statik rechnet mit dem Spalt, den er überbrückt.",
+      "estimatedFrom": "Quelle: {{source}}",
+      "estimatedNoSource": "Eine Quelle ist nicht genannt.",
       "warningRated": "Warnung, Auslastung {{u}} %",
       "tips": "{{piece}} kippt: {{dirs}}",
       "alone": "von allein",
@@ -3018,11 +3024,22 @@
     "resultWouldChange": "Das Ergebnis würde beim Öffnen geändert:",
     "project": "Projekt",
     "changedUndescribed": "Projekt: geändert; die Änderung ist hier nicht beschrieben",
+    "confirmValueByPerson": "Einen geschätzten Wert bestätigt nur eine Person, im Fenster: Bestätigen heißt, dass jemand den Wert mit seiner Quelle verglichen hat. Ein Skript und der Assistent können einen Wert als geschätzt kennzeichnen (markEstimated), bestätigen können sie ihn nicht.",
+    "markedEstimated_one": "{{count}} Wert, den der Assistent einträgt, ist als geschätzt gekennzeichnet, bis du ihn im Fenster bestätigst.",
+    "markedEstimated_other": "{{count}} Werte, die der Assistent einträgt, sind als geschätzt gekennzeichnet, bis du sie im Fenster bestätigst.",
     "confirmOrderByPerson": "Ein Skript kann die Montagereihenfolge nicht bestätigen: Bestätigen heißt, dass eine Person die Reihenfolge geprüft hat, und das geschieht im Fenster („Reihenfolge bestätigen“). Ein Skript kann sie als Vorschlag kennzeichnen (\"suggested\") oder die Angabe entfernen (null).",
     "orderAgain": {
       "script": "Die Montagereihenfolge war von einer Person bestätigt; dieses Skript hat sie geändert, sie gilt wieder als Vorschlag, bis eine Person sie im Fenster bestätigt.",
       "assistant": "Die Montagereihenfolge ist von einer Person bestätigt; dieser Vorschlag ändert sie, und sie gilt dann wieder als Vorschlag, bis eine Person sie im Fenster bestätigt."
     }
+  },
+  "estimated": {
+    "confirm": "Bestätigen",
+    "confirmTitle": "Du hast den Wert mit seiner Quelle verglichen: Er gilt dann als bekannt. Das kann nur eine Person.",
+    "weight": "Geschätzt: vom Assistenten übernommen ({{source}}), von keiner Person bestätigt. Die Statik rechnet mit diesem Gewicht.",
+    "weightNoSource": "Geschätzt: vom Assistenten übernommen, ohne genannte Quelle, von keiner Person bestätigt. Die Statik rechnet mit diesem Gewicht.",
+    "hardware": "Geschätzt: vom Assistenten übernommen ({{source}}), von keiner Person bestätigt.",
+    "hardwareNoSource": "Geschätzt: vom Assistenten übernommen, ohne genannte Quelle, von keiner Person bestätigt."
   },
   "proposal": {
     "title": "Vorschlag des Assistenten",
