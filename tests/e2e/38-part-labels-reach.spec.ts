@@ -48,6 +48,8 @@ test.describe('Part labels everywhere', () => {
     await bootWithSample(page)
     await deselectAll(page)
     await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
+    // the rows come with the statics' result, worked out in a worker (decision 0260)
+    await expect(page.getByRole('dialog').getByTestId('part-name-label').first()).toBeVisible({ timeout: 15_000 })
     const rowLabels = await page.getByRole('dialog').getByTestId('part-name-label').allTextContents()
     expect(rowLabels.length).toBeGreaterThan(0)
     for (const l of rowLabels) expect(l).toMatch(/^Wandschrank \d+$/)
