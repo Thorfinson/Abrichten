@@ -7,7 +7,7 @@ import { useDesignStore } from '../design/useDesignStore'
 import { designCounts, designReport } from '../design/designChecks'
 import { modelIndex } from '../design/designRefs'
 import { designView, designViewTextWithin } from '../design/designView'
-import { checkText, linkTitle, problemText, webSourceLine, type DesignWords } from '../design/designText'
+import { checkText, linkTitle, problemText, resultText, webSourceLine, type DesignWords } from '../design/designText'
 import { readAttachmentsNow, tryInWindow, writeInWindowTold, type DesignPlan } from '../design/designSync'
 import { inForce, isWebAddress, type DesignActionName, type DesignAttachment, type DesignEntry, type DesignFile } from '../design/designModel'
 import { useUIStore } from '../store/useUIStore'
@@ -98,6 +98,27 @@ export function entriesAnswer(q: { partIds?: string[]; topic?: string }, w: Word
   const lines = [designViewTextWithin(view, t, s.name ?? '', budget, 'Ask by part or by topic.').text]
   if (!findings) lines.push('The findings of the checks are not worked out for the model as it is: whether an entry\'s pointer at a finding still holds is not known here.')
   return { ok: true, text: lines.join('\n'), data: view }
+}
+
+/**
+ * The entries in force that ask of a part what the model does not give: each with its criterion and the result on
+ * that part, in the module's words. The list of findings names such an entry only once it reads "in the model" (a
+ * contradiction, design/designChecks); a requirement that is decided and that the model does not meet yet is said
+ * nowhere but at its entry. So a part explained names it (assistant/explain.ts, spec 11 part 6). Read, never rated:
+ * the result is the module's own. No usable entries: none.
+ */
+export function unmetOn(partId: string, w: Words): string[] {
+  const s = useDesignStore.getState()
+  if (s.status !== 'loaded' || !s.design) return []
+  const project = projectNow()
+  const findings = s.findings?.project === project ? s.findings : null
+  const dw = designWords(project, w, findings)
+  return (designReport(s.design, project, findings).byPart.get(partId) ?? []).flatMap((r) => {
+    const check = r.entry.check
+    if (r.superseded || !check || !inForce(r.entry)) return []
+    return r.results.filter((p) => p.partId === partId && p.result === 'notMet')
+      .map((p) => `${r.entry.id} (${w.t(`design.kind.${r.entry.kind}`)} · ${w.t(`design.status.${r.entry.status}`)}): ${r.entry.statement.replace(/\s+/g, ' ').trim()} — ${checkText(check, dw)} → ${resultText(p, dw)}`)
+  })
 }
 
 // ── A proposal of entries ───────────────────────────────────────────────────

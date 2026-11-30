@@ -2,7 +2,9 @@ import type { Project } from '../types/furniture'
 import { staticsInWords } from '../services/chat'
 import type { Translate } from '../services/contactText'
 import { useUIStore } from '../store/useUIStore'
+import { hardwareById } from '../data/hardware'
 import { overlapDepth, projectCollisions } from '../utils/collision'
+import { estimatedValues } from '../utils/estimatedValues'
 import type { Finding, FindingKind } from '../utils/findings'
 import { installationChecks } from '../utils/installation'
 import { installationCheckLines } from '../utils/installationText'
@@ -14,7 +16,7 @@ import { roomFieldWord, roomValueText, type RoomWords } from '../utils/roomText'
 import { STABILITY_REQUIRED } from '../utils/stability'
 import { ratedText } from '../utils/staticReason'
 import { TOOL_BUDGET, withinBudget } from './budget'
-import { entriesAnswer } from './entries'
+import { entriesAnswer, unmetOn } from './entries'
 import { findParts, findingsRead } from './readings'
 import type { AssistantToolResult } from './toolTypes'
 import { payloadNow, projectNow, staticsOf, words, type Words } from './window'
@@ -29,6 +31,9 @@ import { payloadNow, projectNow, staticsOf, words, type Words } from './window'
  * What would clear a finding is said as the rule has it, never as a promise: whether a change clears it is worked out
  * by the app when the change is proposed (assistant/propose.ts lists the findings that would go and those that would
  * come), and accepting a finding with a reason is the person's (decision 0233).
+ *
+ * A finding that rests on a value that is estimated says so (decision 0364): a value the assistant filled in and no
+ * person confirmed is not known, and a result worked out with it is a result against that value.
  */
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -122,6 +127,45 @@ function titles(project: Project): (id: string) => string {
   const labels = partLabels(project.assemblies)
   const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   return (id) => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
+}
+
+/**
+ * The estimated values a finding rests on (utils/estimatedValues.ts, decision 0364), each in the words the checks use
+ * for it and with its source. Which value a check reads:
+ *  - an appliance's installation requirements: its installation check, and the niche sizes they state (key dimensions);
+ *  - a part's weight and the gap a hardware item bridges: the statics and the stability. They are one run over the
+ *    parts that count, so every such value of the model is named with a finding of theirs; elsewhere only the values
+ *    of the parts the finding is about.
+ * `kind` null: a part asked about, with the values that are its own. Nothing estimated: no line.
+ */
+function estimatedUnder(kind: FindingKind | null, partIds: readonly string[], project: Project, w: Words): string[] {
+  const all = estimatedValues(project)
+  if (!all.length) return []
+  const title = titles(project)
+  const boards = project.assemblies.flatMap((a) => a.boards)
+  const involved = new Set(partIds)
+  const run = kind === 'statics' || kind === 'stability'
+  const from = (source: string | undefined): string => (source ? w.t('findings.text.estimatedFrom', { source }) : w.t('findings.text.estimatedNoSource'))
+  const out: string[] = []
+  for (const v of all) {
+    if (v.kind === 'installation') {
+      if (!involved.has(v.id) || !(kind === null || kind === 'installation' || kind === 'keyDimension' || kind === 'compensation')) continue
+      out.push(`${title(v.id)}: ${v.source ? w.t('install.estimated', { source: v.source }) : w.t('install.estimatedNoSource')}`)
+    } else if (v.kind === 'weight') {
+      if (!(involved.has(v.id) || (run && v.counts))) continue
+      out.push(`${title(v.id)}: ${w.t('findings.text.weightEstimated', { kg: boards.find((b) => b.id === v.id)?.weightKg ?? '?' })} ${from(v.source)}`)
+    } else {
+      const carried = boards.some((b) => involved.has(b.id) && b.hardware?.some((h) => h.hardwareId === v.id))
+      if (!(carried || (run && v.counts && v.bridges))) continue
+      const item = hardwareById(v.id, project.customHardware)
+      out.push(`${w.t('findings.text.hardwareEstimated', { name: (w.lang === 'de' ? item?.name : item?.nameEn) ?? item?.name ?? v.id })} ${from(v.source)}`)
+    }
+  }
+  if (!out.length) return []
+  return [
+    `estimated values ${kind === null ? 'of this part' : run ? 'the run of the statics read' : 'this finding rests on'} (${out.length}): filled in by the assistant, confirmed by no person. ${run ? 'A part that carries one of them is rated with it. ' : ''}Say so when you explain; only the person confirms a value, in the window.`,
+    ...out.map((l) => `- ${l}`)
+  ]
 }
 
 /** The statics of some parts in words, with the numbers the check used (services/chat.ts staticsInWords) */
@@ -222,6 +266,8 @@ const stateLine = (f: Finding, w: Words): string => {
 /** One finding in full; `besides`: what is to be said with it (the checks that are not worked out) */
 async function explainOne(f: Finding, project: Project, w: Words, besides: readonly string[] = []): Promise<string[]> {
   const kind = KIND[f.kind]
+  const dimId = f.kind === 'keyDimension' || f.kind === 'compensation' ? f.key.replace(/#\d+$/, '').split(':')[1] : null
+  const statedBy = dimId === null ? [] : keyDimensionChecks(project).flatMap((c) => (c.dim.id === dimId && c.from ? [c.from.boardId] : []))
   const parts = f.partIds.length ? (await findParts({ ids: f.partIds, all: true })).text.split('\n').filter((l) => l.startsWith('- ')) : []
   return [
     `finding {${f.key}} · ${f.severity} · ${f.kind}${f.step !== undefined ? ` · ${w.t('findings.step', { n: f.step + 1 })}` : ''}${f.certainty === 'unsure' ? ' · unsure (the check doubts its own numbers)' : f.certainty === 'open' ? ' · open (the check could not decide)' : ''}`,
@@ -230,6 +276,7 @@ async function explainOne(f: Finding, project: Project, w: Words, besides: reado
     `what this check looks at: ${kind.looks}`,
     'the numbers the check used:',
     ...(await numbers(f, project, w)).map((l) => (l.startsWith('- ') ? `  ${l}` : `- ${l}`)),
+    ...estimatedUnder(f.kind, [...f.partIds, ...statedBy], project, w),
     f.partIds.length ? `the parts involved (${f.partIds.length}):` : 'the parts involved: none named (the finding is about the whole model)',
     ...parts.map((l) => `  ${l}`),
     'what would clear it:',
@@ -284,9 +331,14 @@ export async function explainFinding(input: unknown): Promise<AssistantToolResul
     ...(await findParts({ ids: [partId], all: true })).text.split('\n').filter((l) => l.startsWith('- '))
   ]
   const items = about.map((f) => `- [${f.severity} · ${f.kind} · ${f.state ?? 'open'}] ${oneLine(f.text)} {${f.key}}`)
+  // what the entries in force ask of this part and the model does not give: a decided requirement is no finding of
+  // the list until it reads "in the model", so it is said here
+  const unmet = unmetOn(partId, w)
   const tail = [
     ...(about.length ? ['Ask explain_finding with a key for one of them in full.'] : ['No check that was worked out names this part. That is "nothing found by these checks", never a proof.']),
     ...pending,
+    ...(unmet.length ? [`entries in force whose criterion this part does not meet (${unmet.length}); one that is decided and not yet entered in the model is not in the list of findings, only its entry says it:`, ...unmet.map((l) => `- ${l}`)] : []),
+    ...estimatedUnder(null, [partId], project, w),
     ...await staticsBlock(project, [partId], w)
   ]
   return { ok: true, text: withinBudget(head, items, { what: 'findings', narrow: 'Ask the findings tool with part_id.', tail }).text }

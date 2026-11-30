@@ -45,10 +45,11 @@ const isWebAddress = (url: string): boolean => /^https?:\/\//i.test(url)
 /**
  * What is not saved yet. `sources`: those the conversation showed; `pending`: the proposals that wait; `entries`: the
  * project's entries as the window holds them (null: none) — a source counts as taken over once any entry holds its
- * address, wherever in the entry it stands.
+ * address, wherever in the entry it stands. A source that a waiting proposal of entries would keep ("Take over as a
+ * source", the tool propose_source: assistant/research.ts) is named once, as that proposal.
  */
 export function unsavedOutcomes(sources: readonly Source[], pending: readonly Proposal[], entries: readonly unknown[] | null): UnsavedOutcomes {
-  const held = entries ? JSON.stringify(entries) : ''
+  const held = (entries ? JSON.stringify(entries) : '') + JSON.stringify(pending.flatMap((p) => (p.kind === 'entries' ? p.actions ?? [] : [])))
   const seen = new Set<string>()
   const open: Source[] = []
   for (const s of sources) {
