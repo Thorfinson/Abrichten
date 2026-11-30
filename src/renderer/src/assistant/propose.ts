@@ -10,6 +10,7 @@ import { evaluate, withEntries, type EvaluatedFinding } from '../utils/evaluatio
 import { keyDimensionChecks, keyDimensionLine } from '../utils/keyDims'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { TOOL_BUDGET, withinBudget } from './budget'
+import { withModelBoards } from './newBoards'
 import { entriesRead, entriesStale, tryEntries, writeEntries } from './entries'
 import { newProposalId, useProposals, type CheckEffect, type DesignProposal, type EffectFinding, type PartChange, type Proposal } from './proposals'
 import type { AssistantToolResult } from './toolTypes'
@@ -148,7 +149,8 @@ export async function proposeChanges(input: unknown): Promise<AssistantToolResul
   let proposal: DesignProposal
   try {
     checkActionCalls(q.actions, 'assistant')
-    const actions = q.actions as ActionCall[]
+    // a new part a model made up is held to what a part may be before the store is asked (./newBoards.ts)
+    const actions = withModelBoards(q.actions as ActionCall[], basis)
     const scratch = scratchProjectStore(basis)
     const at = new Date().toISOString()
     // the actions, and after them the door's rule for a confirmed assembly order that they changed (decision 0338)

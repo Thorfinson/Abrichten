@@ -1,18 +1,19 @@
-import type { Material } from '../../types/furniture'
 import type { ContentPart, ConversationMessage, Source, ToolAnswer, ToolCall, Usage } from '../../../../shared/assistant/seam'
 import { NO_USAGE } from '../../../../shared/assistant/seam'
-import { extractBoardActions, type BoardAction } from '../../services/action-parser'
 
 /** A message of the AI chat as the panel shows and keeps it */
 export interface DisplayMessage {
   role: 'user' | 'assistant' | 'system'
   content: string
+  /** A picture the person sent with the message, as a data: address: a sketch, a photo, or the view they were looking at */
   image?: string
+  /** What that picture is, where the app made it (a picture of the model: spec 11 part 4) */
+  imageCaption?: string
   /** The name of a PDF the person attached */
   file?: string
-  actions?: BoardAction | null
-  /** The proposal was applied: kept across a restart (E32: before, every earlier proposal showed as not applied again) */
-  actionsApplied?: boolean
+  /** An answer: the pictures of the model its tools were handed, each with the line that says what it is. Every
+   *  picture that leaves is shown; `src` is gone once the chat was kept (a picture is not kept between starts) */
+  pictures?: { caption: string; src?: string }[]
   /** An answer: what it used, in tokens and in money where the price is known (spec 11, part 10) */
   usage?: Usage
   /** An answer: the model that wrote it, when a provider's fallback made it another than the chosen one */
@@ -68,18 +69,21 @@ function historyEntry(v: unknown): ConversationMessage | null {
 }
 
 /**
- * The chat as it was kept (localStorage): the assistant's proposals are read again from their text, so a fix of the
- * reader applies, with the project's own materials (E32); whether a proposal was applied is kept as it was. A chat
- * kept before spec 11 (its history as { role, content }) is read as the conversation it was.
+ * The chat as it was kept (localStorage). A chat kept before spec 11 (its history as { role, content }) is read as the
+ * conversation it was. Until spec 11 part 2 an answer could hold boards as a JSON block, which the chat offered to add
+ * ("Apply"); a change is a proposal now, so such an answer is shown as the text it is, and what the chat kept about
+ * the block (`actions`, `actionsApplied`) is not read.
  */
-export function restoreChat(data: unknown, customMaterials: readonly Material[] = []): { messages: DisplayMessage[]; history: ConversationMessage[] } {
+export function restoreChat(data: unknown): { messages: DisplayMessage[]; history: ConversationMessage[] } {
   const d = (typeof data === 'object' && data !== null ? data : {}) as { messages?: unknown; history?: unknown }
   const messages = (Array.isArray(d.messages) ? d.messages : []).filter((m): m is DisplayMessage =>
     typeof m === 'object' && m !== null && typeof (m as DisplayMessage).content === 'string' && ['user', 'assistant', 'system'].includes((m as DisplayMessage).role))
   return {
-    messages: messages.map((m) => (m.role === 'assistant' && m.content
-      ? { ...m, actions: extractBoardActions(m.content, customMaterials), actionsApplied: m.actionsApplied === true }
-      : m)),
+    messages: messages.map((m) => {
+      const { actions: _actions, actionsApplied: _applied, ...kept } = m as DisplayMessage & { actions?: unknown; actionsApplied?: unknown }
+      const pictures = (Array.isArray(kept.pictures) ? kept.pictures : []).filter((p) => isRecord(p) && typeof p.caption === 'string').map((p) => ({ caption: p.caption }))
+      return { ...kept, ...(pictures.length ? { pictures } : { pictures: undefined }) }
+    }),
     history: (Array.isArray(d.history) ? d.history : []).map(historyEntry).filter((m): m is ConversationMessage => m !== null)
   }
 }
@@ -93,11 +97,15 @@ const NOT_KEPT = '(An attachment was here; it is not kept between starts.)'
 
 /**
  * The chat as it is kept: without pictures and files (too large for the window's storage: a note stands where one
- * was), without what a provider's module keeps beside an answer, and with what the conversation used.
+ * was, and a picture of the model keeps its line), without what a provider's module keeps beside an answer, and with
+ * what the conversation used.
  */
 export function storedChat(messages: readonly DisplayMessage[], history: readonly ConversationMessage[], usage: Usage): unknown {
   return {
-    messages: messages.map((m) => ({ ...m, image: undefined, tools: m.tools?.map((t) => ({ ...t, state: t.state === 'running' ? 'failed' as const : t.state })) })),
+    messages: messages.map((m) => ({
+      ...m, image: undefined, pictures: m.pictures?.map((p) => ({ caption: p.caption })),
+      tools: m.tools?.map((t) => ({ ...t, state: t.state === 'running' ? 'failed' as const : t.state }))
+    })),
     history: history.map((m): ConversationMessage => {
       if (m.role === 'user') {
         const text = m.parts.filter((p): p is Extract<ContentPart, { type: 'text' }> => p.type === 'text')

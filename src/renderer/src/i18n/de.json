@@ -1677,6 +1677,8 @@
       "failed": "Werkzeug {{name}}: mit einem Fehler beantwortet"
     },
     "research": {
+      "switch": "Im Web recherchieren",
+      "switchTitle": "Für dieses Gespräch darf der Assistent im Web suchen und Seiten lesen, über die eigene Suche des Anbieters. Jede gelesene Adresse wird gezeigt. Zu Beginn eines Gesprächs aus.",
       "searched": "Im Web gesucht: {{query}}",
       "read": "Gelesen:",
       "searchFailed": "Eine Websuche schlug fehl",
@@ -1707,15 +1709,90 @@
       "fileUploaded": "Datei angehängt",
       "fileType": "Diese Datei ist weder ein Bild (PNG, JPEG, WebP, GIF) noch ein PDF: Sie wurde nicht angehängt.",
       "stopped": "Antwort gestoppt.",
-      "apply": "\u00dcbernehmen",
-      "applied": "{{count}} Boards \u00fcbernommen",
-      "materialNotes": "Spanplatte genommen, wo der Werkstoff nichts nennt, was die App oder das Projekt kennt: {{list}} – nach dem Übernehmen ändern",
-      "noMaterial": "kein Werkstoff angegeben",
-      "context": "Projekt-Kontext wird mitgesendet",
       "newChat": "Neuer Chat",
       "error": "Fehler bei der Anfrage",
-      "noBoardsHint": "Keine Bauteile erkannt. Frage mich: \"Erstelle einen Schrank mit genauen Maßen als JSON\"",
-      "boards": "Bauteile"
+      "context": "Der Assistent bekommt das Projekt im Überblick und liest den Rest über seine Werkzeuge.",
+      "contextTitle": "Mit jeder Nachricht gehen mit: die Baugruppen und Anzahlen, die Auswahl, die Befunde der Prüfungen und die geltenden Entscheidungen, jeweils begrenzt. Maße, Statik und Einträge fragt der Assistent ab, wenn er sie braucht.",
+      "empty": "Frag etwas zum Projekt, beschreibe ein Möbel oder lass den Plan durchsehen. Jede Änderung ist ein Vorschlag, den du annimmst oder verwirfst.",
+      "sendView": "Ansicht mitschicken: ein Bild dessen, was du gerade siehst",
+      "viewSent": "Das ist die Ansicht, die ich gerade sehe."
+    },
+    "review": {
+      "label": "Plan durchsehen",
+      "title": "Der Assistent sieht das Modell gegen die geltenden Entscheidungen und Anforderungen und mit Bildern durch und schlägt Fragen und Befunde als Einträge vor. Ein Blick, keine Prüfung.",
+      "request": "Sieh den Plan durch: gegen die geltenden Entscheidungen und Anforderungen, die Befundliste und mit Bildern aus mehreren Ansichten. Nenne, was falsch aussieht und von keiner Regel erfasst ist. Schlage jeden Punkt als Eintrag der Art Frage oder Befund vor, der auf die betroffenen Teile zeigt.",
+      "note": "Die Durchsicht ist ein Blick einer KI, keine Prüfung: Sie nennt, was ihr aufgefallen ist. Was sie nicht nennt, ist damit nicht in Ordnung. Die Prüfungen der App stehen in der Befundliste."
+    },
+    "picture": {
+      "sent": "Bilder des Modells, die der Assistent bekommen hat",
+      "notKept": "{{caption}} (das Bild selbst wird zwischen Starts nicht aufbewahrt)",
+      "asShown": "wie im Fenster gezeigt",
+      "whole": "das ganze Modell",
+      "parts_one": "auf {{count}} Teil gerichtet: {{parts}}",
+      "parts_other": "auf {{count}} Teile gerichtet: {{parts}}",
+      "look": "Arbeitsansicht, ohne die Beschriftungen des Fensters · ein Blick, keine Prüfung",
+      "captionRealistic": "3D-Ansicht, realistische Darstellung, wie im Fenster gezeigt · nur eine Ansicht: sie zeigt keinen Zustand einer Prüfung",
+      "state": {
+        "statics": "Statikfarben an",
+        "collisions": "Kollisionen markiert",
+        "hidden_one": "{{count}} Teil ausgeblendet",
+        "hidden_other": "{{count}} Teile ausgeblendet",
+        "proposal": "mit der Vorschau des Vorschlags"
+      },
+      "noView": "Diese Ansicht gibt es nicht.",
+      "realisticNotShown": "Die realistische Darstellung ist nicht gewählt, also gibt es davon kein Bild.",
+      "realisticShown": "Die 3D-Ansicht zeigt die realistische Darstellung; die Arbeitsansicht mit den Zuständen der Prüfungen ist gerade nicht gezeichnet.",
+      "noCanvas": "Das Modell wird gerade nicht gezeigt, also lässt sich kein Bild davon machen.",
+      "noParts": "Keines der genannten Teile wird in den Ansichten gezeichnet.",
+      "failed": "Das Bild ließ sich nicht machen ({{why}})."
+    },
+    "ask": {
+      "label": "Assistenten fragen",
+      "title": "Öffnet das Gespräch mit dem Assistenten und lässt ihn erklären: warum, mit welchen Zahlen und Teilen, und was es beheben würde",
+      "designOnly": "Der Assistent ist im Arbeitsbereich Entwurf.",
+      "finding": "Erkläre mir diesen Befund: Warum sagt die Prüfung das, mit welchen Zahlen und Teilen, und was würde ihn beheben? „{{text}}“ (Kennung des Befunds: {{key}})",
+      "part": "Was sagen die Prüfungen zu diesem Teil, und warum? {{part}} (Kennung des Teils: {{id}})"
+    },
+    "unsaved": {
+      "title": "Noch nicht im Projekt",
+      "why": {
+        "new": "Ein neues Gespräch beginnt leer. Das hat das bisherige ergeben und ist noch nirgends festgehalten:",
+        "close": "Bevor das Gespräch zugeht: Das hat es ergeben und ist noch nirgends festgehalten:",
+        "leave": "Diese Seite behält nichts: Mit dem Tab endet das Gespräch. Das hat es ergeben und ist noch nirgends festgehalten:"
+      },
+      "proposal": "Vorschlag, nicht angenommen",
+      "proposalEntries": "Vorgeschlagene Einträge, nicht angenommen",
+      "source": "Quelle, in keinem Eintrag",
+      "show": "zeigen",
+      "how": "Ein Vorschlag wartet an seiner Karte über dem Modell, bis du ihn dort annimmst oder verwirfst; mit dem Fenster ist er weg. Eine Quelle übernimmst du im Gespräch als Eintrag; sonst geht sie mit dem Gespräch.",
+      "back": "Zurück zum Gespräch",
+      "closed_one": "Der Assistent ist zu. {{count}} Ergebnis des Gesprächs ist noch nicht im Projekt: Öffne den Assistenten, er nennt es.",
+      "closed_other": "Der Assistent ist zu. {{count}} Ergebnisse des Gesprächs sind noch nicht im Projekt: Öffne den Assistenten, er nennt sie.",
+      "go": {
+        "new": "Trotzdem neu beginnen",
+        "close": "Trotzdem schließen"
+      }
+    },
+    "save": {
+      "label": "Gespräch speichern",
+      "hint": "Speichert das Gespräch als Textdatei im Projekt, unter documents/. Die App liest sie nie zurück.",
+      "title": "Abrichten – Gespräch mit dem Assistenten",
+      "project": "Projekt: {{name}}",
+      "savedAt": "Gespeichert: {{at}}",
+      "model": "Anbieter und Modell: {{provider}} · {{model}}",
+      "used": "Verbraucht: {{tokens}} Token, {{cost}}",
+      "notAFact": "Das ist die Mitschrift eines Gesprächs. Nichts darin ist ein Ergebnis einer Prüfung, eine Entscheidung oder eine Messung des Projekts: Was übernommen wurde, steht in den Einträgen des Projekts. Die App liest diese Datei nicht.",
+      "you": "Du",
+      "assistant": "Assistent",
+      "app": "App",
+      "picture": "Bild: {{caption}}",
+      "file": "Datei: {{name}}",
+      "source": "Quelle: {{title}} – {{url}}",
+      "needsFile": "Das Gespräch wird neben der Projektdatei gespeichert. Speichere das Projekt zuerst in eine Datei.",
+      "failed": "Die Datei ließ sich nicht schreiben ({{reason}}).",
+      "saved": "Gespräch gespeichert: documents/{{file}}, neben der Projektdatei. „Als Bündel speichern“ nimmt es mit.",
+      "savedInTab": "Gespräch in diesem Tab festgehalten: documents/{{file}}. Es geht mit „Speichern“ im Bündel mit; die Seite selbst behält nichts.",
+      "notSaved": "Das Gespräch wurde nicht gespeichert: {{why}}"
     }
   },
   "settings": {
@@ -2058,7 +2135,6 @@
     "setAsideNone": "Es gibt keine zurückgelegte automatische Sicherung.",
     "setAsideSaved": "Zurückgelegte Sicherung vom {{at}} gespeichert: {{path}}. Sie ließ sich nicht laden: {{reason}} Bessere das in der Datei aus und öffne sie dann.",
     "setAsideLoadsNow": "(diese Version der App lädt sie wieder).",
-    "aiBoardsSkipped": "{{count}} Bauteil(e) übersprungen: {{reasons}}",
     "paramExists": "Ein Parameter „{{name}}“ existiert bereits.",
     "paramInvalidName": "Name muss mit Buchstabe oder _ beginnen und darf nur Buchstaben, Ziffern und _ enthalten.",
     "paramRemoveUnlinks": "Löschen – {{count}} Bauteil(e) verlieren die Formel mit {{name}}, ihre Maße bleiben."
@@ -2942,8 +3018,6 @@
       "accepted_one": "Angenommen ({{count}} Befund): Die Person lässt ihn mit Begründung so, festgehalten als Entwurfseintrag. Behandle ihn nicht als offen und schlage nicht von dir aus vor, ihn zu beheben:",
       "accepted_other": "Angenommen ({{count}} Befunde): Die Person lässt sie mit Begründung so, festgehalten als Entwurfseinträge. Behandle sie nicht als offen und schlage nicht von dir aus vor, sie zu beheben:",
       "cut": "Nicht aufgeführt, weil die Zeilen sonst zu lang würden: {{open}} offene und {{accepted}} angenommene Befunde. Die ganze Liste zeigt das Fenster unter „Befunde“.",
-      "said_one": "{{count}} weiterer Befund der Statik und der Standsicherheit steht oben in den Abschnitten zur Statik, ausführlicher, und ist hier nicht wiederholt.",
-      "said_other": "{{count}} weitere Befunde der Statik und der Standsicherheit stehen oben in den Abschnitten zur Statik, ausführlicher, und sind hier nicht wiederholt.",
       "info_one": "{{count}} Befund nur zur Kenntnis (etwa der Stand der Freigabe) ist hier nicht aufgeführt.",
       "info_other": "{{count}} Befunde nur zur Kenntnis (etwa der Stand der Freigabe) sind hier nicht aufgeführt."
     },
@@ -3120,6 +3194,7 @@
     }
   },
   "proposal": {
+    "workingLook": "Die 3D-Ansicht zeigt wieder die Arbeitsansicht: Die realistische Darstellung zeichnet keinen Vorschlag. Nach dem Annehmen oder Verwerfen kannst du sie wieder wählen.",
     "title": "Vorschlag des Assistenten",
     "untitled": "Änderung am Entwurf",
     "untitledEntries": "Einträge",
@@ -3620,6 +3695,9 @@
     },
     "filterKindTitle": "Nur die Einträge, die {{kind}} sind",
     "panel": {
+      "noneYet": "Dieses Projekt hat noch keine Einträge. Der erste Eintrag legt die Eintragsdatei neben der Projektdatei an ({{name}}).",
+      "noFile": "Einträge liegen neben der Projektdatei. Speichere das Projekt zuerst in eine Datei; dann schreibst du hier den ersten Eintrag.",
+      "command": "Entscheidungen, Anforderungen, Fragen, Befunde, Messungen und Quellen zum Projekt – auch der erste Eintrag",
       "title": "Entwurfseinträge",
       "file": "Datei: {{name}}",
       "count_one": "{{count}} Eintrag",
@@ -3661,6 +3739,7 @@
       "limits": "Ein Eintrag zeigt Werte aus dem Modell und speichert keine. Ausgewertet werden nur die Kriterien Maßbereich, Verbindungsart, Bearbeitung und Bauteilart; alles andere bleibt ungeprüft, nie „in Ordnung“."
     },
     "action": {
+      "first": "Ersten Eintrag schreiben",
       "confirm": "Geprüft",
       "confirmTitle": "Gegen das Modell, wie es jetzt ist, geprüft: die Bezüge gelten wieder als aktuell",
       "confirmInWindow": "Bestätigen",

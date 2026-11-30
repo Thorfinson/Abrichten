@@ -1,10 +1,13 @@
 import type { AssistantTool, AssistantToolResult } from './toolTypes'
+import type { ModelInfo } from '../../../shared/assistant/seam'
 
 /*
- * The tools the assistant has (spec 11, parts 2 and 3): the app's own door, as a script has it. A reading tool answers
- * through the app's readers, in the app's words and marks, within a stated budget that names what it left out; a
- * proposing tool makes a proposal the person accepts or discards, and never changes the model. No tool decides,
+ * The tools the assistant has (spec 11, parts 2 to 4 and 6): the app's own door, as a script has it. A reading tool
+ * answers through the app's readers, in the app's words and marks, within a stated budget that names what it left out;
+ * a proposing tool makes a proposal the person accepts or discards, and never changes the model. No tool decides,
  * confirms, accepts a finding, releases or saves: a call that tries is refused in the sentence a script is given.
+ * A tool that needs something of the model (a picture needs a model that reads images) is handed only to a model
+ * that can (toolsFor); what is missing is said in the assistant's rules (services/chat.ts assistantRules).
  *
  * This file is the list alone — names, descriptions and schemas — so the conversation can be told the tools without
  * loading what they run: each tool loads its reader when it is first called (./readings, ./propose).
@@ -60,6 +63,18 @@ const TOOLS: AssistantTool[] = [
     'What a proposal that waits would move, before it is accepted: the impact report between the model as it is and as proposed — the design, every workshop output (cut list, sheets, order list, DXF, drillings, assembly) and every check. Costly: ask it when the effect on the outputs matters. Without proposal_id: the newest proposal of a change.',
     object({ proposal_id: { type: 'string' } })),
   {
+    name: 'explain_finding', kind: 'read',
+    description: 'Explains one finding of the list, by its key (the text in braces the findings tool gives), or what the checks say about one part (part_id): the check\'s own sentence, what the check looks at, the numbers it used, the parts involved, and what would clear it. Read-only: it runs no check and changes nothing. Offer a fix as a proposal afterwards (propose_changes): its answer says whether the finding would go.',
+    inputSchema: object({ key: { type: 'string' }, part_id: { type: 'string' } }),
+    run: async (input) => (await import('./explain')).explainFinding(input)
+  },
+  {
+    name: 'view_picture', kind: 'read', needs: 'images',
+    description: 'A picture of the model as it is, for you to look at; the person sees every picture you are given. view: "front", "side", "top" or "3d" with a camera placed to show the whole model, or the parts named in part_ids; "current" (the default): what the person is looking at, with the window\'s camera. The picture has the states the working view shows (the statics\' colours while they are on, a collision\'s mark, the selection, a proposal\'s preview); the answer says which. look: "realistic" gives the realistic still instead, only while the person has that look on: a view only, without any state. A picture is a look, never a check.',
+    inputSchema: object({ view: { type: 'string', enum: ['front', 'side', 'top', '3d', 'current'] }, part_ids: IDS, look: { type: 'string', enum: ['working', 'realistic'] } }),
+    run: async (input) => (await import('./see')).viewPicture(input)
+  },
+  {
     name: 'actions_reference', kind: 'read',
     description: 'The actions a proposal may hold: for the design (propose_changes) and for the entries (propose_entries), each with the kinds of its arguments, and what only a person may do.',
     inputSchema: object({ about: { type: 'string', enum: ['design', 'entries'] } }),
@@ -86,9 +101,18 @@ const TOOLS: AssistantTool[] = [
 ]
 
 /**
- * The tools the assistant has, in the order a provider is told them (spec 11, parts 2 and 3): the reading tools, then
- * the two that propose.
+ * The tools the assistant has, in the order a provider is told them (spec 11, parts 2 to 4 and 6): the reading tools,
+ * then the two that propose.
  */
 export function assistantTools(): AssistantTool[] {
   return TOOLS
+}
+
+/**
+ * The tools a model is handed: all of them, but for those that need what the model cannot do. A model that cannot
+ * read images gets no tool for a picture; one whose provider does not say gets it (unknown is tried, and a provider
+ * that refuses the picture says so).
+ */
+export function toolsFor(model: Pick<ModelInfo, 'abilities'> | null | undefined): AssistantTool[] {
+  return TOOLS.filter((tool) => !tool.needs || model?.abilities[tool.needs] !== false)
 }

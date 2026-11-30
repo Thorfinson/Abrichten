@@ -238,7 +238,9 @@ test('the list of tools: readers and two that propose; none decides, confirms, a
   const tools = assistantTools()
   assert.deepEqual(tools.map((t) => [t.name, t.kind]), [
     ['project_outline', 'read'], ['find_parts', 'read'], ['part_details', 'read'], ['statics', 'read'], ['findings', 'read'], ['key_dimensions', 'read'],
-    ['room', 'read'], ['appliance_installation', 'read'], ['entries', 'read'], ['proposal_impact', 'read'], ['actions_reference', 'read'],
+    ['room', 'read'], ['appliance_installation', 'read'], ['entries', 'read'], ['proposal_impact', 'read'],
+    // a finding explained, and a picture of the model (spec 11 parts 4 and 6): they read, each through a runner of its own
+    ['explain_finding', 'read'], ['view_picture', 'read'], ['actions_reference', 'read'],
     ['propose_changes', 'propose'], ['propose_entries', 'propose']
   ])
   for (const t of tools) {
@@ -249,8 +251,9 @@ test('the list of tools: readers and two that propose; none decides, confirms, a
     assert.doesNotMatch(t.name, /accept|confirm|decide|release|save|apply|write/, 'no tool for what only a person does')
   }
   assert.equal(new Set(tools.map((t) => t.name)).size, tools.length)
-  // a reader for every reading tool but the reference, which reads the lists themselves
-  assert.deepEqual(Object.keys(READERS).sort(), tools.filter((t) => t.kind === 'read' && t.name !== 'actions_reference').map((t) => t.name).sort())
+  // a reader for every reading tool but the reference, which reads the lists themselves, and the two with a runner of
+  // their own (assistant/explain.ts, assistant/see.ts)
+  assert.deepEqual(Object.keys(READERS).sort(), tools.filter((t) => t.kind === 'read' && !['actions_reference', 'explain_finding', 'view_picture'].includes(t.name)).map((t) => t.name).sort())
   const reference = await runAssistantTool('actions_reference', {})
   const { PROJECT_ACTIONS } = await app('renderer/src/store/projectActions.ts')
   for (const name of Object.keys(PROJECT_ACTIONS)) assert.ok(reference.text.includes(`- ${name}(`), `the reference names ${name}`)

@@ -29,7 +29,7 @@ const { activeAssemblies, staticInputs } = await import('../../src/renderer/src/
 const { staticSimulation } = await import('../../src/renderer/src/store/useStaticStore.ts')
 const { clearStaticCache } = await import('../../src/renderer/src/services/static-sim.ts')
 const { suggestSteps } = await import('../../src/renderer/src/utils/assemblySteps.ts')
-const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
 
 const m = (value) => ({ value, status: 'measured' })
 const board = (id, name, [x, y, z], [w, h, d], extra = {}) => ({
@@ -61,7 +61,7 @@ test('every list reads the parts of the ticked assemblies, and a room element is
   assert.ok(!ids(withRoom).includes('skirting'))
   const steps = (p) => suggestSteps(p, (kind) => kind, () => 'id').map((s) => s.boardIds)
   assert.deepEqual(steps(withRoom), steps(without))
-  assert.equal(serializeProjectContext(withRoom, 'de', 20), serializeProjectContext(without, 'de', 20))
+  assert.equal(staticsInWords(withRoom, 'de', 20), staticsInWords(without, 'de', 20))
 })
 
 test('the order list, the drillings, the machining, the reach check and the DXF are the same with and without a room', async () => {
@@ -136,7 +136,10 @@ const ALLOWED = {
   'utils/planSetLog.ts': 'a hash of the room the sheets showed, so the next set says "room changed"; not in the model fingerprint',
   // the door a script and the assistant change the design through (spec 11): the room's own actions among them
   'store/projectActions.ts': 'the ids a request names for new room elements (setRoom, setRoomElement), checked against those the room has; counts nothing',
-  'assistant/readings.ts': 'the assistant\'s reading tools say the room\'s elements with how each value is known, and what the room check finds; counts nothing of the room'
+  'assistant/readings.ts': 'the assistant\'s reading tools say the room\'s elements with how each value is known, and what the room check finds; counts nothing of the room',
+  'assistant/context.ts': 'the outline the assistant is told says how many elements the room has, or that there is none; counts nothing of the room',
+  'assistant/explain.ts': 'a finding of the room check explained: the check\'s own result and the element\'s values with how each is known; counts nothing of the room',
+  'assistant/picture.ts': 'a picture of the model says in words whether the room is drawn in it; counts nothing of the room'
 }
 /** The project's room read, or a room module imported */
 const READS_ROOM = /\b(?:project|proj|p|s\.project|state\.project|raw|cleaned|get\(\)\.project)\??\.room\b|\broom\??\.elements\b|from '[^']*\/room(?:Model|Checks|Text)'|from '[^']*useRoomWords'/

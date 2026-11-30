@@ -118,7 +118,8 @@ async function answerCall(call: ToolCall, tools: readonly AssistantTool[]): Prom
 }
 
 const answerOf = (call: ToolCall, result: AssistantToolResult): ToolAnswer => ({
-  callId: call.id, name: call.name, ok: result.ok, text: result.text, ...(result.images?.length ? { images: result.images } : {})
+  // a picture's caption is for the person (the conversation shows it): the model gets the picture and the tool's text
+  callId: call.id, name: call.name, ok: result.ok, text: result.text, ...(result.images?.length ? { images: result.images.map(({ mediaType, dataBase64 }) => ({ mediaType, dataBase64 })) } : {})
 })
 
 export async function runAssistant(input: RunInput): Promise<RunResult> {

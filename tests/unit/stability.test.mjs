@@ -17,7 +17,7 @@ registerHooks({
 globalThis.performance ??= { now: () => Date.now() }
 const { simulateStatics, clearStaticCache } = await import('../../src/renderer/src/services/static-sim.ts')
 const { DEFAULT_OUTSIDE_LOAD, STABILITY_REQUIRED, pieceStability } = await import('../../src/renderer/src/utils/stability.ts')
-const { serializeProjectContext } = await import('../../src/renderer/src/services/chat.ts')
+const { staticsInWords } = await import('../../src/renderer/src/services/chat.ts')
 
 const board = (id, w, h, d, pos, extra = {}) => ({
   id, name: id, width: w, height: h, depth: d,
@@ -134,7 +134,7 @@ test('the same input gives the same answer, whatever the order of the parts', ()
 })
 
 test('the AI context says it, in the window\'s words', () => {
-  const ctx = serializeProjectContext({ id: 'p', name: 'Musterregal', displayUnit: 'mm', language: 'en', createdAt: '', updatedAt: '',
+  const ctx = staticsInWords({ id: 'p', name: 'Musterregal', displayUnit: 'mm', language: 'en', createdAt: '', updatedAt: '',
     assemblies: [{ id: 'a', name: 'Regal', visible: true, joints: JOINTS, boards: regal() }] }, 'en')
   assert.match(ctx, /Stability:/)
   assert.match(ctx, /centre of gravity x 300 · y \d+ · z 150 mm; stands on 600 × 300 mm/)
