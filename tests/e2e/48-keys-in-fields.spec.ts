@@ -42,7 +42,8 @@ test.describe('Keys while a control has focus', () => {
     await page.evaluate(({ a, b, w }) => window.__projectStore.getState().updateBoard(a, b, { width: w + 7 }), { a: assemblyId, b: firstBoardId, w: before })
     expect((await getBoard(page, firstBoardId)).width).toBe(before + 7)
 
-    await page.evaluate(() => window.__uiStore.getState().toggleStaticOverlay())
+    // the legend's controls: it starts folded to its head (decision 0285)
+    await page.evaluate(() => { window.__uiStore.getState().toggleStaticOverlay(); window.__uiStore.getState().setStaticLegendCollapsed(false) })
     const box = page.getByTestId('static-contours')
     await expect(box).toBeVisible()
     await box.focus()

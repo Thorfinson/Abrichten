@@ -59,6 +59,8 @@ test('the summary and the legend say what the check does not look at', async ({ 
   await bootWithSample(page)
   await setView(page, '3d')
   await showOverlay(page)
+  // in the legend's body: it starts folded to its head (decision 0285)
+  await page.getByTestId('static-legend-fold').click()
   await expect(page.getByTestId('static-legend-limits')).toContainText(/Nicht geprüft: Kippen|Not checked: tipping/)
   await page.evaluate(() => window.__uiStore.getState().setShowStaticSummary(true))
   await expect(page.getByTestId('static-limits')).toContainText(/Festigkeit von Verbindungen|strength of joints/)

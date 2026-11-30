@@ -9,9 +9,10 @@ import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../../utils/stability'
 import { Icon } from '../layout/Icon'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue } from '../../utils/units'
-import { STATE_CLASSES } from '../../utils/stateColors'
+import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
+import { staticAnswer, staticCounts } from '../../utils/staticLevels'
 import { COMPUTING_DOT } from './hudLight'
 
 /** What makes the whole result unsure is unknown, not a warning (utils/stateColors, decision 0181) */
@@ -65,9 +66,11 @@ export function KgInput({ value, onChange, placeholder, ariaLabel, className, ma
 }
 
 /**
- * Legend of the static heat map: what it shows (stress or deflection) on one colour
- * scale, the markers, the global payload per shelf, contours and deformation, and the
- * "Last setzen" mode that places loads by clicking. Rendered while the static overlay is on.
+ * Legend of the static heat map, in the canvas' bottom bar (App, decision 0286): its head is the short answer of the
+ * statics and a chip per count, in the state colours (decision 0285); unfolded, what it shows (stress or deflection)
+ * on one colour scale, the markers, the global payload per shelf, contours and deformation, and the "Last setzen"
+ * mode that places loads by clicking. It starts folded to its head, a choice that is remembered; unfolded, its body
+ * scrolls within the canvas. Rendered while the static overlay is on.
  */
 export function StaticLegend() {
   const { t } = useTranslation()
@@ -77,7 +80,7 @@ export function StaticLegend() {
   if (!showStaticOverlay) return null
   if (!run.result) {
     return (
-      <div data-testid="static-legend-pending" className="pointer-events-auto bg-chrome-bg/95 text-chrome-muted border border-chrome-border rounded-lg shadow-2xl px-3 py-2 text-[11px] select-none">
+      <div data-testid="static-legend-pending" data-canvas-inset="" className="pointer-events-auto bg-chrome-bg/95 text-chrome-muted border border-chrome-border rounded-lg shadow-2xl px-3 py-2 text-[11px] select-none">
         {run.error ? t('layout.hud.staticsFailed', { why: run.error }) : t('layout.hud.staticsPending')}
       </div>
     )
@@ -92,6 +95,12 @@ const PAYLOAD_DELAY_MS = 300
 const formatPct = (share: number): string => {
   const p = share * 100
   return p < 10 ? p.toLocaleString(undefined, { maximumFractionDigits: 1 }) : String(Math.round(p))
+}
+
+/** The answer of the statics as the legend's head says it, in its colour: what fails critical, a doubt unknown, near a
+ *  limit a warning, and "holds" in the text's own colour — never green, an OK is no proof (decision 0082) */
+const ANSWER_CLASS: Record<ReturnType<typeof staticAnswer>['verdict'], string> = {
+  none: 'text-chrome-muted', fails: STATE_CLASSES.critical.soft, unsure: STATE_CLASSES.unknown.soft, warnings: STATE_CLASSES.warning.soft, holds: 'text-chrome-text'
 }
 
 function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: boolean }) {
@@ -143,7 +152,19 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
   const fmtNum = (v: number): string => v.toLocaleString(i18n.language, { maximumFractionDigits: 1 })
   const outsideDefault = outsideLoad.verticalKg === DEFAULT_OUTSIDE_LOAD.verticalKg && outsideLoad.horizontalKg === DEFAULT_OUTSIDE_LOAD.horizontalKg &&
     outsideLoad.heightMm === DEFAULT_OUTSIDE_LOAD.heightMm
-  const notChecked =[...sim.results.values()].filter((r) => r.status === 'notChecked').length
+  const answer = staticAnswer(sim)
+  const counts = staticCounts(sim)
+  // one chip per count, in its state's colour: what fails, near its limit, unsure, not checked, contacts to look at
+  const chips: { id: string; state: UiState; text: string; title?: string }[] = [
+    ...(counts.critical ? [{ id: 'critical', state: 'critical' as const, text: t('sim.level.chip.critical', { count: counts.critical }) }] : []),
+    ...(counts.unsupported ? [{ id: 'unsupported', state: 'critical' as const, text: t('sim.level.chip.unsupported', { count: counts.unsupported }) }] : []),
+    ...(counts.pathBroken ? [{ id: 'pathBroken', state: 'critical' as const, text: t('sim.countPathBroken', { count: counts.pathBroken }) }] : []),
+    ...(counts.warning ? [{ id: 'warning', state: 'warning' as const, text: t('sim.level.chip.warning', { count: counts.warning }) }] : []),
+    ...(counts.unsure ? [{ id: 'unsure', state: 'unknown' as const, text: t('sim.countUnsure', { count: counts.unsure }) }] : []),
+    ...(counts.notChecked ? [{ id: 'notChecked', state: 'notChecked' as const, text: t('sim.countNotChecked', { count: counts.notChecked }) }] : []),
+    ...(sim.unprovenCount ? [{ id: 'contacts', state: 'unknown' as const, text: t('sim.legendContacts', { count: sim.unprovenCount }),
+      title: t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, (k, p) => t(k, p ?? {})) }) }] : [])
+  ]
   const modelMax = modelFieldMax(sim, resultType)
   const types: { id: StaticResultType; label: string }[] = [
     { id: 'stress', label: t('sim.resultStress') },
@@ -152,18 +173,26 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
   return (
     <div
       data-testid="static-legend"
-      className={`pointer-events-auto ${collapsed ? '' : 'w-[420px]'} bg-chrome-bg/95 text-chrome-text border border-chrome-border rounded-lg shadow-2xl px-3 py-2 text-[11px] select-none`}
+      data-collapsed={collapsed ? 'true' : 'false'}
+      // framing keeps the model clear of it (CameraController, decision 0288)
+      data-canvas-inset=""
+      className={`relative pointer-events-auto ${collapsed ? 'max-w-full' : 'w-[420px] max-w-full'} flex flex-col max-h-[60vh] bg-chrome-bg/95 text-chrome-text border border-chrome-border rounded-lg shadow-2xl px-3 py-2 text-[11px] select-none`}
     >
-      <div className="flex items-center gap-2">
-        <span className="font-semibold text-chrome-text whitespace-nowrap">{t('sim.legendTitle')}</span>
-        <span className="ml-auto text-chrome-muted tabular-nums text-right">
-          {t('sim.counts', { critical: sim.critical, warning: sim.warning, unsupported: sim.unsupported })}
-          {notChecked > 0 && ` · ${t('sim.countNotChecked', { count: notChecked })}`}
-          {sim.unsureCount > 0 && ` · ${t('sim.countUnsure', { count: sim.unsureCount })}`}
-          {sim.pathBroken > 0 && ` · ${t('sim.countPathBroken', { count: sim.pathBroken })}`}
-          {sim.unprovenCount > 0 && ` · ${t('sim.countUnproven', { count: sim.unprovenCount, list: contactCountList(sim, (k, p) => t(k, p ?? {})) })}`}
-          {computing && <span data-testid="static-legend-computing" className={`ml-1 ${COMPUTING_DOT}`}>· {t('layout.hud.staticsPending')}</span>}
-        </span>
+      <div className="flex items-start gap-2 shrink-0">
+        {/* the head: a short sentence and a chip per count (decision 0285) */}
+        <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1" data-testid="static-legend-head">
+          <span className="font-semibold text-chrome-text whitespace-nowrap">{t('sim.legendTitle')}:</span>
+          <span className={`font-semibold whitespace-nowrap ${ANSWER_CLASS[answer.verdict]}`} data-testid="static-legend-answer" data-verdict={answer.verdict}>
+            {t(`sim.legendAnswer.${answer.verdict}`)}
+          </span>
+          {chips.map((c) => (
+            <span key={c.id} data-testid={`static-legend-chip-${c.id}`} title={c.title}
+              className={`whitespace-nowrap rounded px-1.5 leading-4 tabular-nums ${STATE_CLASSES[c.state].bg} ${STATE_CLASSES[c.state].soft}`}>
+              {c.text}
+            </span>
+          ))}
+          {computing && <span data-testid="static-legend-computing" className={`whitespace-nowrap text-chrome-muted ${COMPUTING_DOT}`}>{t('layout.hud.staticsPending')}</span>}
+        </div>
         {/* Fold to this row (remembered), or switch the static overlay off */}
         <button
           data-testid="static-legend-fold"
@@ -171,7 +200,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
           aria-expanded={!collapsed}
           aria-label={collapsed ? t('sim.legendUnfold') : t('sim.legendFold')}
           title={collapsed ? t('sim.legendUnfold') : t('sim.legendFold')}
-          className="w-5 h-5 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-hover transition-colors"
+          className="w-5 h-5 shrink-0 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-hover transition-colors"
         >
           <Icon name={collapsed ? 'chevronUp' : 'chevronDown'} className="w-3.5 h-3.5" />
         </button>
@@ -180,11 +209,16 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
           onClick={toggleStaticOverlay}
           aria-label={t('sim.legendClose')}
           title={t('sim.legendClose')}
-          className="w-5 h-5 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-hover transition-colors"
+          className="w-5 h-5 shrink-0 flex items-center justify-center rounded text-chrome-muted hover:text-chrome-text hover:bg-chrome-hover transition-colors"
         >
           <Icon name="close" className="w-3.5 h-3.5" />
         </button>
       </div>
+      {/* a duplicate id makes every count unsure: said also while folded */}
+      {sim.duplicateIds.length > 0 && (
+        <div data-testid="static-legend-duplicate-ids" className={UNSURE_LINE}>{t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}</div>
+      )}
+      {!collapsed && (<div className="min-h-0 overflow-y-auto -mx-3 px-3" data-testid="static-legend-body">
       {/* the self-check of the whole run (services/static-sim StaticBalance) */}
       {sim.balance.droppedN + sim.balance.stuckN > 0.5 * 9.81 && (
         <div data-testid="static-legend-balance" className={UNSURE_LINE}>
@@ -194,10 +228,6 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
       {sim.balance.unknownWeight > 0 && (
         <div data-testid="static-legend-unknown-weight" className={UNSURE_LINE}>{t('sim.balanceUnknownWeight', { count: sim.balance.unknownWeight })}</div>
       )}
-      {sim.duplicateIds.length > 0 && (
-        <div data-testid="static-legend-duplicate-ids" className={UNSURE_LINE}>{t('sim.duplicateIds', { ids: sim.duplicateIds.join(', ') })}</div>
-      )}
-      {!collapsed && (<>
         {/* what the check does not look at, next to the result */}
         <div data-testid="static-legend-limits" className="mt-1 text-chrome-muted truncate" title={t('sim.limits')}>{t('sim.limitsShort')}</div>
         {/* Result type: what the colours show */}
@@ -336,7 +366,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
 
         {/* Placing loads: a click on the top of a lying board puts placeKg there */}
         {/* and, in both workspaces, the outside load of the stability check: it is a setting of the window, not the design */}
-        <div className="relative flex items-center justify-between gap-3 mt-2 pt-2 border-t border-chrome-border">
+        <div className="flex items-center justify-between gap-3 mt-2 pt-2 border-t border-chrome-border">
           {!locked && (
             <button
               data-testid="static-place-load"
@@ -361,12 +391,29 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
           >
             {t('sim.outsideLoad.button', { v: fmtNum(outsideLoad.verticalKg), h: fmtNum(outsideLoad.horizontalKg) })}
           </button>
-          {outsideOpen && (
+          {!locked && (
+            <label className="flex items-center gap-1.5 text-chrome-secondary">
+              {t('sim.placeKg')}
+              <KgInput
+                value={placeKg}
+                onChange={(kg) => { if (kg !== undefined && kg > 0) setPlaceKg(kg) }}
+                ariaLabel={t('sim.placeKg')}
+              />
+              <span className="text-chrome-muted">kg</span>
+            </label>
+          )}
+        </div>
+        {placing && (
+          <div data-testid="static-place-hint" className="mt-1 text-chrome-secondary">{t('sim.placeLoadHint', { kg: placeKg })}</div>
+        )}
+      </div>)}
+          {/* the fields of the outside load stand above the legend, outside its scrolling body */}
+          {!collapsed && outsideOpen && (
             <div
               data-testid="static-outside-load"
               role="group"
               aria-label={t('sim.outsideLoad.label')}
-              className="absolute bottom-full right-0 mb-2 w-[300px] rounded-lg border border-chrome-border bg-chrome-bg px-3 py-2 shadow-2xl text-chrome-secondary space-y-1.5"
+              className="absolute bottom-full right-0 mb-2 w-[300px] max-w-full rounded-lg border border-chrome-border bg-chrome-bg px-3 py-2 shadow-2xl text-chrome-secondary space-y-1.5"
             >
               <div className="font-semibold text-chrome-text">{t('sim.outsideLoad.label')}</div>
               <label className="flex items-center justify-between gap-2">
@@ -403,22 +450,6 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
               )}
             </div>
           )}
-          {!locked && (
-            <label className="flex items-center gap-1.5 text-chrome-secondary">
-              {t('sim.placeKg')}
-              <KgInput
-                value={placeKg}
-                onChange={(kg) => { if (kg !== undefined && kg > 0) setPlaceKg(kg) }}
-                ariaLabel={t('sim.placeKg')}
-              />
-              <span className="text-chrome-muted">kg</span>
-            </label>
-          )}
-        </div>
-        {placing && (
-          <div data-testid="static-place-hint" className="mt-1 text-chrome-secondary">{t('sim.placeLoadHint', { kg: placeKg })}</div>
-        )}
-      </>)}
     </div>
   )
 }

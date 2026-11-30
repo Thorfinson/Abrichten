@@ -166,7 +166,8 @@ export interface UIState {
   /** The shortcut HUD is folded to its overlay row — the user's choice, remembered */
   hudCollapsed: boolean
   setHudCollapsed: (collapsed: boolean) => void
-  /** The static legend is folded to its title row — remembered like hudCollapsed */
+  /** The static legend is folded to its head line — remembered like hudCollapsed, folded until a choice is made
+   *  (decision 0285) */
   staticLegendCollapsed: boolean
   setStaticLegendCollapsed: (collapsed: boolean) => void
   /** How wheel and ⌥-drag move the camera: mouse, trackpad or decided per gesture (utils/canvasInput) — remembered */
@@ -330,8 +331,12 @@ function storedKeyDimsShown(): KeyDimsShown {
   } catch { return DEFAULT_KEY_DIMS_SHOWN }
 }
 
-function storedFlag(key: string): boolean {
-  try { return typeof localStorage !== 'undefined' && localStorage.getItem(key) === '1' } catch { return false }
+/** A remembered on/off ('1' / '0'); `fallback` until the person chose */
+function storedFlag(key: string, fallback = false): boolean {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null
+    return v === '1' ? true : v === '0' ? false : fallback
+  } catch { return fallback }
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
@@ -402,7 +407,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   showShortcutsOverlay: false,
   showGrid: true,
   hudCollapsed: storedFlag(HUD_COLLAPSED_KEY),
-  staticLegendCollapsed: storedFlag(LEGEND_COLLAPSED_KEY),
+  staticLegendCollapsed: storedFlag(LEGEND_COLLAPSED_KEY, true),
   inputDevice: storedInputDevice(),
   keyDimsShown: storedKeyDimsShown(),
   assemblyStep: 0,

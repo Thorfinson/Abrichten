@@ -1,16 +1,15 @@
-import { useContext, useEffect, useMemo } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Billboard, Html } from '@react-three/drei'
-import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
 import { CanvasViewContext, useUIStore } from '../../store/useUIStore'
 import { useViewHidden } from '../../hooks/useViewHidden'
 import { chainIds, loadChain } from '../../utils/staticLevels'
 import { useProjectStore } from '../../store/useProjectStore'
-import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType, type StaticScaleMode } from '../../store/useStaticStore'
-import { faceToWorld, jointAir, worldToFace, type BoardStatic, type ContactClass, type StaticSimulation, type UnsureReason } from '../../services/static-sim'
-import { notCheckedText } from '../../services/contactText'
+import { useStaticSimulation, useStaticStore, modelFieldMax, DEFORMATION_SCALE, type StaticResultType } from '../../store/useStaticStore'
+import { faceToWorld, worldToFace, type BoardStatic, type StaticSimulation } from '../../services/static-sim'
+import type { Translate } from '../../services/contactText'
 import { utilisationRgb, utilisationCss, UNSUPPORTED_COLOR, NEUTRAL_COLOR, SUPPORT_COLOR, JOINT_COLOR, WALL_COLOR } from '../../services/static-calc'
 import { MAX_LOADS_PER_BOARD } from '../../utils/validateProject'
 import { HTML_Z_RANGE } from '../canvasTheme'
@@ -21,6 +20,8 @@ import {
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { assemblyCounts } from '../../utils/activeParts'
 import { STATE_COLORS } from '../../utils/stateColors'
+import { labelRank, markKind, quietState, sagGoverns, staticLabel } from '../../utils/staticMarks'
+import { clampCentre, placeLabels, type Point2D, type Size2D } from '../layout/layoutRules'
 
 /** The heat map sits this far outside the board; polygonOffset does the rest against z-fighting. */
 const INFLATE_MM = 0.3
@@ -65,6 +66,10 @@ const ARROW_HEAD_MM = 24
 const ARROW_SHAFT_MM = 110
 /** The label stands this far (px) above its hot-spot ring. */
 const LABEL_CLEARANCE_PX = 26
+/** A label keeps this far from the edges of its view (px) */
+const EDGE_PX = 6
+/** The diameter of a quiet marker on the model (px) */
+const MARKER_PX = 10
 /** A click that moved further than this (px) was a drag, not a placement. */
 const CLICK_SLOP_PX = 4
 /** Overlay meshes take no pointer events unless a load is being placed: picking and dragging stay with the boards. */
@@ -74,75 +79,11 @@ const heatAlpha = (v: number): number => MIN_ALPHA + (1 - MIN_ALPHA) * Math.min(
 const fmt = (v: number, lang: string, digits = 1): string => v.toLocaleString(lang, { maximumFractionDigits: digits })
 const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
 const isLying = (r: BoardStatic): boolean => r.field.axes[1] === 'z'
-/** A shelf pin over what it carries (services/static-sim BoardStatic.pinLoad) */
-const pinsOver = (r: BoardStatic): boolean => !!r.pinLoad && r.pinLoad.kg > r.pinLoad.capacityKg
-/** Its wall fixings carry more than they hold (services/static-sim BoardStatic.wallLoad, decision 0091) */
-const wallOver = (r: BoardStatic): boolean => r.wallLoad?.capacityKg !== undefined && r.wallLoad.kg > r.wallLoad.capacityKg
-/** Critical by its deflection, not its stress, its pins or its wall fixing: the deflection is what to point at. */
-const sagGoverns = (r: BoardStatic): boolean => r.status === 'critical' && r.uMax < 1 && !pinsOver(r) && !wallOver(r)
 
 function heatRgba(v: number): Rgba {
   const [r, g, b] = utilisationRgb(v)
   const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace)
   return { r: c.r, g: c.g, b: c.b, a: heatAlpha(v) }
-}
-
-/** The board's contact classes that need a look (services/static-sim StaticContact, contactText needsLook) */
-function contactClasses(r: BoardStatic): Set<ContactClass> {
-  return new Set((r.unproven ?? []).map((u) => u.class ?? 'unknown').filter((c) => c !== 'harmless'))
-}
-
-/** Which unsure reason a label names first: what most likely changes the result */
-const UNSURE_ORDER: UnsureReason[] = ['kreis', 'wahl', 'folge', 'gewicht', 'zug', 'eingespannt', 'einspannung', 'wand', 'schiene', 'spalt', 'kippen', 'bett', 'schief']
-
-/**
- * Label text of a board, or null when it gets none (ok, not selected, nothing to point at). After the rating, the
- * most serious note only, in plain words, and how many more there are (the summary lists them all): a joint across
- * air (a mistake to fix), a load path that does not reach the floor, a contact that is a problem or not proven, a
- * reason to doubt the numbers, a contact whose class is not known or that moves. Shown also on a board rated ok.
- */
-export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, t: TFunction, lang: string): string | null {
-  const text = ratingLabel(r, selected, mode, t, lang)
-  const contacts = contactClasses(r)
-  const contactNote = (c: ContactClass): string => t('sim.unprovenShort', { class: t(`sim.contact.class.${c}`) })
-  const air = jointAir(r)
-  const unsure = UNSURE_ORDER.find((x) => (r.unsure ?? []).some((u) => u.reason === x))
-  const notes = [
-    air ? t('sim.jointAirShort', { type: t(`joints.${air.jointType}`), mm: fmt(air.mm, lang) }) : null,
-    r.loadPath ? t('sim.loadPathShort') : null,
-    contacts.has('problem') ? contactNote('problem') : null,
-    contacts.has('unproven') ? contactNote('unproven') : null,
-    unsure ? t('sim.unsureShort', { why: t(`sim.unsureWhy.${unsure}`) }) : null,
-    contacts.has('unknown') ? contactNote('unknown') : null,
-    contacts.has('movable') ? contactNote('movable') : null
-  ].filter((x): x is string => x !== null)
-  if (!notes.length) return text
-  const note = notes.length > 1 ? `${notes[0]} ${t('sim.moreNotes', { count: notes.length - 1 })}` : notes[0]
-  return text !== null ? `${text} · ${note}` : note
-}
-
-function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultType, t: TFunction, lang: string): string | null {
-  if (r.status === 'unsupported') return selected ? t('sim.unsupported') : null   // purple + legend say it; labels would pile up
-  if (r.status === 'notChecked') return selected ? notCheckedText(r, t) : null
-  if (r.status !== 'warning' && r.status !== 'critical' && !selected) return null
-  // a shelf pin over what it carries: the shelf comes down, whatever the plate says
-  if (r.pinLoad && pinsOver(r)) return t('sim.pinLoadShort', { kg: fmt(r.pinLoad.kg, lang), cap: fmt(r.pinLoad.capacityKg, lang) })
-  if (r.wallLoad && wallOver(r)) return t('sim.wallLoadShort', { kg: fmt(r.wallLoad.kg, lang), cap: fmt(r.wallLoad.capacityKg!, lang) })
-  const u = Math.round(r.uMax * 100)
-  const sag = { d: fmt(r.deflectionMm, lang), allow: fmt(r.allowableDeflectionMm, lang) }
-  if (mode === 'deflection') return r.allowableDeflectionMm > 0 ? t('sim.labelSag', sag) : t('sim.labelMax', { u: Math.round(r.sagMax * 100) })
-  if (r.uMax >= 1) return r.governing === 'buckling' ? t('sim.labelBuckling', { u }) : t('sim.labelBreak', { u })
-  if (sagGoverns(r)) return t('sim.labelSag', sag)
-  return r.status === 'warning' && r.sagMax > r.uMax ? t('sim.labelMaxSag', { u, ...sag }) : t('sim.labelMax', { u })
-}
-
-/**
- * Calm by default: a label is loud only for what fails — it breaks or bends too far, it has no support, a shelf pin
- * is overloaded, its load does not reach the floor, a joint crosses air, a contact is a real problem. A warning, a
- * doubt or a contact to look at is said quietly (it stays, never hidden: S30 keeps one label per part with "(+N)").
- */
-export function isLoudLabel(r: BoardStatic): boolean {
-  return r.status === 'critical' || r.status === 'unsupported' || pinsOver(r) || !!r.loadPath || jointAir(r) !== null || contactClasses(r).has('problem')
 }
 
 /** Colour of a board's outline and label accent. */
@@ -285,6 +226,32 @@ function WallMarkers({ r, size }: { r: BoardStatic; size: number }) {
   return points.length ? <primitive object={mesh} /> : null
 }
 
+/** Where on the model a part's mark stands, and whether its hot spot gets a ring */
+interface MarkPlace {
+  /** The ring at the maximum: only under a label (a part that fails, the selected one, one on the load path) */
+  hot: boolean
+  hotPos: Vec
+  /** The point the label stands above (its hot spot, or above the part), and how far above (px) */
+  labelAt: Vec
+  lift: number
+  /** The point of a marker: the maximum of a rated part, else the middle of the part */
+  markerAt: Vec
+}
+
+function markPlace(r: BoardStatic, mode: StaticResultType, scale: number, label: boolean): MarkPlace {
+  const rated = isRated(r)
+  const target = mode === 'deflection' || sagGoverns(r) ? r.sagAt : r.maxAt
+  const hotPos = nodeWorld(r, nodeNear(r, target), scale, isLying(r) ? 'hi' : 'mid')
+  const hot = rated && label && r.model !== 'none'
+  const centre = boxCentre(r)
+  return {
+    hot, hotPos,
+    labelAt: hot ? hotPos : [centre[0], r.box.y1 + 14, centre[2]],
+    lift: hot ? LABEL_CLEARANCE_PX : 0,
+    markerAt: rated && r.model !== 'none' ? hotPos : centre
+  }
+}
+
 interface BoardHeatProps {
   result: BoardStatic
   scale: number
@@ -300,6 +267,8 @@ interface BoardHeatProps {
   focus?: 'path' | 'off'
   /** This view draws the labels: in the four-view layout only the 3D quadrant does, so each shows once (S30) */
   labels: boolean
+  /** Where its mark stands; the ring at its maximum when it has a label */
+  at: MarkPlace | null
 }
 
 /** Values divided by `top`, the upper end of the colour range (unchanged for 1 or nothing to scale by). */
@@ -310,8 +279,7 @@ function toRange(values: ArrayLike<number>, top: number): ArrayLike<number> {
   return out
 }
 
-function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placing, placeKg, material, focus, labels }: BoardHeatProps) {
-  const { t, i18n } = useTranslation()
+function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placing, placeKg, material, focus, labels, at }: BoardHeatProps) {
   // outside the load path shown in the statics view a part is drawn flat and faint, without a label
   const off = focus === 'off'
   const rated = isRated(r) && !off
@@ -340,19 +308,12 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
   useEffect(() => () => lines?.dispose(), [lines])
 
   const centre = boxCentre(r)
-  // a part on the load path shown says its rating, as a selected one does
-  const label = off ? null : staticLabel(r, selected || focus === 'path', mode, t, i18n.language)
-  const loud = selected || focus === 'path' || isLoudLabel(r)
   const accent = accentColor(r)
-  // the hot spot: the maximum of what the map shows (where a board critical by its sag sags most)
-  const showHot = rated && label !== null && r.model !== 'none'
-  const target = mode === 'deflection' || sagGoverns(r) ? r.sagAt : r.maxAt
-  const hotNode = nodeNear(r, target)
-  const hotPos = nodeWorld(r, hotNode, scale, isLying(r) ? 'hi' : 'mid')
+  // the hot spot: the maximum of what the map shows (where a board critical by its sag sags most), under its label
+  const showHot = rated && !!at?.hot
   const span = Math.max(r.box.x1 - r.box.x0, r.box.z1 - r.box.z0, r.box.y1 - r.box.y0)
   const radius = Math.min(28, Math.max(9, 0.035 * span))
   const breaks = mode === 'stress' && r.uMax >= 1
-  const labelPos: Vec = label && !showHot ? [centre[0], r.box.y1 + 14, centre[2]] : hotPos
 
   const pick = placing ? THREE.Mesh.prototype.raycast : noRaycast
   const onPointerDown = placing
@@ -386,41 +347,185 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
           <lineBasicMaterial color={CONTOUR_COLOR} transparent opacity={0.5} depthWrite={false} />
         </lineSegments>
       )}
-      {showHot && <HotSpot boardId={r.boardId} position={hotPos} radius={radius} breaks={breaks} />}
+      {showHot && at && <HotSpot boardId={r.boardId} position={at.hotPos} radius={radius} breaks={breaks} />}
       {selected && rated && <Supports r={r} scale={scale} />}
       {labels && selected && (r.gaps || r.air || r.unproven) && <GapMarkers r={r} />}
-      {labels && label && (
-        <Html position={labelPos} zIndexRange={HTML_Z_RANGE} style={{ pointerEvents: 'none', whiteSpace: 'nowrap' }}>
-          <div
-            data-testid="static-label"
-            data-board-id={r.boardId}
-            data-loud={loud ? 'true' : 'false'}
-            data-path={focus === 'path' ? 'true' : undefined}
-            title={t('sim.labelSelect')}
-            // a click on the label selects its part (the overlay itself never takes clicks)
-            onClick={() => selectPart(r.boardId)}
-            style={{
-              pointerEvents: placing ? 'none' : 'auto',
-              cursor: 'pointer',
-              transform: `translate(-50%, calc(-100% - ${showHot ? LABEL_CLEARANCE_PX : 0}px))`,
-              // calm by default: only what fails is loud, the rest is said quietly
-              background: loud ? 'rgba(24,24,27,0.92)' : 'rgba(24,24,27,0.62)',
-              color: breaks ? STATE_COLORS.critical.soft : loud ? '#f4f4f5' : '#a1a1aa',
-              borderLeft: `${loud ? 3 : 2}px solid ${focus === 'path' ? PATH_COLOR : accent}`,
-              borderRadius: 4,
-              padding: loud ? '2px 7px' : '1px 5px',
-              fontSize: loud ? 11 : 10,
-              fontWeight: loud ? 600 : 500,
-              lineHeight: loud ? '16px' : '14px',
-              boxShadow: loud ? '0 2px 10px rgba(0,0,0,0.45)' : 'none',
-              userSelect: 'none'
-            }}
-          >
-            {label}
-          </div>
-        </Html>
-      )}
     </>
+  )
+}
+
+/** One part's mark on the model (decision 0285): its label (loud) or marker (quiet), its text, where it stands */
+interface StaticMark {
+  id: string
+  kind: 'label' | 'marker'
+  text: string
+  /** Everything it has to say: a label's tooltip */
+  full: string
+  /** The colour of a marker, and of a label's edge */
+  color: string
+  /** A label's text in the critical colour: it breaks */
+  breaks: boolean
+  path: boolean
+  /** A label's 'loud'; a marker's state colour */
+  state: 'warning' | 'unknown' | 'loud'
+  at: MarkPlace
+}
+
+const inCamera = new THREE.Vector3()
+const projected = new THREE.Vector3()
+/** A point of the room on the view, px from its top left; null behind the camera or outside the view */
+function onView(p: Vec, camera: THREE.Camera, size: Size2D): Point2D | null {
+  inCamera.set(p[0], p[1], p[2]).applyMatrix4(camera.matrixWorldInverse)
+  if (inCamera.z >= 0 && !(camera as THREE.OrthographicCamera).isOrthographicCamera) return null
+  projected.set(p[0], p[1], p[2]).project(camera)
+  const x = ((projected.x + 1) / 2) * size.width, y = ((1 - projected.y) / 2) * size.height
+  return x >= 0 && x <= size.width && y >= 0 && y <= size.height ? { x, y } : null
+}
+
+/** The fullscreen layer of the marks sits on the view as it is, whatever the camera does */
+const coverView = (_el: THREE.Object3D, _camera: THREE.Camera, size: { width: number; height: number }): number[] => [size.width / 2, size.height / 2]
+const stop = (e: React.SyntheticEvent): void => e.stopPropagation()
+
+/** The look of a label (loud) and of the text a marker opens on hover */
+function labelStyle(m: StaticMark): React.CSSProperties {
+  return {
+    background: 'rgba(24,24,27,0.92)',
+    color: m.breaks ? STATE_COLORS.critical.soft : '#f4f4f5',
+    borderLeft: `3px solid ${m.path ? PATH_COLOR : m.color}`,
+    borderRadius: 4,
+    padding: '2px 7px',
+    fontSize: 11,
+    fontWeight: 600,
+    lineHeight: '16px',
+    boxShadow: '0 2px 10px rgba(0,0,0,0.45)',
+    whiteSpace: 'nowrap',
+    userSelect: 'none'
+  }
+}
+
+/**
+ * The marks of the statics on the model, in one layer over the view (decision 0285). The labels take their places in
+ * the order of utils/staticMarks labelRank, each centred above its hot spot and kept inside the view; one that would
+ * cover a label placed before it moves a row up or down, or gives way to a marker (components/layout/layoutRules
+ * placeLabels, as the key dimensions do, decision 0250). A marker is a small dot in its state's colour on the part; the
+ * pointer on it opens its text above it, and a click on a mark selects its part. Placed again only when the camera,
+ * the view or the marks change.
+ */
+function StaticMarks({ marks, placing }: { marks: StaticMark[]; placing: boolean }) {
+  const [hovered, setHovered] = useState<string | null>(null)
+  useEffect(() => { if (hovered && !marks.some((m) => m.id === hovered)) setHovered(null) }, [marks, hovered])
+  const labelEls = useRef(new Map<string, HTMLDivElement>())
+  const dotEls = useRef(new Map<string, HTMLSpanElement>())
+  const hoverEl = useRef<HTMLDivElement>(null)
+  // each label's size, measured once per text: the layer places them every time the camera moves
+  const sizes = useRef(new Map<string, { text: string; size: Size2D }>())
+  const seen = useRef<{ m: number[]; w: number; h: number; marks: StaticMark[] | null; hovered: string | null }>({ m: [], w: 0, h: 0, marks: null, hovered: null })
+  const order = useMemo(() => marks.filter((m) => m.kind === 'label').map((m) => m.id), [marks])
+  const byId = useMemo(() => new Map(marks.map((m) => [m.id, m])), [marks])
+
+  useFrame(({ camera, size }) => {
+    camera.updateMatrixWorld()
+    const m = [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements]
+    const s = seen.current
+    if (s.marks === marks && s.hovered === hovered && s.w === size.width && s.h === size.height && m.every((v, i) => v === s.m[i])) return
+    seen.current = { m, w: size.width, h: size.height, marks, hovered }
+    const items = order.map((id) => {
+      const mark = byId.get(id)!
+      const el = labelEls.current.get(id)
+      let known = sizes.current.get(id)
+      if (el && (!known || known.text !== mark.text || known.size.width === 0)) {
+        known = { text: mark.text, size: { width: el.offsetWidth, height: el.offsetHeight } }
+        sizes.current.set(id, known)
+      }
+      const box = known?.size ?? { width: 0, height: 0 }
+      const p = onView(mark.at.labelAt, camera, size)
+      return { id, size: box, anchor: p && { x: p.x, y: p.y - mark.at.lift - box.height / 2 } }
+    })
+    const at = placeLabels(items, size, { margin: EDGE_PX })
+    const gaveWay = new Set<string>()
+    for (const { id, size: box } of items) {
+      const el = labelEls.current.get(id)
+      const p = at.get(id) ?? null
+      if (!p) gaveWay.add(id)
+      if (!el) continue
+      el.dataset.placed = p ? 'true' : 'false'
+      el.style.visibility = p ? 'visible' : 'hidden'
+      if (p) el.style.transform = `translate(${Math.round(p.x - box.width / 2)}px, ${Math.round(p.y - box.height / 2)}px)`
+    }
+    let hoverAt: Point2D | null = null
+    for (const mark of marks) {
+      const dot = dotEls.current.get(mark.id)
+      if (!dot) continue
+      // a label that found room needs no marker; one that gave way leaves its marker
+      const p = mark.kind === 'marker' || gaveWay.has(mark.id) ? onView(mark.at.markerAt, camera, size) : null
+      dot.style.visibility = p ? 'visible' : 'hidden'
+      if (p) dot.style.transform = `translate(${Math.round(p.x - MARKER_PX / 2)}px, ${Math.round(p.y - MARKER_PX / 2)}px)`
+      if (mark.id === hovered) hoverAt = p
+    }
+    const card = hoverEl.current
+    if (card) {
+      card.style.visibility = hoverAt ? 'visible' : 'hidden'
+      if (hoverAt) {
+        const box = { width: card.offsetWidth, height: card.offsetHeight }
+        const [x, y] = clampCentre(hoverAt.x, hoverAt.y - MARKER_PX - box.height / 2, box, size, EDGE_PX)
+        card.style.transform = `translate(${Math.round(x - box.width / 2)}px, ${Math.round(y - box.height / 2)}px)`
+      }
+    }
+  })
+  const keepLabel = useCallback((id: string) => (el: HTMLDivElement | null) => { if (el) labelEls.current.set(id, el); else labelEls.current.delete(id) }, [])
+  const keepDot = useCallback((id: string) => (el: HTMLSpanElement | null) => { if (el) dotEls.current.set(id, el); else dotEls.current.delete(id) }, [])
+  const leave = (id: string) => () => setHovered((h) => (h === id ? null : h))
+  const shown = hovered ? byId.get(hovered) : undefined
+  const pointer = placing ? 'none' : 'auto'
+  return (
+    <Html fullscreen calculatePosition={coverView} style={{ pointerEvents: 'none' }} zIndexRange={HTML_Z_RANGE}>
+      {marks.map((m) => (
+        <span
+          key={`dot:${m.id}`}
+          ref={keepDot(m.id)}
+          data-testid="static-marker"
+          data-board-id={m.id}
+          data-state={m.state}
+          data-loud={m.kind === 'label' ? 'true' : 'false'}
+          aria-label={m.text}
+          onPointerEnter={() => setHovered(m.id)}
+          onPointerLeave={leave(m.id)}
+          onClick={(e) => { e.stopPropagation(); selectPart(m.id) }}
+          onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onDoubleClick={stop} onContextMenu={stop}
+          style={{
+            position: 'absolute', left: 0, top: 0, visibility: 'hidden', zIndex: 1,
+            width: MARKER_PX, height: MARKER_PX, borderRadius: '50%', boxSizing: 'border-box',
+            background: m.color, border: '2px solid rgba(24,24,27,0.9)', boxShadow: '0 0 0 1px rgba(244,244,245,0.35)',
+            pointerEvents: pointer, cursor: 'pointer'
+          }}
+        />
+      ))}
+      {marks.filter((m) => m.kind === 'label').map((m) => (
+        <div
+          key={`label:${m.id}`}
+          ref={keepLabel(m.id)}
+          data-testid="static-label"
+          data-board-id={m.id}
+          data-loud="true"
+          data-path={m.path ? 'true' : undefined}
+          title={m.full}
+          // a click on the label selects its part (the overlay itself never takes clicks)
+          onClick={(e) => { e.stopPropagation(); selectPart(m.id) }}
+          onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onDoubleClick={stop} onContextMenu={stop}
+          style={{ ...labelStyle(m), position: 'absolute', left: 0, top: 0, visibility: 'hidden', zIndex: 2, pointerEvents: pointer, cursor: 'pointer' }}
+        >
+          {m.text}
+        </div>
+      ))}
+      <div
+        ref={hoverEl}
+        data-testid="static-marker-text"
+        data-board-id={shown?.id}
+        style={{ ...(shown ? labelStyle(shown) : {}), position: 'absolute', left: 0, top: 0, zIndex: 3, pointerEvents: 'none', visibility: 'hidden', display: shown ? 'block' : 'none' }}
+      >
+        {shown?.text}
+      </div>
+    </Html>
   )
 }
 
@@ -560,6 +665,7 @@ function StaticHeatMap() {
 }
 
 function StaticHeatMapOf({ sim }: { sim: StaticSimulation }) {
+  const { t, i18n } = useTranslation()
   const showDeformation = useStaticStore((s) => s.showDeformation)
   const mode = useStaticStore((s) => s.resultType)
   const contours = useStaticStore((s) => s.showContours)
@@ -592,9 +698,39 @@ function StaticHeatMapOf({ sim }: { sim: StaticSimulation }) {
   const scale = showDeformation ? DEFORMATION_SCALE : 0
   const modelMax = useMemo(() => modelFieldMax(sim, mode), [sim, mode])
   const rangeTop = scaleMode === 'absolute' ? 1 : scaleMode === 'model' ? modelMax : null
+  const shown = useMemo(() => [...sim.results.values()].filter((r) => !hidden.has(r.boardId)), [sim, hidden])
+  // what each part says on the model (utils/staticMarks, decision 0285): a label for what fails, the selected part and
+  // the load path; a marker for what is quiet; the labels in the order they take their places
+  const marks = useMemo(() => {
+    const lang = i18n.language
+    const tr: Translate = (k, p) => t(k, p ?? {})
+    const ranked: { r: BoardStatic; selected: boolean; onPath: boolean; mark: StaticMark }[] = []
+    for (const r of shown) {
+      const onPath = !!path?.has(r.boardId)
+      if (path && !onPath) continue
+      const selected = selectedBoardIds.includes(r.boardId)
+      const full = staticLabel(r, selected || onPath, mode, tr, lang)
+      const kind = markKind(r, full, { selected, onPath })
+      if (!kind || full === null) continue
+      const loud = kind === 'label'
+      // the label of what fails says what fails, and counts what is quiet about the part; the selected part and the
+      // load path say it all
+      const text = (loud && !selected && !onPath ? staticLabel(r, false, mode, tr, lang, { quietAsCount: true }) : null) ?? full
+      const state = loud ? 'loud' : quietState(r)
+      ranked.push({ r, selected, onPath, mark: {
+        id: r.boardId, kind, text, full, path: onPath,
+        color: loud ? accentColor(r) : STATE_COLORS[state === 'warning' ? 'warning' : 'unknown'].screen,
+        breaks: mode === 'stress' && r.uMax >= 1,
+        state,
+        at: markPlace(r, mode, scale, loud)
+      } })
+    }
+    return ranked.sort((a, b) => (a.mark.kind === b.mark.kind ? labelRank(a, b) : a.mark.kind === 'label' ? -1 : 1)).map((x) => x.mark)
+  }, [shown, path, selectedBoardIds, mode, scale, t, i18n.language])
+  const placeOf = useMemo(() => new Map(marks.map((m) => [m.id, m.at])), [marks])
   return (
     <group name="static-heatmap" userData={{ simulationMs: sim.durationMs, solved: sim.solved, labels }}>
-      {[...sim.results.values()].filter((r) => !hidden.has(r.boardId)).map((r) => (
+      {shown.map((r) => (
         <BoardHeat
           key={r.boardId}
           result={r}
@@ -608,8 +744,10 @@ function StaticHeatMapOf({ sim }: { sim: StaticSimulation }) {
           material={material}
           focus={path ? (path.has(r.boardId) ? 'path' : 'off') : undefined}
           labels={labels}
+          at={placeOf.get(r.boardId) ?? null}
         />
       ))}
+      {labels && marks.length > 0 && <StaticMarks marks={marks} placing={placing} />}
       <PlacedLoads results={sim.results} scale={scale} labels={labels} />
     </group>
   )
@@ -617,9 +755,9 @@ function StaticHeatMapOf({ sim }: { sim: StaticSimulation }) {
 
 /**
  * Static overlay: the 2D load simulation as an FE-style field on the boards (stress or
- * deflection), contour lines, a ring and label at the maximum of each board that needs
- * attention, the supports of the selected board, placed loads as arrows, optionally
- * the deformed shape.
+ * deflection), contour lines, a ring and label at the maximum of each board that fails,
+ * a marker on each part with something quiet to say, the supports of the selected board,
+ * placed loads as arrows, optionally the deformed shape.
  */
 export function StaticOverlay3D() {
   const showStaticOverlay = useUIStore((s) => s.showStaticOverlay)

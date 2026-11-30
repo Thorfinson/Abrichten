@@ -69,6 +69,8 @@ test('the statics view shows the wall fixings at their levels and the outside lo
     for (const id of ['links', 'rechts']) s.updateBoard('h', id, { wallFixings: [{ id: `w-${id}`, kind: 'hanger', quantity: 1 }] })
     const ui = window.__uiStore.getState()
     if (!ui.showStaticOverlay) ui.toggleStaticOverlay()
+    // the legend's outside load is in its body: it starts folded to its head (decision 0285)
+    ui.setStaticLegendCollapsed(false)
   })
   await selectBoard(page, 'h', 'links')
   const markers = () => page.evaluate(() => {
