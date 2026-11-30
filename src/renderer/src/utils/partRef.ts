@@ -1,5 +1,6 @@
 import type { Assembly, Board, Unit } from '../types/furniture'
 import { cuttingDims } from './cuttingDims'
+import { cutAtWord } from './nameWords'
 import { partLabel, partTitle } from './partLabel'
 import { formatNumber } from './units'
 
@@ -56,7 +57,7 @@ export const SHORT_NAME_MAX = 28
 
 /**
  * A part's name in short, for a row that also shows its label: without its remarks in brackets ("(E32)", "(shortened
- * to 54)"), and cut at a word with "…" where it is still longer than `max`. The whole name stays a hover away; a name
+ * to 54)"), and cut at a word with "…" where it is still longer than `max` (never inside a size). The whole name stays a hover away; a name
  * that is nothing but a remark stays as it is.
  */
 export function shortPartName(name: string, max = SHORT_NAME_MAX): string {
@@ -66,9 +67,8 @@ export function shortPartName(name: string, max = SHORT_NAME_MAX): string {
   plain = plain.replace(/\s+/g, ' ').replace(/\s+([,;:.])/g, '$1').trim().replace(/[,;:]+$/, '').trim()
   if (!plain) plain = name.replace(/\s+/g, ' ').trim()
   if (plain.length <= max) return plain
-  const cut = plain.slice(0, max + 1)
-  const at = cut.lastIndexOf(' ')
-  return `${(at > max / 2 ? cut.slice(0, at) : plain.slice(0, max)).replace(/[,;:.\s]+$/, '')}…`
+  // cut at a word; a size ("48 × 24 mm") is one word, kept whole or left out whole (utils/nameWords)
+  return `${cutAtWord(plain, max).replace(/[,;:.\s]+$/, '')}…`
 }
 
 /** The ids in the order of their labels and names ("Regal 2" before "Regal 10"); an id that is no part comes last */

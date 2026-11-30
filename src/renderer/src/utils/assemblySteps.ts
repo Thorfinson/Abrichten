@@ -11,6 +11,7 @@ import { cuttingDims } from './cuttingDims'
 import { worldAligned } from './projection'
 import { reachBlocks, type ToolBlock } from './toolPath'
 import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
+import { sharedName } from './nameWords'
 import { partLabels, partTitle } from './partLabel'
 import type { TipDirection } from './stability'
 
@@ -1068,16 +1069,13 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
       while (chains.every((c) => k < c.length && c[k] === chains[0][k])) k++
       return k ? assemblyPath(project.assemblies, chains[0][k - 1]) : ''
     }
-    // one part: its label and name; several: what their names share, the whole name or its first words
+    // one part: its label and name; several: what their names share, the whole name or its first words — a size in
+    // a name is one word, shared whole or not at all (utils/nameWords)
     const partsName = (ids: readonly string[]): string => {
       const boards = ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))
       if (boards.length === 1) return partTitle(labels.get(boards[0].id), boards[0].name)
       // part-name-ok: what several parts share is said without their labels, which differ
-      const words = boards.map((b) => b.name.split(' ').filter(Boolean))
-      let k = 0
-      while (words.length && words.every((w) => k < w.length && w[k] === words[0][k])) k++
-      // without the comma or dash the shared words end in where the names go on ("Musterseite, links")
-      return words.length ? words[0].slice(0, k).join(' ').replace(/[\s,;:–-]+$/, '') : ''
+      return sharedName(boards.map((b) => b.name))
     }
     const stepsOfGroup = new Map<Group, number[]>()
     ds.forEach((d, i) => stepsOfGroup.set(d.group, [...(stepsOfGroup.get(d.group) ?? []), i]))
