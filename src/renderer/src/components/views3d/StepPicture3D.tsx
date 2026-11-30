@@ -37,6 +37,8 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
   const gl = useThree((s) => s.gl)
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
+  // the box the view's own labels lie in, over the canvas (where the view's events are connected, and drei's Html goes)
+  const connected = useThree((s) => s.events.connected) as HTMLElement | undefined
   const [pointed, setPointed] = useState<string | null>(null)
   useEffect(() => {
     if (!on) { setPointed(null); return }
@@ -62,8 +64,9 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
       if (!frame) frame = requestAnimationFrame(look)
     }
     const onLeave = (): void => setPointed(null)
-    // the labels of the view lie in the canvas' own box: leaving the canvas for one of them is not leaving the view
-    const box = el.parentElement
+    // the labels of the view lie in the view's box, over the canvas: leaving the canvas for one of them is not leaving
+    // the view
+    const box = connected ?? el.parentElement
     el.addEventListener('pointermove', onMove)
     box?.addEventListener('pointerleave', onLeave)
     return () => {
@@ -71,7 +74,7 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
       el.removeEventListener('pointermove', onMove)
       box?.removeEventListener('pointerleave', onLeave)
     }
-  }, [on, ids, gl, camera, scene])
+  }, [on, ids, gl, camera, scene, connected])
   return on ? pointed : null
 }
 
