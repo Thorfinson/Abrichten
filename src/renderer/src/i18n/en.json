@@ -3054,6 +3054,20 @@
     "hardware": "Estimated: filled in by the assistant ({{source}}), confirmed by no person.",
     "hardwareNoSource": "Estimated: filled in by the assistant, with no source named, confirmed by no person."
   },
+  "measurement": {
+    "source": "given by the person in the conversation with the assistant on {{date}}: \"{{wording}}\"",
+    "entrySource": "given by the person in the conversation with the assistant",
+    "roomTitle": "Measured room value: {{element}}",
+    "partTitle": "Measured size: {{part}}",
+    "entryTitle": "Record a measurement",
+    "roomNote": "As a measured value of the room, with you as its source (\"{{wording}}\"). The value before it stays in the value's history.",
+    "partNote": "As the measured size of the workpiece (\"{{wording}}\"): a record beside the design. The part keeps its size in the model; the tolerance chains of the key dimensions count with the measured one."
+  },
+  "variant": {
+    "name": "{{name}} (variant)",
+    "title": "Variant: {{name}}",
+    "note": "\"{{variant}}\" is a copy of \"{{original}}\" that does not count: accepted, nothing changes in the lists and checks. The effect below is the comparison: what the checks would say if the variant counted in place of \"{{original}}\". Whether it counts is yours to decide (the tick in the list of assemblies)."
+  },
   "proposal": {
     "title": "The assistant's proposal",
     "untitled": "A change to the design",

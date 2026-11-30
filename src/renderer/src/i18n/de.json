@@ -3052,6 +3052,20 @@
     "hardware": "Geschätzt: vom Assistenten übernommen ({{source}}), von keiner Person bestätigt.",
     "hardwareNoSource": "Geschätzt: vom Assistenten übernommen, ohne genannte Quelle, von keiner Person bestätigt."
   },
+  "measurement": {
+    "source": "von der Person im Gespräch mit dem Assistenten genannt am {{date}}: „{{wording}}“",
+    "entrySource": "von der Person im Gespräch mit dem Assistenten genannt",
+    "roomTitle": "Gemessener Raumwert: {{element}}",
+    "partTitle": "Gemessenes Maß: {{part}}",
+    "entryTitle": "Messung festhalten",
+    "roomNote": "Als gemessener Wert des Raums, mit dir als Quelle („{{wording}}“). Der Wert davor bleibt in der Geschichte des Werts.",
+    "partNote": "Als gemessenes Maß des Werkstücks („{{wording}}“): ein Vermerk neben dem Entwurf. Das Teil behält sein Maß im Modell; die Maßketten der Schlüsselmaße rechnen mit dem gemessenen."
+  },
+  "variant": {
+    "name": "{{name}} (Variante)",
+    "title": "Variante: {{name}}",
+    "note": "„{{variant}}“ ist eine Kopie von „{{original}}“, die nicht zählt: Übernommen ändert sich an Listen und Prüfungen nichts. Die Wirkung unten ist der Vergleich: was die Prüfungen sagten, wenn die Variante statt „{{original}}“ zählte. Ob sie zählt, entscheidest du (der Haken in der Baugruppenliste)."
+  },
   "proposal": {
     "title": "Vorschlag des Assistenten",
     "untitled": "Änderung am Entwurf",
