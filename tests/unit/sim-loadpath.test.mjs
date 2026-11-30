@@ -263,13 +263,15 @@ test('the weight shown is the weight computed: cutouts come off, also on a stand
   near(boardWeightKg(back, mat), (600 * 700 - 200 * 100) * 8 / 1e9 * mat.density, 1e-9)
 })
 
-test('a board turned by other than 90° hands down its own weight, not that of its bounding box, and says it is approximated', () => {
+test('a board turned by other than 90° hands down its own weight, not that of its bounding box, and says it is not checked', () => {
   const plank = board('plank', 800, 19, 200, [100, 400, 50], { rotation: { x: 0, y: 45, z: 0 } })
   const sim = run([board('base', 1200, 400, 1200, [-100, 0, -400]), plank], 0)
   const r = sim.results.get('plank')
   near(r.totalLoadN, weightN(plank), 1e-9)
   near(r.reactions.reduce((s, x) => s + x.F, 0), weightN(plank), 1e-6, 'Σ reactions = its weight')
-  assert.deepEqual((r.unsure ?? []).map((u) => u.reason), ['schief'])
+  // not rated from its bounding box (decision 0309): not checked, with the reason
+  assert.equal(r.status, 'notChecked')
+  assert.deepEqual(r.notChecked, { reason: 'turned' })
   assert.equal(run(cabinet(), 0).results.get('shelf0').unsure, undefined, 'a board turned in 90° steps is exact')
 })
 

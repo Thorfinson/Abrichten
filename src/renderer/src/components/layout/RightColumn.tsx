@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useUIStore } from '../../store/useUIStore'
-import { IS_WEB_PAGE } from '../../services/webPage'
+import { dockedOutput, useUIStore } from '../../store/useUIStore'
+import { modelShownIn, rightColumnBesideOutput } from '../manufacturing/outputLayout'
 import { FindingsPanel } from '../findings/FindingsPanel'
 import { ChatPanel } from '../ai/ChatPanel'
 import { FloatingPropertiesCard, useCardShown } from '../overlays/FloatingPropertiesCard'
@@ -19,14 +19,19 @@ function useWindowWidth(): number {
   return width
 }
 
-/** The assistant shows in the desktop app's design workspace only (decision 0279: none on the web page) */
-const useChatShown = (): boolean => useUIStore((s) => s.showChatPanel && s.workspace === 'design') && !IS_WEB_PAGE
+/** The assistant shows in the design workspace only; on the web page too (spec 11, decision 0347) */
+const useChatShown = (): boolean => useUIStore((s) => s.showChatPanel && s.workspace === 'design')
 
 export interface CanvasLayout {
-  /** The canvas' column (App's <main>): measured to keep the canvas at its minimum */
-  mainRef: React.RefObject<HTMLElement | null>
+  /** The main area (App: the canvas' column, and beside it the output docked in the manufacturing workspace): measured
+   *  to keep the canvas at its minimum */
+  areaRef: React.RefObject<HTMLDivElement | null>
   /** The right column: docked beside the canvas, laid over its right edge, or closed */
   column: 'docked' | 'overlay' | 'closed'
+  /** An output is docked in the main area (the manufacturing workspace, decision 0328) */
+  outputDocked: boolean
+  /** The model is shown: always, but beside a docked output, where the person can put it away */
+  modelShown: boolean
   /** The properties card is a tab of the right column */
   cardDocked: boolean
   /** The properties card floats over the canvas' bottom-right corner */
@@ -40,30 +45,38 @@ export interface CanvasLayout {
  * the assistant, the docked card) docks beside the canvas while the canvas keeps MIN_CANVAS_PX, else it lies over the
  * canvas' right edge; the properties card joins it as a tab in a window narrower than CARD_DOCK_BELOW_PX, and floats
  * while the column is closed.
+ *
+ * With an output docked in the manufacturing workspace (decision 0328) the main area holds the output's pane and the
+ * model. The column then docks while the pane and the model keep their own minimums beside it (360 px for the model,
+ * components/manufacturing/outputLayout), else it lies over the model's right edge; with the model put away it docks
+ * beside the pane.
  */
 export function useCanvasLayout(): CanvasLayout {
   const findings = useUIStore((s) => s.showFindingsPanel)
   const chat = useChatShown()
   const cardShown = useCardShown()
   const windowWidth = useWindowWidth()
-  const mainRef = useRef<HTMLElement | null>(null)
-  const [mainWidth, setMainWidth] = useState(0)
-  // the canvas' width without the column: <main>'s width, and the column's when it was docked as <main> was measured
+  const outputDocked = useUIStore((s) => dockedOutput(s) !== null)
+  const modelChoice = useUIStore((s) => s.outputModelShown)
+  const modelShown = !outputDocked || modelShownIn(windowWidth, modelChoice)
+  const areaRef = useRef<HTMLDivElement | null>(null)
+  const [areaWidth, setAreaWidth] = useState(0)
+  // the canvas' width without the column: the area's width, and the column's when it was docked as the area was measured
   const dockedNow = useRef(false)
   useEffect(() => {
-    const main = mainRef.current
-    if (!main) return
-    const observer = new ResizeObserver(([entry]) => setMainWidth(entry.contentRect.width))
-    observer.observe(main)
+    const area = areaRef.current
+    if (!area) return
+    const observer = new ResizeObserver(([entry]) => setAreaWidth(entry.contentRect.width))
+    observer.observe(area)
     return () => observer.disconnect()
   }, [])
   const open = findings || chat
-  const space = mainWidth + (dockedNow.current ? RIGHT_COLUMN_PX : 0)
-  const column = !open ? 'closed' : mainWidth === 0 ? 'docked' : rightColumnMode(space)
+  const space = areaWidth + (dockedNow.current ? RIGHT_COLUMN_PX : 0)
+  const column = !open ? 'closed' : areaWidth === 0 ? 'docked' : outputDocked ? rightColumnBesideOutput(space, modelShown) : rightColumnMode(space)
   dockedNow.current = column === 'docked'
   const cardDocked = cardShown && cardDocks(windowWidth, column)
   const cardFloats = cardShown && !cardDocked
-  return { mainRef, column, cardDocked, cardFloats, reserveRight: cardFloats ? CARD_FLOAT_PX : column === 'overlay' ? RIGHT_COLUMN_PX : 0 }
+  return { areaRef, column, outputDocked, modelShown, cardDocked, cardFloats, reserveRight: cardFloats ? CARD_FLOAT_PX : column === 'overlay' ? RIGHT_COLUMN_PX : 0 }
 }
 
 /**

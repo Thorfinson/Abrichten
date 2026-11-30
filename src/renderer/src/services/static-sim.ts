@@ -3,6 +3,7 @@ import { getMaterialById, permanentMaterial, missingValues, GAMMA_M, type Static
 import { grainUse, type GrainUse } from '../utils/grainUse'
 import { bridgesOf, carriesHardware, hasShelfPins, hardwareById, readByStatics, shelfPinCount, type AnyHardwareItem } from '../data/hardware'
 import { worldAligned, dimDirection } from '../utils/projection'
+import { pullOutAxis } from '../utils/pullOut'
 import { boardFace, type BoardFace } from '../utils/boardFace'
 import { clampCutouts } from '../utils/geometry'
 import { isBuilt, jointGroove } from '../utils/machining'
@@ -13,6 +14,11 @@ import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
+import { bindSections, partReactions, partResult, sectionOwn, type SectionOf } from './static-composite'
+import { bearingResult, bearingStrength, beddedOn, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
+import { turnedGap } from '../utils/orientedBox'
+import { realContacts } from './static-turned'
+import { bracketOf, bracketResult, type Bracket } from './static-bracket'
 
 export type { StaticBox, StaticField } from './static-fe'
 
@@ -275,6 +281,16 @@ interface Member {
   runner?: RunnerPair
   /** The parts under it that carry nothing (Board.carriesNothing, decision 0220): it lies on them, they are no support */
   idleUnder: { by: number; at: { x: number; y: number; z: number } }[]
+  /**
+   * Parts joined along their length into one section (services/static-composite, decision 0305), during a run: on the
+   * part it is computed with, the section; on each other part of it, that part's index (it hands on what reaches it)
+   */
+  section?: SectionOf
+  inSection?: number
+  /** A stone top rests on it, or on what rests on it down to a part that stands upright (services/static-layers stoneCarriers, decision 0308) */
+  underStone?: true
+  /** A block fixed to the side of another part: carried in shear by its joint (services/static-bracket, decision 0313) */
+  bracket?: Bracket
 }
 
 /** A runner pair as bound in the model (bindRunners): the board it is on, the drawer it carries, the parts it is mounted on */
@@ -460,9 +476,14 @@ export interface BoardStatic {
    * its material differs along and across the grain, it has no usable grain direction (none, or one along its
    * thickness: utils/grainUse), and computed with its grain one way and the other it gets two ratings (`ways`: the
    * part's own dimension the grain runs along, its length, and the rating then). Its numbers are those of the worse way.
+   * 'loop': it carries and is carried in a loop of parts, and the two orders the loop is broken in give it two ratings
+   * (`ways`, the worse first; decision 0311): neither is its rating. Its numbers are those of the worse.
    */
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
     | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
+    | { reason: 'bearing'; pressure: number }
+    | { reason: 'turned' }
+    | { reason: 'loop'; ways: LoopWay[] }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -538,6 +559,24 @@ export interface BoardStatic {
    * nothing else holds its foot ('footInAir', decision 0198): only its other joints hold it
    */
   unsupported?: UnsupportedWhy
+  /**
+   * The other parts it is computed with as one section, joined along its length (services/static-composite, decision
+   * 0305): its numbers are those of its own cells of that section, which shares the load by stiffness. Missing: alone.
+   */
+  section?: string[]
+  /**
+   * It lies on the parts below over its whole face (services/static-layers, decision 0306): pressed, not bent. The highest
+   * pressure on its face (N/mm²), the long-term compressive strength it is held against (missing: not given, the part is
+   * not checked), and the parts it lies on. Missing: it is not bedded.
+   */
+  bearing?: { pressure: number; strength?: number; on: string[] }
+  /**
+   * It is a block fixed to the side of another part (services/static-bracket, decision 0313): carried in shear by its joint
+   * to `to`, not bent as a cantilever, and rated by its shear and the bearing on it. What that joint has to hold: `kg` on
+   * `screws` screws, acting `leverMm` off the face; their strength is not checked (unsure 'konsole'). `momentTaken`: the
+   * moment of that is in the calculation of the part it is fixed to (else that part is unsure 'konsolmoment').
+   */
+  bracket?: { to: string; kg: number; screws: number; leverMm: number; momentTaken: boolean }
   /** Supports counted across a gap that something explains; missing when none */
   gaps?: SupportGap[]
   /** Contacts and joints across air that do not count; missing when none */
@@ -620,6 +659,12 @@ export interface CarriedBy {
   hardwareId?: string
 }
 
+/**
+ * One of the two ratings of a part that carries and is carried in a loop (BoardStatic.notChecked, reason loop; decision
+ * 0311): its rating, its utilisation and what it carries with the loop broken one way, the worse first
+ */
+export interface LoopWay { status: StaticStatus; uMax: number; loadKg: number }
+
 /** Why a part has no adequate support (BoardStatic.unsupported) */
 export type UnsupportedWhy = 'nothing' | 'offCentre' | 'narrow' | 'noState' | 'footInAir'
 
@@ -635,7 +680,8 @@ export interface GrainWay {
 /**
  * Why a board's numbers cannot be trusted (BoardStatic.unsure); words in services/contactText unsureText.
  *  kreis, wahl, folge  see BoardStatic.unsure
- *  schief  turned by other than 90°: computed as its world-aligned bounding box
+ *  schief  rests on or is held by withId, which is turned by other than 90° (decision 0309): that contact is where withId's
+ *           bounding box is, which is larger than withId
  *  gewicht  carries (directly or through others) a part whose own weight is not known (withId the first, count how many)
  *  bett     rests on withId on an elastic or removable bed (JointType bed): computed as on rigid supports
  *  kippen   on its contacts alone it would tip or lift: computed as held at its base by the carcass, which is not modelled
@@ -646,9 +692,13 @@ export interface GrainWay {
  *           joint pressing only (decision 0122)
  *  schiene  carries a drawer on its runner pair (kg what reaches it), whose load capacity is not given: not checked (decision 0121)
  *  spalt    its runner pair is bound across a gap (kg: the larger, mm) the runner gives no range for: whether it bridges it is not checked
+ *  konsole  it is a block fixed to the side of withId and carried in shear by that joint (decision 0313): kg on count screws,
+ *           acting leverMm off the face; the fasteners' strength is not checked
+ *  konsolmoment  withId is fixed to it as a block, and it lies or stands across the block's plane: the moment the block
+ *           brings is not in this part's calculation
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt'
-export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number }
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt' | 'konsole' | 'konsolmoment'
+export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number; leverMm?: number }
 
 /**
  * Where every newton put into the structure ends up (self-check):
@@ -703,7 +753,7 @@ export interface SimulationOptions {
    * Joints between the boards (Assembly.joints of the visible assemblies): connections; a glued one explains
    * a gap up to the glue bed. A butt or mitre joint counts only with fasteners (fastenedJoint).
    */
-  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter'>>)[]; position?: Joint['position'] })[]
+  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter' | 'quantity'>>)[]; position?: Joint['position'] })[]
   /** Project hardware, to recognise custom shelf pins and the gaps hardware bridges */
   customHardware?: CustomHardwareItem[]
   /** The gaps catalogue hardware bridges in this project (Project.hardwareBridges) */
@@ -934,6 +984,10 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
     const ends = (['x', 'z'] as const).filter((a) => (a === 'x' ? 'width' : 'depth') !== m.face.thicknessAxis)
     for (const s of members) {
       if (s === m) continue
+      // a part turned at an angle touches another only where its real box does (decision 0309); beyond the touch limit only
+      // a glue line or a bed explains the gap, up to theirs
+      const real = turnedGap(m.raw, s.raw), bridged = joints.get(idPair(m.raw.id, s.raw.id))
+      if (real > GAP_SHOWN_MM + GAP_EPS_MM && !(real <= CONTACT_MM + GAP_EPS_MM && (bridged?.glued || bridged?.bed))) continue
       const sb = s.box
       const ox = overlap(b.x0, b.x1, sb.x0, sb.x1)
       const oz = overlap(b.z0, b.z1, sb.z0, sb.z1)
@@ -1082,7 +1136,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     members[b].air = members[b].air.filter((x) => x.by !== a)
     // a joint holds across air only where something explains it (glue bed, hardware); a
     // screw or any other joint across air is reported and does not connect
-    const gap = separation(members[a].box, members[b].box)
+    // between a part turned at an angle and another, the gap between their real boxes (decision 0309)
+    const gap = Math.max(separation(members[a].box, members[b].box), turnedGap(members[a].raw, members[b].raw))
     const why = isAir(gap) ? explain(members[a], members[b], gap, 'joint', separationAxis(members[a].box, members[b].box)) : null
     const region = contactRegion(members[a].box, members[b].box, Math.max(gap, GAP_SHOWN_MM) + 0.01)
     if (isAir(gap) && !why) {
@@ -1127,7 +1182,6 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
   // Distance from the standing boards: a joint is one step, resting steadily on boards none
   // (0-1 BFS). A board that would tip on its contacts (a drawer bottom touching a rail with
   // its front edge) gets its place from its joints; the contacts still push.
-  const dist = members.map((m) => (standing[m.index] ? 0 : Infinity))
   const steps: { to: number; w: number }[][] = members.map(() => [])
   for (const m of members) {
     const resting = m.supports.filter((s) => s.by >= 0)
@@ -1138,13 +1192,19 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     if (!members[a].raw.carriesNothing) steps[a].push({ to: b, w: 1 })
     if (!members[b].raw.carriesNothing) steps[b].push({ to: a, w: 1 })
   }
-  const deque: number[] = members.filter((m) => standing[m.index]).map((m) => m.index)
-  for (let head = 0; head < deque.length; head++) {
-    const i = deque[head]
-    for (const { to, w } of steps[i]) {
-      if (dist[i] + w < dist[to]) { dist[to] = dist[i] + w; deque.push(to) }
+  /** The distances from the standing boards over `steps`, leaving out the boards `skip` */
+  const walk = (skip?: Set<number>): number[] => {
+    const d = members.map((m) => (standing[m.index] && !skip?.has(m.index) ? 0 : Infinity))
+    const deque: number[] = members.filter((m) => d[m.index] === 0).map((m) => m.index)
+    for (let head = 0; head < deque.length; head++) {
+      const i = deque[head]
+      for (const { to, w } of steps[i]) {
+        if (!skip?.has(to) && d[i] + w < d[to]) { d[to] = d[i] + w; deque.push(to) }
+      }
     }
+    return d
   }
+  const dist = walk()
 
   const jointSupport = (by: number, region: StaticBox): Support => {
     const ext = [region.x1 - region.x0, region.y1 - region.y0, region.z1 - region.z0].sort((p, q) => q - p)
@@ -1155,13 +1215,48 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
       area: Math.max(1, ext[0]) * Math.max(1, ext[1])
     }
   }
+  // a part held at its side by a part that would tip alone, while it stands steadily on what is under it without that
+  // part: it carries the other, not the other it (decision 0310). The contacts as they were found, before joints replace them
+  const found = members.map((m) => m.supports.slice())
+  const carriesBeside = (x: number, y: number): boolean => {
+    if (!standing[x] || !standing[y] || !steady[x] || steady[y]) return false
+    const at = found[x].filter((s) => s.by === y)
+    if (!at.length || at.some((s) => s.kind !== 'end') || found[y].some((s) => s.by === x)) return false
+    const on = found[x].filter((s) => s.by >= 0 && s.by !== y && standing[s.by])
+    return on.length > 0 && standsOn(members[x], on) && steadyInPlane(members[x], on)
+  }
+  // A part that counts as farther from what stands than the part lying on it still carries that part, where that part
+  // does not stand without it and it has a way of its own to what stands (decision 0312, S41): a block screwed to a post
+  // carries the rail that lies on it and is screwed to it, and does not hang on the rail. A way of its own goes through
+  // its joints, not through a part that rests on it and needs it to stand (`needing`). A part held only by what rests
+  // on it (a batten screwed under a top, a post with air under its foot) has no such way and hangs, as before; so does a
+  // part under one that stands without it, and two parts that meet end to side at one level are decided by their distance
+  const restsOn = (x: number, y: number): Support[] => (found[y].some((s) => s.by === x) ? [] : found[x].filter((s) => s.by === y))
+  const needing: number[][] = members.map(() => [])
+  for (const x of members) {
+    const resting = found[x.index].filter((s) => s.by >= 0)
+    if (!resting.length || !standsOn(x, resting)) continue
+    for (const y of new Set(resting.map((s) => s.by))) {
+      const rest = resting.filter((s) => s.by !== y)
+      if (restsOn(x.index, y).length && !(rest.length > 0 && standsOn(x, rest))) needing[y].push(x.index)
+    }
+  }
+  const carriesAbove = (x: number, y: number): boolean => {
+    const at = restsOn(x, y)
+    if (!at.length || at.some((s) => s.kind !== 'below') || !needing[y].includes(x) || !(dist[y] > dist[x])) return false
+    return Number.isFinite(walk(new Set(needing[y]))[y])
+  }
   for (const { a, b, region, gap, why } of pairs.values()) {
     // the contact of the pair, if any: who rests on whom
     const aOnB = members[a].supports.some((s) => s.by === b), bOnA = members[b].supports.some((s) => s.by === a)
     members[a].supports = members[a].supports.filter((s) => s.by !== b)
     members[b].supports = members[b].supports.filter((s) => s.by !== a)
     let carrier = -1, held = -1
-    if (aOnB && dist[b] <= dist[a]) { carrier = b; held = a }
+    if (carriesBeside(a, b)) { carrier = a; held = b }
+    else if (carriesBeside(b, a)) { carrier = b; held = a }
+    else if (carriesAbove(a, b)) { carrier = b; held = a }
+    else if (carriesAbove(b, a)) { carrier = a; held = b }
+    else if (aOnB && dist[b] <= dist[a]) { carrier = b; held = a }
     else if (bOnA && dist[a] <= dist[b]) { carrier = a; held = b }
     else if (standing[a] && standing[b] && steady[a] !== steady[b]) [carrier, held] = steady[a] ? [a, b] : [b, a]
     else if (dist[a] !== dist[b] && !(standing[a] && standing[b])) {
@@ -1439,9 +1534,13 @@ const limitsOf = (r: Pick<BoardStatic, 'deflectionLimit' | 'deflectionCritical'>
  * that is stone or carries it keeps at least stone's limit, whatever it names: stone cracks before its carrier looks bent.
  */
 function deflectionLimits(m: Member, members: Member[]): { limits: DeflectionLimits; case: DeflectionCase | 'own'; from: 'default' | 'stone' | 'part' } {
+  // a section (decision 0305) is held to the strictest limit of its parts
+  if (m.section) return m.section.parts.map((i) => deflectionLimits({ ...members[i], section: undefined }, members)).reduce((p, q) => (q.limits.warning > p.limits.warning ? q : p))
   const stone = (k: Member | undefined): boolean => k?.material?.category === 'stone'
+  // what passes the limit on is a stone top, not an appliance of ceramic (decision 0308)
+  const top = (k: Member | undefined): boolean => !!k && stoneTop(k)
   const byId = (id: string): Member | undefined => members.find((x) => x.raw.id === id)
-  const carriesStone = stone(m) || m.layers.some((l) => stone(members[l.index])) || m.received.some((l) => stone(byId(l.from)))
+  const carriesStone = stone(m) || m.underStone === true || m.layers.some((l) => top(members[l.index])) || m.received.some((l) => top(byId(l.from)))
   const named = m.raw.deflectionLimit
   if (isDeflectionLimit(named)) {
     const limits = deflectionLimitsOf(named)
@@ -1552,7 +1651,7 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
  */
 function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.raw.deflectionLimit ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
+    m.raw.id, m.raw.deflectionLimit ?? null, m.underStone ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
@@ -1560,14 +1659,16 @@ function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
     m.layers.map((l) => [l.rect, members[l.index].material ?? null, members[l.index].grain, members[l.index].grainUse, members[l.index].face.thickness]),
     m.cuts, m.raw.rotation, m.raw.width, m.raw.depth, m.raw.height,
     m.air.length > 0,
-    own
+    own, m.bracket ?? null,
+    // a section's parts (decision 0305): the whole it is computed as
+    m.section ? [m.section.parts.map((i) => members[i].raw.id), m.section.shape, m.section.covers, m.section.own ?? null] : m.inSection ?? null
   ])
 }
 
 /** Everything a member's solution depends on, as a cache key: its shape (memberShape) and the loads it receives. A JSON
  *  array ends where its brackets close, so two keys are equal only where both parts are. */
 function memberKey(shape: string, m: Member): string {
-  return shape + JSON.stringify(m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null]))
+  return shape + JSON.stringify(m.received.map((l) => [l.rect, l.y, l.F, l.from, l.contact ?? null, l.moment ?? null]))
 }
 
 const solutionCache = new Map<string, Outcome>()
@@ -1591,7 +1692,11 @@ function remember(key: string, outcome: Outcome): void {
   solutionCache.set(key, outcome)
 }
 
-function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
+function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome {
+  // a part of a section (decision 0305) hands on what reaches it to the part the section is computed with, where it
+  // reaches it; that part carries the section's own loads
+  if (m.inSection !== undefined) return sectionHandOn(m, ownLoads, members)
+  const own = m.section?.own ?? ownLoads
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
   // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
   if (m.supports.length === 0) return { result: { ...baseResult(m, 'unsupported', totalN, own, members), unsupported: 'nothing' }, transfers: [] }
@@ -1604,9 +1709,16 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     return { result: { ...baseResult(m, 'notChecked', totalN, own, members), notChecked, reactions: asReactions(transfers) }, transfers }
   }
   if (m.body) return { result: null, transfers: rigidTransfers(m, totalN, members) }
+  // a part turned at an angle is not rated from its bounding box (decision 0309): its load goes on to the parts it touches
+  if (turnedOffGrid(m.raw)) {
+    const transfers = rigidTransfers(m, totalN, members)
+    return { result: { ...baseResult(m, 'notChecked', totalN, own, members), notChecked: { reason: 'turned' }, reactions: asReactions(transfers) }, transfers }
+  }
   const base = baseResult(m, 'ok', totalN, own, members)
+  // a section is computed over the box around its parts (decision 0305)
+  const box = m.section?.shape.box ?? m.box
   const loads = [
-    { rect: footprint(m.box), F: own.selfN + own.payloadN },
+    { rect: footprint(box), F: own.selfN + own.payloadN },
     ...own.placed,
     ...m.received.map((l) => ({ rect: l.rect, F: l.F }))
   ]
@@ -1634,23 +1746,25 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
       const unknown = k.grainUse === 'missing' || k.grainUse === 'thickness'
       return { rect: l.rect, t: k.face.thickness, D: unknown ? plateRigidityEitherWay(k.longTerm!, k.face.thickness) : plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
     })
-    return grainWays(m, ['x', 'z'], (grain) => {
+    // a part that lies on the parts below over its whole face is pressed, not bent (decision 0306)
+    return bedded(m, own, members, grainWays(m, ['x', 'z'], (grain) => {
       const fe = solveLying({
         limits: limitsOf(base),
-        box: m.box,
+        box,
         material: m.longTerm!,
         grain,
-        cutouts,
+        cutouts: m.section?.shape.holes ? cutouts.concat(m.section.shape.holes) : cutouts,
         supports: m.supports,
         selfN: own.selfN,
         payloadN: own.payloadN,
-        covers: m.covers,
+        covers: m.section?.covers ?? m.covers,
         placed: own.placed,
         received: m.received,
-        layers
+        layers,
+        ...(m.section?.shape.across !== undefined ? { partsAcross: m.section.shape.across } : {})
       })
       return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
-    })
+    }))
   }
 
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
@@ -1660,13 +1774,16 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
   const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
   const why = m.vertical || fastened ? null : whyNotHeld(m, m.supports, loads, [along])
   if (why) return { result: { ...base, status: 'unsupported', unsupported: why }, transfers: [] }
+  // a block fixed to the side of another part is carried in shear by its joint, not bent as a cantilever (decision 0313)
+  if (m.bracket && !m.section && !m.supports.some((s) => s.pushOnly)) return grainWays(m, [along, 'y'], (grain) => bracketOutcome(m, m.bracket!, own, base, grain, members))
   // A payload set on a standing board (Board.loadKg) rests on its top edge
   const payload: EnteringLoad[] = own.payloadN > 0
-    ? [{ rect: footprint(m.box), y: m.box.y1, F: own.payloadN, from: m.raw.id }]
+    ? [{ rect: footprint(box), y: box.y1, F: own.payloadN, from: m.raw.id }]
     : []
   const input = {
     limits: limitsOf(base),
-    box: m.box,
+    box,
+    ...(m.section?.shape.plane ? { parts: m.section.shape.plane, bucklingT: m.section.shape.bucklingT } : {}),
     along,
     material: m.longTerm!,
     grain: m.grain as WorldAxis | undefined,
@@ -1686,6 +1803,35 @@ function solveMember(m: Member, own: OwnLoads, members: Member[]): Outcome {
     const fe = solveStanding({ ...input, grain }) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, grain, fastened: true }) : null)
     return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
+}
+
+/**
+ * A block fixed to the side of another part (services/static-bracket, decision 0313): rated by the shear through it and the
+ * bearing on it, its load handed to the part it is fixed to along the joint, with the moment of its lever where that part
+ * takes it in its own plane.
+ */
+function bracketOutcome(m: Member, b: Bracket, own: OwnLoads, base: BoardStatic, grain: WorldAxis | undefined, members: Member[]): Outcome {
+  const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
+  const x = bracketResult(b, { box: m.box, along }, m.longTerm!, grain, own.selfN + own.payloadN, m.received)
+  const to = members[b.carrier].raw.id
+  const uMax = Math.max(x.uShear, x.uBearing)
+  // where it is worst: under what bears on its top, else at the face it is sheared along
+  const onTop = x.uBearing >= x.uShear && x.bearingAt !== undefined
+  const a = onTop ? lo(m.box, along) + x.bearingAt! : b.face, y = onTop ? m.box.y1 : (b.y0 + b.y1) / 2
+  const mid = centreTop(m.box)
+  const field = restingField(m.box, base.field.axes)
+  field.u.fill(uMax)
+  // the moment of its load about the face goes with the first piece (static-fe EnteringLoad.moment)
+  const transfers: Transfer[] = x.pieces.map((p, k) => ({ toId: to, load: { rect: p.rect, y: p.y, F: p.F, ...(k === 0 && x.M !== 0 ? { moment: x.M } : {}) } }))
+  return {
+    result: {
+      ...base, status: rateMember(uMax, 0, base.gammaM, limitsOf(base)), field, uMax,
+      maxAt: along === 'x' ? { x: a, y, z: mid.z } : { x: mid.x, y, z: a }, maxLocal: { a: a - lo(m.box, along), b: y - m.box.y0 },
+      reactions: asReactions(transfers),
+      bracket: { to, kg: Math.round((x.V / GRAVITY) * 10) / 10, screws: b.screws, leverMm: Math.round(x.leverMm * 10) / 10, momentTaken: b.inPlane }
+    },
+    transfers
+  }
 }
 
 /** The part's own dimension (width, height, depth) that lies along world axis w */
@@ -1734,8 +1880,17 @@ function worseWay(r: BoardStatic[]): number {
 function layerResult(r: BoardStatic, k: Member, host: FeOutcome, index: number): BoardStatic {
   // a layer that is not checked stays so: its material lacks a value (a strength of 0 gave "critical" at an infinite
   // utilisation), or its own rating already depends on a grain direction it does not have
-  if (r.status === 'unsupported' || r.status === 'notChecked' || !k.material) return r
-  const on = (grain: WorldAxis | undefined): BoardStatic => layerOn(r, k, host, layerField(r.field, { material: k.longTerm!, grain, t: k.face.thickness }, host, index))
+  // a bedded layer whose pressure is not checked (no compressive strength, decision 0306) still bends with its host: rated
+  // so where that bending shows, its pressure said beside it
+  const bed = r.notChecked?.reason === 'bearing'
+  if (r.status === 'unsupported' || (r.status === 'notChecked' && !bed) || !k.material) return r
+  const from: BoardStatic = bed ? { ...r, status: 'ok', notChecked: undefined } : r
+  const on = (grain: WorldAxis | undefined): BoardStatic => {
+    const x = layerOn(from, k, host, layerField(from.field, { material: k.longTerm!, grain, t: k.face.thickness }, host, index))
+    if (x === from) return r
+    // bedded and bending with its host: the worse of its pressure and its bending
+    return r.bearing && r.uMax > x.uMax ? { ...x, uMax: r.uMax, maxAt: r.maxAt, maxLocal: r.maxLocal, status: rateMember(r.uMax, host.ratio, r.gammaM, limitsOf(r)) } : x
+  }
   if (k.grainUse !== 'missing' && k.grainUse !== 'thickness') return on(k.grain)
   // no usable grain direction: its share of the moment one way and the other, as grainWays does for a board
   const ways = (['x', 'z'] as const).map((grain) => ({ grain, r: on(grain) }))
@@ -1777,6 +1932,48 @@ function finite(r: BoardStatic): BoardStatic {
   return { ...r, status: 'unsupported', unsupported: 'noState', uMax: 0, deflectionMm: 0, sagMax: 0, field: restingField(r.box, r.field.axes), minThicknessMm: null }
 }
 
+/**
+ * A part that may be one of a section (services/static-composite, decision 0305): rated by the finite-element model on
+ * its own, with nothing a section would not keep (shelf pins, a runner, a wall fixing, a cutout, the floor, a turn)
+ */
+function sectionFree(m: Member): boolean {
+  return !!m.material && missingValues(m.material).length === 0 && !m.body && !m.pins && !m.runner && m.carry.length === 0 && m.cuts.length === 0
+    && !m.raw.carriesNothing && !turnedOffGrid(m.raw) && !m.supports.some((s) => s.kind === 'floor' || s.by === WALL || s.pins || s.runner)
+}
+
+/**
+ * A part of a section that the section is not computed with (decision 0305): it hands on what reaches it, where it reaches
+ * it, to the part it is computed with. Its own loads are in the section's. Its result until the section's is there.
+ */
+function sectionHandOn(m: Member, own: OwnLoads, members: Member[]): Outcome {
+  const to = members[m.inSection!].raw.id
+  const transfers: Transfer[] = m.received.map(({ from: _from, ...load }) => ({ toId: to, load }))
+  const N = transfers.reduce((s, t) => s + t.load.F, 0)
+  return { result: { ...baseResult(m, 'ok', N, own, members), reactions: asReactions(transfers) }, transfers }
+}
+
+/**
+ * A lying part that lies on the parts below over its whole face (services/static-layers, decision 0306): rated by the
+ * pressure on its face, not by the bending its plate reads on rigid supports under all of it. A section is no such part.
+ */
+function bedded(m: Member, own: OwnLoads, members: Member[], solved: Outcome): Outcome {
+  const r = solved.result
+  if (!r || m.section || (r.status !== 'ok' && r.status !== 'warning' && r.status !== 'critical')) return solved
+  const ownCuts = m.cuts.map(footprint)
+  const on = beddedOn(m.box, m.supports, ownCuts, (by) => members[by].cuts.map(footprint))
+  if (!on) return solved
+  return { ...solved, result: bearingResult(r, m.received, own, ownCuts, bearingStrength(m.longTerm!), on.map((i) => members[i].raw.id)) }
+}
+
+/** Each part's result from its section's (`whole`, the result of the part it is computed with; decision 0305) */
+function sectionResults(m: Member, whole: BoardStatic, members: Member[], owns: OwnLoads[]): BoardStatic[] {
+  const s = m.section!
+  const parts = s.parts.map((i) => members[i])
+  const mine = partReactions(whole.reactions, parts.map((q, k) => ({ id: q.raw.id, box: q.box, receivers: s.receivers[k] })))
+  return parts.map((q) => partResult(whole, baseResult(q, whole.status, whole.totalLoadN, owns[q.index], members), q.lying,
+    mine.get(q.raw.id) ?? [], parts.filter((x) => x !== q).map((x) => x.raw.id)))
+}
+
 /** Runs the load simulation over `boards` (normally those of the visible assemblies). */
 /** Orders two items by a text key (locale-free, so the same everywhere). */
 function byKey<T>(p: T, q: T, key: (x: T) => string): number {
@@ -1815,8 +2012,9 @@ function canonicalLists(members: Member[]): void {
 /**
  * The load simulation. Loops (boards carrying each other) are closed by repeated passes (loopPasses); where one
  * does not settle it has to be broken somewhere, and which board of it is computed first is a choice. The run is
- * made both ways (ties by id up and down): a board whose result differs shows the worse of the two, marked unsure
- * ('wahl') with the other value, and the counts follow what is shown.
+ * made both ways (ties by id up and down). A board both ways rate alike shows the worse numbers of the two, marked
+ * unsure ('wahl') with the other value; one they rate differently is not known ('notChecked', reason loop, with both;
+ * decision 0311), never the worse as its rating. The counts follow what is shown.
  */
 export function simulateStatics(boards: Board[], options: SimulationOptions): StaticSimulation {
   const { stabilityInput, ...a } = simulateOnce(boards, options, false)
@@ -1832,6 +2030,12 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
     if (o.status === r.status && Math.abs(o.uMax - r.uMax) < 0.01 && Math.abs(dKg) < Math.max(0.5, 0.02 * r.totalLoadN / GRAVITY)) continue
     const [shown, other] = worse(r, o) ? [o, r] : [r, o]
     const kg = Math.round(((other.totalLoadN - shown.totalLoadN) / GRAVITY) * 10) / 10
+    // two ratings: which state the loop is in is not known, so neither is the part's rating (decision 0311)
+    if (shown.status !== other.status && LOOP_RATED.includes(shown.status) && LOOP_RATED.includes(other.status)) {
+      const way = (x: BoardStatic): LoopWay => ({ status: x.status, uMax: x.uMax, loadKg: Math.round((x.totalLoadN / GRAVITY) * 10) / 10 })
+      results.set(id, { ...shown, status: 'notChecked', notChecked: { reason: 'loop', ways: [way(shown), way(other)] } })
+      continue
+    }
     results.set(id, { ...shown, unsure: [...(shown.unsure ?? []), { reason: 'wahl', withId: '', kg, uOther: Math.round(other.uMax * 1000) / 1000 }] })
   }
   const count = (s: StaticStatus): number => [...results.values()].filter((r) => r.status === s).length
@@ -1843,6 +2047,9 @@ export function simulateStatics(boards: Board[], options: SimulationOptions): St
   }
   return options.contacts === false ? sim : withContacts(sim, boards, options)
 }
+
+/** The statuses the two orders of a loop can disagree on (decision 0311): a rating, or no adequate support */
+const LOOP_RATED: readonly StaticStatus[] = ['ok', 'warning', 'critical', 'unsupported']
 
 /** Where a status that is not rated ranks against the ratings (RANK): not checked is no better than unsupported */
 const NOT_RATED_RANK = 3
@@ -2094,7 +2301,7 @@ interface Pass {
   assumed: [string, StaticUnsure][]
   clampedOn: { carrier: string; by: string }[]
   unweighed: string[]
-  /** Per board (appliance placeholders too), the boards it hands load to, and those that hand load to the floor */
+  /** Per board (appliance placeholders too), the boards it hands load to, pressing or pulling, and those that hand load to the floor */
   flows: Map<string, string[]>
   down: Set<string>
   /**
@@ -2182,10 +2389,28 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   applyJoints(members, pairs, explain)
   reportLooseJoints(members, pairs)
   reportBareContacts(members, pairs)
+  // a part turned at an angle touches where its real box does, not its bounding box (decision 0309)
+  realContacts(members)
   canonicalLists(members)
   // what rests on an elastic or removable bed (JointType bed): computed as on rigid supports, which it is not
   const onBed = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.by >= 0 && pairs.get(idPair(m.raw.id, members[s.by].raw.id))?.bed).map((s) => members[s.by].raw.id))]
     .sort().map((by) => ({ id: m.raw.id, by })))
+  // a layer of a layer bends with the board under both (decision 0306)
+  flattenLayers(members)
+  // parts joined along their length are computed as one section during the run (decision 0305)
+  const unbindSections = bindSections(members, pairs.values(), all, (i) => sectionFree(members[i]))
+  // the stone limit goes down the build-up to the parts that carry it (decision 0308)
+  for (const i of stoneCarriers(members)) members[i].underStone = true
+  // a block fixed to the side of another part is carried in shear by its joint (decision 0313)
+  const rated = (m: Member): boolean => !!m.material && missingValues(m.material).length === 0 && !m.body && !turnedOffGrid(m.raw)
+  const planeAxis = (m: Member): HAxis => (m.face.thicknessAxis === 'width' ? 'z' : 'x')
+  for (const m of members) {
+    if (!rated(m) || m.section || m.inSection !== undefined || m.cuts.length || m.carry.length || m.raw.carriesNothing) continue
+    const b = bracketOf({ box: m.box, lying: m.lying, along: planeAxis(m), supports: m.supports },
+      (by) => all.filter((j) => idPair(j.boardA, j.boardB) === idPair(m.raw.id, members[by].raw.id)).flatMap((j) => j.fasteners ?? []),
+      (by) => ({ box: members[by].box, lying: members[by].lying, along: planeAxis(members[by]), rated: rated(members[by]) }))
+    if (b) m.bracket = b
+  }
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
@@ -2195,6 +2420,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const order = processingOrder(members, desc)
   // a member's own loads and the shape of its cache key do not change from pass to pass (memberShape)
   const owns = members.map((m) => ownLoads(m, Math.max(0, options.payloadKg)))
+  for (const m of members) if (m.section) m.section.own = sectionOwn(m.section.parts.map((i) => owns[i]))
   let shapes: (string | undefined)[] = []
 
   /**
@@ -2237,6 +2463,13 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         if (carriers.length || !onWall) p.assumed.push([m.raw.id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
         for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
       }
+      // a block carried in shear by its joint: what its fasteners hold is not checked; where the part it is fixed to does not
+      // take its moment in its own plane, that part says so (decision 0313)
+      const br = outcome.result?.bracket
+      if (br) {
+        p.assumed.push([m.raw.id, { reason: 'konsole', withId: br.to, kg: br.kg, count: br.screws, leverMm: br.leverMm }])
+        if (!br.momentTaken) p.assumed.push([br.to, { reason: 'konsolmoment', withId: m.raw.id, kg: 0 }])
+      }
       // held by wall fixings whose capacity is not given: what they carry is not checked
       const wl = outcome.result?.wallLoad
       if (outcome.result && onWall && outcome.result.status !== 'unsupported' && (!wl || wl.capacityKg === undefined)) {
@@ -2250,7 +2483,9 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         })
       }
       let handedN = 0
-      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0).map((t) => t.toId))].sort())
+      // what it hands on, pressing or pulling (decision 0301): a part its joints lift hands the pull to what holds it down,
+      // and the load path goes on through it
+      p.flows.set(m.raw.id, [...new Set(outcome.transfers.filter((t) => t.load.F > 0 || t.load.F < -UNHELD_N).map((t) => t.toId))].sort())
       for (const t of outcome.transfers) {
         const to = indexById.get(t.toId)
         handedN += t.load.F
@@ -2288,6 +2523,11 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     }
     // what reached the floor includes what was fed in; what is lost is what went round less what came back
     p.balance.droppedN -= p.fedN
+    // each part of a section from the section's result (decision 0305)
+    for (const m of members) {
+      const whole = m.section ? p.results.get(m.raw.id) : undefined
+      if (whole) for (const r of sectionResults(m, whole, members, owns)) p.results.set(r.boardId, finite(r))
+    }
     return p
   }
   // two boards each resting on the other (ends overlapping a few millimetres): who carries whom is not defined,
@@ -2313,6 +2553,8 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     residual = again.residual
     fedLast = again.fed
   }
+  // what follows reads each part's own supports again
+  unbindSections()
   const pressOnly = members.flatMap((m) => [...new Set(m.supports.filter((s) => s.pushOnly).map((s) => members[s.by].raw.id))].sort().map((by) => ({ id: m.raw.id, by })))
   const { results, balance } = final
   const solved = final.solved
@@ -2369,8 +2611,10 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   for (const { id, by } of pressOnly) doubt(id, { reason: 'zug', withId: by, kg: 0 })
   // the board a cantilever is clamped to: the moment of that clamping is not in its own calculation
   for (const { carrier, by } of clampedOn.sort((p, q) => byKey(p, q, (x) => `${x.carrier}|${x.by}`))) doubt(carrier, { reason: 'einspannung', withId: by, kg: 0 })
-  // turned by other than 90°: its numbers are those of its bounding box, an approximation the window says
-  for (const m of members) if (turnedOffGrid(m.raw)) doubt(m.raw.id, { reason: 'schief', withId: '', kg: 0 })
+  // resting on or held by a part turned by other than 90°: that contact is the turned part's bounding box (decision 0309)
+  for (const m of members) {
+    for (const by of [...new Set(m.supports.filter((s) => s.by >= 0 && turnedOffGrid(members[s.by].raw)).map((s) => members[s.by].raw.id))].sort()) doubt(m.raw.id, { reason: 'schief', withId: by, kg: 0 })
+  }
   for (const [id, list] of unsure) {
     const r = results.get(id)
     if (r) results.set(id, { ...r, unsure: list.map((u) => ({ ...u, kg: Math.round(u.kg * 10) / 10 })) })
@@ -2562,8 +2806,9 @@ const RUNNER_DEDUCTION_TOL_MM = 1
 /**
  * A runner pair carries its drawer (decision 0121). For each part with a runner (hardware of the category slides) the
  * drawer box is that part and the parts of its box: those stored in the same assembly with the role drawer box (without
- * the assemblies, the drawer-box parts touching it). The box runs along the depth axis of the part with the runner
- * (decision 0051); across it, on each side, the parts standing beside the whole box within the gap the runner bridges
+ * the assemblies, the drawer-box parts touching it). The box runs the way the part with the runner pulls out: toward
+ * its front, else along its depth axis (utils/pullOut, decisions 0051, 0302); across it, on each side, the parts
+ * standing beside the whole box within the gap the runner bridges
  * (its bridgesMm range; without a range up to MAX_RUNNER_GAP_MM, then the part is unsure 'spalt') are what it is mounted
  * on, overlapping the box along its travel and in height. Bound on both sides, the box's parts at its outer faces rest on
  * the runner along their lower edge, over their length beside each such part, across the gap: a support that presses
@@ -2598,9 +2843,10 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
     const unitKey = unit.join('|')
     if (boundUnits.has(unitKey)) continue
     boundUnits.add(unitKey)
-    const d = dimDirection(c.raw, 'depth')
-    const axis: HAxis | null = Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.x) - 1) < 1e-9 ? 'x' : Math.abs(d.y) < 1e-9 && Math.abs(Math.abs(d.z) - 1) < 1e-9 ? 'z' : null
-    if (!axis) { c.runner = { ...base, state: 'noAxis' }; continue }
+    // the way it pulls out: toward the front of the part with the runner, else along its depth (utils/pullOut, decision 0302)
+    const way = pullOutAxis(c.raw)
+    if (!way) { c.runner = { ...base, state: 'noAxis' }; continue }
+    const axis = way[1] as HAxis
     const across = other(axis)
     const parts = unit.map((i) => members[i])
     // the gap it is mounted across: in its range; else as wide as its box rule takes off each side (within 1 mm); else
@@ -2611,7 +2857,7 @@ function bindRunners(members: Member[], joints: Map<string, PairJoints>, options
         : gap >= -GAP_SHOWN_MM - GAP_EPS_MM && gap <= MAX_RUNNER_GAP_MM)
     // it runs its nominal length back from the box's front (the end it pulls out to, decision 0051); not given: the whole box
     const nominal = typeof item?.nominalLengthMm === 'number' && item.nominalLengthMm > 0 ? item.nominalLengthMm : undefined
-    const forward = (d.x + d.z) > 0
+    const forward = way[0] === '+'
     const front = forward ? Math.max(...parts.map((m) => hi(m.box, axis))) : Math.min(...parts.map((m) => lo(m.box, axis)))
     const reach: [number, number] = nominal === undefined ? [-Infinity, Infinity] : forward ? [front - nominal, front] : [front, front + nominal]
     // the box beside part s: its parts that overlap s along the travel and in height (a front in front of the carcass is

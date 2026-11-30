@@ -96,9 +96,11 @@ test('S41 control: a rail that only rests on a block screwed to a post is carrie
   assert.ok(kgTo(rail, 'block') > 14 && kgTo(s.results.get('block'), 'post1') > 14)
 })
 
-// Today: with a screw from the rail into the block, the block is read as hung on the rail (its weight goes up into the
-// rail), the rail keeps the far post as its only support and is a cantilever of 940 mm, critical.
-test('S41: the block still carries the rail when the rail is screwed to it', { todo: 'open, S41 (spec 10): the block hangs on the rail' }, () => {
+// Before: with a screw from the rail into the block, the block was read as hung on the rail (its weight went up into the
+// rail), the rail kept the far post as its only support and was a cantilever of 940 mm, critical. Now a part that rests on
+// another and needs it is carried by it where that other has a way of its own to what stands (decision 0312); the block
+// as a part carried in shear by its joint: tests/unit/sim-bracket.test.mjs (decision 0313).
+test('S41: the block still carries the rail when the rail is screwed to it', () => {
   const s = seatBlock(true)
   const rail = s.results.get('rail')
   assert.equal(rail.cantilever, false, 'the rail has a support at each end')
@@ -131,12 +133,14 @@ function stoneOnUnderlay(stones) {
   return run(boards, [joint('underlay', 'carrier', 'glued'), ...stones.map(([id]) => bedOn(id, 'underlay'))], 20)
 }
 
-// Today: a slate top on a bed on a thin board glued to the board that spans: the slate reads 0 % and no sag, the thin
-// board is critical by the carrier's sag, and the carrier bends alone, held against span/300 (S45).
-test('S43: a stone top, the thin board under it and the board that spans bend together, each with its share', { todo: 'open, S43 (spec 10): layers are followed one level only' }, () => {
+// Fixed (decision 0306): a slate top on a bed on a thin board glued to the board that spans read 0 % and no sag, the thin
+// board was critical by the carrier's sag, and the carrier bent alone (4.3 mm). Now every layer's stiffness goes into the
+// board that spans, which sags about 0.5 mm, and the slate and the thin board take their share of its curvature.
+test('S43: a stone top, the thin board under it and the board that spans bend together, each with its share', () => {
   const s = stoneOnUnderlay([['stone', 0, 1200]])
   const stone = s.results.get('stone'), carrier = s.results.get('carrier')
-  assert.ok(carrier.spanMm > 1000 && carrier.deflectionMm > 1, 'the carrier spans and sags')
+  assert.ok(carrier.spanMm > 1000 && carrier.deflectionMm > 0.1, 'the carrier spans and sags')
+  assert.ok(Math.abs(stone.deflectionMm - carrier.deflectionMm) < 0.01, 'the stone sags with the carrier')
   assert.ok(stone.deflectionMm > 0 && stone.uMax > 0, `the stone on it sags with it and takes its share: ${stone.deflectionMm} mm, ${stone.uMax}`)
 })
 
@@ -148,7 +152,7 @@ test('S43: the payload goes by area: a top in two pieces carries what the same t
 
 // ── S44: a thin layer in a bed, fully supported ─────────────────────────────────────────────────────────────────
 const CORK = { id: 'kork', name: 'Kork', nameEn: 'Cork', category: 'panel', density: 200, eModul: 20, bendingStrength: 1, defaultThickness: [3], color: '#b98' }
-function corkUnderStone(reachMm) {
+function corkUnderStone(reachMm, compressiveStrength) {
   const boards = [
     board('boardA', 500, 12, 500, [0, 0, 0], { materialId: 'mdf', ...SUB }), board('boardB', 500, 12, 500, [500, 0, 0], { materialId: 'mdf', ...SUB }),
     board('cork', 1000, 3, 500, [0, 12, 0], { materialId: 'kork', role: 'worktop' }),
@@ -157,18 +161,27 @@ function corkUnderStone(reachMm) {
     board('stoneB', 200 + reachMm, 30, 500, [1000 - reachMm, 15, 0], { materialId: 'schiefer', role: 'worktop' })
   ]
   const joints = [bedOn('cork', 'boardA'), bedOn('cork', 'boardB'), bedOn('stoneA', 'cork'), ...(reachMm ? [bedOn('stoneB', 'cork')] : [])]
-  return run(boards, joints, 20, { customMaterials: [CORK] }).results.get('cork')
+  return run(boards, joints, 20, { customMaterials: [{ ...CORK, ...(compressiveStrength ? { compressiveStrength } : {}) }] }).results.get('cork')
 }
 
-test('S44 control: 3 mm of cork between two boards on the floor and a stone top is rated ok while only that stone lies on it', () => {
-  assert.equal(corkUnderStone(0).status, 'ok')
+// The cork lies on the two boards over its whole face: it is pressed, not bent (decision 0306). Without a compressive
+// strength the pressure on it is not checked: not checked, never rated by its bending strength in its place.
+test('S44 control: 3 mm of cork under a stone top, without a compressive strength, is not checked: its pressure is said', () => {
+  for (const reach of [0, 26]) {
+    const cork = corkUnderStone(reach)
+    assert.equal(cork.status, 'notChecked')
+    assert.equal(cork.notChecked.reason, 'bearing')
+    assert.ok(cork.notChecked.pressure > 0 && cork.notChecked.pressure < 0.01, `${cork.notChecked.pressure} N/mm²`)
+  }
 })
 
-// Today: a second stone resting 26 mm on the cork's end turns the cork critical, about 135 % at that corner, with a span
-// and a sag of 0: the pressure of a few newtons is read as bending stress of a 3 mm plate against its "bending strength".
-test('S44: a thin layer in a bed with a board under its whole face is pressed, not bent: no bending rating', { todo: 'open, S44 (spec 10): rated as a bending plate' }, () => {
-  const cork = corkUnderStone(26)
-  assert.notEqual(cork.status, 'critical', `${Math.round(cork.uMax * 100)} % at a span of ${cork.spanMm} mm`)
+// Fixed (decision 0306): a second stone resting 26 mm on the cork's end turned the cork critical, about 135 % at that
+// corner, with a span and a sag of 0: the pressure of a few newtons read as bending stress of a 3 mm plate against its
+// "bending strength". With a compressive strength the pressure is checked against it.
+test('S44: a thin layer in a bed with a board under its whole face is pressed, not bent: no bending rating', () => {
+  const cork = corkUnderStone(26, 0.5)
+  assert.equal(cork.status, 'ok', `${Math.round(cork.uMax * 100)} % at a span of ${cork.spanMm} mm`)
+  assert.ok(cork.uMax < 0.05 && cork.bearing.pressure > 0, `${cork.bearing.pressure} N/mm² of ${cork.bearing.strength}`)
 })
 
 // ── S45, S46: where the stone limit goes ────────────────────────────────────────────────────────────────────────
@@ -188,14 +201,15 @@ test('S45 control: the stone and the sheet it is glued to are held against span/
   assert.deepEqual(['stone', 'sheet'].map((id) => s.results.get(id).deflectionCase), ['stone', 'stone'])
 })
 
-// Today: the two battens the sheet is screwed to span 1.12 m and are what bends; they keep span/300.
-test('S45: the stone limit follows the load path down to the members that bend', { todo: 'open, S45 (spec 10): the limit stops at the board under the stone' }, () => {
+// Fixed (decision 0308): the two battens the sheet is screwed to span 1.12 m and are what bends; they kept span/300.
+test('S45: the stone limit follows the load path down to the members that bend', () => {
   const s = battensUnder(stoneOnSheet())
   assert.deepEqual(['battenF', 'battenB'].map((id) => s.results.get(id).deflectionCase), ['stone', 'stone'])
 })
 
-// Today: a ceramic sink (an appliance of the material class stone) resting on two battens makes them "carry stone".
-test('S46: an appliance of ceramic does not pass the stone limit on to what it rests on', { todo: 'open, S46 (spec 10): the limit follows the material class' }, () => {
+// Fixed (decision 0308): a ceramic sink (an appliance of the material class stone) resting on two battens made them
+// "carry stone".
+test('S46: an appliance of ceramic does not pass the stone limit on to what it rests on', () => {
   const sink = { boards: [board('sink', 600, 200, 460, [300, 760, 20], { materialId: 'keramik', role: 'appliance', weightKg: 30 })], joints: [] }
   const s = battensUnder(sink)
   assert.deepEqual(['battenF', 'battenB'].map((id) => s.results.get(id).deflectionFrom), ['default', 'default'])
@@ -211,21 +225,25 @@ function battenPair(doubled) {
   return doubled ? run([...posts, a, b, load], [...joints, joint('battenB', 'pL'), joint('battenB', 'pR'), joint('battenA', 'battenB', 'glued')]) : run([...posts, a, load], joints)
 }
 
-// Today: a second batten glued along the first carries its own weight only; the first sags as if it were alone.
-test('S47: two battens glued along their length share the load that rests on one of them', { todo: 'open, S47 (spec 10): each member is computed alone' }, () => {
+// Fixed (decision 0305): a second batten glued along the first is one section with it; before, it carried its own weight
+// only and the first sagged as if it were alone. More cases in tests/unit/sim-sections.test.mjs.
+test('S47: two battens glued along their length share the load that rests on one of them', () => {
   const alone = battenPair(false).results.get('battenA'), pair = battenPair(true)
   assert.ok(pair.results.get('battenA').deflectionMm < 0.75 * alone.deflectionMm, `${pair.results.get('battenA').deflectionMm} mm in the pair, ${alone.deflectionMm} mm alone`)
   assert.ok(pair.results.get('battenB').totalLoadN / 9.81 > 10, 'the second batten takes a share of the 60 kg')
 })
 
 // ── S48: a part turned at an angle ──────────────────────────────────────────────────────────────────────────────
-// Today: a knee brace at 45° between a post and a rail is computed as its bounding box (240 × 240 mm), marked unsure
-// "turned at an angle", and hangs on the post as a cantilever; the drilling list gives it no drillings ("turned").
+// Today: a knee brace at 45° between a post and a rail is not checked (decision 0309: not rated from its bounding box,
+// its load goes to the parts its real box touches); before, it was computed as its bounding box (240 × 240 mm), unsure
+// "turned at an angle", hung on the post as a cantilever. The drilling list gives it no drillings ("turned"). Wanted:
+// a tie or a strut between its two joints, rated.
 test('S48: a bar at 45° between two joints is a tie or a strut, not the plate of its bounding box', { todo: 'open, S48 (spec 10): a turned part is its bounding box' }, () => {
   const L = 300, t = 40, half = (L + t) * Math.SQRT1_2 / 2
   const brace = board('brace', L, t, 40, [60 + half - L / 2, 740 - half - t / 2, 10], { grainDirection: 'width', ...SUB, rotation: { x: 0, y: 0, z: 45 } })
   const s = run([board('post', 60, 800, 60, [0, 0, 0], { grainDirection: 'height', ...SUB }), board('rail', 600, 60, 60, [60, 740, 0], { grainDirection: 'width', ...SUB }), brace],
     [joint('rail', 'post'), joint('brace', 'post'), joint('brace', 'rail')])
+  assert.notEqual(s.results.get('brace').status, 'notChecked')
   assert.deepEqual((s.results.get('brace').unsure ?? []).map((u) => u.reason), [])
 })
 
@@ -293,9 +311,9 @@ function carcassTowardX() {
   return run([...carcass, ...box], joints, 20, { customHardware: [RUNNER], assemblyOf })
 }
 
-// Today: the travel is the depth of the part with the runner (z), so the check looks for sides across x, finds none
-// ("no part stands beside the drawer"), and the box is without support.
-test('S50: a runner travels the way its part\'s front faces: a drawer on a carcass toward +x is carried by its sides', { todo: 'open, S50 (spec 04): the travel is always the part\'s depth' }, () => {
+// Fixed (decision 0302): the travel was the depth of the part with the runner (z), so the check looked for sides across
+// x, found none ("no part stands beside the drawer"), and the box was without support. Now it follows the front.
+test('S50: a runner travels the way its part\'s front faces: a drawer on a carcass toward +x is carried by its sides', () => {
   const s = carcassTowardX()
   const r = s.results.get('boxBottom').runner
   assert.deepEqual([r.state, r.axis], ['carried', 'x'])

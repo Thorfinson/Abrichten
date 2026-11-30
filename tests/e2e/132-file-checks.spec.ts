@@ -3,8 +3,8 @@ import { bootWithSample, getBoard } from './helpers'
 
 /**
  * The outputs checked against each other, and what the unsaved changes do to them, in the window (decision 0172): two
- * commands of the palette open one dialog with the lines of utils/outputCrossCheck and utils/impactReport, the same as
- * scripts/check-project.mjs writes.
+ * commands of the palette open one dialog with what utils/outputCrossCheck and utils/impactReport give, the same as
+ * scripts/check-project.mjs writes: the cross-checks as a table, a row per check (decision 0330), the impact as lines.
  */
 
 async function command(page: Page, query: string, label: string): Promise<void> {
@@ -17,8 +17,9 @@ test('the outputs agree on the sample; a wider part changes the outputs that lis
   const { assemblyId, firstBoardId } = await bootWithSample(page)
   await command(page, 'Ausgaben gegeneinander', 'Ausgaben gegeneinander prüfen')
   const lines = page.getByTestId('file-checks-lines')
-  await expect(lines).toContainText('Alle Ausgaben stimmen überein: dieselben Teile, Maße und Mengen.')
-  await expect(lines).toContainText('Zuschnittliste und DXF, dieselben Teile im selben Maß: gleich')
+  const table = page.getByTestId('file-checks-table')
+  await expect(page.getByTestId('file-checks-summary')).toHaveText('Alle Ausgaben stimmen überein: dieselben Teile, Maße und Mengen.')
+  await expect(table.locator('[data-check="dxfParts"] td')).toHaveText(['Zuschnittliste', 'DXF', 'dieselben Teile im selben Maß', /^[1-9]\d*$/, 'gleich'])
   await page.getByTestId('file-checks').getByRole('button', { name: 'Schließen', exact: true }).last().click()
   await expect(page.getByTestId('file-checks')).toHaveCount(0)
 
@@ -30,5 +31,5 @@ test('the outputs agree on the sample; a wider part changes the outputs that lis
   await expect(lines).toContainText('Zuschnittliste ändert sich')
   // and back to the outputs against each other from the same dialog
   await page.getByTestId('file-checks').getByRole('button', { name: 'Ausgaben gegeneinander' }).click()
-  await expect(lines).toContainText('Zuschnittliste und Plattenzuschnitt')
+  await expect(table.locator('[data-check="parts"] td')).toHaveText(['Zuschnittliste', 'Plattenzuschnitt', 'jedes gesägte Teil einmal, im Zuschnittmaß', /^[1-9]\d*$/, 'gleich'])
 })

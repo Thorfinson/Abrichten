@@ -1,6 +1,6 @@
 # 0287. The canvas keeps 560 px; one right column holds the findings, the assistant and, in a narrow window, the properties card
 
-- **Status:** Accepted, 2026-11-30
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0328](0328-an-output-docks-in-the-manufacturing-workspace-beside-a-linked-model.md): beside an output docked in the manufacturing workspace the model keeps 360 px, a case of its own beside the 560 px.
 - **Code:** `components/layout/layoutRules.ts` (`MIN_CANVAS_PX`, `RIGHT_COLUMN_PX`, `CARD_DOCK_BELOW_PX`, `cardDocks`, `rightColumnMode`, `nextRightPane`), `components/layout/RightColumn.tsx` (`useCanvasLayout`, `RightColumn`), `components/layout/rightPanes.ts`, `App.tsx`, `components/findings/FindingsPanel.tsx`, `components/findings/FindingsHudPill.tsx`, `components/ai/ChatPanel.tsx`, `components/overlays/FloatingPropertiesCard.tsx` (`useCardShown`, `docked`), `components/overlays/SelectionToolbar3D.tsx`
 - **Guard:** `tests/unit/canvas-chrome.test.mjs`, `tests/e2e/227-docking.spec.ts`
 

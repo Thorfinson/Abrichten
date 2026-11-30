@@ -15,12 +15,15 @@
  * The two changes to index.html:
  *  - the mark <meta name="abrichten-web-page" content="…">, naming the examples beside the page. With it the page is
  *    the web page: it keeps nothing, and reaches files only as a browser can (src/renderer/src/services/webPage.ts);
- *  - the content security policy lets the page connect to nothing but its own folder (connect-src 'self'). The page
- *    says that nothing is uploaded; with this the browser holds it to that. The desktop app's policy also allows the
- *    assistant's endpoint.
+ *  - the content security policy lets the page connect to its own folder and to the hosts of the AI providers that
+ *    are built (PROVIDER_HOSTS below), and to nothing else. The assistant works there with a person's own key
+ *    (spec 11, decision 0347): before a key is entered the page asks none of these hosts, and with one, what the
+ *    person sends goes to the provider they chose. The desktop app's window connects to its own folder only: there
+ *    the main process asks the provider.
  *
  * Refused, and nothing written: a build that is not of the sources as they are (scripts/build-stamp.mjs); an
- * index.html whose policy is not the one this script knows; an example that is not what scripts/publish-example.mjs
+ * index.html whose policy is not the one this script knows; providers whose hosts are not the ones this script
+ * names; an example that is not what scripts/publish-example.mjs
  * wrote (a file with another hash than its README.md states, a project file that loading would change, entries that
  * still carry provenance); an output folder that holds something other than an earlier run's.
  *
@@ -43,6 +46,7 @@ const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { describeLoadChanges } = await app('renderer/src/utils/loadChanges.ts')
 const { isRepair } = await app('renderer/src/utils/changedFile.ts')
 const { readDesignText, withoutProvenance } = await app('renderer/src/design/designModel.ts')
+const { webPageHosts } = await app('shared/assistant/providers.ts')
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const sha256 = (data) => createHash('sha256').update(data).digest('hex')
@@ -56,27 +60,46 @@ class Refusal extends Error {
   }
 }
 
-/** What the desktop app's policy lets the page connect to (src/renderer/index.html), and what the web page's does */
-const APP_CONNECT = "connect-src 'self' https: http://localhost:* http://127.0.0.1:*"
-const WEB_CONNECT = "connect-src 'self'"
+/**
+ * The hosts the web page may reach besides its own folder: those of the AI providers that are built and take a
+ * request from a browser (spec 11, part 1; decision 0346). This is the list: a provider is on the web page only when
+ * its host stands here. To offer another provider there, add its host here and mark the provider as offered on the
+ * web page (src/shared/assistant/providers.ts, `web`); the page is published only while both agree.
+ */
+export const PROVIDER_HOSTS = Object.freeze(['https://api.anthropic.com', 'https://openrouter.ai'])
+
+/** What the build's policy lets the window connect to (src/renderer/index.html), and what the web page's does */
+const APP_CONNECT = "connect-src 'self';"
+const WEB_CONNECT = `connect-src 'self' ${PROVIDER_HOSTS.join(' ')};`
 
 const WEB_COMMENT = `<!--
-      The web page of Abrichten, assembled by scripts/build-pages.mjs. It keeps nothing and sends nothing:
-      connect-src 'self' lets it read its own folder (the example project) and nothing else.
+      The web page of Abrichten, assembled by scripts/build-pages.mjs. It keeps nothing. connect-src lets it read its
+      own folder (the example project) and reach the AI providers named there, which the assistant asks once a
+      person has entered a key of their own, and nothing else. Before a key is entered it asks none of them.
       style-src 'unsafe-inline': React/drei style attributes, inline <style>/SVG in the print iframe.
-      worker-src 'self': the checks that cost a run, in a worker of the page's own folder.
+      worker-src 'self': the checks that cost a run and the assistant's host, in workers of the page's own folder.
     -->`
+
+/** The hosts of the providers the app offers on the web page, held against PROVIDER_HOSTS: both ways, or nothing is published */
+function checkHosts(built) {
+  const other = built.filter((h) => !PROVIDER_HOSTS.includes(h))
+  const unused = PROVIDER_HOSTS.filter((h) => !built.includes(h))
+  if (other.length) throw new Refusal('hosts', 'A provider offered on the web page names a host this script does not: the page is not published with it. Look at the provider, then add its host to PROVIDER_HOSTS in scripts/build-pages.mjs.', other)
+  if (unused.length) throw new Refusal('hosts', 'scripts/build-pages.mjs names a host that no provider offered on the web page uses: the policy names the providers\' hosts and no other.', unused)
+}
 
 /**
  * The built index.html as the web page's: marked with the examples beside it, and with a policy that connects to its
- * own origin only. Refuses a page that is marked already, and one whose policy is not the one this function knows, so
- * a change to the app's policy is looked at here before it is published.
+ * own origin and to the providers' hosts, and to nothing else. Refuses a page that is marked already, one whose
+ * policy is not the one this function knows, so a change to the app's policy is looked at here before it is
+ * published, and providers whose hosts are not PROVIDER_HOSTS (`hosts`: the hosts the app's providers name).
  */
-export function webPageHtml(html, examples = []) {
+export function webPageHtml(html, examples = [], hosts = webPageHosts()) {
   if (html.includes(`name="${WEB_PAGE_META}"`)) throw new Refusal('marked', 'index.html is marked as the web page already: it is not the build\'s own.')
   if (html.split(APP_CONNECT).length !== 2) throw new Refusal('policy', `index.html does not hold the content security policy this script knows (${APP_CONNECT}). Look at the change, then at scripts/build-pages.mjs.`)
+  checkHosts(hosts)
   let out = html.replace(APP_CONNECT, WEB_CONNECT)
-  // the build's comment on the policy speaks of the assistant's endpoint: the web page has none
+  // the build's comment on the policy speaks of the desktop app: the web page has its own
   const comment = /<!--(?:(?!-->)[\s\S])*Content Security Policy(?:(?!-->)[\s\S])*-->/
   if (comment.test(out)) out = out.replace(comment, WEB_COMMENT)
   const mark = webPageMark(examples)

@@ -11,7 +11,8 @@ import type { WorkshopSettings } from '../../types/furniture'
 /*
  * The workshop's settings (decision 0265, utils/workshopSettings): one set, kept in the project. They are edited in one
  * place, the sheet layout (WorkshopSettingsFields); every other output that lays out sheets or bars shows them in one
- * line that opens that place (WorkshopSettingsLine).
+ * line that opens that place (WorkshopSettingsLine). They change in the design and the manufacturing workspace, and
+ * are read only in the assembly workspace (decision 0320).
  */
 
 const SHEET_PRESETS = [
@@ -20,11 +21,12 @@ const SHEET_PRESETS = [
   { label: 'small', w: 1220, h: 610 }
 ] as const
 
-/** The project's settings and the one action that changes them; refused (and greyed) where the design is read only */
+/** The project's settings and the one action that changes them; refused (and greyed) where they are read only */
 function useWorkshopSettings(): { settings: WorkshopSettings | undefined; set: (patch: Partial<WorkshopSettings>) => void; locked: boolean } {
   const settings = useProjectStore((s) => s.project.workshopSettings)
-  const locked = useDesignLocked()
-  // a release holds the settings, so they are design (store/designLock.ts): read here as everywhere
+  // the lock's answer for this one field (store/designLock.ts): read only in the assembly workspace, changed in the
+  // manufacturing workspace too, where a change after a release makes the outputs a draft again (decision 0320)
+  const locked = useDesignLocked('workshopSettings')
   const set = (patch: Partial<WorkshopSettings>): void => {
     if (locked) return
     useProjectStore.getState().setWorkshopSettings({ ...useProjectStore.getState().project.workshopSettings, ...patch })

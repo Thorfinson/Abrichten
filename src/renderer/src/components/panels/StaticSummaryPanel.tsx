@@ -11,7 +11,7 @@ import { PartName } from '../ui/PartName'
 import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { GRAVITY, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -233,6 +233,10 @@ function useStaticWords(sim: StaticSimulation) {
     // a reason to doubt its numbers (services/static-sim BoardStatic.unsure): not known
     ;(r.unsure ?? []).forEach((u, i) => add(`u${i}`, 'unknown', '', 'static-unsure', unsureText(u, tr, title, mmText), { 'data-reason': u.reason }))
     ;(r.pulls ?? []).forEach((p, i) => add(`pu${i}`, null, 'text-chrome-secondary', 'static-pull', pullText(p, tr, title, mmText)))
+    // computed with other parts as one section, joined along its length (decision 0305): what it assumes
+    if (r.section) add('se', null, 'text-chrome-muted', 'static-section', sectionText(r, tr, title))
+    // lies on the parts below over its whole face: pressed, not bent (decision 0306); a pressure not checked is not known
+    if (r.bearing && r.status !== 'notChecked') add('be', r.bearing.strength ? null : 'unknown', 'text-chrome-muted', 'static-bearing', bearingText(r, tr, title))
     return out
   }
   const notes = (r: BoardStatic): ReactNode => noteList(r).map((n) => n.el)

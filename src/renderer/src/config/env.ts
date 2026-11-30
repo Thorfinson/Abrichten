@@ -4,7 +4,8 @@ export interface EnvConfig {
   openRouterBaseUrl: string
 }
 
-const DEFAULT_OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
+/** OpenRouter's own address: a build that names another names a custom endpoint (assistant/settingsShape.ts) */
+export const DEFAULT_OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 
 /**
  * Environment-based configuration, read from a `.env` file in the project
@@ -12,7 +13,8 @@ const DEFAULT_OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
  * fallbacks — settings made in the Settings dialog take precedence.
  *
  * Vite inlines these values into the bundle, so the API key is only used by
- * the dev server (`npm run dev`) and never ends up in a build.
+ * the dev server (`npm run dev`) and never ends up in a build. There the window
+ * hands it to the host once, like a key typed into its field (assistant/keyStates.ts).
  */
 export function loadEnvConfig(): EnvConfig {
   return {

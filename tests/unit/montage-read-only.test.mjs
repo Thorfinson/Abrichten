@@ -4,7 +4,8 @@
 //     in the assembly workspace — and does change the design in the design workspace, so
 //     the check is not empty. A new store action without an entry here fails the test;
 //  2. undo and redo (services/history.ts): in the assembly workspace they take back plan
-//     changes only;
+//     changes only; in the manufacturing workspace plan changes and the workshop settings
+//     (decision 0320), which the store takes there too and the screen does not grey;
 //  3. the screen: every function or component that calls a design-changing action reads
 //     the lock (useDesignLocked / isDesignLocked) or says why it need not
 //     (`design-lock-ok: <reason>`); no one but services/history.ts calls undo/redo, and a
@@ -31,7 +32,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 })
 const { useProjectStore } = await import('../../src/renderer/src/store/useProjectStore.ts')
 const { useUIStore } = await import('../../src/renderer/src/store/useUIStore.ts')
-const { designChanged, setDesignLockedNotice } = await import('../../src/renderer/src/store/designLock.ts')
+const { designChanged, refusesChange, isDesignLocked, setDesignLockedNotice, readOnlyHintText } = await import('../../src/renderer/src/store/designLock.ts')
 const { undo, redo } = await import('../../src/renderer/src/services/history.ts')
 const { materials } = await import('../../src/renderer/src/data/materials.ts')
 const { hardwareItems } = await import('../../src/renderer/src/data/hardware.ts')
@@ -163,6 +164,9 @@ const PLAN_ACTIONS = {
 }
 /** Not a change of the open project's content: tested on their own below. */
 const FILE_ACTIONS = ['markSaved', 'loadProject', 'resetProject']
+/** Design actions the manufacturing workspace takes all the same (decision 0320): the workshop
+ *  settings are set where the sheets are cut. A release still holds them; the assembly workspace keeps them read only. */
+const MANUFACTURING_ACTIONS = ['setWorkshopSettings']
 
 const actionNames = () => Object.entries(store()).filter(([, v]) => typeof v === 'function').map(([k]) => k)
 
@@ -196,9 +200,11 @@ test('in the assembly workspace every design action is refused, says where it be
 })
 
 // decision 0182: the manufacturing workspace reads the design as the assembly workspace does; releasing waits for
-// the design workspace (decision 0081), printing a plan set is about the documents and goes through
-test('in the manufacturing workspace every design action is refused as in the assembly workspace', () => {
+// the design workspace (decision 0081), printing a plan set is about the documents and goes through; the workshop
+// settings change there (decision 0320, tested below)
+test('in the manufacturing workspace every design action but the workshop settings is refused as in the assembly workspace', () => {
   for (const [name, args] of Object.entries(DESIGN_ACTIONS)) {
+    if (MANUFACTURING_ACTIONS.includes(name)) continue
     fixture()
     ui().setWorkspace('manufacturing')
     const before = store().project
@@ -214,6 +220,93 @@ test('in the manufacturing workspace every design action is refused as in the as
   store().recordPlanSet()
   assert.notEqual(store().project, before, 'a printed plan set is recorded')
   assert.ok(!designChanged(before, store().project))
+})
+
+// decision 0320: the workshop settings change in the manufacturing workspace, one undo step each, and ⌘Z takes them
+// back and forth there; a part change is still refused, and so is the undo of one. The assembly workspace refuses them.
+test('in the manufacturing workspace the workshop settings change and ⌘Z takes them back; a part change is still refused', () => {
+  store().updateBoard('A', 'a1', { width: 500 })          // design, in the design workspace
+  ui().setWorkspace('manufacturing')
+  for (const name of MANUFACTURING_ACTIONS) {
+    const before = store().project
+    const steps = useProjectStore.temporal.getState().pastStates.length
+    store()[name](...structuredClone(DESIGN_ACTIONS[name]))
+    assert.notEqual(store().project, before, `${name} was refused in the manufacturing workspace`)
+    assert.equal(useProjectStore.temporal.getState().pastStates.length, steps + 1, `${name} left no undo step`)
+    assert.ok(!refusesChange(before, store().project, 'manufacturing'), `${name} changed more than the manufacturing workspace may`)
+    assert.ok(refusesChange(before, store().project, 'assembly'), `${name} is still read only in the assembly workspace`)
+    useProjectStore.temporal.getState().undo()
+  }
+  assert.deepEqual(told, [])
+  store().setWorkshopSettings({ sheetWidthMm: 2500 })
+  assert.deepEqual(store().project.workshopSettings, { sheetWidthMm: 2500 })
+  // a part change is refused as before, and says where it belongs
+  const settled = store().project
+  store().updateBoard('A', 'a1', { width: 400 })
+  assert.equal(store().project, settled)
+  assert.deepEqual(told, ['change'])
+  told.length = 0
+  // ⌘Z takes back the settings, not the part change made in the design workspace
+  assert.equal(undo(), true)
+  assert.equal(store().project.workshopSettings, undefined, 'the settings are undone')
+  const before = store().project
+  assert.equal(undo(), false, 'the design change is not undone here')
+  assert.equal(store().project, before)
+  assert.equal(store().project.assemblies[0].boards[0].width, 500)
+  assert.deepEqual(told, ['undo'])
+  assert.equal(redo(), true, 'the settings come back')
+  assert.deepEqual(store().project.workshopSettings, { sheetWidthMm: 2500 })
+  // in the assembly workspace they are read only, their undo too
+  told.length = 0
+  ui().setWorkspace('assembly')
+  const held = store().project
+  store().setWorkshopSettings({ sheetWidthMm: 2000 })
+  assert.equal(store().project, held, 'refused in the assembly workspace')
+  assert.equal(undo(), false, 'and taking them back waits too')
+  assert.equal(store().project, held)
+  assert.deepEqual(told, ['change', 'undo'])
+})
+
+// one rule: the sheet layout greys its fields (useDesignLocked('workshopSettings')) exactly where the store refuses them
+test('the screen greys the workshop settings where the store refuses them, in every workspace', async () => {
+  const { WORKSPACES, designLockedIn } = await import('../../src/renderer/src/store/useUIStore.ts')
+  const refused = {}
+  for (const workspace of WORKSPACES) {
+    fixture()
+    ui().setWorkspace(workspace)
+    const before = store().project
+    store().setWorkshopSettings({ sheetKerfMm: 4 })
+    refused[workspace] = store().project === before
+    assert.equal(designLockedIn(ui(), 'workshopSettings'), refused[workspace], `${workspace}: the screen and the store disagree`)
+    assert.equal(isDesignLocked('workshopSettings'), refused[workspace], `${workspace}: the lock's source and the screen disagree`)
+  }
+  assert.deepEqual(refused, { design: false, assembly: true, manufacturing: false })
+  // the rest of the design stays read only there, releasing too (decision 0081)
+  assert.equal(designLockedIn({ workspace: 'manufacturing' }), true)
+  assert.equal(designLockedIn({ workspace: 'manufacturing' }, 'release'), true)
+  assert.equal(designLockedIn({ workspace: 'manufacturing' }, 'assemblies'), true)
+  assert.equal(designLockedIn({ workspace: 'assembly' }, 'assemblySteps'), false, 'the plan changes in the assembly workspace')
+})
+
+// The hint of what the lock greys names the workspace shown: the manufacturing workspace showed "In der Montage nur zum
+// Lesen" (in the release dialog and the sheet layout). So did the entries panel's reason.
+test('the read-only hint names the workspace shown, in both languages; the entries panel\'s reason too', async () => {
+  for (const lang of ['de', 'en']) {
+    const json = JSON.parse(await readFile(new URL(`../../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8'))
+    const t = (key, values = {}) => key.split('.').reduce((o, k) => o[k], json).replace(/\{\{(\w+)\}\}/g, (_, k) => values[k])
+    const manufacturing = readOnlyHintText(t, 'manufacturing', false)
+    const assembly = readOnlyHintText(t, 'assembly', false)
+    assert.match(manufacturing, lang === 'de' ? /^In der Fertigung nur zum Lesen – ändern im Entwurf \(Ctrl\+1\)$/ : /^Read only in manufacturing – change it in the design \(Ctrl\+1\)$/)
+    assert.doesNotMatch(manufacturing, /Montage|assembly/i)
+    assert.match(assembly, lang === 'de' ? /Montage/ : /assembly/)
+    assert.doesNotMatch(assembly, /Fertigung|manufacturing/i)
+    assert.match(t('design.panel.readOnlyManufacturing'), lang === 'de' ? /Fertigung/ : /manufacturing/)
+    assert.doesNotMatch(t('design.panel.readOnlyManufacturing'), /Montage|assembly/i)
+  }
+  const sync = await readFile(new URL('../../src/renderer/src/design/designSync.ts', import.meta.url), 'utf8')
+  assert.match(sync, /workspace === 'manufacturing' \? 'design\.panel\.readOnlyManufacturing' : 'design\.panel\.readOnlyAssembly'/, 'the entries panel names the workspace shown')
+  const hook = await readFile(new URL('../../src/renderer/src/hooks/useDesignLocked.ts', import.meta.url), 'utf8')
+  assert.match(hook, /readOnly: readOnlyHintText\(/, 'every greyed control takes its hint from readOnlyHintText')
 })
 
 test('in the assembly workspace the plan and the file data change, the design does not', () => {
