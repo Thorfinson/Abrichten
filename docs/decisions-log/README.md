@@ -202,6 +202,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0298](0298-amber-is-only-the-warning-the-accent-and-the-assembly-have-hues-of-their-own.md) | Amber is only the warning: the accent is a desaturated wood tone, the assembly workspace pink; a switch that is on is the action blue; the measuring tools and the joint types take no state's colour | UI |
 | [0299](0299-a-number-a-word-and-a-shortcut-each-have-one-place.md) | A number is shown one way — the UI language's numbers, a space before its unit, money in the locale's currency format —, no component formats one by hand; a word and a shortcut each have one place | UI |
 | [0300](0300-a-niches-front-is-the-frontmost-of-every-part-that-frames-it.md) | A niche's front is the frontmost front face of every part that frames it at the sides — on each side all parts within 10 mm of the nearest, not the first one found —; of several parts in one plane the one that overlaps the appliance most is named, on a fixing side one it is joined to, so the order of the parts decides nothing (adds to 0222) | statics |
+| [0301](0301-the-load-path-goes-on-through-a-part-its-joints-lift.md) | The load path follows what a part hands on pressing and pulling: a part its joints lift hands the pull to what holds it down, and the path goes on through it, rated or not checked; a part whose strength is not known stays not known and breaks no path above it (adds to 0026 and 0164) | statics |
 
 ## When to write one
 
