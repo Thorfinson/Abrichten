@@ -2,7 +2,7 @@
 
 What the app should learn next, written so that one spec can be picked up and built on its own. Every spec serves [what Abrichten is for](../intent.md); where a spec and that page disagree, the page holds.
 
-Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8 and #10). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md), where a first version is marked built. Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story. Specs 11 and 12 come from the repository's owner; neither is built, and each lists the decisions it still needs with the default it assumes.
+Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8 and #10). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md), where a first version is marked built. Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story. Specs 11 and 12 come from the repository's owner, who has settled their open points; neither is built.
 - **"Today" sections** were checked against the code in this repository. File and line references are for that code.
 - **Where the check contradicted the original story,** the spec says so.
 - **Extra requirement points.** Each spec ends with a section of requirement points that the fork's reviews add. They are not acceptance criteria yet.

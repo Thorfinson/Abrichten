@@ -84,11 +84,11 @@ Paths are under `src/renderer/src/`.
 - **A material editor** beyond naming a look and a colour.
 - **Photographic truth.** It is a good impression from the model, not a measured rendering of a real lamp in a real room.
 
-## Open decisions
+## Settled by the owner
 
-Each with the default this spec assumes until the owner says otherwise.
+The owner took each default below.
 
-| Question | Default |
+| Question | Settled |
 |---|---|
 | Patterns made in code, or pictures of real wood and stone? | In code; pictures only if a set with a clear licence is chosen later |
 | Where is the switch? | In the 3D view's own bar, beside the view tabs; no fifth view tab |
