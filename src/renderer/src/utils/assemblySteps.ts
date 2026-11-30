@@ -703,9 +703,9 @@ export function joiningOf(joints: readonly Joint[]): Joining[] {
  *
  * So is the insertion check (decision 0214). A part that could not be put in at its step any more (utils/insertionWays,
  * the geometry of the insertion check) goes in before the parts that close one of its ways (insertionOrder); the order
- * is asked again, at most INSERTION_ROUNDS times, and a change is taken only when fewer parts are left that cannot be
- * put in and no more fasteners out of reach. A part that is still shut out gives up the wishes of the reach that keep
- * it behind what closes its way (easeReach).
+ * is asked again, at most INSERTION_ROUNDS times, and a change is taken when fewer parts are left that cannot be put
+ * in — also where it puts fasteners out of reach, which weigh less (decision 0378). A part that is still shut out
+ * gives up the wishes of the reach that keep it behind what closes its way (easeReach).
  *
  * The suggestion is measured by the app's own checks before it is given (decision 0337). A wish of the reach can send a
  * part behind a later kind of work, so two orders are worked out: with the wishes that keep every part within its kind
@@ -1003,14 +1003,6 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
   }
   const stepsOf = (ds: Draft[]): Map<string, number> => new Map(ds.flatMap((d, i) => d.ids.map((id): [string, number] => [id, i])))
   const inWay = blocks ?? reachBlocks(project)
-  // the fasteners an order closes the access to: a part in the way goes in before the joint is made, or with it
-  const closed = (ds: Draft[]): number => {
-    const at = stepsOf(ds)
-    return inWay.filter((b) => {
-      const made = [b.boardA, b.boardB].flatMap((id) => (at.has(id) ? [at.get(id)!] : []))
-      return at.has(b.blockerId) && made.length > 0 && at.get(b.blockerId)! <= Math.max(...made)
-    }).length
-  }
   // the parts that cannot be put in at their step with an order: the insertion check, asked for the kept steps and it
   const partsAt = (ids: readonly string[], step: number): { board: Board; step: number }[] => ids.flatMap((id) => (boardOf.has(id) ? [{ board: boardOf.get(id)!, step }] : []))
   const keptAt = stepIndexOf(kept)
@@ -1036,8 +1028,11 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
         const more = insertionOrder(before, carriers, stepsOf(drafts), wait)
         if (!more) break
         const next = order(more)
-        // taken only when it helps: fewer parts that cannot be put in, and no fastener more out of reach
-        if (stuck(next).length >= before.length || closed(next) > closed(drafts)) break
+        // taken when fewer parts are left that cannot be put in — whatever it does to the fasteners out of reach: a
+        // part shut out means taking the piece apart again, a fastener out of reach does not, and the orders are
+        // chosen by that weight (betterVariant, decision 0378). Holding a fastener against a part here threw away
+        // the order that shuts nothing out as soon as it closed one fastener more
+        if (stuck(next).length >= before.length) break
         drafts = next
         wait = more
       }
