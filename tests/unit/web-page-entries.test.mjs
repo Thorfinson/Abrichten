@@ -218,7 +218,8 @@ test('guard: one rule for "this is the web page", one for "the published example
   }
   // the entries panel shows the reason and offers a new entry, an entry's form and its actions only where it may write
   const panel = await source('design/DesignPanel.tsx')
-  assert.match(panel, /const why = notWritable\(\)/)
+  // (where the project has no entries yet the panel may make their file with the first entry: decision 0362)
+  assert.match(panel, /const why = notWritable\(first\)/)
   assert.match(panel, /data-testid="design-read-only">\{t\('design\.panel\.readOnly', \{ why \}\)\}/)
   assert.match(panel, /\{report && !why && \(/)
   assert.match(panel, /writable=\{!why\}/)
