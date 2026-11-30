@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { fakeDesignMain, PROJECT_PATH } from './design-fixture'
 import { bootWithSample } from './helpers'
 
 /**
@@ -16,7 +17,142 @@ import { bootWithSample } from './helpers'
  */
 test.use({ viewport: { width: 1440, height: 900 } })
 
-// ── the sheet layout ────────────────────────────────────
+const stubPrint = (page: Page) => page.evaluate(() => {
+  const w = window as any
+  w.__printed = []
+  const desc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')!
+  Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+    configurable: true,
+    get() { const win = desc.get!.call(this); if (win && this.getAttribute('sandbox') !== '') win.print = () => w.__printed.push(win.document.documentElement.outerHTML); return win }
+  })
+})
+
+// ── the order list ───────────────────────────────────────────────────────────
+const REMARK = '(Artikel und Preis offen, Maße vorläufig, ohne Herstellerblatt)'
+const fittings = Array.from({ length: 30 }, (_, i) => ({
+  id: `hw${i + 1}`, name: `Musterbeschlag ${i + 1} mit Dämpfung und Kupplung ${REMARK}`, nameEn: `Sample fitting ${i + 1}`, category: 'handle', unitPrice: i % 3 === 0 ? 0 : 2.5
+}))
+const panel = (i: number, thickness: number) => ({
+  id: `p${i}`, name: `Musterseite ${i}`, width: 600, height: 700, depth: thickness, position: { x: i * 40, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
+  materialId: 'multiplex', color: '#d2b48c', hardware: [{ hardwareId: `hw${i}`, quantity: 1 }]
+})
+const cabinet = {
+  id: 'musterschrank', name: 'Musterschrank', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  customHardware: fittings,
+  assemblies: [{ id: 'schrank', name: 'Schrank', visible: true, joints: [], boards: Array.from({ length: 30 }, (_, i) => panel(i + 1, i < 15 ? 18 : 24)) }]
+}
+// an entry that names the ten first parts: their lines wait for it
+const entries = {
+  format: 'abrichten-entwurf', version: 1, project: { id: 'musterschrank' }, lastEntryNo: 1,
+  entries: [{ id: 'E1', kind: 'decision', statement: 'Seiten aus Multiplex', status: 'proposed', links: cabinet.assemblies[0].boards.slice(0, 10).map((p) => ({ kind: 'part', id: p.id })) }]
+}
+async function startCabinet(page: Page): Promise<void> {
+  await fakeDesignMain(page, JSON.stringify(entries, null, 2))
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.waitForFunction(() => (window as any).__projectStore && (window as any).__designStore)
+  await page.evaluate((p) => window.__projectStore.getState().loadProject(p), cabinet)
+  await page.evaluate((path) => window.__uiStore.setState({ projectFile: { path, target: path, hash: 'h' } }), PROJECT_PATH)
+  await page.waitForFunction(() => (window as any).__designFake.reads > 0)
+}
+/** The list's lines as a reader sees them: how many lie wholly in view below the head, and the tallest */
+const lines = (page: Page, holder: string) => page.evaluate((holder) => {
+  const root = document.querySelector(holder)!
+  const table = root.querySelector('[data-testid="order-table"]')!
+  let scroller: Element = table.parentElement!
+  while (!/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement!
+  const rows = [...table.querySelectorAll('tr[data-testid^="order-line-"]')]
+  const top = Math.max(scroller.getBoundingClientRect().top, table.querySelector('thead')!.getBoundingClientRect().bottom)
+  const bottom = scroller.getBoundingClientRect().bottom
+  return {
+    rows: rows.length,
+    inView: rows.filter((r) => { const b = r.getBoundingClientRect(); return b.top >= top - 1 && b.bottom <= bottom + 1 }).length,
+    tallest: Math.max(...rows.map((r) => r.getBoundingClientRect().height))
+  }
+}, holder)
+
+test('order list: one line a line, the description unfolds, no price once, the unit alone, 20 lines in view', async ({ page }) => {
+  await startCabinet(page)
+  await stubPrint(page)
+  await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
+  const order = page.getByRole('dialog', { name: 'Bestellliste' })
+  await expect(order.getByTestId('order-line-hardware')).toHaveCount(30)
+
+  const box = await lines(page, '[role="dialog"]')
+  expect(box.tallest, 'one line a line').toBeLessThanOrEqual(24)
+  expect(box.inView, 'lines in view at 1440 × 900 (14 before)').toBeGreaterThanOrEqual(20)
+
+  // the name: short — no remark in brackets, cut at a word — on one line; the whole description a tooltip away
+  const first = order.getByTestId('order-line-hardware').filter({ hasText: 'Musterbeschlag 1 mit' }).first()
+  const name = first.getByTestId('order-name')
+  await expect(name).toHaveText('Musterbeschlag 1 mit Dämpfung und Kupplung')
+  await expect(name).toHaveAttribute('title', `Musterbeschlag 1 mit Dämpfung und Kupplung ${REMARK}`)
+  // … and it unfolds under the line, and folds again
+  const detail = first.getByTestId('order-detail')
+  await expect(detail).toBeHidden()
+  await first.getByRole('button', { name: 'Ganze Beschreibung zeigen' }).click()
+  await expect(detail).toBeVisible()
+  await expect(detail).toContainText(REMARK)
+  await first.getByRole('button', { name: 'Beschreibung zuklappen' }).click()
+  await expect(detail).toBeHidden()
+
+  // no price: said once, in the unit price; the total is empty. A priced line has both
+  await expect(first.locator('td[data-col="unitPrice"]')).toHaveText('Kein Preis')
+  await expect(first.locator('td[data-col="total"]')).toHaveText('')
+  const priced = order.getByTestId('order-line-hardware').filter({ hasText: 'Musterbeschlag 2 mit' }).first()
+  await expect(priced.locator('td[data-col="unitPrice"]')).toHaveText(/2,50/)
+  await expect(priced.locator('td[data-col="total"]')).toHaveText(/2,50/)
+  // the sum's rule stays (decisions 0267, 0272)
+  await expect(order.getByTestId('order-total')).toHaveText(/^mind\. .* – unvollständig$/)
+
+  // the unit holds the unit only; a sheet's size belongs to its name
+  const sheet = order.getByTestId('order-line-sheet').first()
+  await expect(sheet.locator('td[data-col="unit"]')).toHaveText('Platte')
+  await expect(sheet.getByTestId('order-name')).toHaveText(/ · 2800 × 2070 × (18|24) mm$/)
+  await expect(first.locator('td[data-col="unit"]')).toHaveText('Stück')
+
+  // the open design entries: said once above the list; in the line a dot and a number, no word, no frame
+  await expect(order.getByTestId('order-design-summary')).toHaveText(/^\d+ von \d+ Zeilen haben offene Entwurfseinträge$/)
+  const mark = first.getByTestId('order-state-count')
+  await expect(mark).toHaveText('1')
+  await expect(mark).toHaveAttribute('title', /E1 Seiten aus Multiplex – ungeprüft/)
+  expect(await mark.evaluate((el) => getComputedStyle(el).borderTopWidth), 'no chip frame').toBe('0px')
+  // a line that waits for nothing says so calmly
+  const ready = order.getByTestId('order-line-hardware').filter({ hasText: 'Musterbeschlag 20 mit' }).first()
+  await expect(ready.getByTestId('order-state')).toHaveText('bestellreif')
+  // the marker unfolds the line to what it waits for
+  await mark.click()
+  await expect(first.getByTestId('order-detail-waits')).toContainText('E1 Seiten aus Multiplex – ungeprüft')
+  await mark.click()
+  // only the lines with open entries
+  const open = Number(await order.getByTestId('order-design-summary').getAttribute('data-open'))
+  await order.getByTestId('order-open-only').check()
+  await expect(order.locator('tr[data-testid^="order-line-"]')).toHaveCount(open)
+  await order.getByTestId('order-open-only').uncheck()
+
+  // the print keeps every cell: the whole description, the unit with its size, no price in both columns — and every
+  // line, whatever the screen filters
+  await order.getByTestId('order-open-only').check()
+  await order.getByRole('button', { name: 'PDF drucken' }).click()
+  await expect.poll(() => page.evaluate(() => (window as any).__printed.length)).toBe(1)
+  const html = await page.evaluate(() => (window as any).__printed[0] as string)
+  expect(html).toContain(`<td>Musterbeschlag 1 mit Dämpfung und Kupplung ${REMARK}</td><td class="r">1</td><td>Stück</td><td class="r">Kein Preis</td><td class="r">Kein Preis</td>`)
+  expect(html).toMatch(/<td>Platte 2800 × 2070 × (18|24) mm<\/td>/)
+  expect((html.match(/Musterbeschlag \d+ mit/g) ?? []).length).toBe(30)
+})
+
+test('order list docked in manufacturing: 20 lines in view', async ({ page }) => {
+  await startCabinet(page)
+  await page.getByTestId('workspace-manufacturing').click()
+  await page.getByTestId('manufacturing-out-order').click()
+  const pane = page.getByRole('region', { name: 'Bestellliste' })
+  await expect(pane.getByTestId('order-line-hardware')).toHaveCount(30)
+  const box = await lines(page, '[data-testid="output-pane"]')
+  expect(box.tallest, 'one line a line').toBeLessThanOrEqual(24)
+  expect(box.inView, 'lines in view, docked at 1440 × 900 (10 before)').toBeGreaterThanOrEqual(20)
+})
+
+// ── the sheet layout and the shop drawings ────────────────────────────────────
 const shelfBoard = (id: string, name: string, [x, y, z]: number[], [w, h, d]: number[]) => ({
   id, name, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#d2b48c'
 })
