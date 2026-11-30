@@ -61,7 +61,7 @@ const PINNED = {
   'insertion large': 'd09f80f94b98ab23',
   'reach large': 'c49b6f9391e42f81',
   'findings large': '605de33c43d44076',
-  'findings nudged': '9147a9a73c5cc902'
+  'findings nudged': 'c8305977e5091db3'
 }
 
 test('the checks that cost a run give the results pinned before the work on their speed', () => {

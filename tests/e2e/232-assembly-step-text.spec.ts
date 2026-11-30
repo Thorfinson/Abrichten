@@ -26,6 +26,8 @@ async function loadUnits(page: Page): Promise<void> {
     window.__uiStore.getState().setWorkspace('assembly')
     window.__uiStore.getState().setAssemblyLevel(2)
     window.__uiStore.getState().setAssemblyStep(1)
+    // the step's picture view is a planning tool: shown with "Edit" (decision 0324)
+    window.__uiStore.getState().setAssemblyEdit(true)
   })
 }
 
@@ -50,6 +52,8 @@ test('the critical heading and what the checks do not cover are 11 px, the secti
   await loadUnits(page)
   const panel = page.getByTestId('assembly-panel')
   await expect(panel.getByTestId('assembly-step-reach')).toContainText(/ist im Weg|is in the way/)
+  // what a check covers stands once per section behind "What is checked" (decision 0322): opened, it is read here
+  for (const method of await panel.getByTestId('assembly-method').all()) await method.locator('summary').click()
   const texts = [
     panel.getByTestId('assembly-step-reach').getByRole('heading', { name: /^(Nicht erreichbar|Cannot be reached)$/ }),
     panel.getByText(/^(Geprüft: ein gerader Weg|Checked: a straight way)/),
@@ -61,6 +65,12 @@ test('the critical heading and what the checks do not cover are 11 px, the secti
     const { size, contrast } = await legibility(text)
     expect(size, await text.textContent() ?? '').toBeGreaterThanOrEqual(11)
     expect(contrast, await text.textContent() ?? '').toBeGreaterThanOrEqual(4.5)
+  }
+  // the disclosure itself is readable too
+  for (const summary of await panel.getByTestId('assembly-method').locator('summary').all()) {
+    const { size, contrast } = await legibility(summary)
+    expect(size).toBeGreaterThanOrEqual(11)
+    expect(contrast).toBeGreaterThanOrEqual(4.5)
   }
   // the section labels: the type scale's label, 10 px in capitals, readable
   const labels = [

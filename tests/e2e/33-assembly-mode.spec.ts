@@ -36,9 +36,10 @@ test.describe('Assembly mode', () => {
     await page.getByText(/^(Montage-Modus|Assembly mode)$/).click()
     const panel = page.getByTestId('assembly-panel')
     await panel.getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
-    await expect(stepLabel(page)).toHaveText(/(Schritt|Step) 1 (von|of) 2/)
+    // the step's number and the count stand in its heading (decision 0324), with its title
+    await expect(stepLabel(page)).toHaveText('1 / 2')
     // no substructure: the carcass first, the back panel is fixed to it afterwards
-    await expect(panel.getByRole('textbox', { name: /Titel des Schritts|Step title/ })).toHaveValue(/^(Korpus|Carcass)/)
+    await expect(panel.getByTestId('assembly-step-title')).toHaveText(/^1 \/ 2\s*(Korpus|Carcass)/)
     await expect(page.getByTestId('assembly-band')).toContainText(/(Schritt|Step) 1 (von|of) 2/)
     await expect(page.getByTestId('assembly-step-list').getByTestId('assembly-step-row')).toHaveCount(2)
 
@@ -51,7 +52,7 @@ test.describe('Assembly mode', () => {
     // → step 2: the back panel highlighted, the carcass ghosted
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await page.keyboard.press('ArrowRight')
-    await expect(stepLabel(page)).toHaveText(/(Schritt|Step) 2 (von|of) 2/)
+    await expect(stepLabel(page)).toHaveText('2 / 2')
     await expect.poll(async () => Object.keys(await drawn(page)).length).toBe(6)
     const s2 = await drawn(page)
     expect(s2['b-links']).toEqual({ ghost: true, lit: false })
@@ -62,7 +63,7 @@ test.describe('Assembly mode', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     const before = await position(page, 'b-links')
     await page.keyboard.press('ArrowLeft')
-    await expect(stepLabel(page)).toHaveText(/(Schritt|Step) 1 (von|of) 2/)
+    await expect(stepLabel(page)).toHaveText('1 / 2')
     expect(await position(page, 'b-links')).toEqual(before)
 
     // leaving the mode shows the model as usual (only the selected board stays lit)
@@ -102,9 +103,10 @@ test.describe('Assembly mode', () => {
 
     // a second step takes the back panel
     await panel.getByRole('button', { name: /^(\+ Schritt|\+ Step)$/ }).click()
-    await expect(stepLabel(page)).toHaveText(/(Schritt|Step) 2 (von|of) 2/)
+    await expect(stepLabel(page)).toHaveText('2 / 2')
     await panel.getByRole('button', { name: /^(Voriger Schritt|Previous step)/ }).click()
-    // one part to another step through its row's menu (decision 0292)
+    // one part to another step through its row's menu (decision 0292), shown with the step's planning tools (0324)
+    await panel.getByTestId('assembly-edit').click()
     await panel.getByRole('button', { name: /(Mehr zu|More for) Wandschrank 6 Rückwand/ }).click()
     await panel.getByRole('combobox', { name: /(In Schritt verschieben|Move to step): Wandschrank 6 Rückwand/ }).selectOption({ index: 1 })
     const steps = await page.evaluate(() => window.__projectStore.getState().project.assemblySteps)
