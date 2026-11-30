@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 import { fromMm, parseInput, parseNumber } from '../../utils/units'
 import { evalFormula, isFormula } from '../../utils/formulaEval'
 import { isDimension, MAX_MM } from '../../utils/validateProject'
@@ -6,7 +8,7 @@ import type { Board, Unit } from '../../types/furniture'
 
 /**
  * Small reusable dimension/transform inputs shared by the property surfaces
- * (currently the FloatingPropertiesCard overlay).
+ * (currently the FloatingPropertiesCard overlay), on the one dense field (FIELD_SM_CLASS, decision 0297).
  */
 
 function Vec3AxisInput({
@@ -23,7 +25,7 @@ function Vec3AxisInput({
 
   return (
     <div className="flex-1 flex items-center gap-0.5">
-      <span className="text-[10px] text-gray-400 uppercase font-bold">{axis}</span>
+      <span className="section-label text-chrome-hint">{axis}</span>
       <input
         // a text field with the one number rule (utils/units.ts parseNumber): "472,3" and "1243.5" stay
         // as typed, nothing is rounded; a browser number field would drop the comma
@@ -46,7 +48,7 @@ function Vec3AxisInput({
           if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
           if (e.key === 'Escape') { setText(String(value)); setInvalid(false) }
         }}
-        className={`w-full text-xs border rounded px-1.5 py-1 bg-white ${invalid ? 'border-danger' : 'border-gray-300'}`}
+        className={`${FIELD_SM_CLASS} w-full ${invalid ? 'border-danger!' : ''}`}
       />
     </div>
   )
@@ -79,7 +81,7 @@ export function Vec3Input({
 }
 
 export function DimInput({
-  label, value, field, unit, parameters, lang, onUpdate, formula: storedFormula
+  label, value, field, unit, parameters, onUpdate, formula: storedFormula
 }: {
   label: string
   value: number
@@ -91,6 +93,7 @@ export function DimInput({
   /** The board's formula for this field (e.g. board.widthFormula); the field then shows it instead of the number. */
   formula?: string
 }) {
+  const { t } = useTranslation()
   const shown = storedFormula ?? String(fromMm(value, unit))
   const [text, setText] = useState(shown)
   const [invalid, setInvalid] = useState(false)
@@ -120,15 +123,13 @@ export function DimInput({
     if (updates) onUpdate(updates)
   }
 
-  const invalidHint = lang === 'de'
-    ? 'Ungültig – Zahl oder Formel wie =H+20 eingeben (Esc setzt zurück)'
-    : 'Invalid – enter a number or a formula like =H+20 (Esc resets)'
+  const invalidHint = t('board.dimInvalid')
 
   return (
     <div className="flex items-center gap-2 mb-1">
       <label
-        className="text-xs text-gray-500 w-14"
-        title={lang === 'de' ? 'Formel: z.B. =H+20' : 'Formula: e.g. =H+20'}
+        className="text-meta text-chrome-hint w-14"
+        title={t('board.dimFormulaHint')}
       >{label}</label>
       <div className="relative flex-1">
         <input
@@ -142,28 +143,24 @@ export function DimInput({
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
             if (e.key === 'Escape') { e.preventDefault(); setText(shown); setInvalid(false) }
           }}
-          className={`w-full text-xs border rounded px-2 py-1 bg-white font-mono ${
+          className={`${FIELD_SM_CLASS} w-full font-mono ${
             formula || invalid ? 'pr-5 ' : ''}${
-            invalid ? 'ring-2 ring-danger border-danger text-danger bg-danger/10'
-              : formula ? 'border-action text-action bg-action/10' : 'border-gray-300'
+            invalid ? 'ring-1 ring-danger border-danger! text-danger! bg-danger/10!'
+              : formula ? 'border-action! text-info! bg-action/10!' : ''
           }`}
-          title={invalid ? invalidHint : formula ? (lang === 'de' ? 'Formel – Parameter in mm' : 'Formula – parameters in mm') : undefined}
+          title={invalid ? invalidHint : formula ? t('board.dimFormula') : undefined}
         />
         {invalid ? (
-          // inline colour: the dark card restyles every span inside it
-          <span
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold select-none pointer-events-none"
-            style={{ color: 'var(--color-danger)' }}
-          >
+          <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-label font-bold text-danger select-none pointer-events-none">
             !
           </span>
         ) : formula && (
-          <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-blue-600 select-none pointer-events-none">
+          <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-label font-bold text-info select-none pointer-events-none">
             =
           </span>
         )}
       </div>
-      <span className="text-xs text-gray-400">{formula ? 'mm' : unit}</span>
+      <span className="text-meta text-chrome-hint">{formula ? 'mm' : unit}</span>
     </div>
   )
 }

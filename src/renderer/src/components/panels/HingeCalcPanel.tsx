@@ -15,7 +15,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useNumberField } from '../../hooks/useNumberField'
 import { formatNumber } from '../../utils/units'
 import { STATE_CLASSES, knownClass } from '../../utils/stateColors'
-import { Button, Dialog } from '../ui/Dialog'
+import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
 
 /**
  * Epic 18a: a rule of thumb for the hinge count from door height and weight — one hinge per
@@ -49,8 +49,8 @@ const HINGE_SYSTEMS: HingeSystem[] = [
   { id: 'grass-tiomos', name: 'Grass Tiomos', manufacturer: 'Grass', hardwareId: 'grass-tiomos-110', fullOverlayMm: 16, halfOverlayMm: 8, insetOffsetMm: -3 }
 ]
 
-const INPUT = 'w-20 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
-const SELECT = 'flex-1 min-w-0 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
+const INPUT = `${FIELD_CLASS} w-20`
+const SELECT = `${FIELD_CLASS} flex-1 min-w-0`
 const LABEL = 'text-xs text-chrome-secondary w-36 shrink-0'
 const COPY_BTN = 'text-[11px] px-1.5 py-0.5 rounded bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover'
 /** A length as the panel writes it: the language's decimals, a space before the unit (utils/units formatNumber) */

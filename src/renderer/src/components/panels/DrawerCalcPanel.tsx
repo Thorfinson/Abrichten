@@ -13,7 +13,7 @@ import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { formatNumber, numberFieldValue } from '../../utils/units'
 import { BoxRulesFields } from './HardwareFields'
 import { DrawerTravelCheck } from './DrawerTravelCheck'
-import { Button, Dialog } from '../ui/Dialog'
+import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
 
 /** Generated drawers are birch plywood; the gap to the selection they are placed next to */
 const DRAWER_MATERIAL_ID = 'multiplex-birke'
@@ -21,8 +21,8 @@ const PLACEMENT_GAP_MM = 50
 /** "No runner": the box has the size of the opening as typed */
 const NO_RUNNER = ''
 
-const INPUT = 'w-24 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
-const SELECT = 'flex-1 min-w-0 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action'
+const INPUT = `${FIELD_CLASS} w-24`
+const SELECT = `${FIELD_CLASS} flex-1 min-w-0`
 const COPY_BTN = 'text-[11px] px-2 py-0.5 rounded bg-chrome-surface text-chrome-secondary hover:bg-chrome-hover'
 /** What the box cannot be worked out without: an input not given, or a rule the runner does not name. Not a misfit:
  *  said as a prompt next to its field, or as not known — never in the red of what does not fit (decision 0181) */

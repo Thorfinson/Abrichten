@@ -11,9 +11,10 @@ import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/p
 import { chainSizes, toleranceChains } from '../../utils/toleranceChains'
 import { mmText } from '../../utils/keyDims'
 import { CardField, type ShowField } from '../overlays/CardField'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
-const SELECT = 'w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
-const FIELD = 'w-14 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
+const SELECT = `${FIELD_SM_CLASS} w-full`
+const FIELD = `${FIELD_SM_CLASS} w-14 text-right`
 const OPTION = 'bg-gray-800 text-white'
 
 /**

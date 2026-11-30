@@ -7,9 +7,10 @@ import { CommitInput } from '../ui/CommitInput'
 import { cleanName } from '../../utils/validateProject'
 import { roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText } from '../../utils/roomText'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
-const FIELD = 'flex-1 min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
-const SELECT = 'min-w-0 max-w-[50%] text-meta bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
+const FIELD = `${FIELD_SM_CLASS} flex-1 min-w-0`
+const SELECT = `${FIELD_SM_CLASS} min-w-0 max-w-[50%]`
 const OPTION = 'bg-gray-800 text-white'
 
 /**

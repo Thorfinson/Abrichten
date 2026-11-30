@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button } from '../ui/Dialog'
+import { Dialog, Button, IconButton } from '../ui/Dialog'
 import { exportFile } from '../../services/exportFile'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { measurementCsv, measurementValue } from '../../utils/measurementCsv'
@@ -85,13 +85,7 @@ export function MeasurementPanel() {
                   <span className="mr-1 font-mono text-chrome-hint">#{i + 1}</span>
                   {measurementLabel(m, displayUnit, lang, kinds[m.type])}
                 </span>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => removeMeasurement(i)}
-                  title={t('measurements.delete')}
-                  aria-label={t('measurements.delete')}
-                >×</Button>
+                <IconButton variant="danger" label={t('measurements.delete')} onClick={() => removeMeasurement(i)}>×</IconButton>
               </li>
             ))}
           </ul>

@@ -8,9 +8,10 @@ import { EDGE_KEYS, edgeRoomNames, type EdgeKey } from '../../utils/faceDrawing'
 import { faceRoomName } from '../../utils/machiningFace'
 import { describeMachining, placeStep, type JointMachining } from '../../utils/machining'
 import { numberFieldValue } from '../../utils/units'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
-const FIELD = 'w-12 shrink-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
-const SELECT = 'min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
+const FIELD = `${FIELD_SM_CLASS} w-12 shrink-0 text-right`
+const SELECT = `${FIELD_SM_CLASS} min-w-0`
 const OPTION = 'bg-gray-800 text-white'
 
 /** A new step of a kind, sized to fit the part: a groove 8 × 8 mm, 20 mm in from E1; a rebate 10 × 10; a chamfer 2, a round 3. */

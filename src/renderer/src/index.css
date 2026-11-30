@@ -129,3 +129,11 @@ button, input, select, textarea, a, [role="button"] {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+
+/* Every control shows where the keyboard is (decision 0297): the action blue, where a control sets no ring of its own */
+@layer base {
+  :where(button, a, summary, [role="button"], [role="treeitem"], [role="option"], [role="menuitem"], [role="tab"]):focus-visible {
+    outline: 2px solid var(--color-action);
+    outline-offset: 1px;
+  }
+}

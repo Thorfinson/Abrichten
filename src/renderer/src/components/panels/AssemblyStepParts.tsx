@@ -5,12 +5,12 @@ import { useUIStore } from '../../store/useUIStore'
 import { stepIsEmpty, type AssemblyPlan, type PlacedBoard } from '../../utils/assemblySteps'
 import { assemblyPath } from '../../utils/assemblyTree'
 import type { Project } from '../../types/furniture'
-import { CHECK_CLASS } from '../ui/Dialog'
+import { CHECK_CLASS, FIELD_SM_CLASS } from '../ui/Dialog'
 import { BTN, LABEL } from './AssemblyLevels'
 
 /** The value of "not planned" among the steps a part can be moved to */
 const UNPLANNED = '__unplanned'
-const SELECT = 'min-w-0 flex-1 text-[11px] bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-0.5 outline-none focus:border-action'
+const SELECT = `${FIELD_SM_CLASS} min-w-0 flex-1`
 const OPTION = 'bg-chrome-deep text-chrome-text'
 const ICON = 'shrink-0 w-5 h-5 grid place-items-center rounded text-chrome-muted hover:text-chrome-text hover:bg-white/10'
 

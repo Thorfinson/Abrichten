@@ -7,9 +7,10 @@ import { clampCutouts, cutoutProblems, cutoutsTouch, faceCutout } from '../../ut
 import { cutoutInRoom, cutoutKind, faceAxesInRoom, placementOf, storedFromFace, storedPlacement, switchEdge, type EdgePlacement, type FaceAxisInRoom } from '../../utils/cutoutPlace'
 import { numberFieldValue } from '../../utils/units'
 import { CutoutPurposeFields } from './CutoutPurposeFields'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
-const FIELD = 'w-14 shrink-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
-const SELECT = 'min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
+const FIELD = `${FIELD_SM_CLASS} w-14 shrink-0 text-right`
+const SELECT = `${FIELD_SM_CLASS} min-w-0`
 const OPTION = 'bg-gray-800 text-white'
 const round1 = (n: number): string => String(Math.round(n * 10) / 10)
 

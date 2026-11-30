@@ -12,9 +12,10 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
 import { CommitInput } from '../ui/CommitInput'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
-const INPUT = 'min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
+const INPUT = `${FIELD_SM_CLASS} min-w-0`
 const DIMS = ['width', 'height', 'depth'] as const
 type Zone = NonNullable<ApplianceInstallation['connections']>[number]
 

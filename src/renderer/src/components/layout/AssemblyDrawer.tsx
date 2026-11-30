@@ -411,7 +411,7 @@ export function AssemblyDrawer() {
               defaultValue={shortNameOf(assembly)}
               maxLength={MAX_SHORT_NAME}
               aria-label={t('partLabel.shortName')}
-              className="w-20 shrink-0 text-label font-mono bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none"
+              className="w-20 shrink-0 text-meta font-mono bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none"
               onClick={(e) => e.stopPropagation()}
               onBlur={(e) => handleShortNameCommit(assembly.id, e.target.value)}
               onKeyDown={(e) => {

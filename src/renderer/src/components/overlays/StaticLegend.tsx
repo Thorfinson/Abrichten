@@ -1,5 +1,5 @@
 import { contactCountList } from '../../services/contactText'
-import { CloseButton } from '../ui/Dialog'
+import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
@@ -61,7 +61,7 @@ export function KgInput({ value, onChange, placeholder, ariaLabel, className, ma
           e.currentTarget.blur()
         }
       }}
-      className={className ?? 'w-14 text-right text-[11px] bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1.5 py-0.5 outline-none focus:border-action'}
+      className={className ?? `${FIELD_SM_CLASS} w-14 text-right`}
     />
   )
 }

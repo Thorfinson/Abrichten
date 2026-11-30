@@ -8,6 +8,7 @@ import { partTitle } from '../../utils/partLabel'
 import { numberFieldValue } from '../../utils/units'
 import { drawerMotion, insertionCheck, pulledOutCheck, runnerName, type TravelCheck, type TravelHit } from '../../utils/drawerTravel'
 import type { Assembly } from '../../types/furniture'
+import { FIELD_CLASS } from '../ui/Dialog'
 
 const BTN = 'text-[11px] px-2 py-1 rounded bg-chrome-surface text-chrome-text hover:bg-chrome-hover disabled:opacity-40'
 
@@ -73,7 +74,7 @@ export function DrawerTravelCheck() {
           <div className="flex items-center gap-2">
             <label htmlFor="drawer-travel-mm" className="text-chrome-secondary">{t('drawer.travel.travel')}</label>
             <input id="drawer-travel-mm" type="number" value={travelText} placeholder={String(defaultTravel)} onChange={(e) => setTravelText(e.target.value)}
-              className="w-20 text-xs bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1 outline-none focus:border-action" />
+              className={`${FIELD_CLASS} w-20`} />
             <span className="text-chrome-muted">mm</span>
             <button type="button" className={BTN} onClick={check} disabled={!motion.axis || travel === null || !(travel >= 0)}>{t('drawer.travel.check')}</button>
           </div>

@@ -3,9 +3,10 @@ import { PART_FRONTS, type Assembly, type Board, type PartFront } from '../../ty
 import { useProjectStore } from '../../store/useProjectStore'
 import { boardWithFront, partFront } from '../../utils/partFront'
 import { CardField, type ShowField } from './CardField'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
 const OPTION_DARK = 'bg-gray-900 text-white'
-const SELECT = 'w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none'
+const SELECT = `${FIELD_SM_CLASS} w-full`
 
 /**
  * Where the selected part's front faces, and its assembly's (decision 0131): the names of its edges and faces, the

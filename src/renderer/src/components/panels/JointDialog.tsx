@@ -9,7 +9,7 @@ import { fastenerPlaces, jointContact } from '../../utils/drillings'
 import { fastenerRule } from '../../data/fasteners'
 import { boardWithFront, partFront, roomEnds } from '../../utils/partFront'
 import { parseNumberList } from '../../utils/units'
-import { Button, Dialog } from '../ui/Dialog'
+import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { PartName } from '../ui/PartName'
@@ -42,7 +42,7 @@ const FASTENER_TYPES = Object.keys(FASTENER_DEFAULTS) as FastenerType[]
 /** Upper bound for a fastener size; the file validator accepts up to MAX_MM. */
 const MAX_FASTENER_MM = 1000
 
-const INPUT = 'bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1.5 text-xs outline-none focus:border-action'
+const INPUT = `${FIELD_CLASS}`
 
 // Edit mode lives here, not in the UI store: the card's joint list opens a joint
 // with openJointEditor(); the dialog itself still shows via showJointDialog, so

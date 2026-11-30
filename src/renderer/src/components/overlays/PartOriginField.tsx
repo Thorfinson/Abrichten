@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { PART_ORIGINS, type Board, type PartOrigin } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
 
@@ -19,7 +20,7 @@ export function PartOriginField({ assemblyId, board }: { assemblyId: string; boa
       <select
         value={board.origin ?? ''}
         onChange={(e) => updateBoard(assemblyId, board.id, { origin: (e.target.value || undefined) as PartOrigin | undefined })}
-        className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+        className={`${FIELD_SM_CLASS} w-full`}
         aria-label={t('origin.label')}
         title={t('origin.hint')}
       >

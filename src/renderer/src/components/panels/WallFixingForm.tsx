@@ -6,6 +6,7 @@ import { numberFieldValue } from '../../utils/units'
 import { useProjectStore } from '../../store/useProjectStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
+import { FIELD_CLASS } from '../ui/Dialog'
 
 /*
  * The wall fixings of one part, in the joint dialog (components/panels/JointDialog: "Board B" › the wall): a hanger,
@@ -14,7 +15,7 @@ import { partTitle } from '../../utils/partLabel'
  * the wall is, and choosing a wall of the room sets it from the wall's facing.
  */
 
-const INPUT = 'bg-chrome-deep border border-chrome-border text-chrome-text rounded px-2 py-1.5 text-xs outline-none focus:border-action'
+const INPUT = `${FIELD_CLASS}`
 
 /** The side of a part toward a wall that faces `facing` (a back wall faces +z: the wall behind the part) */
 const SIDE_OF: Partial<Record<RoomFacing, WallSide>> = { '+z': 'back', '-z': 'front', '+x': 'left', '-x': 'right' }

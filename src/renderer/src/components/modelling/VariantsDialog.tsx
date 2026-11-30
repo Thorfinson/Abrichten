@@ -4,7 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { useModellingStore } from '../../store/useModellingStore'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { Button, CHECK_CLASS, LABEL_CLASS, TD_CLASS, TH_CLASS } from '../ui/Dialog'
+import { Button, CHECK_CLASS, IconButton, LABEL_CLASS, TD_CLASS, TH_CLASS } from '../ui/Dialog'
 import { ToolDialog } from './ToolDialog'
 import { compareVariants, countingIds, summarizeVariant, withCounting, type VariantComparison, type VariantPart, type VariantSummary } from '../../utils/variants'
 import { validateProject } from '../../utils/validateProject'
@@ -84,7 +84,7 @@ export function VariantsDialog() {
         <section>
           <h3 className={LABEL_CLASS}>{t('modelling.variants.b')}</h3>
           {file ? (
-            <p className="text-xs">{t('modelling.variants.fromFile', { name: file.name })} <Button size="sm" variant="ghost" onClick={() => { setFile(null); setResult(null) }}>×</Button></p>
+            <p className="text-xs">{t('modelling.variants.fromFile', { name: file.name })} <IconButton label={t('modelling.variants.dropFile')} onClick={() => { setFile(null); setResult(null) }}>×</IconButton></p>
           ) : ticks(b, setB, 'b')}
           <label className="mt-2 block text-[11px] text-chrome-muted">{t('modelling.variants.file')}
             <input type="file" accept=".json,application/json" className="mt-1 block text-[11px]" onChange={(e) => readFile(e.target.files?.[0])} data-testid="variants-file" />

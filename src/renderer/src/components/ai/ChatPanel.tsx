@@ -8,7 +8,7 @@ import { saidByStaticsSections, serializeProjectContext } from '../../services/c
 import { designAiContext } from '../../design/designAi'
 import { useFindingsContext } from '../findings/useFindingsContext'
 import { extractBoardActions, type BoardAction } from '../../services/action-parser'
-import { Button, CloseButton } from '../ui/Dialog'
+import { Button, CloseButton, FIELD_CLASS } from '../ui/Dialog'
 import { restoreChat, type DisplayMessage } from './chatHistory'
 
 const CHAT_STORAGE_KEY = 'abrichten-chat-history'
@@ -378,7 +378,7 @@ export function ChatPanel() {
               placeholder={t('ai.chat.placeholder')}
               aria-label={t('ai.chat.placeholder')}
               rows={1}
-              className="flex-1 text-sm bg-chrome-deep border border-chrome-border text-chrome-text placeholder:text-chrome-hint rounded px-2 py-1.5 resize-none outline-none focus:border-action"
+              className={`${FIELD_CLASS} flex-1 text-sm! py-1.5! resize-none`}
             />
 
             {/* Send / Stop */}

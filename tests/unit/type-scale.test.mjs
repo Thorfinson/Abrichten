@@ -58,8 +58,7 @@ test('the glass card\'s faint white is gone', () => {
 /** The uppercase labels still in a recipe of their own, and why; the list can only shrink */
 const LABELS_LEFT = {
   'components/overlays/hudLight.ts': 'the HUD lights: a light is a button whose label is its state, kept as the HUD branch set it (decision 0284)',
-  'components/panels/AssemblyModePanel.tsx': 'the step panel\'s phase heading (before, do, check, after): a heading above the labels, 11 px',
-  'components/layout/DimensionInputs.tsx': 'the light theme\'s axis letter of the position fields: restyled with the fields'
+  'components/panels/AssemblyModePanel.tsx': 'the step panel\'s phase heading (before, do, check, after): a heading above the labels, 11 px'
 }
 
 test('an uppercase label is the one label; those left in a recipe of their own only shrink', () => {
@@ -76,7 +75,7 @@ test('an uppercase label is the one label; those left in a recipe of their own o
 })
 
 /** The most uses of each small arbitrary size: lower a number when a use goes, never raise it */
-const MAX = { 'text-[8px]': 3, 'text-[9px]': 2, 'text-[10px]': 2 }
+const MAX = { 'text-[8px]': 3, 'text-[9px]': 0, 'text-[10px]': 1 }
 
 test('the small arbitrary sizes only fall', () => {
   for (const [cls, max] of Object.entries(MAX)) {

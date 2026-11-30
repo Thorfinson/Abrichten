@@ -6,8 +6,9 @@ import { renderStepPicture } from '../../utils/assemblySnapshots'
 import { STEP_VIEW_PRESETS, stepViewPreset, type StepViewPreset } from '../../utils/stepView'
 import type { Project } from '../../types/furniture'
 import { BTN, LABEL } from './AssemblyLevels'
+import { FIELD_SM_CLASS } from '../ui/Dialog'
 
-const SELECT = 'flex-1 min-w-0 text-[11px] bg-chrome-deep border border-chrome-border text-chrome-text rounded px-1 py-0.5 outline-none focus:border-action'
+const SELECT = `${FIELD_SM_CLASS} flex-1 min-w-0`
 const OPTION = 'bg-chrome-deep text-chrome-text'
 
 /**
