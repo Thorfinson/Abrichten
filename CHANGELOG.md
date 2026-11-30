@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Answers of the assistant as formatted text (fix/assistant-markdown)
+From the first conversation with a real provider.
+- An answer of the assistant is drawn as formatted text: headings, paragraphs with their line breaks, strong and emphasised words, code within a line and as a block, bullet and numbered lists with nesting, tables, quotes, a rule and links. Before, the conversation showed the answer's raw characters — `##`, `**`, a table as rows of `|` —, because "what a provider returns is shown as text" had been built to the letter ([decision 0375](docs/decisions-log/0375-an-answer-of-the-assistant-is-drawn-as-formatted-text-from-a-fixed-set-of-elements.md)).
+- Nothing a provider returns becomes markup or a script, as before: the app builds the formatting itself from a fixed set of elements and never puts an answer into the page as markup. A tag, an attribute or a script written into an answer is shown as its characters. A link is http or https only and opens outside the app without a referrer; with any other address the whole link stays as written. A picture in an answer is shown as its link and never loaded.
+- A size written with stars and a name with underscores stay as written (`600*400*18`, `count_parts`): a mark of emphasis counts only at the edge of a word.
+- While an answer is being written, only finished markup is drawn, and nothing drawn is taken back: an unclosed `**`, a table whose rule row is not whole yet and a line that may still become a heading or a list stay text until they are finished; a block of code is code from its first line on.
+- A table or a block of code wider than the conversation scrolls sideways in its own box. Sizes are the window's type scale, colours the chrome's.
+- Unchanged: what you typed is shown as typed; the conversation kept between starts, the conversation saved into the project and what goes back to the provider hold the answer's own text.
+- For tests: `tests/unit/tsx-loader.mjs` loads a component (a file with JSX) into a unit test, so a test can draw it into markup.
+
 ### After the full run (w12/full-run-fixes)
 - "Suggest an order" keeps a carcass in one step and lays its back panel in afterwards: a sheet laid into rabbets and standing on edge is no bearing, so the top of a cabinet does not wait for the back panel whose edge it touches. Fastened down onto it, in a groove, or lying, a sheet counts as before ([decision 0352](docs/decisions-log/0352-a-sheet-laid-into-rabbets-is-no-bearing-for-the-order.md)). The small sample's suggestion is two steps again.
 - Three end-to-end specs met pieces of this wave that no branch had run them against, and say what they mean now: the card's check "every control is a field of the list" leaves part chips out, the parts tree is found by its name beside the card's tree of findings, and the motion spec waits until the canvas has drawn the earlier step before it steps forward.
