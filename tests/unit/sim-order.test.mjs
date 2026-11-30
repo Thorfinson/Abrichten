@@ -2,7 +2,8 @@
 // path with it (decision 0009), and what bears on the top of a standing board is its whole load there over the whole
 // contact, not one node's piece (decision 0195, S52). A mark "carries nothing" on a part (decision 0220) changes nothing
 // with the storage order, nor anything of a piece the part shares no load path with; where the loop of a frame has two
-// states, it can move the worse onto the battens beside it (S58, open: todo test). Invented: a plinth frame of battens on
+// states, the parts they rate differently are not known, with both ratings, never the worse as a rating (S58, decision
+// 0311). Invented: a plinth frame of battens on
 // edge under a sill, a cross batten, a post and a tall panel ("Sockelrahmen"), the same with a cladding strip in front,
 // and a shelf unit "Regal" standing apart.
 import { test } from 'node:test'
@@ -106,30 +107,35 @@ function claddedFrame({ mark, rename = (id) => id } = {}) {
   }
 }
 const BATTENS = ['ringFront', 'ringSide', 'sill']
-/** Parts (of `ids`, else all) whose two processing orders differ by more than a factor of two where one of them is critical */
+/** The utilisation of a part in the other processing order of a loop: from its note, or from the two ratings of a part that
+ *  is not known for the loop (decision 0311); undefined where the two orders agree */
+const otherOrder = (r) => (r.unsure ?? []).find((u) => u.reason === 'wahl')?.uOther ?? (r.notChecked?.reason === 'loop' ? r.notChecked.ways[1].uMax : undefined)
+/** Parts (of `ids`, else all) rated critical in one processing order of a loop and at less than half of it in the other */
 const flips = (s, ids) => [...s.results.values()].flatMap((r) => {
-  const other = (r.unsure ?? []).find((u) => u.reason === 'wahl')
+  const other = otherOrder(r)
   if (ids && !ids.includes(r.boardId)) return []
-  return other && r.uMax >= 1 && other.uOther <= 0.5 * r.uMax ? [`${r.boardId}: ${Math.round(r.uMax * 100)} % one way, ${Math.round(other.uOther * 100)} % the other`] : []
+  return r.status === 'critical' && other !== undefined && r.uMax >= 1 && other <= 0.5 * r.uMax ? [`${r.boardId}: ${Math.round(r.uMax * 100)} % one way, ${Math.round(other * 100)} % the other`] : []
 })
 
 test('S58 control: without the mark, the battens of the cladded frame hold in both processing orders of the loop', () => {
   const s = run(...Object.values(claddedFrame({ mark: false })))
   for (const id of BATTENS) {
     const r = s.results.get(id)
-    const other = (r.unsure ?? []).find((u) => u.reason === 'wahl')
-    // today the front batten 85 % (the other order 29 %), the side batten 5 % (3 %), the sill 74 % (25 %)
+    const other = otherOrder(r)
+    // the front batten 85 % (the other order 29 %: a warning one way, ok the other, so it is not known, decision 0311),
+    // the side batten 5 % (3 %), the sill 74 % (25 %)
     assert.ok(r.uMax < 1 && r.status !== 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
-    assert.ok(!other || other.uOther < 1, `${id}: the other order ${Math.round(other.uOther * 100)} %`)
+    assert.ok(other === undefined || other < 1, `${id}: the other order ${Math.round((other ?? 0) * 100)} %`)
   }
-  // the cross batten itself, inside the loop, already reads 196 % one way and 0 % the other without the mark: the two
-  // states of the loop (decision 0025) are there before the mark, the mark carries them into the battens (next test)
+  // the cross batten itself, inside the loop, reads 196 % one way and 0 % the other without the mark: the two states of
+  // the loop are there before the mark, the mark carries them into the battens (next test)
   assert.deepEqual(flips(s, BATTENS), [])
 })
 
-test('S58: with the strip marked "carries nothing", no part is critical in one processing order of the loop and far below it in the other', { todo: 'open, S58: two states of a loop, the worse shown (decision 0025)' }, () => {
-  // Today: the side batten 328 % with 3,984 N (the other order 3 %), the sill 136 % (3 %), the front batten 193 % (30 %),
-  // and the cross batten 194 % (0 %), as without the mark.
+test('S58: with the strip marked "carries nothing", no part is critical in one processing order of the loop and far below it in the other', () => {
+  // Before decision 0311 the worse order was the rating: the side batten critical at 250 % with 3,984 N (the other order
+  // 3 %), the sill 136 % (3 %), the front batten 193 % (30 %), and the cross batten 194 % (0 %), as without the mark. Now
+  // each of them is not known, with both ratings (tests/unit/sim-loops.test.mjs). The two states are still there:
   // In one order the rule for pulls (decision 0122) makes the cross batten's joint to the panel press only, and the loop
   // settles where the cross batten pulls the sill up beside the panel by some 6,400 N while the panel presses it down by
   // some 7,600 N, five times what the frame weighs; in the other order it makes the panel's joint to the post press only,
@@ -138,6 +144,8 @@ test('S58: with the strip marked "carries nothing", no part is critical in one p
   // couple along itself to the 20 mm it lies on the side batten with
   const s = run(...Object.values(claddedFrame({ mark: true })))
   assert.deepEqual(flips(s), [])
+  assert.equal(s.critical, 0)
+  for (const id of [...BATTENS, 'cross']) assert.equal(s.results.get(id).notChecked?.reason, 'loop', `${id}: ${s.results.get(id).status}`)
 })
 
 test('S58: with the strip marked, the same parts stored in another order give the same ratings, numbers and loads', () => {

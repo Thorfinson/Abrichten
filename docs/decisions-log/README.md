@@ -210,6 +210,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0307](0307-a-board-under-layers-is-held-along-its-supports.md) | A board under layers is held along its supports at grid lines no more than two elements apart, whatever the element budget leaves | statics |
 | [0308](0308-the-stone-limit-goes-down-the-build-up-to-the-parts-that-stand.md) | The stone limit goes down the build-up through what spans to the parts that stand (posts, side panels); a ceramic appliance passes it on to nothing | statics |
 | [0309](0309-a-part-turned-at-an-angle-touches-by-its-real-box-and-is-not-rated-from-its-bounding-box.md) | A part turned at an angle touches by its real box and is "not checked", never rated from its bounding box; what rests on it says so | statics |
+| [0310](0310-a-part-that-stands-without-the-part-beside-it-carries-that-part-when-it-would-tip-alone.md) | A part that stands steadily without the part beside it carries that part when it would tip alone: a sill carries the panel screwed to its side, and such a frame has no loop | statics |
+| [0311](0311-a-part-the-two-orders-of-a-loop-rate-differently-is-not-known.md) | A part the two orders of a loop rate differently is not known, with both ratings; the same rating both ways stands (supersedes 0025 in part) | statics |
 | [0320](0320-the-workshop-settings-change-in-the-manufacturing-workspace.md) | The workshop settings change in the manufacturing workspace as in the design workspace, and stay read only in the assembly workspace; one allowed set per workspace in the one lock; a release still holds them, so a change makes the outputs a draft again; the read-only hint names the workspace shown (supersedes 0265 in part) | workshop documents |
 
 ## When to write one
