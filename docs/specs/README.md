@@ -2,7 +2,7 @@
 
 What the app should learn next, written so that one spec can be picked up and built on its own. Every spec serves [what Abrichten is for](../intent.md); where a spec and that page disagree, the page holds.
 
-Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8 and #10). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md), where a first version is marked built. Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story. Specs 11 and 12 come from the repository's owner, who has settled their open points; neither is built.
+Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abrichten`, issues #1–#8 and #10). The fork's story #9 (plan sets from the model) has no spec yet; it is in the [backlog](backlog.md), where a first version is marked built. Spec 09 and the page on "ready for use" come from the fork's requirement notes, not from a story. Specs 11 and 12 come from the repository's owner, who has settled their open points. Both are built; each says in its "Built" section what is there and what is not, and that no provider has been tried with a real key.
 - **"Today" sections** were checked against the code in this repository. File and line references are for that code.
 - **Where the check contradicted the original story,** the spec says so.
 - **Extra requirement points.** Each spec ends with a section of requirement points that the fork's reviews add. They are not acceptance criteria yet.
@@ -20,7 +20,7 @@ Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abric
 | [08 Machining on parts](08-machining.md) | Grooves, chamfers, rebates and miters in model, cut list and DXF | – | workshop output without side notes |
 | [09 Design module](09-design-module.md) | Overview of the optional design module: entries with provenance, typed relations, checks per relation and build state, "not OK yet" in every output, views for people and AI | 01, 06, 07 | A02, A04, A06 of "ready for use" |
 | [10 Bracing, joints and loads](10-bracing-joints-loads.md) | Written as the difference to what the structural check does: bracing per connected top plate, a capacity per joint, loads as project settings with a source, the assumptions with every result, hand check cases run against the app | – | a structural check that replaces the hand calculation beside it |
-| [11 The assistant and the bundle](11-assistant-and-bundle.md) | An assistant in the app and on the web page with a person's own key (Anthropic, OpenRouter, Google, OpenAI; no server): it researches, explains the checks and proposes changes through the app's own commands, which the person accepts. The project with its entries and attachments as one download. | 01, 06, 07, 09 | planning a larger piece without help from outside the app |
+| [11 The assistant and the bundle](11-assistant-and-bundle.md) | An assistant in the app and on the web page with a person's own key (Anthropic, OpenRouter, Google, OpenAI; no server): it researches, explains the checks and proposes changes through the app's own commands, which the person accepts. The project with its entries and attachments as one download. Built, with every provider tried against a stand-in only. | 01, 06, 07, 09 | planning a larger piece without help from outside the app |
 | [12 A realistic view](12-realistic-view.md) | A second look of the 3D view: materials with grain and finish, light and shadow, the room as a room, a picture to keep (first stage built; the finer traced still is open) | – | judging the look before building |
 
 ## Suggested order
@@ -38,8 +38,8 @@ Specs 01–08 and 10 each come from a user story filed on the fork (`esany/Abric
    - **First what makes a false "ok":** the open rows S40 to S51 in [known defects](../known-defects.md), above all a post with nothing under it (S49), a support read as hung (S41) and layers that do not share load (S43).
    - **Then the check cases:** they tell whether a change moved the app towards the hand calculation or away from it.
    - **Then bracing, joint capacities and the load settings,** each a piece of its own; the load settings touch the file format.
-8. **11.** After the checks read a frame right (10): the assistant explains and fixes what the checks find, so wrong findings would be explained and "fixed" too. Its first part, the app's commands as proposals in the window, needs no key and no provider. It changes what the [intent page](../intent.md) says about the assistant and the web page, so those changes are decided first.
-9. **12.** Independent of the rest; pick by need.
+8. **11.** Built. What it leaves open is in its "Built" section: the providers tried with a real key, research through Google and OpenAI, a library across projects.
+9. **12.** Its first stage is built; the finer traced still is open.
 
 ## Rules that apply to every spec
 
