@@ -31,7 +31,9 @@ test('the order list groups the runner by article number with its couplings, lis
   await expect(hw.filter({ hasText: 'MS-450' }).locator('td').nth(2)).toHaveText('2')
   await expect(hw.filter({ hasText: 'K-2' }).locator('td').nth(2)).toHaveText('4')
   await expect(hw.filter({ hasText: 'K-2' })).toContainText('Zubehör zu Musterschiene')
-  await expect(hw.filter({ hasText: 'Gleichlaufstange' }).locator('td').nth(5)).toHaveText('Kein Preis')
+  // no price: said once, in the unit price; the total is empty (decision 0331; it stood in both cells)
+  await expect(hw.filter({ hasText: 'Gleichlaufstange' }).locator('td').nth(4)).toHaveText('Kein Preis')
+  await expect(hw.filter({ hasText: 'Gleichlaufstange' }).locator('td').nth(5)).toHaveText('')
   await expect(dialog.getByTestId('order-line-sheet').first()).toContainText(/Platte 2800 × 2070 × \d+ mm/)
   await expect(dialog.getByTestId('order-notes')).toContainText('Zeilen ohne Preis fehlen in der Summe')
 

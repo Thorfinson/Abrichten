@@ -47,8 +47,9 @@ test('no price is "Kein Preis", and a sum with such a line says it is at least t
   await page.evaluate(() => window.__uiStore.getState().setShowOrderListPanel(true))
   const order = page.getByRole('dialog', { name: 'Bestellliste' })
   const handle = order.getByTestId('order-line-hardware').filter({ hasText: 'Griff Muster' })
+  // said once per line, in the unit price; the total of such a line is empty (decision 0331; it stood in both cells)
   await expect(handle.locator('td[data-col="unitPrice"]')).toHaveText('Kein Preis')
-  await expect(handle.locator('td[data-col="total"]')).toHaveText('Kein Preis')
+  await expect(handle.locator('td[data-col="total"]')).toHaveText('')
   await expect(order.getByTestId('order-line-hardware').filter({ hasText: 'Topfband Muster' }).locator('td[data-col="total"]')).toHaveText(/9,00/)
   // the sum: at least, incomplete, in the colour of "not known"
   const total = order.getByTestId('order-total')

@@ -78,9 +78,10 @@ test('a line says whether it is ready to order; a one-off material says so where
   await expect(sheets.getByTestId('order-state')).toHaveText('bestellreif')
   await expect(sheets.getByTestId('order-state')).toHaveAttribute('data-state', 'ready')
   const survey = order.getByTestId('order-line-survey')
-  // open: one state chip, what it waits for in its tooltip (decision 0266)
+  // open: the state's dot and a number, what it waits for in its tooltip (decisions 0266, 0331; it was a chip with a word)
   await expect(survey.getByTestId('order-state')).toHaveAttribute('data-state', 'open')
-  await expect(survey.getByTestId('order-state-chip').getByRole('button')).toHaveAttribute('title', /nach dem Aufmaß/)
+  await expect(survey.getByTestId('order-state-count')).toHaveAttribute('title', /nach dem Aufmaß/)
+  await expect(survey.getByTestId('order-state-count')).toHaveText('1')
   await expect(order.getByTestId('order-notes')).toContainText('„bestellreif“ heißt')
   await page.keyboard.press('Escape')
 
@@ -112,11 +113,18 @@ test('an entry of the design module that is not OK yet makes the lines of its pa
   // the shelf of 16 mm: E2 asks for 18 mm and is not met, E2 and E5 are not checked
   const shelf = order.getByTestId('order-line-sheet').filter({ hasText: '× 16 mm' })
   await expect(shelf.getByTestId('order-state')).toHaveAttribute('data-state', 'open')
-  // one chip: each entry once with its title, every note it has (decision 0266)
-  const chip = shelf.getByTestId('order-state-chip')
-  await expect(chip.getByRole('button')).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft/)
-  await expect(chip.getByRole('button')).toHaveAttribute('title', /E5 Fachboden 19 mm – ungeprüft/)
+  // one marker — the state's dot and a number (decision 0331; it was a chip): each entry once with its title, every
+  // note it has (decision 0266)
+  // three things: the fixture's material is not known to the app, and the two entries
+  const mark = shelf.getByTestId('order-state-count')
+  await expect(mark).toHaveText('3')
+  await expect(mark).toHaveAttribute('title', /Artikel nicht bekannt/)
+  await expect(mark).toHaveAttribute('data-state', 'critical')
+  await expect(mark).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft/)
+  await expect(mark).toHaveAttribute('title', /E5 Fachboden 19 mm – ungeprüft/)
   // the sides of 18 mm: E1 is not checked
   const sides = order.getByTestId('order-line-sheet').filter({ hasText: '× 18 mm' })
-  await expect(sides.getByTestId('order-state-chip').getByRole('button')).toHaveAttribute('title', /E1 Seiten aus 18 mm Multiplex – ungeprüft/)
+  await expect(sides.getByTestId('order-state-count')).toHaveAttribute('title', /E1 Seiten aus 18 mm Multiplex – ungeprüft/)
+  // said once above the list: how many lines wait for an entry
+  await expect(order.getByTestId('order-design-summary')).toHaveText(/^\d+ von \d+ Zeilen (hat|haben) offene Entwurfseinträge$/)
 })
