@@ -1,13 +1,15 @@
-// Guard: a finding is one row, and what can be done with it stands in one place (decision 0334). Before, a row of the
-// list of findings was a paragraph with its own buttons: "Open", "Seen", "Accept …" and more. Held here, by the source:
-//  - the list shows its findings through the one tree (components/findings/FindingTree), which renders the one row
-//    (FindingRow); it writes no finding's sentence itself;
+// Guard: a finding is one row, the same in the places that show findings, and what can be done with it stands in one
+// place (decision 0334). Before, the list of findings and the manufacturing workspace's column each wrote their own
+// row — a paragraph with its own buttons —, and a row of the list carried "Open", "Seen", "Accept …" and more. Held
+// here, by the source:
+//  - the list and the column show their findings through the one tree (components/findings/FindingTree), which
+//    renders the one row (FindingRow); neither writes a finding's sentence itself;
 //  - a row of the tree builds what stands under it only while it is unfolded;
 //  - a row has one "Open" at most: on its line while it is not opened, in its action row once it is;
 //  - where a person stands with a finding — seen, accept, reopen, its entry — is offered by FindingActions alone, a
 //    component that takes the finding as its prop;
 //  - a state colours a marker, never a sentence (decision 0323): none of these files writes a state's text colour.
-// How it behaves in the window: tests/e2e/274-findings-summary.spec.ts.
+// How it behaves in the window: tests/e2e/274-findings-summary.spec.ts, 275-findings-column-and-card.spec.ts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -19,11 +21,11 @@ const ROW = 'components/findings/FindingRow.tsx'
 const ACTIONS = 'components/findings/FindingActions.tsx'
 const MARKS = 'components/findings/FindingMarks.tsx'
 /** The places that show findings through the tree */
-const PLACES = ['components/findings/FindingsPanel.tsx']
+const PLACES = ['components/findings/FindingsPanel.tsx', 'components/manufacturing/WorkshopFindings.tsx']
 /** A state's colour on text: the palette's text classes and the tokens behind them */
 const TEXT_COLOUR = /STATE_CLASSES(?:\.\w+|\[[^\]]+\])\.(?:soft|text)\b|\btext-state-/
 
-test('the list shows its findings through the one tree and its one row', async () => {
+test('the list and the workshop\'s column show findings through the one tree and its one row', async () => {
   for (const rel of PLACES) {
     const text = await read(rel)
     assert.match(text, /<FindingTree\b/, `${rel} shows its findings as the tree`)

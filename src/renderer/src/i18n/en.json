@@ -3069,7 +3069,6 @@
     "findings": "Findings for the workshop",
     "findingsNone": "None of the workshop's checks finds anything to look at – no proof that it holds.",
     "allFindings": "All findings …",
-    "more": "and {{count}} more",
     "exported": "Exported: {{file}}",
     "export": "Export",
     "notes_one": "{{count}} to look at",
