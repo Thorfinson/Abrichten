@@ -50,12 +50,27 @@ test('level 2: a row selects the part, frames the camera on it and keeps the vie
   await row(page, 'b-deckel').click()
   await expect(focus(page)).toHaveAttribute('data-level', '2')
   expect(await page.evaluate(() => window.__uiStore.getState().selectedBoardIds)).toEqual(['b-deckel'])
-  // the camera is framed on the top: the orbit target is its centre (S31)
-  await expect.poll(() => page.evaluate(() => {
+  // the camera is framed on the top (S31): it looks at the top's centre, moved across the view only as far as puts
+  // that centre in the middle of what the HUD, the tool strip and the card leave free (decision 0288)
+  const framedOn = () => page.evaluate(() => {
     const b = window.__projectStore.getState().project.assemblies[0].boards.find((x: any) => x.id === 'b-deckel')
-    const t = (window as any).__r3f.controls.target
-    return Math.hypot(t.x - (b.position.x + b.width / 2), t.y - (b.position.y + b.height / 2), t.z - (b.position.z + b.depth / 2))
-  })).toBeLessThan(1)
+    const r = (window as any).__r3f
+    const t = r.controls.target, p = r.camera.position
+    const c = new r.THREE.Vector3(b.position.x + b.width / 2, b.position.y + b.height / 2, b.position.z + b.depth / 2)
+    const view = p.clone().sub(t), across = t.clone().sub(c)
+    const rect = r.gl.domElement.getBoundingClientRect()
+    r.camera.updateMatrixWorld()
+    const v = c.clone().project(r.camera)
+    return { along: Math.abs(across.dot(view.clone().normalize())), share: across.length() / view.length(), x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height, rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom } }
+  })
+  await expect.poll(async () => { const f = await framedOn(); return f.along < 1 && f.share < 0.25 }).toBe(true)
+  const f = await framedOn()
+  const strip = (await page.locator('[role="toolbar"][aria-orientation="vertical"]').boundingBox())!
+  const hud = (await page.getByTestId('context-hud').boundingBox())!
+  expect(f.x).toBeGreaterThan(strip.x + strip.width)
+  expect(f.x).toBeLessThan(f.rect.right)
+  expect(f.y).toBeGreaterThan(f.rect.top)
+  expect(f.y).toBeLessThan(hud.y)
   expect(await page.evaluate(() => (window as any).__r3f.controls.target.toArray())).not.toEqual(before)
   // the chain: the top hands its load to the side panels and the back, they to the floor (through the bottom)
   await expect(page.getByTestId('static-path-answer')).toHaveAttribute('data-reaches', 'true')

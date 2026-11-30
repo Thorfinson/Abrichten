@@ -81,6 +81,42 @@ export function nextRightPane(before: readonly RightPane[], open: readonly Right
   return RIGHT_PANES.find((p) => open.includes(p)) ?? null
 }
 
+// ── Framing (decision 0288) ─────────────────────────────────────────────────────────────────────────────────────────
+
+export interface Rect { left: number; top: number; right: number; bottom: number }
+export interface Insets { left: number; right: number; top: number; bottom: number }
+
+/**
+ * How far framing keeps the model from each side of a view (px), so no overlay covers its edge: each overlay that lies
+ * over the view takes the side where it costs the least of the view (the tool strip the left, the HUD row the bottom,
+ * the floating card the right), `gap` beyond its edge; at least `margin` on every side. Each axis keeps at least
+ * `minShare` of the view: past that, its two insets shrink in proportion.
+ */
+export function fitInsets(view: Rect, overlays: readonly Rect[], { gap = 8, margin = 16, minShare = 0.5 } = {}): Insets {
+  const w = view.right - view.left, h = view.bottom - view.top
+  const out: Insets = { left: margin, right: margin, top: margin, bottom: margin }
+  if (!(w > 0 && h > 0)) return out
+  for (const o of overlays) {
+    const l = Math.max(o.left, view.left), r = Math.min(o.right, view.right)
+    const t = Math.max(o.top, view.top), b = Math.min(o.bottom, view.bottom)
+    if (r <= l || b <= t) continue
+    const sides: [keyof Insets, number, number][] = [
+      ['left', r - view.left, h], ['right', view.right - l, h], ['top', b - view.top, w], ['bottom', view.bottom - t, w]
+    ]
+    // the side where clearing it loses the least of the view; ties keep the order left, right, top, bottom
+    const [side, depth] = sides.reduce((best, s) => (s[1] * s[2] < best[1] * best[2] ? s : best))
+    out[side] = Math.max(out[side], depth + gap)
+  }
+  const keep = (a: keyof Insets, b: keyof Insets, extent: number): void => {
+    const most = extent * (1 - minShare)
+    const sum = out[a] + out[b]
+    if (sum > most && sum > 0) { out[a] *= most / sum; out[b] *= most / sum }
+  }
+  keep('left', 'right', w)
+  keep('top', 'bottom', h)
+  return out
+}
+
 /** Snap grid sizes offered in the status bar (mm). */
 export const SNAP_SIZES = [1, 5, 10, 25, 50, 100] as const
 
