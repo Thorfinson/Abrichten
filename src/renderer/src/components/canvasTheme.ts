@@ -23,7 +23,10 @@ export const CANVAS = {
   measureDistance: '#f87171',
   measureAngle: '#c4b5fd',
   measureArea: '#6ee7b7',
-  collision: '#f87171'
+  collision: '#f87171',
+  /** The room's elements (spec 07): one desaturated cool tone, no state and no workspace's hue (decision 0289);
+   *  mirrors --color-room in index.css */
+  room: '#7fa29a'
 } as const
 
 /**

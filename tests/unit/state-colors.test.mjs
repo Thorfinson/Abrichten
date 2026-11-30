@@ -106,7 +106,6 @@ const KNOWN_LEFT = {
   'components/overlays/SnapIndicator3D.tsx': 'the craft accent of snapping, not a state',
   'services/static-calc.ts': 'the utilisation scale of the heat map (green to red), a scale, not states',
   'utils/drillingDiagram.ts': 'one colour per drilling source, not states',
-  'components/views3d/RoomGeometry3D.tsx': 'the room\'s own cool colours and the amber of a keep-free zone (spec 07)',
   'components/views3d/RoomFindings3D.tsx': 'room findings in 3D: not yet migrated (room area)',
   'components/views3d/RoomGap3D.tsx': 'gaps to the wall in 3D: not yet migrated (room area)',
   'components/views3d/Board3D.tsx': 'the board body: not yet migrated (editing area)',

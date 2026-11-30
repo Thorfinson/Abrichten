@@ -191,6 +191,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0286](0286-one-bar-along-the-bottom-of-the-canvas-and-named-layers.md) | One bar along the bottom of the canvas: the HUD at its left, the legend beside it or above it, never over it; the bar ends left of the floating card and stands above the assembly timeline; named layers from scene to crash in `index.css` | UI |
 | [0287](0287-the-canvas-keeps-560-px-and-the-right-column-holds-the-findings-the-card-and-the-assistant.md) | The canvas keeps 560 px: the right column (320 px) docks while it can, else lies over the canvas' edge; it holds the findings, the assistant and, in a window under 1400 px, the properties card, one at a time with tabs; the 3D selection tag no longer names the part the card names | UI |
 | [0288](0288-framing-leaves-room-for-what-lies-over-the-canvas.md) | Every framing fits the model into the view less an inset per side for what lies over it — the tool strip, the HUD, the legend, the floating card, the timeline — and puts it in the middle of what is left | UI |
+| [0289](0289-the-room-has-one-colour-and-the-assembly-workspace-shows-what-a-step-needs.md) | The room is drawn in one desaturated cool colour that is no state and no workspace's hue; the assembly workspace draws of it only the walls the shown step's parts are fixed to by name | room |
 
 ## When to write one
 

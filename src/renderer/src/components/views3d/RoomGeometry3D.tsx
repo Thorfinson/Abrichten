@@ -10,13 +10,15 @@ import type { AABB3D } from '../../utils/collision'
 import { keepFreeBoxes, knownBox, roomValues } from '../../utils/roomModel'
 import { partsExtent, roomDrawing, seenFromBehind, type RoomDrawn, type RoomDrawnShape } from '../../utils/roomDrawing'
 import { roomFieldWord } from '../../utils/roomText'
-import { HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
+import { CANVAS, HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
 
 /**
- * The room (spec 07) in every view, drawn so that it never reads as a part: translucent cool fills with their
- * own edges, where parts are opaque in their material colour, and behind them (no depth written). An opening is
- * only its outline; the zone to keep free in front of an element is amber. An element whose values are not all
- * measured (from a photo, estimated …) gets dashed edges.
+ * The room (spec 07) in every view, drawn so that it never reads as a part: translucent fills with their own edges in
+ * the room's one colour (decision 0289: a desaturated cool tone that is no state and not a workspace's hue), where parts
+ * are opaque in their material colour, and behind them (no depth written). The kinds differ by how much they fill: a
+ * wall and the floor faintly, what is on the wall more. An opening is only its outline; the zone to keep free in front
+ * of an element is a faint dashed box. An element whose values are not all measured (from a photo, estimated …) gets
+ * dashed edges.
  *
  * What is drawn while a value is open is utils/roomDrawing's (decision 0255): a wall or floor whose finished
  * surface is known is drawn, its open length, height or thickness past the model, with a lighter fill and a label
@@ -26,12 +28,12 @@ import { HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
  * so it never hides the piece. Nothing here takes a click: the room is never picked, counted or collided.
  */
 export const ROOM_COLORS: Record<RoomElementKind | 'keepFree', string> = {
-  wall: '#94a3b8', floor: '#94a3b8', skirting: '#a5b4fc',
-  socket: '#22d3ee', switch: '#22d3ee', valve: '#2dd4bf', pipe: '#2dd4bf', box: '#67e8f9',
-  opening: '#38bdf8', keepFree: '#fbbf24'
+  wall: CANVAS.room, floor: CANVAS.room, skirting: CANVAS.room,
+  socket: CANVAS.room, switch: CANVAS.room, valve: CANVAS.room, pipe: CANVAS.room, box: CANVAS.room,
+  opening: CANVAS.room, keepFree: CANVAS.room
 }
 const FILL_OPACITY: Record<RoomElementKind | 'keepFree', number> = {
-  wall: 0.12, floor: 0.12, skirting: 0.25, socket: 0.4, switch: 0.4, valve: 0.4, pipe: 0.4, box: 0.35, opening: 0, keepFree: 0.12
+  wall: 0.12, floor: 0.12, skirting: 0.25, socket: 0.4, switch: 0.4, valve: 0.4, pipe: 0.4, box: 0.35, opening: 0, keepFree: 0.06
 }
 /** An extent that is open is drawn lighter than a known one */
 const OPEN_FILL_FACTOR = 0.5
@@ -105,7 +107,8 @@ function RoomBox({ box, kind, dashed, name, elementId, shape = 'box', label, dra
 /** Not every value of its box is measured: drawn dashed */
 const notMeasured = (e: RoomElement): boolean => roomValues(e).some(({ value }) => value.status !== 'measured')
 
-export function RoomGeometry3D() {
+/** `only`: draw only these elements (the assembly workspace: what the shown step needs, components/views3d/RoomLayer3D) */
+export function RoomGeometry3D({ only }: { only?: ReadonlySet<string> } = {}) {
   const { t } = useTranslation()
   const room = useProjectStore((s) => s.project.room)
   const assemblies = useProjectStore((s) => s.project.assemblies)
@@ -114,7 +117,7 @@ export function RoomGeometry3D() {
   if (!showRoom || !room) return null
   return (
     <group name="room">
-      {room.elements.map((e) => {
+      {room.elements.filter((e) => !only || only.has(e.id)).map((e) => {
         const d = drawing.get(e.id)
         // every zone to keep free: keepFree and the further ones (decision 0133)
         const zones = keepFreeBoxes(e).flatMap((z) => { const k = knownBox(z.box); return k ? [{ ...z, known: k }] : [] })
