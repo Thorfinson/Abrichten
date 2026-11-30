@@ -2185,6 +2185,7 @@
     "notCheckedWhy": {
       "material": "not checked: material \"{{id}}\" is missing from the project, its weight is unknown",
       "materialValues": "not checked: the material has no {{list}}",
+      "bearing": "not checked: it lies on the parts below over its whole face and is pressed, not bent; its material gives no compressive strength to hold the pressure of {{p}} N/mm² against",
       "grain": "not checked: no grain direction is set, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainThickness": "not checked: the grain direction is set along the thickness, where it means nothing, and the rating depends on it ({{ways}}). Set the direction in the properties card.",
       "grainWay": "grain along {{mm}} mm: {{status}}"
@@ -2320,6 +2321,8 @@
     "countPathBroken": "{{count}} load path broken",
     "fittingsNotRead": "fittings on it: {{names}} – the statics reads no connection from them; draw the joint they make to the part they hold, with its fastener",
     "sectionNote": "computed together with {{parts}} as one section, joined along its length: they share the load by their stiffness, each rated from its own part of it; the glue or the fasteners between them are not checked",
+    "bearingNote": "lies on {{parts}} over its whole face: pressed, not bent; the highest pressure on it is {{p}} N/mm², against {{f}} N/mm² it holds in the long run",
+    "bearingOpen": "lies on {{parts}} over its whole face: pressed, not bent; the pressure on it, {{p}} N/mm², is not checked: its material gives no compressive strength",
     "loadPathNote": "load path broken: the load ends in {{parts}}, without support or without a way to the floor. The rating applies to this part itself only.",
     "loadPathShort": "load path broken",
     "loadPathChain": "load path broken: its load goes via {{chain}} and ends there: {{why}}. The rating applies to this part itself only.",

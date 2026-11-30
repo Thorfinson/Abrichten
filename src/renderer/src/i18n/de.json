@@ -2185,6 +2185,7 @@
     "notCheckedWhy": {
       "material": "nicht geprüft: Werkstoff „{{id}}“ fehlt im Projekt, sein Gewicht ist unbekannt",
       "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}",
+      "bearing": "nicht geprüft: es liegt vollflächig auf den Teilen darunter und wird gedrückt, nicht gebogen; sein Werkstoff gibt keine Druckfestigkeit an, gegen die die Pressung von {{p}} N/mm² zu halten wäre",
       "grain": "nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
       "grainThickness": "nicht geprüft: die Faserrichtung ist entlang der Dicke eingetragen, wo sie nichts bedeutet, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
       "grainWay": "Faser längs {{mm}} mm: {{status}}"
@@ -2320,6 +2321,8 @@
     "countPathBroken": "{{count}} Lastweg unterbrochen",
     "fittingsNotRead": "Beschläge daran: {{names}} – die Statik liest daraus keine Verbindung; die Verbindung, die sie zum gehaltenen Teil herstellen, mit ihrem Verbindungsmittel eintragen",
     "sectionNote": "zusammen mit {{parts}} als ein Querschnitt gerechnet, der Länge nach verbunden: sie teilen sich die Last nach ihrer Steifigkeit, jedes wird nach seinem eigenen Teil davon bewertet; Leim oder Verbindungsmittel zwischen ihnen sind nicht geprüft",
+    "bearingNote": "liegt vollflächig auf {{parts}}: gedrückt, nicht gebogen; die höchste Pressung darauf ist {{p}} N/mm², gegen {{f}} N/mm², die es auf Dauer hält",
+    "bearingOpen": "liegt vollflächig auf {{parts}}: gedrückt, nicht gebogen; die Pressung darauf, {{p}} N/mm², ist nicht geprüft: sein Werkstoff gibt keine Druckfestigkeit an",
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
     "loadPathChain": "Lastweg unterbrochen: die Last geht über {{chain}} und endet dort: {{why}}. Die Bewertung oben gilt nur für dieses Teil selbst.",

@@ -35,7 +35,7 @@ const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { staticInputs, assemblyCounts } = await app('renderer/src/utils/activeParts.ts')
 const { simulateStatics, clearStaticCache } = await app('renderer/src/services/static-sim.ts')
 const { problemPlaces, staticAnswer, staticCounts } = await app('renderer/src/utils/staticLevels.ts')
-const { notCheckedText, unsureText, unsupportedText, loadPathText, sectionText } = await app('renderer/src/services/contactText.ts')
+const { notCheckedText, unsureText, unsupportedText, loadPathText, sectionText, bearingText } = await app('renderer/src/services/contactText.ts')
 const { collectFindings, withDesignFindings } = await app('renderer/src/utils/findings.ts')
 const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
 const { partLabels, partTitle } = await app('renderer/src/utils/partLabel.ts')
@@ -212,7 +212,7 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
       r.status === 'notChecked' ? notCheckedText(r, t) : null,
       unsupportedText(r, t, title), loadPathText(r, t, title),
       ...(r.unsure ?? []).map((u) => unsureText(u, t, title, kg)),
-      sectionText(r, t, title)
+      sectionText(r, t, title), bearingText(r, t, title)
     ].filter(Boolean)
     // ok only when nothing asks for a look and nothing is in doubt; a doubt is never ok, whatever the rating
     const verdict = kind && !UNKNOWN_KINDS.has(kind) ? 'look' : r.status === 'warning' ? 'look' : kind || unsure ? 'unknown' : 'ok'

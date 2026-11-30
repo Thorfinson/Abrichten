@@ -7,7 +7,7 @@ import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
 import type { Finding } from '../utils/findings'
-import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pullText, runnerText, sectionText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
+import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pullText, runnerText, sectionText, bearingText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -58,6 +58,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
     ...(r.runner ? [runnerText(r, t, nameOf, kg)!] : []),
     ...(r.fittingsNotRead ? [fittingsText(r, t, hardwareOf)!] : []),
     ...(r.section ? [sectionText(r, t, nameOf)!] : []),
+    ...(bearingText(r, t, nameOf) ? [bearingText(r, t, nameOf)!] : []),
     ...(r.loadPath ? [loadPathText(r, t, nameOf)!] : []),
     ...(unsupportedText(r, t, nameOf) ? [unsupportedText(r, t, nameOf)!] : []),
     ...carriedByLines(r, t, nameOf, kg, true),

@@ -4,6 +4,8 @@
 
 ### Members and layers (w11/members)
 - Parts joined along their length are one section in the statics: two battens glued beside or on each other, or screwed beside each other at the same height with a screw, nail or dowel at least every 300 mm, are computed as one member that shares the load by stiffness, and each is rated from its own part of it, against the strictest deflection limit of the parts; it says so on the part. Before, each was computed alone, and the one that carried read critical while the pair holds by hand. Screwed one on the other they stay apart: that joint slips, which the check does not model ([decision 0305](docs/decisions-log/0305-parts-joined-along-their-length-are-one-section.md)).
+- The layers of a build-up are read as they carry: a layer of a layer (a stone top on a bed on a thin board on the board that spans) bends with the board that spans, which carries the stiffness of all of them; and a part that lies on the parts below over its whole face (cork under a stone top) is pressed, not bent: it is rated by the pressure on it against its compressive strength, or "not checked" with the pressure where its material gives none, instead of a bending stress its plate read between grid nodes ([decision 0306](docs/decisions-log/0306-a-layer-of-a-layer-bends-with-the-board-that-spans-and-a-part-bedded-over-its-whole-face-is-pressed.md)).
+- A board under layers is held along its supports: a fibre cement board with a cut-out under slate read several times its strength at the corner of the cut-out, held by its battens only where a coarse grid put a line ([decision 0307](docs/decisions-log/0307-a-board-under-layers-is-held-along-its-supports.md)).
 
 ### Design system (w10/design-system)
 From the UI review of 2026-11-29.
