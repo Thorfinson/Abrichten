@@ -9,6 +9,7 @@ import { Button, CloseButton, FIELD_CLASS } from '../ui/Dialog'
 import { SwitchTrack } from '../layout/Switch'
 import { restoreChat, restoreUsage, storedChat, type DisplayMessage } from './chatHistory'
 import { ExternalLink } from './ExternalLink'
+import { AnswerSources } from './AnswerSources'
 import type { ContentPart, ConversationMessage, ImageType, ModelInfo, TurnEvent, Usage } from '../../../../shared/assistant/seam'
 import { NO_USAGE, ProviderError, addUsage } from '../../../../shared/assistant/seam'
 import { providerInfo } from '../../../../shared/assistant/providers'
@@ -814,18 +815,9 @@ function MessageBubble({
           </ul>
         ) : null}
 
-        {/* where a statement from the web is from: the address, the title and the passage */}
-        {message.sources?.length ? (
-          <ul className="mt-2 space-y-1.5 border-t border-chrome-border pt-1.5 text-xs" data-testid="chat-sources" aria-label={t('ai.sources')}>
-            {message.sources.map((s, i) => (
-              <li key={i}>
-                <div className="font-medium text-chrome-secondary">{s.title}</div>
-                <ExternalLink href={s.url} />
-                {s.passage && <div className="mt-0.5 border-l-2 border-chrome-divider pl-2 text-chrome-muted whitespace-pre-wrap break-words">{s.passage}</div>}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        {/* where a statement from the web is from: the address, the title, the day it was read and the passage, and
+            the control that takes a source over into the project (part 5, components/ai/AnswerSources) */}
+        {!isUser && <AnswerSources sources={message.sources} researched={!message.live && !!message.research?.length} />}
 
         {/* the pictures of the model the answer's tools were handed: every picture that leaves is shown (part 4) */}
         {message.pictures?.length ? (

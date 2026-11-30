@@ -255,6 +255,9 @@ export interface Board {
   loads?: PlacedLoad[]
   /** Weight of this part in kg (an appliance from its datasheet); missing = volume × material density */
   weightKg?: number
+  /** Where that weight comes from and how it is known (ValueBasis, decision 0364): estimated while the assistant filled
+   *  it in and no person has confirmed it. Missing: as a person entered it. An older build keeps the field unread. */
+  weightBasis?: ValueBasis
   /**
    * Its deflection limit in the statics (decision 0163): a case (DeflectionCase), or its own span divisor for a warning
    * (span/N, 50 to 2000; critical at N / 1.5). Missing: by its material, span/300, or span/720 for stone and what carries it
@@ -575,6 +578,17 @@ export interface DrawerBoxRules {
   pushGapMm?: number
 }
 
+/**
+ * Where a value of the model comes from, and how it is known (decision 0364; the one key of decision 0218): `estimated`
+ * while the assistant filled the value in from a source and no person has confirmed it; no status: as a person entered
+ * or confirmed it. The checks that use an estimated value say so (utils/estimatedValues).
+ */
+export interface ValueBasis {
+  status?: 'estimated'
+  /** Where it comes from, one line: a page's title and address with the day it was read, a data sheet's name */
+  source?: string
+}
+
 export interface CustomHardwareItem {
   id: string
   name: string
@@ -595,6 +609,9 @@ export interface CustomHardwareItem {
   nominalLengthMm?: number
   /** What one piece carries, kg, as the maker states it. Shown; the statics does not read it. */
   loadCapacityKg?: number
+  /** Where the item's data come from and how they are known (ValueBasis, decision 0364): estimated while the assistant
+   *  filled them in and no person has confirmed them. Missing: as a person entered them. */
+  basis?: ValueBasis
   /** What is bought with it (data/hardware cleanAccessories) */
   accessories?: HardwareAccessory[]
   /** A runner's rules for the drawer box (utils/drawerBox) */
@@ -762,6 +779,9 @@ export interface SizeRange {
 export interface ApplianceInstallation {
   /** Where the requirements come from (the manual, its page), one line. Missing: not said */
   source?: string
+  /** How the requirements are known (decision 0364): 'estimated' while the assistant filled them in from a source and
+   *  no person has confirmed them; the installation check then says so. Missing: as a person entered them. */
+  status?: 'estimated'
   /** The clear niche between the parts around the appliance: its width across the appliance's front, its height, and
    *  its depth from the part behind it to the front faces of the parts beside it (Board.front; missing '+z': width along
    *  x, depth along z, as before). Each is also a key dimension the appliance states (decision 0222) */

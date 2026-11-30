@@ -21,8 +21,9 @@ const PANEL_SETTERS = [
   'setShowFindingsPanel'
 ]
 /** No panel's toggle: the joint dialog is opened from a selected joint, and the outline of the finished piece is a
- *  switch of the step view (decision 0327), not a panel */
-const NOT_A_TOGGLE = ['setShowJointDialog', 'setShowFinishedOutline']
+ *  switch of the step view (decision 0327), not a panel — as are the step view's numbers, ways and motion (decisions
+ *  0350 and 0351) */
+const NOT_A_TOGGLE = ['setShowJointDialog', 'setShowFinishedOutline', 'setShowStepNumbers', 'setShowStepWays', 'setShowStepMotion']
 
 test.describe('Panels open without crashing', () => {
   test('cutting list opens, lists parts and the fastener summary', async ({ page }) => {

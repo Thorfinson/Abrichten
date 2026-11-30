@@ -5,7 +5,7 @@ import { useDesignLocked } from '../hooks/useDesignLocked'
 import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { DESIGN_FILTERS, NOT_OK_KINDS, filterEntries, type DesignFilter, type EntryReport } from './designChecks'
-import { checkText, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
+import { checkText, dayOf, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
 import { ENTRY_STATUSES, RELATION_KINDS, unconfirmedDoor, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { STATE_CLASSES, knownClass } from '../utils/stateColors'
@@ -17,6 +17,7 @@ import type { AttachmentReport } from '../../../shared/bundle'
 import { decisionsLogMarkdown } from './decisionsLog'
 import { exportFile } from '../services/exportFile'
 import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
+import { ExternalLink } from '../components/ai/ExternalLink'
 
 /**
  * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, reason, wording and date, the
@@ -305,6 +306,16 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
                 )}
               </span>
             ))}
+          </div>
+        )}
+        {/* the result from the web it rests on (decision 0363): where it was read, when, and the passage — as text */}
+        {e.web && (
+          <div className="mt-1" data-testid="design-web">
+            <span className="text-chrome-muted">{t('design.web.label')}: </span>
+            {e.web.title && <span className="mr-1.5 text-chrome-secondary">{e.web.title}</span>}
+            <ExternalLink href={e.web.url} />
+            <span className="ml-1.5 text-chrome-muted" data-testid="design-web-read">{e.web.readAt ? t('design.web.readAt', { date: dayOf(e.web.readAt) }) : t('design.web.readAtUnknown')}</span>
+            {e.web.passage && <div className="mt-0.5 whitespace-pre-wrap break-words border-l-2 border-chrome-divider pl-2 text-chrome-secondary" data-testid="design-web-passage">{e.web.passage}</div>}
           </div>
         )}
         {/* the files it rests on; a superseded entry keeps naming its own and takes no new one */}

@@ -6,6 +6,7 @@ import { joinLabels, partLabels, partTitle } from './partLabel'
 import { shortPartName } from './partRef'
 import { escapeHtml } from './textSafety'
 import { STATE_COLORS } from './stateColors'
+import { assemblyOrderLine, assemblyOrderStateOf } from './assemblyOrderState'
 import { formatNumber } from './units'
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
@@ -185,6 +186,16 @@ export function linePrintHtml(l: StepLine, names: PrintNames, t: Translate, box 
   const body = e(linePrintText({ ...l, lead: undefined }, names, t))
   const head = l.lead ? `<b style="color:${colour}">${e(l.lead)}${body ? ':' : ''}</b>` : `<b style="color:${colour}">●</b>`
   return `<li data-state="${l.state}">${tick}${head}${body ? ` ${body}` : ''}</li>`
+}
+
+/**
+ * Where the plan's order comes from, once for a whole document (decision 0338): one line on the instruction's cover
+ * and at the head of the binder's assembly pages, in the window's words (utils/assemblyOrderState assemblyOrderLine).
+ * Plain text: it is information about the plan, no state. Empty for a plan that says nothing about its order.
+ */
+export function orderStateHtml(project: Pick<Project, 'assemblySteps' | 'assemblyOrderState'>, t: Translate): string {
+  const line = assemblyOrderLine(project, t)
+  return line ? `<p data-order-state="${assemblyOrderStateOf(project)}">${escapeHtml(line)}</p>` : ''
 }
 
 /**
@@ -650,6 +661,7 @@ export function assemblyInstructionHtml(
   const cover = `<section class="cover">
 <h1>${e(project.name)}</h1>
 <h2>${e(t('montage.instruction'))}</h2>
+${orderStateHtml(project, t)}
 ${picture(images.overview, project.name)}
 <h3>${e(t('montage.partsAll'))}</h3>
 ${partsTable(allParts, true)}

@@ -35,7 +35,10 @@ export const CANVAS = {
   wsAssembly: '#f472b6',
   /** The outline of the finished piece in the step view (decision 0327): a chrome grey a little above the grid's, no
    *  state's colour and not the workspace's hue */
-  finishedOutline: '#6b6b76'
+  finishedOutline: '#6b6b76',
+  /** The arrows of the step view, the way a part comes in (decision 0350): the light chrome of the dimension lines, no
+   *  state's colour and not the workspace's hue, which the step's parts glow in */
+  stepArrow: '#f4f4f5'
 } as const
 
 /**

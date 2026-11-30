@@ -94,6 +94,25 @@ export interface EntryChange {
   statement: string
   /** what it points at, in words */
   points: string[]
+  /** the result from the web it rests on: its line (title, address, day read) and the passage, as the entry would hold them */
+  web?: { line: string; passage?: string }
+  /** its criterion, in words: what the app checks by rule once a person decides the entry */
+  criterion?: string
+}
+
+/**
+ * A file the person handed over in the conversation that an entry of a proposal rests on (decision 0363): a data
+ * sheet, a photo. While `add` is set, accepting the proposal stores it whole among the project's attachments and the
+ * entry names it; the person unticks it at the card to keep the entry without the file.
+ */
+export interface ProposalFile {
+  /** the entry that would name it */
+  entryId: string
+  name: string
+  type: string
+  /** its bytes, base64 without a data: prefix */
+  dataBase64: string
+  add: boolean
 }
 
 /** Entries of the design module: a list of the module's own actions (design/designModel DESIGN_ACTIONS) */
@@ -103,6 +122,10 @@ export interface EntriesProposal extends ProposalBase {
   /** the entries file it was made for: its hash as the window held it (null: none yet) */
   entriesHash: string | null
   entries: EntryChange[]
+  /** what the person should know besides: that the answer which made it read the web (decision 0365) */
+  notes?: string[]
+  /** files handed over in the conversation that an entry of the proposal rests on */
+  files?: ProposalFile[]
 }
 
 export type Proposal = DesignProposal | EntriesProposal
@@ -121,6 +144,8 @@ interface ProposalsState {
   update: (id: string, patch: Partial<DesignProposal>) => void
   settle: (id: string, outcome: ProposalOutcome) => void
   show: (id: string) => void
+  /** whether accepting a proposal of entries adds a file handed over to its entry (the person's choice at the card) */
+  setFileAdd: (id: string, name: string, add: boolean) => void
 }
 
 const SETTLED_KEPT = 50
@@ -142,7 +167,10 @@ export const useProposals = create<ProposalsState>()((set) => ({
       settled: [...s.settled, { id, title: p.title, outcome, at: Date.now() }].slice(-SETTLED_KEPT)
     }
   }),
-  show: (id) => set((s) => (s.pending.some((p) => p.id === id) ? { shown: id } : s))
+  show: (id) => set((s) => (s.pending.some((p) => p.id === id) ? { shown: id } : s)),
+  setFileAdd: (id, name, add) => set((s) => ({
+    pending: s.pending.map((p) => (p.id === id && p.kind === 'entries' && p.files ? { ...p, files: p.files.map((f) => (f.name === name ? { ...f, add } : f)) } : p))
+  }))
 }))
 
 /** The proposal the card shows: the one chosen, else the newest */

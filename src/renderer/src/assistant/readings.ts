@@ -9,7 +9,7 @@ import { findingCounts, withDesignFindings, type Finding, type FindingKind, type
 import { applyStates, boardsById, needsAttention, stateCounts, type StatedList } from '../utils/findingStates'
 import { impactLines, impactReport } from '../utils/impactReport'
 import { installationChecks } from '../utils/installation'
-import { installationCheckLines } from '../utils/installationText'
+import { installationCheckLines, installationEstimatedText } from '../utils/installationText'
 import { keyDimCounts } from '../utils/keyDimView'
 import { keyDimensionChecks, keyDimensionLine, type KeyDimCheck } from '../utils/keyDims'
 import { partLabels, partTitle } from '../utils/partLabel'
@@ -409,10 +409,12 @@ export async function applianceInstallation(input: unknown): Promise<Reading> {
   }
   const items = checks.map((c) => [
     `${title(c.boardId)} [id ${c.boardId}]${c.source ? ` · ${w.t('keyDims.sourceShort', { source: c.source })}` : ''}`,
+    // estimated requirements: every line below is a result against values nobody has confirmed (decision 0364)
+    ...(installationEstimatedText(c, w.t) ? [`  [estimated] ${installationEstimatedText(c, w.t)}`] : []),
     ...(c.turned ? [`  [unknown] ${w.t('install.turned')}`] : []),
     ...installationCheckLines(c, w.t, title).map((l) => `  [${l.state}] ${l.text}`)
   ])
-  const head = [`installation checks: ${checks.length} (each line: ok — met, out — not met, unknown — cannot be measured in the model; the requirements are the maker's, entered per project):`]
+  const head = [`installation checks: ${checks.length} (each line: ok — met, out — not met, unknown — cannot be measured in the model; the requirements are the maker's, entered per project; "estimated": filled in by the assistant and confirmed by no person yet, so a result against them is not known for sure):`]
   return { ok: true, data: checks, text: withinBudget(head, items, { what: 'appliances', narrow: 'Ask with a part_id.' }).text }
 }
 
@@ -453,5 +455,7 @@ export const READERS: Readonly<Record<string, (input: unknown) => Promise<Readin
   room,
   appliance_installation: applianceInstallation,
   entries,
-  proposal_impact: proposalImpact
+  proposal_impact: proposalImpact,
+  // two options compared by the checks (spec 11 part 7): its reader lives with the variants (./build), loaded when asked
+  compare_options: async (input) => (await import('./build')).compareOptions(input)
 }
