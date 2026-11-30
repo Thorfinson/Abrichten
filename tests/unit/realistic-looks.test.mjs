@@ -218,6 +218,17 @@ test('an appliance is its box in steel with a dark glass front, a steel one when
   assert.equal(L.partLooks(part({ role: 'appliance', materialId: 'weg' }), undefined).front.surface, L.APPLIANCE_GLASS)
 })
 
+test('an appliance of stone or ceramic is drawn in its material, not as a steel box with a glass front', () => {
+  // a ceramic sink is the thing itself (decision 0374): every place takes the material's look, as on any part
+  const sink = L.partLooks(part({ role: 'appliance', materialId: 'keramik' }), byId('keramik'))
+  const plain = L.partLooks(part({ materialId: 'keramik' }), byId('keramik'))
+  for (const place of ['min', 'max', 'e1', 'e2', 'e3', 'e4', 'rim', 'front']) {
+    assert.equal(L.surfaceKey(sink[place].surface), L.surfaceKey(plain[place].surface), place)
+    assert.notEqual(sink[place].surface, L.APPLIANCE_GLASS, place)
+    assert.notEqual(sink[place].surface, L.APPLIANCE_BODY, place)
+  }
+})
+
 test('a material may name a look in the file: kept as written, and anything but a line is dropped and said', () => {
   const file = (look) => ({
     id: 'mk', name: 'Musterküche', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
