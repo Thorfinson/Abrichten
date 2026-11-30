@@ -141,8 +141,9 @@ const loopOf = (r) => (r.notChecked?.reason === 'loop' ? r.notChecked : undefine
 test('0311: a part the two orders of a loop rate differently is not known, with both ratings, and is not counted as critical', () => {
   const { boards, joints } = loopFrame()
   const s = run(boards, joints)
-  // before: the side batten read critical, 250 % (the other order 3 %), the sill 136 % (3 %), the front batten 193 % (30 %),
-  // the cross batten 194 % (0 %): the worse of two states, as a rating
+  // before: the side batten read critical, 250 % (the other order 3 %), the sill 136 % (3 %), the cross batten 194 % (0 %):
+  // the worse of two states, as a rating. (The front batten's 193 % was a peak at the edge of a shim; rated by its
+  // sections, decision 0314, it is ok in both orders.)
   const open = [...s.results.values()].filter(loopOf)
   assert.ok(open.length >= 3, `parts not known for the loop: ${open.map((r) => r.boardId).join(', ')}`)
   for (const r of open) {
@@ -153,7 +154,7 @@ test('0311: a part the two orders of a loop rate differently is not known, with 
     // the worse first, and the numbers shown are its numbers
     assert.ok(Math.abs(r.uMax - ways[0].uMax) < 1e-9, r.boardId)
   }
-  for (const id of ['ringSide', 'ringFront', 'cross']) assert.ok(loopOf(s.results.get(id)), `${id}: ${s.results.get(id).status}`)
+  for (const id of ['ringSide', 'sill', 'cross']) assert.ok(loopOf(s.results.get(id)), `${id}: ${s.results.get(id).status}`)
   // what is counted as failing is what fails either way
   assert.equal(s.critical, [...s.results.values()].filter((r) => r.status === 'critical').length)
   for (const r of s.results.values()) {

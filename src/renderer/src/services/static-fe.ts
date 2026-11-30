@@ -2,6 +2,7 @@ import type { Material, MaterialCategory } from '../types/furniture'
 import { solvePlate, isotropicRigidity, orthotropicRigidity, plateMoments, type PlateRigidity, type PatchLoad } from '../utils/fe/plate'
 import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type PlaneMaterial } from '../utils/fe/planeStress'
 import { buildLines, ELEMENTS_ALONG_LONGEST, MIN_ELEMENT_MM } from '../utils/fe/grid'
+import { alongSections, uprightSections, type LevelForce, type SpanForce } from '../utils/fe/sections'
 import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
 import { grainDependent } from '../data/materials'
 
@@ -1087,6 +1088,90 @@ export function standingStrengths(material: Material, grain: WorldAxis | undefin
 }
 
 /**
+ * A standing board longer than BEAM_FROM depths is a beam in part, and from BEAM_FULL depths in full (decision 0314): a
+ * batten on edge, a rail, a post. Up to BEAM_FROM it is a panel or a block: below a span of three depths a member is a
+ * deep beam, not a beam (EN 1992-1-1 5.3.1 (3)), and from four the check takes a span as a span (SHORT_SPAN_THICKNESSES).
+ * Between the two in proportion, so nothing jumps at a size (decision 0120).
+ */
+const BEAM_FROM = 3
+const BEAM_FULL = SHORT_SPAN_THICKNESSES
+
+/**
+ * How far a standing board of length La and height H is rated as a beam (0: by the stresses of its grid; 1: by the forces
+ * in its sections and by its bearings; between, in proportion): by its length over its depth, whichever way it stands.
+ */
+export function beamShare(La: number, H: number): number {
+  const depth = Math.min(La, H)
+  return depth > 0 ? Math.min(1, Math.max(0, (Math.max(La, H) / depth - BEAM_FROM) / (BEAM_FULL - BEAM_FROM))) : 0
+}
+
+/**
+ * The utilisation of each section of a slender standing board, per node of its grid (decision 0314): from the forces on
+ * the board (its loads, its weight, the reactions of its supports) the forces in each cut (utils/fe/sections), and from
+ * them the stresses a hand calculation takes: bending M / W and shear 1.5 V / A in a member lying along (EN 1995-1-1
+ * 6.1.6, 6.1.7), compression N / A with bending M / W in an upright one (6.2.4). Every node of a cut has its value.
+ */
+function sectionUtilisation(props: InPlane, xa: number[], xb: number[], t: number, loads: LineLoad[], weightN: number, R: Float64Array): Float64Array {
+  const na = xa.length, nb = xb.length, La = xa[na - 1], H = xb[nb - 1]
+  const out = new Float64Array(na * nb)
+  const within = (p: number): number => Math.min(La, Math.max(0, p))
+  if (La >= H) {
+    const forces: SpanForce[] = loads.filter((l) => l.F !== 0).map((l) => ({ a0: within(l.a0), a1: within(l.a1), F: l.F }))
+    for (let n = 0; n < R.length; n++) if (R[n] !== 0) forces.push({ a0: xa[n % na], a1: xa[n % na], F: -R[n] })
+    const s = alongSections(xa, La, forces, weightN)
+    const W = (t * H * H) / 6, A = t * H
+    for (let i = 0; i < na; i++) {
+      const bend = s.M[i] / W
+      const u = Math.max(utilisationAt(props, bend, 0, 0), utilisationAt(props, -bend, 0, 0), utilisationAt(props, 0, 0, (1.5 * s.V[i]) / A))
+      for (let j = 0; j < nb; j++) out[j * na + i] = u
+    }
+    return out
+  }
+  const forces: LevelForce[] = loads.filter((l) => l.F !== 0).map((l) => ({ a: (within(l.a0) + within(l.a1)) / 2, b: l.b, F: l.F }))
+  for (let n = 0; n < R.length; n++) if (R[n] !== 0) forces.push({ a: xa[n % na], b: xb[Math.floor(n / na)], F: -R[n] })
+  const s = uprightSections(xb, H, La / 2, forces, weightN)
+  const W = (t * La * La) / 6, A = t * La
+  for (let j = 0; j < nb; j++) {
+    let u = 0
+    for (const side of [0, 1] as const) {
+      const press = -s.N[side][j] / A, bend = s.M[side][j] / W
+      u = Math.max(u, utilisationAt(props, 0, press - bend, 0), utilisationAt(props, 0, press + bend, 0))
+    }
+    for (let i = 0; i < na; i++) out[j * na + i] = u
+  }
+  return out
+}
+
+/**
+ * The bearing of a slender standing board on each part it stands on, as a utilisation at the nodes that support covers
+ * (decision 0314): what the support carries in all, pushes and pulls together, over the region the two touch in, in
+ * compression along the board's height, spread along timber pressed across its grain as on its top (bearingOnTop,
+ * decisions 0195 and 0306). The floor under its whole length, a part under it, a joint that lies under its foot; an end
+ * held or a joint on its side is no bearing.
+ */
+function bearingOnSupports(inp: StandingInput, props: InPlane, cover: number[][], R: Float64Array, xa: number[]): Float64Array {
+  const { box, along } = inp
+  const across = along === 'x' ? 'z' : 'x'
+  const lo = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x0 : r.z0)
+  const hi = (r: Rect | StaticBox, k: 'x' | 'z'): number => (k === 'x' ? r.x1 : r.z1)
+  const La = xa[xa.length - 1], t = hi(box, across) - lo(box, across)
+  const out = new Float64Array(cover.length)
+  const spread = props.wood && props.fb.c < props.fa.c ? BEARING_SPREAD_MM : 0
+  inp.supports.forEach((s, si) => {
+    const under = s.kind === 'floor' || s.kind === 'below' || (s.kind === 'joint' && s.y1 - s.y0 < TOL && Math.abs(s.y0 - box.y0) < TOL)
+    if (!under) return
+    const nodes = cover.flatMap((c, n) => (c.includes(si) ? [n] : []))
+    const F = nodes.reduce((sum, n) => sum + R[n] / cover[n].length, 0)
+    const r0 = s.kind === 'floor' ? 0 : Math.max(0, lo(s.rect, along) - lo(box, along)), r1 = s.kind === 'floor' ? La : Math.min(La, hi(s.rect, along) - lo(box, along))
+    const wide = s.kind === 'floor' ? t : Math.min(hi(s.rect, across), hi(box, across)) - Math.max(lo(s.rect, across), lo(box, across))
+    if (!(F > 0) || !(r1 - r0 > 0) || !(wide > 0)) return
+    const u = utilisationAt(props, 0, -F / ((r1 - r0 + Math.min(spread, r0) + Math.min(spread, La - r1)) * wide), 0)
+    for (const n of nodes) out[n] = Math.max(out[n], u)
+  })
+  return out
+}
+
+/**
  * Solves a standing board in its plane; null when its supports cannot hold it. Joints
  * hold their region vertically; only a board that would swing about them (a rail
  * screwed at one end) is held in the plane as well, as by the joints' moment.
@@ -1240,11 +1325,19 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const entering = loadNodes(inp.received.map((l) => ({ from: l.from, a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: snap(l.y - box.y0), F: l.F })),
     xa, xb, Math.max(MIN_ELEMENT_MM, Math.max(La, H) / ELEMENTS_ALONG_LONGEST))
   const bearing = bearingOnTop(inp, xa, xb)
+  // a slender board (a batten on edge, a rail, a post) is rated as a beam: by the forces in its sections and by its
+  // bearings, not by the local stress of its grid, which is singular at the edge of a rigid support and under a
+  // concentrated piece and grows as the cells there get smaller (decision 0314). Not where the grid knows what the cut
+  // does not: a cutout, a section of several parts, a joint that holds the board sideways
+  const beam = holes.length || parts.length || mode === 'clamped' ? 0 : beamShare(La, H)
+  const cuts = beam > 0 ? sectionUtilisation(props, xa, xb, t, loads, inp.weightN, res.R) : null
+  const resting = beam > 0 ? bearingOnSupports(inp, props, cover, res.R, xa) : null
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0, uStress = 0
   for (let n = 0; n < nodes; n++) {
     const k = entering[n], at = (corner: Float64Array, centre: Float64Array): number => k * corner[n] + (1 - k) * centre[n]
-    const s = Math.max(bearing[n], utilisationAt(props, at(res.sa, res.centre.sa), at(res.sb, res.centre.sb), at(res.tab, res.centre.tab))) + uMoment
+    const local = beam < 1 ? utilisationAt(props, at(res.sa, res.centre.sa), at(res.sb, res.centre.sb), at(res.tab, res.centre.tab)) : 0
+    const s = Math.max(bearing[n], resting ? resting[n] : 0, cuts ? beam * cuts[n] + (1 - beam) * local : local) + uMoment
     uStress = Math.max(uStress, s)
     u[n] = Math.max(s, uBuckling * modeShape(box.y0 + xb[Math.floor(n / na)]))
     if (u[n] > uMax) { uMax = u[n]; uNode = n }
