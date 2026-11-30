@@ -70,6 +70,32 @@ test('the 3D view has the two looks; switching keeps the camera and changes no b
   await expect(sw).toBeVisible()
   await ui('setWorkspace', 'design')
 
+  // a narrow model area (an output docked beside the model): no room for the two words, so one named button with an
+  // icon stands for the switch, pressed while the look is realistic
+  const barWidth = (px: number | null) => page.evaluate((w) => {
+    const bar = document.querySelector('[data-testid="look"]')!.parentElement as HTMLElement
+    bar.style.width = w === null ? '' : `${w}px`
+  }, px)
+  const toggle = page.getByTestId('look-toggle')
+  await expect(toggle).toBeHidden()
+  await barWidth(520)
+  await expect(sw).toBeHidden()
+  await expect(toggle).toBeVisible()
+  await expect(toggle).toHaveAccessibleName('Realistisch')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  // it needs 28 px of the bar: the room a 360 px wide model area has left beside the tabs
+  const room = await page.getByTestId('look').evaluate((el) => { const b = el.querySelector('[data-testid="look-toggle"]')!.getBoundingClientRect(); return b.right - el.getBoundingClientRect().left })
+  expect(room).toBeLessThanOrEqual(28)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('realistic-controls')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('realistic-controls')).toHaveCount(0)
+  await barWidth(null)
+  await expect(sw).toBeVisible()
+  await expect(toggle).toBeHidden()
+
   await lookFrom(page, [3900, 1900, 3600], [1500, 800, 300])
   const camera = await cameraOf(page)
   const project = await projectJson(page)
