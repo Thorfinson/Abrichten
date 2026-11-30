@@ -111,7 +111,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         },
         {
@@ -145,7 +145,7 @@
       "id": "E6",
       "kind": "decision",
       "statement": "Open shelves (4 parts): corner bay bottom, corner bay B, corner bay A, bay 1 bottom: birch plywood, oiled, all four the same",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -180,20 +180,20 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -204,20 +204,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -231,19 +231,25 @@
           "status": "inModel",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The four loose boards of the corner bay are 30 mm, not 18 mm; the rest stands as restated"
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "0459820afd268d"
+        "seen": "14f4c543cdc767"
       }
     },
     {
       "id": "E7",
       "kind": "decision",
       "statement": "Waste under the sink: a pull-out on full-extension runners. The box must come out completely for cleaning. The box is made of black film-faced plywood; the waste stands in removable bins. The joints between sink and slate (2 and 3 mm) are closed",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -329,12 +335,18 @@
           "status": "inModel",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The joint between sink and slate is 5 mm (E84), not 2 and 3 mm; the rest stands as restated"
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "0a29dd67340134"
+        "seen": "1af5d66e6ff72e"
       },
       "relations": [
         {
@@ -363,7 +375,7 @@
       "id": "E8",
       "kind": "decision",
       "statement": "Floors in the sink bay (2 parts): under the pull-out, under the sink: black film-faced plywood like the box. Seal the edges and the drain hole with resin",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -378,7 +390,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "06fbc7292f2969",
+            "joints": "04ca6e0e40a41b",
             "machining": "1d72855b82b07c"
           }
         },
@@ -413,12 +425,18 @@
           "status": "inModel",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The floor is 24 mm and the sink lies on two support boards, not on a floor board of 30 mm; the edges are painted, not sealed with resin; the rest stands as restated"
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "04b4edd570c69c"
+        "seen": "0b3ce130166a9a"
       },
       "relations": [
         {
@@ -523,7 +541,7 @@
       "id": "E10",
       "kind": "decision",
       "statement": "Oven bay: both side walls and the floor under the oven: birch plywood 18 mm, oiled. The outer faces of the side walls stay where they are; the niche becomes 564 mm wide. The floor rests on the aluminium angles on the side walls, top edge 220 mm as now. It reaches from 90 to 600 mm depth; at the back a ventilation gap of 30 mm stays in front of the wall rail",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -573,12 +591,18 @@
           "status": "inModel",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The top edge of the floor is at 235 mm, it ends at 582 mm depth and the ventilation slot is 34 mm (E90, E111), not 220, 600 and 30; the rest stands as restated"
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "0b2b4fefe69035"
+        "seen": "0bb2c2e37224f5"
       }
     },
     {
@@ -600,7 +624,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -612,7 +636,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -673,7 +697,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -927,7 +951,7 @@
             "position": "0f3f166b09ce6a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "14cc8d72566493",
+            "joints": "02124cac0532d8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -951,7 +975,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -963,7 +987,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -975,7 +999,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -987,7 +1011,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -999,7 +1023,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1023,7 +1047,7 @@
             "position": "07c4ebded1ee8b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0da332fcb0bc7c",
+            "joints": "0b0a469536487a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1035,7 +1059,7 @@
             "position": "08462f5b3818e9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0e75601683fd9c",
+            "joints": "0e0a2fae6d6d88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1047,7 +1071,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1083,7 +1107,7 @@
             "position": "10945d3c99f9e6",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0f99cab57e83e5",
+            "joints": "127d815625d508",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1095,7 +1119,7 @@
             "position": "04536b85b37775",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "105dc6ee01cfce",
+            "joints": "0495b3c52654c9",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1107,7 +1131,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1143,7 +1167,7 @@
             "position": "0f6d808aa4cb22",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "11d53e7ac6be77",
+            "joints": "0bf77014e9bf75",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1155,7 +1179,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1179,7 +1203,7 @@
             "position": "007578a87a742f",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1ccf6b20e08799",
+            "joints": "071c7c5e425643",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1191,7 +1215,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1203,7 +1227,7 @@
             "position": "0ee60d635185c0",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "068d6649250064",
+            "joints": "126d421843845c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1263,7 +1287,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1323,7 +1347,7 @@
             "position": "16ac1f79152f4a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "19d6bcdb60ca5f",
+            "joints": "061c665b2d970e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1335,7 +1359,7 @@
             "position": "1348b3f6b476a8",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "00d46a15b02ce8",
+            "joints": "187669fa2d8e54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1347,7 +1371,7 @@
             "position": "09a88c9936b73c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "092c392772fee8",
+            "joints": "0761d886fa7e1d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1359,7 +1383,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1371,7 +1395,7 @@
             "position": "0d0085207cbc7a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b13ac12c9688b",
+            "joints": "1931a0a7d83f88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1383,7 +1407,7 @@
             "position": "04d9bc2241beed",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1d3ae27a4f4a27",
+            "joints": "1a76bf64afb507",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1395,7 +1419,7 @@
             "position": "19f6155b810d6c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "07d39d89313595",
+            "joints": "0b66980b3144be",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1407,7 +1431,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1419,7 +1443,7 @@
             "position": "002ba2c58c01f9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "15ce4df371de20",
+            "joints": "1329c64854ff96",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1431,7 +1455,7 @@
             "position": "05cb82cea9f295",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0032631228419e",
+            "joints": "02dccce5268bc8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1491,7 +1515,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1591,7 +1615,7 @@
       "id": "E18",
       "kind": "decision",
       "statement": "Loose shelves in the corner bay (A and B): removable and interchangeable, nothing threaded in",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -1602,20 +1626,20 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -1626,20 +1650,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -1652,12 +1676,18 @@
           "status": "inModel",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The boards go to the walls and the rear boards are notched around the posts, so the boards of a level are no longer interchangeable; loose, removable and nothing threaded in stand as restated"
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "1b2c46a2493756"
+        "seen": "1390f30de9fbec"
       }
     },
     {
@@ -1843,7 +1873,7 @@
       "id": "E22",
       "kind": "decision",
       "statement": "Grain direction of the sink supports (E14): face veneers along the 600 mm",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -1872,12 +1902,18 @@
           "status": "inModel",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The long side of the supports is 580 mm, not 600 mm"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "19283eef8416e3"
+        "seen": "1e247fe63d5864"
       },
       "relations": [
         {
@@ -1973,7 +2009,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "06fbc7292f2969",
+            "joints": "04ca6e0e40a41b",
             "machining": "1d72855b82b07c"
           }
         },
@@ -2045,7 +2081,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         },
@@ -2280,7 +2316,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         },
@@ -3261,7 +3297,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -3317,7 +3353,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         },
         {
@@ -3662,7 +3698,7 @@
             "position": "0f3f166b09ce6a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "14cc8d72566493",
+            "joints": "02124cac0532d8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3686,7 +3722,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3698,7 +3734,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3710,7 +3746,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3722,7 +3758,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3734,7 +3770,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3758,7 +3794,7 @@
             "position": "07c4ebded1ee8b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0da332fcb0bc7c",
+            "joints": "0b0a469536487a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3770,7 +3806,7 @@
             "position": "08462f5b3818e9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0e75601683fd9c",
+            "joints": "0e0a2fae6d6d88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3782,7 +3818,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3818,7 +3854,7 @@
             "position": "10945d3c99f9e6",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0f99cab57e83e5",
+            "joints": "127d815625d508",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3830,7 +3866,7 @@
             "position": "04536b85b37775",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "105dc6ee01cfce",
+            "joints": "0495b3c52654c9",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3842,7 +3878,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3878,7 +3914,7 @@
             "position": "0f6d808aa4cb22",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "11d53e7ac6be77",
+            "joints": "0bf77014e9bf75",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3890,7 +3926,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3914,7 +3950,7 @@
             "position": "007578a87a742f",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1ccf6b20e08799",
+            "joints": "071c7c5e425643",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3926,7 +3962,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3938,7 +3974,7 @@
             "position": "0ee60d635185c0",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "068d6649250064",
+            "joints": "126d421843845c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3998,7 +4034,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4058,7 +4094,7 @@
             "position": "16ac1f79152f4a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "19d6bcdb60ca5f",
+            "joints": "061c665b2d970e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4070,7 +4106,7 @@
             "position": "1348b3f6b476a8",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "00d46a15b02ce8",
+            "joints": "187669fa2d8e54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4082,7 +4118,7 @@
             "position": "09a88c9936b73c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "092c392772fee8",
+            "joints": "0761d886fa7e1d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4094,7 +4130,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4106,7 +4142,7 @@
             "position": "0d0085207cbc7a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b13ac12c9688b",
+            "joints": "1931a0a7d83f88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4118,7 +4154,7 @@
             "position": "04d9bc2241beed",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1d3ae27a4f4a27",
+            "joints": "1a76bf64afb507",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4130,7 +4166,7 @@
             "position": "19f6155b810d6c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "07d39d89313595",
+            "joints": "0b66980b3144be",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4142,7 +4178,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4154,7 +4190,7 @@
             "position": "002ba2c58c01f9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "15ce4df371de20",
+            "joints": "1329c64854ff96",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4166,7 +4202,7 @@
             "position": "05cb82cea9f295",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0032631228419e",
+            "joints": "02dccce5268bc8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4226,7 +4262,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4804,7 +4840,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4828,7 +4864,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4886,7 +4922,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "06fbc7292f2969",
+            "joints": "04ca6e0e40a41b",
             "machining": "1d72855b82b07c"
           }
         },
@@ -4910,7 +4946,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         },
@@ -5347,7 +5383,7 @@
       "id": "F4",
       "kind": "requirement",
       "statement": "There is no cork on the rim of the sink. The slate rests on the fibre cement, which reaches to 3 mm short of the sink (E42). Towards the rim there is only a seal joint of natural-stone silicone, about 3 mm, which carries nothing.",
-      "status": "decided",
+      "status": "superseded",
       "known": "assumed",
       "provenance": {
         "agent": "person",
@@ -5414,12 +5450,18 @@
           "agent": "person",
           "via": "script",
           "reason": "Adopted on the instruction of the owner to use all recommendations; a correction entry applies where there is one"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The seal joint is 5 mm (E84), not about 3 mm; the rest stands as restated"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "18ca125fc32a8e"
+        "seen": "19b83326253d59"
       }
     },
     {
@@ -6177,7 +6219,7 @@
             "position": "0f3f166b09ce6a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "14cc8d72566493",
+            "joints": "02124cac0532d8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6201,7 +6243,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6213,7 +6255,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6225,7 +6267,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6237,7 +6279,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6249,7 +6291,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6273,7 +6315,7 @@
             "position": "07c4ebded1ee8b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0da332fcb0bc7c",
+            "joints": "0b0a469536487a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6285,7 +6327,7 @@
             "position": "08462f5b3818e9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0e75601683fd9c",
+            "joints": "0e0a2fae6d6d88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6297,7 +6339,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6333,7 +6375,7 @@
             "position": "10945d3c99f9e6",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0f99cab57e83e5",
+            "joints": "127d815625d508",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6345,7 +6387,7 @@
             "position": "04536b85b37775",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "105dc6ee01cfce",
+            "joints": "0495b3c52654c9",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6357,7 +6399,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6393,7 +6435,7 @@
             "position": "0f6d808aa4cb22",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "11d53e7ac6be77",
+            "joints": "0bf77014e9bf75",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6405,7 +6447,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6429,7 +6471,7 @@
             "position": "007578a87a742f",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1ccf6b20e08799",
+            "joints": "071c7c5e425643",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6441,7 +6483,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6453,7 +6495,7 @@
             "position": "0ee60d635185c0",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "068d6649250064",
+            "joints": "126d421843845c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6513,7 +6555,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6573,7 +6615,7 @@
             "position": "16ac1f79152f4a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "19d6bcdb60ca5f",
+            "joints": "061c665b2d970e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6585,7 +6627,7 @@
             "position": "1348b3f6b476a8",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "00d46a15b02ce8",
+            "joints": "187669fa2d8e54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6597,7 +6639,7 @@
             "position": "09a88c9936b73c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "092c392772fee8",
+            "joints": "0761d886fa7e1d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6609,7 +6651,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6621,7 +6663,7 @@
             "position": "0d0085207cbc7a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b13ac12c9688b",
+            "joints": "1931a0a7d83f88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6633,7 +6675,7 @@
             "position": "04d9bc2241beed",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1d3ae27a4f4a27",
+            "joints": "1a76bf64afb507",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6645,7 +6687,7 @@
             "position": "19f6155b810d6c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "07d39d89313595",
+            "joints": "0b66980b3144be",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6657,7 +6699,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6669,7 +6711,7 @@
             "position": "002ba2c58c01f9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "15ce4df371de20",
+            "joints": "1329c64854ff96",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6681,7 +6723,7 @@
             "position": "05cb82cea9f295",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0032631228419e",
+            "joints": "02dccce5268bc8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6741,7 +6783,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6856,7 +6898,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "06fbc7292f2969",
+            "joints": "04ca6e0e40a41b",
             "machining": "1d72855b82b07c"
           }
         },
@@ -6928,7 +6970,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         },
@@ -7195,7 +7237,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         },
         {
@@ -7483,7 +7525,7 @@
             "position": "0f3f166b09ce6a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "14cc8d72566493",
+            "joints": "02124cac0532d8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7507,7 +7549,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7519,7 +7561,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7531,7 +7573,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7543,7 +7585,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7555,7 +7597,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7579,7 +7621,7 @@
             "position": "07c4ebded1ee8b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0da332fcb0bc7c",
+            "joints": "0b0a469536487a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7591,7 +7633,7 @@
             "position": "08462f5b3818e9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0e75601683fd9c",
+            "joints": "0e0a2fae6d6d88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7603,7 +7645,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7639,7 +7681,7 @@
             "position": "10945d3c99f9e6",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0f99cab57e83e5",
+            "joints": "127d815625d508",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7651,7 +7693,7 @@
             "position": "04536b85b37775",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "105dc6ee01cfce",
+            "joints": "0495b3c52654c9",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7663,7 +7705,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7699,7 +7741,7 @@
             "position": "0f6d808aa4cb22",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "11d53e7ac6be77",
+            "joints": "0bf77014e9bf75",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7711,7 +7753,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7735,7 +7777,7 @@
             "position": "007578a87a742f",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1ccf6b20e08799",
+            "joints": "071c7c5e425643",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7747,7 +7789,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7759,7 +7801,7 @@
             "position": "0ee60d635185c0",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "068d6649250064",
+            "joints": "126d421843845c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7819,7 +7861,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7879,7 +7921,7 @@
             "position": "16ac1f79152f4a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "19d6bcdb60ca5f",
+            "joints": "061c665b2d970e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7891,7 +7933,7 @@
             "position": "1348b3f6b476a8",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "00d46a15b02ce8",
+            "joints": "187669fa2d8e54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7903,7 +7945,7 @@
             "position": "09a88c9936b73c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "092c392772fee8",
+            "joints": "0761d886fa7e1d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7915,7 +7957,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7927,7 +7969,7 @@
             "position": "0d0085207cbc7a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b13ac12c9688b",
+            "joints": "1931a0a7d83f88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7939,7 +7981,7 @@
             "position": "04d9bc2241beed",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1d3ae27a4f4a27",
+            "joints": "1a76bf64afb507",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7951,7 +7993,7 @@
             "position": "19f6155b810d6c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "07d39d89313595",
+            "joints": "0b66980b3144be",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7963,7 +8005,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7975,7 +8017,7 @@
             "position": "002ba2c58c01f9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "15ce4df371de20",
+            "joints": "1329c64854ff96",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7987,7 +8029,7 @@
             "position": "05cb82cea9f295",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0032631228419e",
+            "joints": "02dccce5268bc8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8047,7 +8089,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8132,7 +8174,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         },
@@ -8144,7 +8186,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -8218,7 +8260,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         }
       ],
@@ -8297,7 +8339,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         }
       ],
@@ -8515,7 +8557,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "06fbc7292f2969",
+            "joints": "04ca6e0e40a41b",
             "machining": "1d72855b82b07c"
           }
         },
@@ -8539,7 +8581,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         }
@@ -8630,7 +8672,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8707,7 +8749,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8731,7 +8773,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8743,7 +8785,7 @@
             "position": "07c4ebded1ee8b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0da332fcb0bc7c",
+            "joints": "0b0a469536487a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8755,7 +8797,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -8804,7 +8846,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8816,7 +8858,7 @@
             "position": "09a88c9936b73c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "092c392772fee8",
+            "joints": "0761d886fa7e1d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8828,7 +8870,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8840,7 +8882,7 @@
             "position": "19f6155b810d6c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "07d39d89313595",
+            "joints": "0b66980b3144be",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8852,7 +8894,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -9102,20 +9144,20 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -9126,20 +9168,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -9232,7 +9274,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         },
         {
@@ -9308,7 +9350,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -9320,7 +9362,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -9506,7 +9548,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -9610,7 +9652,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10140,7 +10182,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10164,7 +10206,7 @@
             "position": "08462f5b3818e9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0e75601683fd9c",
+            "joints": "0e0a2fae6d6d88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10176,7 +10218,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10200,7 +10242,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10293,7 +10335,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10305,7 +10347,7 @@
             "position": "0f6d808aa4cb22",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "11d53e7ac6be77",
+            "joints": "0bf77014e9bf75",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10613,7 +10655,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10625,7 +10667,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10637,7 +10679,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -10649,7 +10691,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11064,7 +11106,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11268,7 +11310,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11328,7 +11370,7 @@
       "id": "S01",
       "kind": "decision",
       "statement": "Corner-bay supports on the sink wall: a short post 36 × 254 × 56 under the lower support and a screwed seat block 36 × 120 × 56 under the upper one (offcuts, no batten length changes, E18 paths free); as modelled a 998 mm cantilever on one angle (17.5–22 N/mm²), with the seat 5.8 N/mm².",
-      "status": "inModel",
+      "status": "superseded",
       "known": "computed",
       "provenance": {
         "agent": "ai",
@@ -11346,7 +11388,7 @@
             "position": "1d9b3bb3ecd509",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0c37585de7fb9f",
+            "joints": "165ddf69bd6e05",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11358,7 +11400,7 @@
             "position": "1b6306d67feb11",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1e6c7c7340e005",
+            "joints": "1bc166ac98ced1",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11378,8 +11420,8 @@
           "kind": "part",
           "id": "b02-eckfach-sitzklotz-468",
           "seen": {
-            "size": "1b5b617bf951f9",
-            "position": "047520c5e8bbe7",
+            "size": "01caf65cc28133",
+            "position": "0dc5eca4a0bbfe",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
             "joints": "1ae391025ea39e",
@@ -11401,12 +11443,18 @@
           "agent": "person",
           "via": "script",
           "reason": "Confirmed together with the other steps that the structural calculation calls for (S01, S05, S07, S08-a, S08-b)"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The seat block is 150 mm long, not 120 (E133); the rest stands as restated"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0fad97e4204d98"
+        "seen": "003b32a8841492"
       },
       "relations": [
         {
@@ -11525,21 +11573,21 @@
           "kind": "joint",
           "id": "a07xl9ly",
           "seen": {
-            "self": "021be85c6baf44"
+            "self": "0b9097f2c11fb1"
           }
         },
         {
           "kind": "joint",
           "id": "ewxj3y0o",
           "seen": {
-            "self": "0a9ff36ea61959"
+            "self": "0c3f8a074a39e9"
           }
         },
         {
           "kind": "joint",
           "id": "8rsf33vq",
           "seen": {
-            "self": "0de4094d1af7ef"
+            "self": "1f77869ed0adc8"
           }
         },
         {
@@ -11550,7 +11598,7 @@
             "position": "007578a87a742f",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1ccf6b20e08799",
+            "joints": "071c7c5e425643",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11562,7 +11610,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11598,7 +11646,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11668,7 +11716,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11680,7 +11728,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11692,7 +11740,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11704,7 +11752,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11750,7 +11798,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11762,7 +11810,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11774,7 +11822,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11846,8 +11894,8 @@
           "kind": "part",
           "id": "c04-sitz-a-eckpfosten",
           "seen": {
-            "size": "1b5b617bf951f9",
-            "position": "014dba1e45114b",
+            "size": "01cd5180236c14",
+            "position": "012d2fb5cb21ed",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
             "joints": "0f2392afb5c786",
@@ -11858,8 +11906,8 @@
           "kind": "part",
           "id": "c04-sitz-a-pfosten-b",
           "seen": {
-            "size": "1b5b617bf951f9",
-            "position": "1b939e2387bd6f",
+            "size": "01cd5180236c14",
+            "position": "1cdc1375001f66",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
             "joints": "185838b991b1d7",
@@ -11874,7 +11922,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11925,24 +11973,24 @@
           "kind": "part",
           "id": "c06-kopfband-oben",
           "seen": {
-            "size": "0a9afcc49d27eb",
-            "position": "0a3edd774654bf",
+            "size": "149dc9132fabb5",
+            "position": "1a266b83674277",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
             "joints": "1784db59346942",
-            "machining": "0057b6684d8e6b"
+            "machining": "11a17f54ed7e6d"
           }
         },
         {
           "kind": "part",
           "id": "c06-kopfband-unten",
           "seen": {
-            "size": "14f893b3ad35fc",
-            "position": "1a8ea094a9c87f",
+            "size": "0c38fabc2dfc3b",
+            "position": "08474becd8bcf6",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
             "joints": "1fdc05683ca811",
-            "machining": "0057b6684d8e6b"
+            "machining": "07b15f8bd3824d"
           }
         },
         {
@@ -11961,8 +12009,8 @@
           "kind": "part",
           "id": "b02-eckfach-sitzklotz-468",
           "seen": {
-            "size": "1b5b617bf951f9",
-            "position": "047520c5e8bbe7",
+            "size": "01caf65cc28133",
+            "position": "0dc5eca4a0bbfe",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
             "joints": "1ae391025ea39e",
@@ -11973,8 +12021,8 @@
           "kind": "part",
           "id": "c04-sitz-a-eckpfosten",
           "seen": {
-            "size": "1b5b617bf951f9",
-            "position": "014dba1e45114b",
+            "size": "01cd5180236c14",
+            "position": "012d2fb5cb21ed",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
             "joints": "0f2392afb5c786",
@@ -11998,16 +12046,16 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "097a2f22be0137"
+        "seen": "1a17fd6d5d256f"
       },
       "relations": [
         {
           "kind": "dependsOn",
-          "to": "S01"
+          "to": "E51"
         },
         {
           "kind": "dependsOn",
-          "to": "E51"
+          "to": "E134"
         }
       ]
     },
@@ -12030,7 +12078,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12042,7 +12090,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -12093,7 +12141,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12342,7 +12390,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         }
       ],
@@ -12397,7 +12445,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         },
         {
@@ -12455,7 +12503,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12467,7 +12515,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12479,7 +12527,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12556,7 +12604,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12621,7 +12669,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12698,7 +12746,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13064,12 +13112,12 @@
           "kind": "part",
           "id": "k38-diagonale-endrahmen",
           "seen": {
-            "size": "176940d6d92a6a",
-            "position": "1c484018eca5bb",
+            "size": "0f0bda49b072ac",
+            "position": "0f95b748ee0f32",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
             "joints": "0168d9623cd61f",
-            "machining": "0057b6684d8e6b"
+            "machining": "06c123c77c69f5"
           }
         },
         {
@@ -13116,7 +13164,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13186,7 +13234,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13210,7 +13258,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13222,7 +13270,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13234,7 +13282,7 @@
             "position": "018043f0ab6188",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1effc8f835c502",
+            "joints": "01b369249e2f67",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -13277,7 +13325,7 @@
       "id": "E67",
       "kind": "decision",
       "statement": "Corner-bay shelves: thicker boards instead of a load limit. The thickness was first worked out as 24 mm (a calculation: under a lasting 25 kg a front board (span 1008) sags 5.3 mm at 18 mm and 3.4 mm at 21 mm, against span/400 = 2.5 mm for a shelf under load for years; at 24 mm it sags 2.4 mm). The thickness was then set to 27 mm (E73); all four boards have it, so that each level stays flush.",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -13292,8 +13340,8 @@
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -13304,20 +13352,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -13328,12 +13376,12 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         }
       ],
@@ -13342,12 +13390,18 @@
           "status": "inModel",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The boards are 30 mm (E108), not 27 mm; the rest stands as restated"
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "08ba582d0cb867"
+        "seen": "15a73d5249b271"
       },
       "relations": [
         {
@@ -13443,7 +13497,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13455,7 +13509,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13467,7 +13521,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13479,7 +13533,7 @@
             "position": "07c4ebded1ee8b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0da332fcb0bc7c",
+            "joints": "0b0a469536487a",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -13538,7 +13592,7 @@
             "position": "0e957887158df9",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1476cd5591692d",
+            "joints": "069f471878b01e",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -13748,7 +13802,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13760,7 +13814,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -13924,7 +13978,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -14020,7 +14074,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14044,7 +14098,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14056,7 +14110,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -14113,8 +14167,8 @@
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -14125,20 +14179,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -14149,12 +14203,12 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         }
       ],
@@ -14392,7 +14446,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -14502,7 +14556,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14514,7 +14568,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -14565,7 +14619,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14644,7 +14698,7 @@
             "position": "0250afbc258061",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "10f09fc2c88d0e",
+            "joints": "0ebab92331c76d",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14668,7 +14722,7 @@
             "position": "19f6155b810d6c",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "07d39d89313595",
+            "joints": "0b66980b3144be",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14680,7 +14734,7 @@
             "position": "15e9a269383592",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "16b4dd47ab91a3",
+            "joints": "1aa1aa0c37c5db",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14692,7 +14746,7 @@
             "position": "0ee60d635185c0",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "068d6649250064",
+            "joints": "126d421843845c",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -14789,7 +14843,7 @@
       "kind": "decision",
       "statement": "Bracing of the dishwasher bay and its niche: two diagonal battens 36 × 56 – one in the end frame behind the removable end panel, as before, the other now in the back field of the sink bay to the right of the access window, from the floor up to sink post C at the wall, each with 2 screws 5 × 100 per end; one hold-down strap at the foot of the front end post of the sink side; a second hold-down strap at the feet of the two front posts of the oven bay. Nothing stands behind the dishwasher any more: the niche is 600 deep from the rear panel to the front posts, 606 wide and 849 high, and the plinth frame ends at post C. The appliance stands at its data-sheet size 600 × 600 × 845, at most about 20–25 mm forward of the rear panel, so that its hoses run in its rear recess under cross rail C into the sink bay; its door ends at most flush with the slate edge.",
       "reason": "Worked out in the plan: the diagonal behind the dishwasher and the plinth frame took 36 mm of the 600 mm the appliance needs (niche 564). The diagonal moves to the part of the sink bay's back field where no valve, drain or socket is. Along the sink wall the dishwasher bay is now held at its top by the screwed fibre cement, which passes the force to post C at the wall and through the sink post into the diagonal: 1.09 kN in the diagonal (0.41 of its screws), post C in bending 0.81 at C16 (0.54 at C24), the screws through the shear wall 0.3 of their capacity. The pull test at the end of the dishwasher bay before the slate shows it. Hand calculation, checked by no competent person.",
-      "status": "inModel",
+      "status": "superseded",
       "known": "computed",
       "provenance": {
         "agent": "person",
@@ -14803,24 +14857,24 @@
           "kind": "part",
           "id": "k66-diagonale-spuelenfach",
           "seen": {
-            "size": "1fbb0428b16cf7",
-            "position": "0e1ad09eb4b281",
+            "size": "17b87f3079beb2",
+            "position": "02def98d5b47ec",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1fd03166ee6db9",
-            "machining": "0057b6684d8e6b"
+            "joints": "055a44bc2c79e2",
+            "machining": "1f3fbaba5ce097"
           }
         },
         {
           "kind": "part",
           "id": "k38-diagonale-endrahmen",
           "seen": {
-            "size": "176940d6d92a6a",
-            "position": "1c484018eca5bb",
+            "size": "0f0bda49b072ac",
+            "position": "0f95b748ee0f32",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
             "joints": "0168d9623cd61f",
-            "machining": "0057b6684d8e6b"
+            "machining": "06c123c77c69f5"
           }
         },
         {
@@ -14843,7 +14897,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14867,7 +14921,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14901,12 +14955,18 @@
           "status": "inModel",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The diagonal of the sink bay gets fitted ends, screws 5 × 120 and screws that hold the plywood beside its ends; the rest stands as restated"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0be394dbb3a4f8"
+        "seen": "1ee9063d9053b7"
       },
       "relations": [
         {
@@ -15123,7 +15183,7 @@
             "position": "1ef1e99a77adff",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "12fd31d8eb5a71",
+            "joints": "11dcf619a71ce3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15521,7 +15581,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15533,7 +15593,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15545,7 +15605,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -15656,7 +15716,7 @@
             "material": "06a294704444ff",
             "role": "1f8a63f65988f6",
             "joints": "0e74d6cc82d8a3",
-            "machining": "0057b6684d8e6b"
+            "machining": "07bfb4090ac579"
           }
         },
         {
@@ -15772,12 +15832,12 @@
           "kind": "part",
           "id": "k66-diagonale-spuelenfach",
           "seen": {
-            "size": "1fbb0428b16cf7",
-            "position": "0e1ad09eb4b281",
+            "size": "17b87f3079beb2",
+            "position": "02def98d5b47ec",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1fd03166ee6db9",
-            "machining": "0057b6684d8e6b"
+            "joints": "055a44bc2c79e2",
+            "machining": "1f3fbaba5ce097"
           }
         }
       ],
@@ -15824,20 +15884,20 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -15848,20 +15908,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -15928,7 +15988,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "06fbc7292f2969",
+            "joints": "04ca6e0e40a41b",
             "machining": "1d72855b82b07c"
           }
         },
@@ -15940,7 +16000,7 @@
             "position": "08462f5b3818e9",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0e75601683fd9c",
+            "joints": "0e0a2fae6d6d88",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15952,7 +16012,7 @@
             "position": "0c2210513d23e1",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "005df455a5582e",
+            "joints": "0fafd7fc543cb2",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -16024,20 +16084,20 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -16048,20 +16108,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -16488,7 +16548,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -16512,7 +16572,7 @@
             "position": "0171778db986c6",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1e921f90777d77",
+            "joints": "1be65befbc9a3b",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -16524,7 +16584,7 @@
             "position": "11057daf8d9015",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "017cee81c58475",
+            "joints": "1ff3520d463890",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -16938,20 +16998,20 @@
           "kind": "part",
           "id": "7q74r08g",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "08404941fc2f17",
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1300ba4ba4a5cb",
-            "machining": "1a35cf5bac7078"
+            "machining": "1d8e2ccc307b0a"
           }
         },
         {
           "kind": "part",
           "id": "zp89t1fs",
           "seen": {
-            "size": "1376e6cf1d82f9",
-            "position": "097567629eda6b",
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
             "material": "1e9e006f350788",
             "role": "11c5cb51cd1a3e",
             "joints": "1fed3f241709cd",
@@ -16962,20 +17022,20 @@
           "kind": "part",
           "id": "u6tpscn9",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "04e77beeaeb432",
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "0bf387b9fd0c0f",
-            "machining": "12571109010057"
+            "machining": "122b031dd03d5b"
           }
         },
         {
           "kind": "part",
           "id": "e6s92i6c",
           "seen": {
-            "size": "1c04cb562d3a68",
-            "position": "05bb0b6c860899",
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
             "material": "0ae9cc839f5088",
             "role": "11c5cb51cd1a3e",
             "joints": "1d569e9351256f",
@@ -17228,7 +17288,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17318,7 +17378,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17405,7 +17465,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17500,7 +17560,7 @@
       "kind": "decision",
       "statement": "Battens from the barn: old battens of high quality, sawn by the owner himself at a sawmill; about 400 m, rough 40 × 60 mm, planed to 36 × 56 (as before, E72). Order of work as before: cut to rough length, two weeks in the kitchen room, then planed, then painted; the lengths of the battens are not known yet, 3000 mm is assumed for the cutting plan. They carry no grading stamp. They are planned as strength class C16 until graded, and the model states C16, so that the structural check rates every batten: the kitchen is designed to hold with C16, and better battens only add margin; no C24 in the model. Each batten gets a quick check by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; and, because it is barn wood, it is searched for old nails or metal before planing. A batten that fails goes to a use that carries nothing (spacers, packing, noggins without load). Where E93 names the class as unknown, it is C16 by this entry.",
       "reason": "Worked out in the plan: with the class unknown the structural check rated none of the 75 battens and listed them as not checked, while the hand calculations rely on C16 and pass with it (E78–E80, E108). Sorting class S7 of DIN 4074-1 is assigned to C16, the lower of the two common classes for spruce; planning with it leaves what better battens give as reserve. The check by eye at cutting is what the assumption rests on: a batten that would not pass carries nothing. Old nails in barn wood ruin the knives of the planer. Hand calculation, checked by no competent person.",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -17519,7 +17579,7 @@
             "position": "0ae570e937ed8a",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "18e60092dccf49",
+            "joints": "037864a7b53187",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17543,7 +17603,7 @@
             "position": "014e0415279751",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "107327a284c5f4",
+            "joints": "15e7a8fc31f834",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17555,7 +17615,7 @@
             "position": "175b444f229970",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0470c64193d53b",
+            "joints": "0d8e2c4b350b54",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -17565,12 +17625,18 @@
           "status": "inModel",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The battens are 4 m long and the cutting plan is made for bars of 4 m, not for an assumed 3 m; the rest stands as restated"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "1855247331ab10"
+        "seen": "1c76f2c67f6688"
       },
       "relations": [
         {
@@ -17646,7 +17712,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17930,7 +17996,7 @@
             "position": "1e41f20f7c41c1",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "023d5574d6130e",
+            "joints": "11e15ad41aaec9",
             "machining": "10f9e971ba8431"
           }
         }
@@ -18241,7 +18307,7 @@
             "position": "1a2331c2c7eafc",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "16db319b7eea50",
+            "joints": "1532732f08068c",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18443,9 +18509,2502 @@
           "to": "E112"
         }
       ]
+    },
+    {
+      "id": "E120",
+      "kind": "finding",
+      "statement": "The rear panel behind the sink has no opening for the water connections: both angle valves, the drain and the socket of the dishwasher lie behind it at the sink wall, and the model drew the panel closed.",
+      "reason": "Seen in the model. The opening had been named as still open when the rear panels were decided (E56) and was never drawn.",
+      "status": "superseded",
+      "known": "readOff",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "installation"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "89ox50td",
+          "seen": {
+            "size": "0cdfa5b23468b6",
+            "position": "1c89e24108deab",
+            "material": "06a294704444ff",
+            "role": "1f8a63f65988f6",
+            "joints": "0e74d6cc82d8a3",
+            "machining": "07bfb4090ac579"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ventil-rechts",
+          "seen": {
+            "self": "1fa9e51bdf6784"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ventil-links",
+          "seen": {
+            "self": "0524de2b4f97b4"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ablauf",
+          "seen": {
+            "self": "1eb309e3bcf2b3"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-steckdose-spueler",
+          "seen": {
+            "self": "15777f7c0016ea"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "Answered: the access window is in the model, provisional in size until the connections are measured"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "138490bb054e3c"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E56"
+        },
+        {
+          "kind": "concerns",
+          "to": "F23"
+        }
+      ]
+    },
+    {
+      "id": "E121",
+      "kind": "decision",
+      "statement": "Access window in the rear panel behind the sink: one rectangular opening, 290 mm wide and 340 mm high, from 1180 to 1470 mm from the corner of the frame and from 200 to 540 mm above the floor. It frees the right angle valve (the appliance valve of the dishwasher), the left angle valve, the drain and the socket of the dishwasher, each with its tolerance, with room for a hand above the valves and 60 mm below the socket for the plug, which points down (F18). Provisional in size and place: the opening is marked on the panel from the valves, the drain and the socket as measured on the standing frame, and cut before the panel is nailed (E40). In the model the opening is drawn as four fields side by side, one for each of the four connections; it is cut as the one rectangle. This closes the point the decision on the rear panels left open (E56) and gives the access the requirement on service space asks for (F23); the notch in the lower partition B that the requirement describes is no part of it: at the right valve the check of E104 decides. The panel stays MDF 3 mm, nailed (E56, E91).",
+      "reason": "Worked out in the plan: the opening had been named since the rear panels were decided and was never drawn. Towards the corner it begins behind the lower partition B: sink post B at the wall, to which the panel is nailed, and that partition stand directly in front of the panel there, so an opening further towards the corner would cut the panel off its post and give no hand any room; the right valve with its tolerance begins 8 mm inside the opening. Towards the dishwasher it ends 30 mm before the diagonal batten of the back field as that is drawn (E82). At least 103 mm of panel stay around it. Inside the bay nothing stands in front of it but the waste pull-out: with the pull-out closed, the back piece of its box stands 92 mm in front of the panel over the lower part of the opening, up to 443 mm above the floor; with the box out, the opening is free from the front. The room check cannot say yet that the four connections are free: how far the valves and the drain stand out from the wall and how high the frame of the socket is are not measured, so it answers not known for each until they are.",
+      "status": "inModel",
+      "known": "assumed",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "installation"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "89ox50td",
+          "seen": {
+            "size": "0cdfa5b23468b6",
+            "position": "1c89e24108deab",
+            "material": "06a294704444ff",
+            "role": "1f8a63f65988f6",
+            "joints": "0e74d6cc82d8a3",
+            "machining": "07bfb4090ac579"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "7ch0d587",
+          "seen": {
+            "size": "104d5886f281e6",
+            "position": "1684949fe4d7d4",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "070fe6cff8985f",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "cc0k42j6",
+          "seen": {
+            "size": "07aafb29e944dd",
+            "position": "156f2bc4bb165b",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0c293bca025634",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m85dow8j",
+          "seen": {
+            "size": "11e565b13f69f5",
+            "position": "1f62f0b18deb8b",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "09975a8fbc832b",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k81-fenster-ventil-rechts",
+          "seen": {
+            "self": "10443d74c996de"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k81-fenster-ablauf",
+          "seen": {
+            "self": "0e4cb39222fdf2"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k81-fenster-ventil-links",
+          "seen": {
+            "self": "1f4b2def33ebbb"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k81-fenster-steckdose",
+          "seen": {
+            "self": "19e66009db2caf"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ventil-rechts",
+          "seen": {
+            "self": "1fa9e51bdf6784"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ventil-links",
+          "seen": {
+            "self": "0524de2b4f97b4"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ablauf",
+          "seen": {
+            "self": "1eb309e3bcf2b3"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-steckdose-spueler",
+          "seen": {
+            "self": "15777f7c0016ea"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0d8b6f0b1876cf"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E56"
+        },
+        {
+          "kind": "concerns",
+          "to": "F23"
+        },
+        {
+          "kind": "concerns",
+          "to": "E40"
+        },
+        {
+          "kind": "concerns",
+          "to": "E91"
+        },
+        {
+          "kind": "concerns",
+          "to": "E104"
+        },
+        {
+          "kind": "concerns",
+          "to": "F18"
+        },
+        {
+          "kind": "concerns",
+          "to": "F24"
+        },
+        {
+          "kind": "concerns",
+          "to": "E82"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E120"
+        }
+      ]
+    },
+    {
+      "id": "E122",
+      "kind": "decision",
+      "statement": "Hold-downs, post by post: 17 pieces on eight posts, as before, now as two items. Ten hold-down straps at post feet: one at each of seven posts – post B and post C of the sink side, each at the wall and at the front, the end post of the sink side at the wall, and the middle front post and the end front post of the hob side; a second one at the middle front post and at the end front post of the hob side, the two front posts of the oven bay; and one at the front end post of the sink side. Seven narrow angles at post tops: one at each of the seven posts named first; the front end post of the sink side has none. Every piece is 2 mm thick and at most 35 mm wide, with 3 + 3 screws 4 × 40; the product is open and is chosen by its capacity (S07). Where the bracing of the dishwasher bay names a second hold-down strap at the feet of the two front posts of the oven bay (E82), it is one more strap at each of the two posts.",
+      "reason": "Worked out in the plan: the model carried one item, a hold-down or narrow angle, with the counts 2, 2, 2, 2, 2, 3, 3 and 1 on the eight posts, and nothing in the model said which piece is a strap at a foot and which an angle at a top. Checked against the decisions on the bracing (E54, E82) and the calculation of the connectors (S07): the counts are right, and none changes. The two straps at each front post of the oven bay take up to 2.9 kN together at the foot of the left oven-bay wall; the strap at the front end post of the sink side takes the lift under the diagonal of the end frame, 0.78 kN. Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "ordering"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "yxfogw5a",
+          "seen": {
+            "size": "1329da5a9c1681",
+            "position": "007578a87a742f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "071c7c5e425643",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "wc025r3u",
+          "seen": {
+            "size": "1329da5a9c1681",
+            "position": "11057daf8d9015",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1ff3520d463890",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "14b089f00bc889",
+            "position": "191c849c15a157",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "17eb243fef09fa",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6uufwgym",
+          "seen": {
+            "size": "14b089f00bc889",
+            "position": "1794094f4c9c76",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "00d764139729bb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "1uijbhui",
+          "seen": {
+            "size": "0f58da67403e35",
+            "position": "1c82d186f75a4a",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1356a4dcd87e05",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "cjffi6jz",
+          "seen": {
+            "size": "18a6defff6b8a9",
+            "position": "0171778db986c6",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1be65befbc9a3b",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lq7tfayx",
+          "seen": {
+            "size": "18a6defff6b8a9",
+            "position": "004ed169124250",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0d713634911a39",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vxtj5c13",
+          "seen": {
+            "size": "0f58da67403e35",
+            "position": "033a8e93b3ff5b",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1bafd787d4d706",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "1db2e6c2b6bf63"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "E82"
+        },
+        {
+          "kind": "concerns",
+          "to": "S07"
+        },
+        {
+          "kind": "concerns",
+          "to": "E118"
+        }
+      ]
+    },
+    {
+      "id": "E123",
+      "kind": "decision",
+      "statement": "Bracing of the dishwasher bay along the sink wall: the diagonal batten in the back field of the sink bay goes, and crossed flat steel straps in the back field behind the dishwasher take its place, corner to corner between post C at the wall and the end post at the wall, on the wall-side faces of the posts, so that they cost no niche depth. The two knee braces at the inner corner stay, because the kitchen has no wall fixing (S08-b); the diagonal of the end frame stays. This is steel in the bracing, by the decision of the owner, as the angles and the hold-down straps already are; the frame itself stays battens only (E52). Not applied to the model: the reason says why, and the variants name the ways.",
+      "reason": "Worked out in the plan, and the reason why the model still has the batten: by hand, the crossed pair behind the dishwasher braces one way only. The strap from the foot of post C to the top of the end post holds a push along the sink wall away from the corner: 1.03 kN in the strap, 0.07 of a perforated strap 40 × 2 and 0.34 of four screws 4 × 40 at each end; post C is lifted by 0.51 kN, 0.23 of its hold-down strap; post C bends at 0.17 of its strength instead of 0.81, because the strap takes the push at the top beam; the drift under the pull test is about 0.5 mm. The other strap would have its foot on the end post, and that foot is held by nothing along the wall and by nothing against lifting: since the plinth frame of the sink wall ends at post C (E81, E82), the end post stands on its pad and is tied to the end frame only. A push towards the corner therefore finds no brace in that field: a strap cannot take it, and a batten there could take it only as far as the weight on the end post reaches, about 0.27 kN against the 0.5 kN of the pull test. The batten in the back field of the sink bay holds both ways, because both its ends stand on parts that are tied into the base (E82). So the batten stays in the model until one of the ways is decided. Hand calculation, checked by no competent person.",
+      "status": "superseded",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "carpentry"
+      ],
+      "variants": [
+        {
+          "text": "Leave the bracing as it is: the batten in the back field of the sink bay (E82), which holds both ways (1.09 kN, 0.41 of its screws). Nothing to buy, nothing behind the dishwasher."
+        },
+        {
+          "text": "The crossed straps as decided, and the foot of the end post tied back to post C by a batten along the wall at floor level behind the dishwasher, as the plinth frame ran before the niche was made 600 mm deep. It stands 36 mm into the niche at floor level, so it is possible only if the data sheet of the dishwasher shows a recess there (E116); and one batten alone does not hold the end post down (1.22 of its strength at C16): it would take two battens screwed together, or the weight of the appliance tied to the end posts."
+        },
+        {
+          "text": "Two flat steel straps in a V from the foot of post C: one behind the dishwasher, for the push away from the corner, and one behind the sink bay, right of the access window, up to the wall rail of the sink bay, for the push towards the corner. No batten diagonal and nothing in the niche; but for that push post C bends at 0.81 of its strength as today, the wall rail of the sink bay bends at 0.6, and the rail needs a connector plate to its sink post, because its screws go into end grain."
+        }
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "k66-diagonale-spuelenfach",
+          "seen": {
+            "size": "17b87f3079beb2",
+            "position": "02def98d5b47ec",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "055a44bc2c79e2",
+            "machining": "1f3fbaba5ce097"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "14b089f00bc889",
+            "position": "191c849c15a157",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "17eb243fef09fa",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "1uijbhui",
+          "seen": {
+            "size": "0f58da67403e35",
+            "position": "1c82d186f75a4a",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1356a4dcd87e05",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "3ew9e4c3",
+          "seen": {
+            "size": "02ee7d9b647fcb",
+            "position": "0a09047fdc57ec",
+            "material": "06a294704444ff",
+            "role": "1f8a63f65988f6",
+            "joints": "0b5a8d3fe2f472",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c06-kopfband-oben",
+          "seen": {
+            "size": "149dc9132fabb5",
+            "position": "1a266b83674277",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1784db59346942",
+            "machining": "11a17f54ed7e6d"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c06-kopfband-unten",
+          "seen": {
+            "size": "0c38fabc2dfc3b",
+            "position": "08474becd8bcf6",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1fdc05683ca811",
+            "machining": "07b15f8bd3824d"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k38-diagonale-endrahmen",
+          "seen": {
+            "size": "0f0bda49b072ac",
+            "position": "0f95b748ee0f32",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "0168d9623cd61f",
+            "machining": "06c123c77c69f5"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "Decided anew: the batten of the sink bay stays, with fitted ends and longer screws; no flat steel straps"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "11255685c87e9d"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E82"
+        },
+        {
+          "kind": "concerns",
+          "to": "E52"
+        },
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-b"
+        },
+        {
+          "kind": "concerns",
+          "to": "E81"
+        },
+        {
+          "kind": "concerns",
+          "to": "E116"
+        },
+        {
+          "kind": "concerns",
+          "to": "E117"
+        },
+        {
+          "kind": "concerns",
+          "to": "E121"
+        }
+      ]
+    },
+    {
+      "id": "E124",
+      "kind": "decision",
+      "statement": "Steel angles of the frame: all 30 are narrow angles, 60 × 60 × 2 mm, at most 35 mm wide. The model drew them 60 mm wide, wider than any face of a batten 36 × 56. One size for all of them. Their screws stay: two screws 4 × 30 per leg, and at the three corner angles of the front beams four screws 4 × 35 per leg (E69). On a 36 mm face the two screws of a leg sit one behind the other on the middle of the face; on a 56 mm face they may sit side by side. The product is open and is chosen with the hold-downs (S07, E122): the seven angles at the post tops and the two angles of the end frame (E118) may be the same article, if its holes take their three screws per leg. The two aluminium angle profiles under the oven floor are not meant.",
+      "reason": "Worked out in the plan: 10 of the 30 angles lie with at least one leg on a 36 mm face, where an angle of 60 mm would stand 24 mm proud: the two under the wall rail of the oven bay and the four under the corner-bay supports, each with its leg on the post, and the four at the flat beams over the dishwasher bay with both legs. The other 20 lie on 56 mm faces, where it would stand 4 mm proud. A wider angle would fit those 20, but one size is one line to order and one drilling template, and the width carries nothing: the calculation of the connectors counts the screws, 0.75 kN each, and has asked for steel parts of at most 35 mm from the start (S07). Its highest use, 0.71 at a corner angle of the front beams with four screws in each leg, does not change: the two rows of the 2 × 2 pattern lie about 17 mm apart and 19.5 mm from the edges of the 56 mm face. A screw 4 × 30 goes 28 mm into the wood through the 2 mm leg and does not come out of a 36 mm batten. Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "ordering"
+      ],
+      "links": [
+        {
+          "kind": "joint",
+          "id": "hzrno2tc",
+          "seen": {
+            "self": "12bd134a9ac902"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "y15k28nf",
+          "seen": {
+            "self": "1ef32b110b3bf7"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "pnm15ho4",
+          "seen": {
+            "self": "1ac6baa1b45839"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k88-querbalken-b-zweite-wandbalken",
+          "seen": {
+            "self": "0f04db4f941196"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "1x60rhmo",
+          "seen": {
+            "self": "1603b9d708d03b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "pqbkuhot",
+          "seen": {
+            "self": "0dd3a1a18697dd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "uso9a273",
+          "seen": {
+            "self": "14d90a2b4d045e"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "o6z8jo1w",
+          "seen": {
+            "self": "153225701da667"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k88-querbalken-b-zweite-frontbalken",
+          "seen": {
+            "self": "1e998b25b7cd51"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "zr6a2cd3",
+          "seen": {
+            "self": "1f44f4a2921854"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "ngo1vm6n",
+          "seen": {
+            "self": "1297809b13b3b3"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "a07xl9ly",
+          "seen": {
+            "self": "0b9097f2c11fb1"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "ewxj3y0o",
+          "seen": {
+            "self": "0c3f8a074a39e9"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "8rsf33vq",
+          "seen": {
+            "self": "1f77869ed0adc8"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "khq2d9ix",
+          "seen": {
+            "self": "10d2ea891a3ade"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "4txrcvtp",
+          "seen": {
+            "self": "0ab07e86e5fccd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "l15pdfxa",
+          "seen": {
+            "self": "00ef30f48b4d70"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "9zypy4uu",
+          "seen": {
+            "self": "1db1b1e62c7911"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "7zvuki03",
+          "seen": {
+            "self": "1652736b5d2f48"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "5426o95s",
+          "seen": {
+            "self": "17bcc868551e8e"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "hyuu55bu",
+          "seen": {
+            "self": "1d8229efce88ba"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "n89vib0b",
+          "seen": {
+            "self": "17c53a36135b60"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "ejn4h93u",
+          "seen": {
+            "self": "0b30047a8c8a99"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "8nzmd9ax",
+          "seen": {
+            "self": "1ea483ba70214b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "z8g5oyct",
+          "seen": {
+            "self": "11624ba10b6019"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "i9e35c4k",
+          "seen": {
+            "self": "0b8a1284e980f6"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "0rlywoat",
+          "seen": {
+            "self": "15da92cf0d0206"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "m3keu685",
+          "seen": {
+            "self": "15601721df7daf"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "t8ahq09f",
+          "seen": {
+            "self": "0d95fb7ebe0d4b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "v36a62jt",
+          "seen": {
+            "self": "18b6971571c838"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0650e394dc713b"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "S07"
+        },
+        {
+          "kind": "concerns",
+          "to": "S01"
+        },
+        {
+          "kind": "concerns",
+          "to": "E69"
+        },
+        {
+          "kind": "concerns",
+          "to": "E43"
+        },
+        {
+          "kind": "concerns",
+          "to": "E122"
+        },
+        {
+          "kind": "concerns",
+          "to": "E118"
+        }
+      ]
+    },
+    {
+      "id": "E125",
+      "kind": "decision",
+      "statement": "Battens from the barn: old battens of high quality, sawn by the owner himself at a sawmill; about 400 m, rough 40 × 60 mm, planed to 36 × 56, and 4 m long. The cutting plan is made for bars of 4 m, with 50 mm more per piece and 4 mm to plane off the section; 100 bars are the 400 m. Order of work as before: cut to rough length, two weeks in the kitchen room, then planed, then painted. The plinth frame on the sink wall stays in two pieces (E81): it was divided because the length of the battens was not known; a single piece would now be possible, and it is not changed. As before (E113): the battens carry no grading stamp. They are planned as strength class C16 until graded, and the model states C16, so that the structural check rates every batten: the kitchen is designed to hold with C16, and better battens only add margin; no C24 in the model. Each batten gets a quick check by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; and, because it is barn wood, it is searched for old nails or metal before planing. A batten that fails goes to a use that carries nothing (spacers, packing, noggins without load). Where E93 names the class as unknown, it is C16 by this entry.",
+      "reason": "The length is the fact the plan lacked: until now 3000 mm was assumed for the cutting plan, because the lengths of the battens were not known. As before (E113): sorting class S7 of DIN 4074-1 is assigned to C16, the lower of the two common classes for spruce; planning with it leaves what better battens give as reserve. The check by eye at cutting is what the assumption rests on: a batten that would not pass carries nothing. Old nails in barn wood ruin the knives of the planer.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "ordering"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "ub0re15m",
+          "seen": {
+            "size": "0a6adafaf9d691",
+            "position": "0ae570e937ed8a",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "037864a7b53187",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c04-wandbalken-a-unten",
+          "seen": {
+            "size": "14da6cdf1b6f8a",
+            "position": "1edd51fcedc962",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "03e9b5b7a962f3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vitoiitu",
+          "seen": {
+            "size": "13ff03d987dfb9",
+            "position": "014e0415279751",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "15e7a8fc31f834",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6tvfhec4",
+          "seen": {
+            "size": "13ff03d987dfb9",
+            "position": "175b444f229970",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "0d8e2c4b350b54",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "iohy53rn",
+          "seen": {
+            "size": "1b5fb8077070d4",
+            "position": "1b0dc491eccdf2",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "170aed73033b08",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k64-sockelring-links-zweites",
+          "seen": {
+            "size": "049fb2a7a7473e",
+            "position": "017a6926896628",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1ebf56a81d2083",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "196bad46f92bca"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E81"
+        },
+        {
+          "kind": "concerns",
+          "to": "E72"
+        },
+        {
+          "kind": "concerns",
+          "to": "E93"
+        },
+        {
+          "kind": "concerns",
+          "to": "E52"
+        },
+        {
+          "kind": "concerns",
+          "to": "E80"
+        },
+        {
+          "kind": "concerns",
+          "to": "E103"
+        },
+        {
+          "kind": "concerns",
+          "to": "F13"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E113"
+        }
+      ]
+    },
+    {
+      "id": "E126",
+      "kind": "decision",
+      "statement": "Open shelves: the bottom shelf of the corner bay, the bottom shelf of bay 1 and the four loose boards of the corner bay (levels A and B, two boards each): birch plywood, oiled, all of the same wood. The two bottom shelves are 18 mm thick; the four loose boards are 30 mm (E108, E127). As before (E6) in everything else; changed is the thickness of the loose boards, and the shelves are six parts, not four, since each level of the corner bay is two boards.",
+      "reason": "As before (E6): the same task (heavy pots), the same wear (abrasion, knocks on the edges, grease, mopping water at the bottom), visible together; the same wood as the fronts and end panels. Rejected: solid oak (a second wood, moves, more expensive), stainless-steel sheet on top (noisy, like a commercial kitchen). The earlier text gave all four shelves as 18 mm; the loose boards became thicker instead of getting a load limit (E127).",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "mnk6bu6z",
+          "seen": {
+            "size": "17a223856aa7ae",
+            "position": "1e8be630cc1bbf",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "01610083761680",
+            "machining": "1abaab74571c9e"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "v464dh7t",
+          "seen": {
+            "size": "0097256025de9f",
+            "position": "10fa542116b05e",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0eeb7ddbb957fc",
+            "machining": "12571109010057"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "7q74r08g",
+          "seen": {
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1300ba4ba4a5cb",
+            "machining": "1d8e2ccc307b0a"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zp89t1fs",
+          "seen": {
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1fed3f241709cd",
+            "machining": "1a35cf5bac7078"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "u6tpscn9",
+          "seen": {
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0bf387b9fd0c0f",
+            "machining": "122b031dd03d5b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "e6s92i6c",
+          "seen": {
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1d569e9351256f",
+            "machining": "12571109010057"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0da3fb433e299c"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E1"
+        },
+        {
+          "kind": "concerns",
+          "to": "E96"
+        },
+        {
+          "kind": "concerns",
+          "to": "E127"
+        },
+        {
+          "kind": "concerns",
+          "to": "E108"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E6"
+        }
+      ]
+    },
+    {
+      "id": "E127",
+      "kind": "decision",
+      "statement": "Corner-bay shelves: thicker boards instead of a load limit. The four loose boards are birch plywood 30 mm thick, all four the same, so that each level stays flush (E108). How the thickness came about: first worked out as 24 mm, then set to 27 mm, then, with the corner bay 140 mm longer, to 30 mm.",
+      "reason": "Worked out in the plan: under a lasting 25 kg a front board over the first span of 1008 mm sags 5.3 mm at 18 mm and 3.4 mm at 21 mm, against span/400 = 2.5 mm for a shelf under load for years; at 24 mm it sags 2.4 mm. With the longer corner bay the boards of level B span 1148 mm: 27 mm would use 91–96 % of span/400 under 25 kg per board, 30 mm, the next sheet thickness, 68–72 %, about 40 kg per board (E108). Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "computed",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "ordering"
+      ],
+      "check": {
+        "kind": "dimension",
+        "field": "thickness",
+        "min": 30,
+        "max": 30
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "e6s92i6c",
+          "seen": {
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1d569e9351256f",
+            "machining": "12571109010057"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "u6tpscn9",
+          "seen": {
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0bf387b9fd0c0f",
+            "machining": "122b031dd03d5b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zp89t1fs",
+          "seen": {
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1fed3f241709cd",
+            "machining": "1a35cf5bac7078"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "7q74r08g",
+          "seen": {
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1300ba4ba4a5cb",
+            "machining": "1d8e2ccc307b0a"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0e224c3eb92e31"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E18"
+        },
+        {
+          "kind": "concerns",
+          "to": "E108"
+        },
+        {
+          "kind": "concerns",
+          "to": "E94"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E67"
+        }
+      ]
+    },
+    {
+      "id": "E128",
+      "kind": "decision",
+      "statement": "Boards of the sink bay that get wet: the floor under the pull-out and the two support boards under the sink (E14): black film-faced plywood 24 mm, like the box of the pull-out. Their cut edges and holes are sealed with red-orange acrylic paint (E23), not with resin. As before (E8) in material and look; changed: the sink no longer lies on a floor board of 30 mm but on the two support boards (E14), and the floor is 24 mm.",
+      "reason": "As before (E8): both get wet and are seen together with the box when the pull-out is open; the faces are already sealed by the film, only the edges stay open; dark inside, the light birch front outside. Structure: a good 100 kg, 104 kg with water (E92), lie on the two support boards, which rest on the rails above the sink posts (E14, S05). The figure of the earlier text, less than 0.1 mm of sag for a board of 30 mm, belonged to the floor board that is gone; the structural check reads the floor and both support boards as holding.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "check": {
+        "kind": "dimension",
+        "field": "thickness",
+        "min": 24,
+        "max": 24
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "d5hofsfm",
+          "seen": {
+            "size": "1508a9c552a430",
+            "position": "1684949fe4d7d4",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "04ca6e0e40a41b",
+            "machining": "1d72855b82b07c"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ly05d0sq",
+          "seen": {
+            "size": "180bd9afe92892",
+            "position": "0a6629eeb1a78a",
+            "material": "0109462fb41437",
+            "role": "11c5cb51cd1a3e",
+            "joints": "03a1febafe8c9e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "1wcpyqoh",
+          "seen": {
+            "size": "180bd9afe92892",
+            "position": "0d799254d098a4",
+            "material": "0109462fb41437",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0ddb0e2b20b630",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0df1426bafe126"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E14"
+        },
+        {
+          "kind": "concerns",
+          "to": "E23"
+        },
+        {
+          "kind": "concerns",
+          "to": "S05"
+        },
+        {
+          "kind": "raises",
+          "to": "F15"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E8"
+        }
+      ]
+    },
+    {
+      "id": "E129",
+      "kind": "decision",
+      "statement": "Oven bay: both side walls and the floor under the oven: birch plywood 18 mm, oiled. The outer faces of the side walls stay where they are; the niche is 564 mm wide. The floor rests on the aluminium angles on the side walls. Its top edge is set at fitting with a gauge from the underside of the front beams, so that the niche measures 593–594 mm in height (E90): 235 mm above the floor in the model, not 220 as before. It reaches from 90 to 582 mm depth, to the front edges of the side walls, not to 600; at the back a ventilation slot of 34 mm stays in front of the wall rail (E111), not 30.",
+      "reason": "As before (E10): Bosch asks for a niche 560–568 mm wide, and the intermediate floor needs a ventilation cut-out of at least 20 mm. The oven is screwed into the side walls; plywood holds that even after being fitted and removed several times. The left side wall is seen from the corner bay together with the birch shelves. The three figures follow later decisions: the height of the niche governs the place of the floor (E75, E90), and the floor ends with the side walls, 18 mm behind the front of the frame.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "check": {
+        "kind": "dimension",
+        "field": "thickness",
+        "min": 18,
+        "max": 18
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "ddn8ly9h",
+          "seen": {
+            "size": "170ecf403d15e2",
+            "position": "0ec1d8ea25c1c1",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0fec1f77e19c0a",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "x5encq3a",
+          "seen": {
+            "size": "170ecf403d15e2",
+            "position": "0f38548476ded4",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0d5186690efb63",
+            "machining": "03e18498563081"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "4s45yzkc",
+          "seen": {
+            "size": "12db8659cdaf99",
+            "position": "17028622e3c62d",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1f6ecce447099e",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "145732114682c7"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E75"
+        },
+        {
+          "kind": "concerns",
+          "to": "E90"
+        },
+        {
+          "kind": "concerns",
+          "to": "E111"
+        },
+        {
+          "kind": "concerns",
+          "to": "E108"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E10"
+        }
+      ]
+    },
+    {
+      "id": "E130",
+      "kind": "decision",
+      "statement": "Grain direction of the sink supports (E14): the face veneers run along the long side of the boards, 580 mm (F16).",
+      "reason": "The earlier text gave the long side as 600 mm; the boards are 580 mm long in the model, and the correction to the requirement already says so.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "ly05d0sq",
+          "field": "grain",
+          "seen": {
+            "grain": "09ead780bcc5a3"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "1wcpyqoh",
+          "field": "grain",
+          "seen": {
+            "grain": "09ead780bcc5a3"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0ace33b64839ac"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E14"
+        },
+        {
+          "kind": "concerns",
+          "to": "F16"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E22"
+        }
+      ]
+    },
+    {
+      "id": "E131",
+      "kind": "decision",
+      "statement": "Waste under the sink: a pull-out on full-extension runners. The box must come out completely for cleaning. The box is made of black film-faced plywood; the waste stands in removable bins. The joint between the sink and the slate is closed with silicone: 5 mm all round (E84), not 2 and 3 mm as before.",
+      "reason": "As before (E7): a trolley on the shelf would not come out far enough, because the shelf lies 100 mm above the kitchen floor and the plinth sits in front of it. A trolley on the kitchen floor would need the frame below to be rebuilt. The joint moves about 1 mm under load and needs at least 5 mm (S05, E84).",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "n1lvtuqn",
+          "seen": {
+            "size": "1f87c566423aa3",
+            "position": "0f1275750f0b2f",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "14834d1cdadd44",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "7f8wjpjc",
+          "seen": {
+            "size": "1f87c566423aa3",
+            "position": "08b1a07d995256",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "1fcb2a3532799f",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6hs0zpnf",
+          "seen": {
+            "size": "13e2ec391f36c9",
+            "position": "1b4b7a14191f24",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "0c31b924b12029",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m85dow8j",
+          "seen": {
+            "size": "11e565b13f69f5",
+            "position": "1f62f0b18deb8b",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "09975a8fbc832b",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m3u4gj3v",
+          "seen": {
+            "size": "087cce696ab327",
+            "position": "0abec7f18bb03f",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "15bda612308600",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "kgddtbg8",
+          "seen": {
+            "size": "0863e6be91e250",
+            "position": "1c69b6349e2c57",
+            "material": "0ae9cc839f5088",
+            "role": "0dd9f0b1d73fc6",
+            "joints": "05827f0bc60583",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "1f92d6f1128412"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E84"
+        },
+        {
+          "kind": "concerns",
+          "to": "E48"
+        },
+        {
+          "kind": "concerns",
+          "to": "E115"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E7"
+        }
+      ]
+    },
+    {
+      "id": "E132",
+      "kind": "requirement",
+      "statement": "There is no cork on the rim of the sink. The slate rests on the fibre cement, which reaches to 3 mm short of the sink (E42). Towards the rim there is only a seal joint of natural-stone silicone, 5 mm (E84), which carries nothing.",
+      "reason": "The joint was given as about 3 mm; it moves about 1 mm under load and needs at least 5 mm (S05, E84). In the model the rim of the sink lies 5 mm below the slate.",
+      "status": "decided",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "eicc7vat",
+          "seen": {
+            "size": "078e9e1720fb74",
+            "position": "1f658833bc0543",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "0620ca08387ac1",
+            "machining": "1450409867bb12"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "47o9nah1",
+          "seen": {
+            "size": "09220bd8943bfc",
+            "position": "15063778db3ac2",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "01e6017bd833ed",
+            "machining": "14924d39a43340"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "b7qpvtqt",
+          "seen": {
+            "size": "0210985fd1405e",
+            "position": "09c77f7b0d992c",
+            "material": "1df4c663e44b75",
+            "role": "0136bfa06e6d49",
+            "joints": "0d15afaa7e3570",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "okfk76ul",
+          "seen": {
+            "size": "0210985fd1405e",
+            "position": "12b40bf0946094",
+            "material": "1df4c663e44b75",
+            "role": "0136bfa06e6d49",
+            "joints": "04039ff296f0b7",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "026f510dca0feb"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E84"
+        },
+        {
+          "kind": "concerns",
+          "to": "E42"
+        },
+        {
+          "kind": "concerns",
+          "to": "S05"
+        },
+        {
+          "kind": "concerns",
+          "to": "E33"
+        },
+        {
+          "kind": "concerns",
+          "to": "K-F4"
+        },
+        {
+          "kind": "supersedes",
+          "to": "F4"
+        }
+      ]
+    },
+    {
+      "id": "E133",
+      "kind": "decision",
+      "statement": "Corner-bay shelves of levels A and B: the four loose boards go to the walls, to 3 mm from the tiles on both walls, and the rear board of each level is notched around the posts it meets, 2 mm air, like the bottom shelf. Level B, along the hob wall: the rear board 1253 × 306 mm with notches around the corner post and the middle post at the wall, the front board 1253 × 261. Level A, along the sink wall: the rear board 306 × 1103 with notches around the corner post and post B at the wall, the front board 261 × 1103. The boards stay loose and removable, nothing threaded in (E18, E94); they are no longer interchangeable, since the rear board of a level is wider than its front board and notched. They come out to the front: the front board first, then the rear board is drawn forward off its posts and lifted out. The edges at the walls and the notches are fitted on site: the 3 mm to the tiles are drawn for a wall gap of 10 mm, which is assumed until the frame stands at the wall (E53). The three short seat blocks on the posts are lengthened downwards, so that each ends 2 mm above the shelf below it: 150 mm under the upper corner-bay support of the sink wall, 133 mm under the second batten of beam A at the corner post and at post B. They stay hanging on their screws, with air: the shelf stays loose and does not carry them.",
+      "reason": "Worked out in the plan: the boards ended 38 mm in front of the back face of the frame, 48 mm in front of the tiles, and lay on the supports of the sink wall by 18 mm only; now they lie on the full 56 mm of those supports. In the strip the boards newly cover stands nothing but the three posts: there is no rear panel in the corner bay (E5) and no room element, and the angles under the supports sit below the boards. All four notches lie at corners of their boards and are open towards the wall, so each board slides in from the front; 152 mm are clear above level B and 135 mm above level A. The four boards still come from one sheet of 30 mm. The rear board of level B weighs about 8.0 kg instead of 6.6 kg, about 4 % more on its supports under 25 kg of load. The seat blocks: their screws, which govern, do not depend on the length of the block; the two figures that do, shear and bending in the block under the second batten of beam A, fall from 0.33 and 0.04 of the strength to 0.30 and 0.03 of it. That the rear edges go to 3 mm from the tiles, and not only to the back face of the frame, is the recommendation of the plan, taken with the yes to the whole proposal. Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "carpentry",
+        "statics"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "7q74r08g",
+          "seen": {
+            "size": "0112a9bb724c1f",
+            "position": "0d13aa55337fa9",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1300ba4ba4a5cb",
+            "machining": "1d8e2ccc307b0a"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zp89t1fs",
+          "seen": {
+            "size": "108f653e789c13",
+            "position": "039adf8afac94f",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1fed3f241709cd",
+            "machining": "1a35cf5bac7078"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "u6tpscn9",
+          "seen": {
+            "size": "0764d49ac719eb",
+            "position": "1c400bcda75e47",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0bf387b9fd0c0f",
+            "machining": "122b031dd03d5b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "e6s92i6c",
+          "seen": {
+            "size": "1c81087726273e",
+            "position": "0d03774a623f4d",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1d569e9351256f",
+            "machining": "12571109010057"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "b02-eckfach-sitzklotz-468",
+          "seen": {
+            "size": "01caf65cc28133",
+            "position": "0dc5eca4a0bbfe",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1ae391025ea39e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c04-sitz-a-eckpfosten",
+          "seen": {
+            "size": "01cd5180236c14",
+            "position": "012d2fb5cb21ed",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0f2392afb5c786",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c04-sitz-a-pfosten-b",
+          "seen": {
+            "size": "01cd5180236c14",
+            "position": "1cdc1375001f66",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "185838b991b1d7",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "5kk5806e",
+          "seen": {
+            "size": "177aea6e781325",
+            "position": "0e957887158df9",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "069f471878b01e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "fedqe5c9",
+          "seen": {
+            "size": "18a6defff6b8a9",
+            "position": "04536b85b37775",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0495b3c52654c9",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "yxfogw5a",
+          "seen": {
+            "size": "1329da5a9c1681",
+            "position": "007578a87a742f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "071c7c5e425643",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "a3ooj3y9",
+          "seen": {
+            "size": "1ac49c580d6519",
+            "position": "1d9b3bb3ecd509",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "165ddf69bd6e05",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "3z33z746",
+          "seen": {
+            "size": "1ac49c580d6519",
+            "position": "1b6306d67feb11",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1bc166ac98ced1",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k86-ausklinkung-b-eckpfosten",
+          "seen": {
+            "self": "03e98dc3704495"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k86-ausklinkung-b-pfosten-mitte",
+          "seen": {
+            "self": "1e16e9bc12d1fa"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k86-ausklinkung-a-eckpfosten",
+          "seen": {
+            "self": "03e98dc3704495"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "k86-ausklinkung-a-pfosten-b",
+          "seen": {
+            "self": "1099578183a167"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "081a2445ecdb48"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E94"
+        },
+        {
+          "kind": "concerns",
+          "to": "E127"
+        },
+        {
+          "kind": "concerns",
+          "to": "E126"
+        },
+        {
+          "kind": "concerns",
+          "to": "E53"
+        },
+        {
+          "kind": "concerns",
+          "to": "E96"
+        },
+        {
+          "kind": "concerns",
+          "to": "E5"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-a"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-b"
+        },
+        {
+          "kind": "concerns",
+          "to": "E134"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E18"
+        }
+      ]
+    },
+    {
+      "id": "E134",
+      "kind": "decision",
+      "statement": "Corner-bay supports on the sink wall: a short post 36 × 254 × 56 under the lower support and a screwed seat block 36 × 150 × 56 under the upper one, both on the face of the corner post (offcuts, no batten length changes). The seat block is 150 mm long, not 120: lengthened downwards, it ends 2 mm above the shelf of level B (E133). The ways of the loose shelves out to the front stay free. As before (S01): as first modelled, each support was a cantilever of 998 mm on one angle (17.5–22 N/mm²); with the seat 5.8 N/mm².",
+      "reason": "The two screws of the block into the corner post carry the seat, 0.46 kN of 2.46 kN, and do not depend on its length; the top screw stays at least 60 mm below the top of the block. Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "computed",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics"
+      ],
+      "check": {
+        "kind": "stands"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "a3ooj3y9",
+          "seen": {
+            "size": "1ac49c580d6519",
+            "position": "1d9b3bb3ecd509",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "165ddf69bd6e05",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "3z33z746",
+          "seen": {
+            "size": "1ac49c580d6519",
+            "position": "1b6306d67feb11",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1bc166ac98ced1",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "b02-eckfach-stuetze-250",
+          "seen": {
+            "size": "14559c14b29f7f",
+            "position": "10d88e3278cd06",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0cf7f83f073cdf",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "b02-eckfach-sitzklotz-468",
+          "seen": {
+            "size": "01caf65cc28133",
+            "position": "0dc5eca4a0bbfe",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1ae391025ea39e",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0ee7f874647f62"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E133"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-b"
+        },
+        {
+          "kind": "supersedes",
+          "to": "S01"
+        }
+      ]
+    },
+    {
+      "id": "E135",
+      "kind": "decision",
+      "statement": "Bracing of the dishwasher bay and its niche: the diagonal batten in the back field of the sink bay stays; no flat steel straps are fitted. Its ends are cut to fit (E136): the foot level, so that it stands flat on the sink-bay floor above the bottom wall rail; the head with two cuts, plumb against the lower partition C and level under the wall rail of the sink bay, so that it sits in that corner in front of sink post C. Two screws 5 × 120 per end, through the foot and the floor into the rail, and through the head and the partition into the sink post; two more screws 4 × 50 through the floor into the rail beside the foot, and one more screw 4 × 40 through the partition into the sink post below the head. As before (E82): a second diagonal batten 36 × 56 in the end frame behind the removable end panel, with 2 screws 5 × 100 per end; one hold-down strap at the foot of the front end post of the sink side and a second one at the foot of each of the two front posts of the oven bay (E122). Nothing stands behind the dishwasher: the niche is 600 deep from the rear panel to the front posts, 606 wide and 849 high, and the plinth frame ends at post C. The appliance stands at its data-sheet size 600 × 600 × 845, at most about 20–25 mm forward of the rear panel, so that its hoses run in its rear recess under cross rail C into the sink bay; its door ends at most flush with the slate edge. The two knee braces at the inner corner stay (S08-b).",
+      "reason": "Worked out in the plan: a full diagonal fits none of the three fields. Under the sink it would cross the socket or the left valve and the access window; behind the dishwasher the appliance stands 20 mm from the back of the frame; in the corner bay the wall plane is taken by the shelf supports and the boards. Crossed flat steel straps behind the dishwasher hold one way only, because the foot of the end post is tied to nothing along the wall (E123). The batten holds both ways, because both its ends stand on parts tied into the base. Pressed, by a push towards the corner, the head bears by contact on the partition and under the wall rail at 0.36 of the strength across the grain, the foot bears on the floor at 0.19 of it, and the two screws of the foot keep it from sliding on the film at 0.31 of their capacity. Pulled, by a push away from the corner, the screws carry it: 0.18 at the foot and 0.19 at the head, pulled out and in shear together. These figures count the floor and the partition as held, which the added screws beside each end make true; with the plywood counted as a loose spacer they read 0.76, 0.65 and 0.50 instead. As before (E82): along the sink wall the dishwasher bay is held at its top by the screwed fibre cement, which passes the force to post C at the wall and through the sink post into the diagonal: 1.09 kN in the diagonal, post C in bending 0.81 at C16 (0.54 at C24), the screws through the shear wall 0.3 of their capacity. The pull test at the end of the dishwasher bay before the slate shows it. Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "computed",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "k66-diagonale-spuelenfach",
+          "seen": {
+            "size": "17b87f3079beb2",
+            "position": "02def98d5b47ec",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "055a44bc2c79e2",
+            "machining": "1f3fbaba5ce097"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k38-diagonale-endrahmen",
+          "seen": {
+            "size": "0f0bda49b072ac",
+            "position": "0f95b748ee0f32",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "0168d9623cd61f",
+            "machining": "06c123c77c69f5"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "14b089f00bc889",
+            "position": "191c849c15a157",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "17eb243fef09fa",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "sy266mny",
+          "seen": {
+            "size": "104d5886f281e6",
+            "position": "1ef1e99a77adff",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "11dcf619a71ce3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vxtj5c13",
+          "seen": {
+            "size": "0f58da67403e35",
+            "position": "033a8e93b3ff5b",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1bafd787d4d706",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "cjffi6jz",
+          "seen": {
+            "size": "18a6defff6b8a9",
+            "position": "0171778db986c6",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1be65befbc9a3b",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lq7tfayx",
+          "seen": {
+            "size": "18a6defff6b8a9",
+            "position": "004ed169124250",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0d713634911a39",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "9zueq3vh",
+          "seen": {
+            "size": "0e0654f97148c7",
+            "position": "0ac4d5a6f1d3a0",
+            "material": "0f99aabb0a6eec",
+            "role": "0136bfa06e6d49",
+            "joints": "15202279b28c9e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "d5hofsfm",
+          "seen": {
+            "size": "1508a9c552a430",
+            "position": "1684949fe4d7d4",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "04ca6e0e40a41b",
+            "machining": "1d72855b82b07c"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ci4gkstj",
+          "seen": {
+            "size": "07aafb29e944dd",
+            "position": "1e41f20f7c41c1",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "11e15ad41aaec9",
+            "machining": "10f9e971ba8431"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "n1hs9r20",
+          "seen": {
+            "size": "0596351a07c18b",
+            "position": "0f3f166b09ce6a",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "02124cac0532d8",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k66-diagonale-fuss",
+          "seen": {
+            "self": "0b88cd4eed2afd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k66-diagonale-kopf",
+          "seen": {
+            "self": "0fe4f0a8616790"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "kwlwa4s1",
+          "seen": {
+            "self": "017154ca2f1eee"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "1sy1kxsz",
+          "seen": {
+            "self": "10ed04ce575dc0"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "08f0130f08af8f"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E52"
+        },
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "E56"
+        },
+        {
+          "kind": "concerns",
+          "to": "E35"
+        },
+        {
+          "kind": "concerns",
+          "to": "E116"
+        },
+        {
+          "kind": "concerns",
+          "to": "E121"
+        },
+        {
+          "kind": "concerns",
+          "to": "E122"
+        },
+        {
+          "kind": "concerns",
+          "to": "E136"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-b"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E123"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E82"
+        }
+      ]
+    },
+    {
+      "id": "E136",
+      "kind": "decision",
+      "statement": "The four sloping battens are cut to fit at both ends, so that each bears with its whole end face: the diagonal in the back field of the sink bay, the diagonal of the end frame of the sink side, and the two knee braces at the inner corner. The model draws each with its real ends: its box is the stock piece, and its length in the cutting list and in the bar plan is the length over the long points. Angles are given from the square end. Diagonal of the sink bay, 46.62° to the level: 676 mm over the points; foot cut level at 43.38°, so that it stands flat on the sink-bay floor; head with two cuts that meet in a ridge 26.4 mm from its lower edge, plumb at 46.62° against the lower partition C and level at 43.38° under the wall rail of the sink bay. Diagonal of the end frame, 54.22° to the level: 920.1 mm over the points; foot cut plumb at 54.22° against the end post at the wall; head with two cuts that meet in a ridge 12.3 mm from its lower edge, plumb at 54.22° against the end post at the front and level at 35.78° under the cross beam of the end. Upper knee brace, 45°: 335.8 mm over the points, both ends cut at 45°. Lower knee brace, 45°: 355.8 mm over the points, both ends cut at 45°. Each is scribed on the standing frame before it is cut.",
+      "reason": "Worked out in the plan from the model: until the model could describe an end sawn at an angle, each of the four was drawn as a square-ended box 0.2 mm short of its field, and the cutting list gave them too short by 81.5, 67.7, 72 and 112 mm. Each keeps the axis it was drawn with; the ridge of a head with two cuts is where that axis puts the corner it sits in. The fitted foot of the diagonal of the sink bay begins 1463.7 mm from the corner of the frame: 3.7 mm beside the socket of the dishwasher and 69 mm below the access window. With bars of 4 m there is batten enough for the longer pieces (E125).",
+      "status": "inModel",
+      "known": "computed",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "k66-diagonale-spuelenfach",
+          "seen": {
+            "size": "17b87f3079beb2",
+            "position": "02def98d5b47ec",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "055a44bc2c79e2",
+            "machining": "1f3fbaba5ce097"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k38-diagonale-endrahmen",
+          "seen": {
+            "size": "0f0bda49b072ac",
+            "position": "0f95b748ee0f32",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "0168d9623cd61f",
+            "machining": "06c123c77c69f5"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c06-kopfband-oben",
+          "seen": {
+            "size": "149dc9132fabb5",
+            "position": "1a266b83674277",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1784db59346942",
+            "machining": "11a17f54ed7e6d"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c06-kopfband-unten",
+          "seen": {
+            "size": "0c38fabc2dfc3b",
+            "position": "08474becd8bcf6",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1fdc05683ca811",
+            "machining": "07b15f8bd3824d"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k66-diagonale-fuss",
+          "seen": {
+            "self": "0b88cd4eed2afd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k66-diagonale-kopf",
+          "seen": {
+            "self": "0fe4f0a8616790"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k39-endrahmen-pfosten-wand",
+          "seen": {
+            "self": "0c81acec005ce7"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k39-endrahmen-pfosten-front",
+          "seen": {
+            "self": "1e2dce06459044"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "c07-kopfband-oben-os",
+          "seen": {
+            "self": "008a2ab5e29e20"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "c07-kopfband-oben-ls",
+          "seen": {
+            "self": "1a470eb384c393"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "c07-kopfband-unten-os",
+          "seen": {
+            "self": "07ff17760d9e40"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "c07-kopfband-unten-ls",
+          "seen": {
+            "self": "02f8d76344a2be"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "01ea9f23a29da7"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E135"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-b"
+        },
+        {
+          "kind": "concerns",
+          "to": "E125"
+        },
+        {
+          "kind": "concerns",
+          "to": "F13"
+        }
+      ]
+    },
+    {
+      "id": "E137",
+      "kind": "decision",
+      "statement": "The two steel angles at the ends of the doubled cross beam B sit on the free side of its second batten: one in the corner with wall beam A of the sink side, one in the corner with the inner front beam A of the sink side. Each is a narrow angle 60 × 60 × 2, at most 35 mm wide, with four screws 4 × 30, two per leg (E124); it is the same angle as before, moved, and the number of angles stays 30. The first batten keeps its two screws 5 × 80 into the end grain at each end.",
+      "reason": "Worked out in the plan: the angle was drawn on the side of the first batten where the second batten lies glued to it, and on its other side only 14 mm of the wall beam and of the front beam remain, so it had no place. The second batten is glued to the first over its full face and screwed with two screws 5 × 70 (E80): the two are one pair, and the angle on the free side of the pair carries its end as before. The calculation of the connectors counts the screws in each leg, 0.75 kN each with 0.7 for the lever: 1.05 kN per angle, on whichever batten of the pair it sits. Under the upper bound of a load of 1 kN on the slate edge that the cross beam takes alone, 0.75 kN at one end, that is 0.71 of the angle, as before. New is only what passes through the glue line from the first batten to the second: half of that load, about 0.03 N/mm², 0.02 of the strength of the glue line. Hand calculation, checked by no competent person.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "carpentry"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "k63-querbalken-b-zweite",
+          "seen": {
+            "size": "07d25795d5d9ac",
+            "position": "15e9a269383592",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1aa1aa0c37c5db",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "4lap2f6y",
+          "seen": {
+            "size": "07d25795d5d9ac",
+            "position": "0ee60d635185c0",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "126d421843845c",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ub0re15m",
+          "seen": {
+            "size": "0a6adafaf9d691",
+            "position": "0ae570e937ed8a",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "037864a7b53187",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lff1326v",
+          "seen": {
+            "size": "196b72a57fd492",
+            "position": "07c4ebded1ee8b",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0b0a469536487a",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "12wqnjwa",
+          "seen": {
+            "self": "14acbfedea7e3b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "b44ugv2y",
+          "seen": {
+            "self": "11452f114069ed"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k88-querbalken-b-zweite-wandbalken",
+          "seen": {
+            "self": "0f04db4f941196"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k88-querbalken-b-zweite-frontbalken",
+          "seen": {
+            "self": "1e998b25b7cd51"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k63-querbalken-b-doppel",
+          "seen": {
+            "self": "0243de81cc3a5f"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "171373362b5535"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E124"
+        },
+        {
+          "kind": "concerns",
+          "to": "E80"
+        },
+        {
+          "kind": "concerns",
+          "to": "S07"
+        }
+      ]
     }
   ],
-  "lastEntryNo": 119,
+  "lastEntryNo": 137,
   "freeEntryNos": [
     [
       2,

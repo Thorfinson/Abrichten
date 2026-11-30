@@ -5,7 +5,7 @@
   "displayUnit": "mm",
   "language": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T07:52:00.000Z",
+  "updatedAt": "2026-11-29T08:01:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -72,8 +72,8 @@
     },
     {
       "id": "hw-zuganker",
-      "name": "Hold-down / narrow angle 2 mm, ≤ 35 mm wide, 3 + 3 × 4×40 each (E54; place inside or at the back, where visible black or RAL 7016, E43; product open)",
-      "nameEn": "Hold-down / narrow angle 2 mm, ≤ 35 mm wide, 3 + 3 × 4×40 each (E54; place inside or at the back, where visible black or RAL 7016, E43; product open)",
+      "name": "Hold-down strap at the foot of a post, 2 mm, ≤ 35 mm wide, 3 + 3 × 4×40 each (E54, E82, E122; place inside or at the back, where visible black or RAL 7016, E43; product open)",
+      "nameEn": "Hold-down strap at the foot of a post, 2 mm, ≤ 35 mm wide, 3 + 3 × 4×40 each (E54, E82, E122; place inside or at the back, where visible black or RAL 7016, E43; product open)",
       "category": "other",
       "unitPrice": 0,
       "accessories": [
@@ -115,6 +115,19 @@
         "bottomRaiseMm": 13,
         "sideThicknessMm": 15
       }
+    },
+    {
+      "category": "other",
+      "unitPrice": 0,
+      "id": "k82-pfostenkopfwinkel",
+      "name": "Narrow angle at the top of a post, 2 mm, ≤ 35 mm wide, 3 + 3 × 4×40 each (E54, E122; place inside or at the back, where visible black or RAL 7016, E43; product open)",
+      "nameEn": "Narrow angle at the top of a post, 2 mm, ≤ 35 mm wide, 3 + 3 × 4×40 each (E54, E122; place inside or at the back, where visible black or RAL 7016, E43; product open)",
+      "accessories": [
+        {
+          "name": "Screw 4×40 (ETA, countersunk head)",
+          "quantity": 6
+        }
+      ]
     }
   ],
   "customMaterials": [
@@ -816,7 +829,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 3
+              "quantity": 2
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -938,7 +955,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 3
+              "quantity": 2
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -968,7 +989,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 2
+              "quantity": 1
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -998,7 +1023,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 2
+              "quantity": 1
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -1101,7 +1130,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 2
+              "quantity": 1
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -1131,7 +1164,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 2
+              "quantity": 1
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -1234,7 +1271,11 @@
           "hardware": [
             {
               "hardwareId": "hw-zuganker",
-              "quantity": 2
+              "quantity": 1
+            },
+            {
+              "hardwareId": "k82-pfostenkopfwinkel",
+              "quantity": 1
             }
           ]
         },
@@ -2149,11 +2190,11 @@
           "id": "b02-eckfach-sitzklotz-468",
           "name": "Corner bay seat block, sink wall, 468 (S01, recommended)",
           "width": 36,
-          "height": 120,
+          "height": 150,
           "depth": 56,
           "position": {
             "x": 0,
-            "y": 452,
+            "y": 422,
             "z": 56
           },
           "rotation": {
@@ -2198,11 +2239,11 @@
           "id": "c04-sitz-a-eckpfosten",
           "name": "Seat block under the second batten A at the corner post (S08-a)",
           "width": 36,
-          "height": 120,
+          "height": 133,
           "depth": 56,
           "position": {
             "x": 0,
-            "y": 653,
+            "y": 640,
             "z": 56
           },
           "rotation": {
@@ -2222,11 +2263,11 @@
           "id": "c04-sitz-a-pfosten-b",
           "name": "Seat block under the second batten A at post B, wall (S08-a)",
           "width": 36,
-          "height": 120,
+          "height": 133,
           "depth": 56,
           "position": {
             "x": 0,
-            "y": 653,
+            "y": 640,
             "z": 998
           },
           "rotation": {
@@ -2245,11 +2286,11 @@
         {
           "id": "c06-kopfband-oben",
           "name": "Knee brace, inner corner, top, 45° (S08-b)",
-          "width": 263.8,
+          "width": 335.8,
           "height": 56,
           "depth": 36,
           "position": {
-            "x": 290.1,
+            "x": 254.1,
             "y": 829,
             "z": 688
           },
@@ -2264,16 +2305,38 @@
           "role": "substructure",
           "origin": "stock",
           "front": "+x",
-          "partNo": 80
+          "partNo": 80,
+          "endCuts": [
+            {
+              "end": "min",
+              "across": "thickness",
+              "cuts": [
+                {
+                  "angle": 45,
+                  "long": "max"
+                }
+              ]
+            },
+            {
+              "end": "max",
+              "across": "thickness",
+              "cuts": [
+                {
+                  "angle": 45,
+                  "long": "max"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "c06-kopfband-unten",
           "name": "Knee brace, inner corner, bottom, 45° (S08-b)",
-          "width": 243.8,
+          "width": 355.8,
           "height": 36,
           "depth": 56,
           "position": {
-            "x": 266.1,
+            "x": 210.1,
             "y": 64,
             "z": 628
           },
@@ -2288,7 +2351,29 @@
           "role": "substructure",
           "origin": "stock",
           "front": "+x",
-          "partNo": 81
+          "partNo": 81,
+          "endCuts": [
+            {
+              "end": "min",
+              "across": "width",
+              "cuts": [
+                {
+                  "angle": 45,
+                  "long": "max"
+                }
+              ]
+            },
+            {
+              "end": "max",
+              "across": "width",
+              "cuts": [
+                {
+                  "angle": 45,
+                  "long": "max"
+                }
+              ]
+            }
+          ]
         },
         {
           "materialId": "fichte",
@@ -2298,12 +2383,12 @@
           "front": "+x",
           "id": "k38-diagonale-endrahmen",
           "name": "Diagonal, end frame of the sink side (E65)",
-          "width": 852.4,
+          "width": 920.1,
           "height": 36,
           "depth": 56,
           "position": {
-            "x": -126.19999999999999,
-            "y": 474.5,
+            "x": -169.654,
+            "y": 461.109,
             "z": 2696
           },
           "rotation": {
@@ -2312,7 +2397,34 @@
             "z": 54.22
           },
           "grainDirection": "width",
-          "partNo": 83
+          "partNo": 83,
+          "endCuts": [
+            {
+              "end": "max",
+              "across": "thickness",
+              "cuts": [
+                {
+                  "angle": 54.22,
+                  "long": "max"
+                },
+                {
+                  "angle": 35.78,
+                  "long": "min"
+                }
+              ],
+              "ridge": 12.3
+            },
+            {
+              "end": "min",
+              "across": "thickness",
+              "cuts": [
+                {
+                  "angle": 54.22,
+                  "long": "min"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "k61-frontbalken-innen-unten",
@@ -2525,11 +2637,11 @@
           "name": "Diagonal, back field of the sink bay (E82)",
           "width": 36,
           "height": 56,
-          "depth": 594.5,
+          "depth": 676,
           "position": {
             "x": 0,
-            "y": 331.5,
-            "z": 1427.5
+            "y": 322.436,
+            "z": 1378.187
           },
           "rotation": {
             "x": -46.62,
@@ -2537,7 +2649,34 @@
             "z": 0
           },
           "grainDirection": "depth",
-          "partNo": 92
+          "partNo": 92,
+          "endCuts": [
+            {
+              "end": "max",
+              "across": "width",
+              "cuts": [
+                {
+                  "angle": 46.62,
+                  "long": "max"
+                },
+                {
+                  "angle": 43.38,
+                  "long": "min"
+                }
+              ],
+              "ridge": 26.4
+            },
+            {
+              "end": "min",
+              "across": "width",
+              "cuts": [
+                {
+                  "angle": 43.38,
+                  "long": "max"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "k72-auflage-herdwand-250-zweite",
@@ -3553,12 +3692,12 @@
               "type": "wood_screw",
               "diameter": 4,
               "length": 50,
-              "quantity": 4,
+              "quantity": 6,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
-          "note": "from above through the floor into the rail, pre-drilled",
+          "note": "from above through the floor into the rail, pre-drilled; two of the six beside the foot of the sink-bay diagonal, one on each side, so that the floor is held where the diagonal pushes and pulls (E135)",
           "fastenFrom": "b"
         },
         {
@@ -3835,7 +3974,7 @@
             {
               "id": "z90kqj6c",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -3852,7 +3991,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain. Only holds the position now; the corner is carried by the seat block under the second batten (S08-a)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. Only holds the position now; the corner is carried by the seat block under the second batten (S08-a, E124)"
         },
         {
           "id": "wpl0gg4f",
@@ -3901,7 +4040,7 @@
             {
               "id": "61jtp1j6",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -3918,7 +4057,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain"
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)"
         },
         {
           "id": "og6ytezm",
@@ -3967,7 +4106,7 @@
             {
               "id": "2m0oy3jc",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -3984,7 +4123,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain"
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)"
         },
         {
           "id": "5nju9buv",
@@ -4094,7 +4233,7 @@
             {
               "id": "7kc8ovxh",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4111,7 +4250,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled, the two rows about 17 mm apart (S07, E124); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
         },
         {
           "id": "ewxj3y0o",
@@ -4127,7 +4266,7 @@
             {
               "id": "0b2azd7i",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4144,7 +4283,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled, the two rows about 17 mm apart (S07, E124); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
         },
         {
           "id": "f6hsuqur",
@@ -4189,28 +4328,9 @@
               "quantity": 2,
               "headType": "countersunk",
               "material": "steel"
-            },
-            {
-              "id": "42f73tjy",
-              "type": "angle_bracket",
-              "diameter": 60,
-              "length": 60,
-              "quantity": 1,
-              "headType": "pan",
-              "material": "steel"
-            },
-            {
-              "id": "ixmasaiy",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 30,
-              "quantity": 4,
-              "headType": "pan",
-              "material": "steel",
-              "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain"
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; the narrow angle of this end sits on the free side of the second batten beside it (E137)"
         },
         {
           "id": "gc6mpdvl",
@@ -4281,7 +4401,7 @@
             {
               "id": "t2k1eovz",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4298,7 +4418,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "fastenFrom": "a"
         },
         {
@@ -4347,7 +4467,7 @@
             {
               "id": "ylc17a7g",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4364,7 +4484,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "fastenFrom": "a"
         },
         {
@@ -4452,7 +4572,7 @@
             {
               "id": "fkysujnt",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4469,7 +4589,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled; angle ≤ 35 mm wide, or only the screws in the side grain count (S07); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, 4 × 4×35 per leg in a 2 × 2 pattern by drilling template, pre-drilled, the two rows about 17 mm apart (S07, E124); 4×35 instead of 4×40, which would come through the 36 mm batten (E69)"
         },
         {
           "id": "suwbmua8",
@@ -4588,7 +4708,7 @@
             {
               "id": "9z8efrdv",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4605,7 +4725,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain"
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)"
         },
         {
           "id": "o6z8jo1w",
@@ -4630,7 +4750,7 @@
             {
               "id": "i5g7g54l",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4647,7 +4767,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain"
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)"
         },
         {
           "id": "7r9dq4fz",
@@ -4785,28 +4905,9 @@
               "quantity": 2,
               "headType": "countersunk",
               "material": "steel"
-            },
-            {
-              "id": "9t9kl2yf",
-              "type": "angle_bracket",
-              "diameter": 60,
-              "length": 60,
-              "quantity": 1,
-              "headType": "pan",
-              "material": "steel"
-            },
-            {
-              "id": "585gla49",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 30,
-              "quantity": 4,
-              "headType": "pan",
-              "material": "steel",
-              "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain"
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; the narrow angle of this end sits on the free side of the second batten beside it (E137)"
         },
         {
           "id": "owwtcpcn",
@@ -4877,7 +4978,7 @@
             {
               "id": "yhhvasvm",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4894,7 +4995,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "fastenFrom": "a"
         },
         {
@@ -4943,7 +5044,7 @@
             {
               "id": "w8xrcsk0",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -4960,7 +5061,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition an angle 60×60×2 inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "fastenFrom": "a"
         },
         {
@@ -5001,7 +5102,7 @@
             {
               "id": "c5pkf0v9",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5018,7 +5119,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "4txrcvtp",
@@ -5034,7 +5135,7 @@
             {
               "id": "gr8femip",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5051,7 +5152,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "epzn6gpa",
@@ -5183,7 +5284,7 @@
             {
               "id": "9qat8n7j",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5200,7 +5301,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "9zypy4uu",
@@ -5216,7 +5317,7 @@
             {
               "id": "dvy311zt",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5233,7 +5334,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "7zvuki03",
@@ -5249,7 +5350,7 @@
             {
               "id": "c4lhr5s2",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5266,7 +5367,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "5426o95s",
@@ -5282,7 +5383,7 @@
             {
               "id": "cxzeaobd",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5299,7 +5400,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "hyuu55bu",
@@ -5315,7 +5416,7 @@
             {
               "id": "erfatea7",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5332,7 +5433,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "9bckx00t",
@@ -5372,7 +5473,7 @@
             {
               "id": "opwrkjmf",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5389,7 +5490,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "ejn4h93u",
@@ -5405,7 +5506,7 @@
             {
               "id": "ktzftfu9",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5422,7 +5523,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "yjyh8pnr",
@@ -5577,7 +5678,7 @@
             {
               "id": "8lv70ztn",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5594,7 +5695,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "6dhl9ai1",
@@ -5736,7 +5837,7 @@
             {
               "id": "tzk4jfft",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5753,7 +5854,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head). Angle ≤ 35 mm wide, otherwise only the screws in the post count (S01, recommended)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on the 36 mm face of the post the two screws sit one behind the other on the middle of the face (S01, E124)"
         },
         {
           "id": "z8g5oyct",
@@ -5769,7 +5870,7 @@
             {
               "id": "5xbbulih",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5786,7 +5887,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "v36a62jt",
@@ -5802,7 +5903,7 @@
             {
               "id": "rb61yz4g",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5819,7 +5920,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head). Angle ≤ 35 mm wide, otherwise only the screws in the post count (S01, recommended)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on the 36 mm face of the post the two screws sit one behind the other on the middle of the face (S01, E124)"
         },
         {
           "id": "i9e35c4k",
@@ -5835,7 +5936,7 @@
             {
               "id": "60luzpu6",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5852,7 +5953,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "aqbikzan",
@@ -5938,7 +6039,7 @@
             {
               "id": "fz33vpk3",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5955,7 +6056,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "m3keu685",
@@ -5971,7 +6072,7 @@
             {
               "id": "6cp5ven7",
               "type": "angle_bracket",
-              "diameter": 60,
+              "diameter": 35,
               "length": 60,
               "quantity": 1,
               "headType": "pan",
@@ -5988,7 +6089,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Angle 60×60×2 under the end of the rail at the post, 4 × 4×30 (pan head)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 36 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
           "id": "cghc9cjb",
@@ -6731,12 +6832,12 @@
           "boardA": "wex8apzo",
           "boardB": "7q74r08g",
           "position": {
-            "x": 621,
+            "x": 620,
             "y": 390,
-            "z": 47
+            "z": 28
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "x9yib8ep",
@@ -6744,12 +6845,12 @@
           "boardA": "a3ooj3y9",
           "boardB": "7q74r08g",
           "position": {
-            "x": 47,
+            "x": 28,
             "y": 390,
             "z": 177.5
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "61lujh4c",
@@ -6757,12 +6858,12 @@
           "boardA": "s7k25gb7",
           "boardB": "7q74r08g",
           "position": {
-            "x": 1231,
+            "x": 1225,
             "y": 390,
-            "z": 168.5
+            "z": 167.5
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "5s7ity4j",
@@ -6770,12 +6871,12 @@
           "boardA": "a3ooj3y9",
           "boardB": "zp89t1fs",
           "position": {
-            "x": 47,
+            "x": 28,
             "y": 390,
             "z": 431.5
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "nmf20j4l",
@@ -6783,12 +6884,12 @@
           "boardA": "s7k25gb7",
           "boardB": "zp89t1fs",
           "position": {
-            "x": 1231,
+            "x": 1225,
             "y": 390,
             "z": 431.5
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "twf86t9x",
@@ -6796,12 +6897,12 @@
           "boardA": "sm2v97pn",
           "boardB": "u6tpscn9",
           "position": {
-            "x": 168.5,
+            "x": 167.5,
             "y": 608,
-            "z": 47
+            "z": 28
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "q29o1tic",
@@ -6809,12 +6910,12 @@
           "boardA": "3z33z746",
           "boardB": "u6tpscn9",
           "position": {
-            "x": 47,
+            "x": 28,
             "y": 608,
             "z": 555
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "kdr0onux",
@@ -6822,12 +6923,12 @@
           "boardA": "zxogier8",
           "boardB": "u6tpscn9",
           "position": {
-            "x": 168.5,
+            "x": 167.5,
             "y": 608,
-            "z": 1081
+            "z": 1075
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "1mmpmxbx",
@@ -6837,10 +6938,10 @@
           "position": {
             "x": 431.5,
             "y": 608,
-            "z": 47
+            "z": 28
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "j51kla4p",
@@ -6850,10 +6951,10 @@
           "position": {
             "x": 431.5,
             "y": 608,
-            "z": 1081
+            "z": 1075
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "b03-stuetze-wandleiste",
@@ -6932,7 +7033,7 @@
           "boardB": "b02-eckfach-sitzklotz-468",
           "position": {
             "x": 18,
-            "y": 512,
+            "y": 497,
             "z": 56
           },
           "fasteners": [
@@ -7003,7 +7104,7 @@
           "boardB": "5kk5806e",
           "position": {
             "x": 18,
-            "y": 713,
+            "y": 706.5,
             "z": 56
           },
           "fasteners": [
@@ -7051,7 +7152,7 @@
           "boardB": "yxfogw5a",
           "position": {
             "x": 18,
-            "y": 713,
+            "y": 706.5,
             "z": 1054
           },
           "fasteners": [
@@ -7114,7 +7215,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "Upper knee brace onto the outer hob-side front beam: 2 × 5×100 through the 45° end, pre-drilled (S08-b)"
+          "note": "Upper knee brace onto the outer hob-side front beam: end cut at 45°; 2 × 5×100 through the cut end, pre-drilled (S08-b, E136)"
         },
         {
           "id": "c07-kopfband-oben-ls",
@@ -7138,7 +7239,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "Upper knee brace onto the inner sink-side front beam: 2 × 5×100 through the 45° end, pre-drilled (S08-b)"
+          "note": "Upper knee brace onto the inner sink-side front beam: end cut at 45°; 2 × 5×100 through the cut end, pre-drilled (S08-b, E136)"
         },
         {
           "id": "c07-kopfband-unten-os",
@@ -7162,7 +7263,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "Lower knee brace onto the hob-side front rail: 2 × 5×100 through the 45° end, pre-drilled (S08-b)"
+          "note": "Lower knee brace onto the hob-side front rail: end cut at 45°; 2 × 5×100 through the cut end, pre-drilled (S08-b, E136)"
         },
         {
           "id": "c07-kopfband-unten-ls",
@@ -7186,7 +7287,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "Lower knee brace onto the sink-side front rail: 2 × 5×100 through the 45° end, pre-drilled (S08-b)"
+          "note": "Lower knee brace onto the sink-side front rail: end cut at 45°; 2 × 5×100 through the cut end, pre-drilled (S08-b, E136)"
         },
         {
           "id": "k39-endrahmen-pfosten-wand",
@@ -7195,7 +7296,7 @@
           "boardB": "1uijbhui",
           "position": {
             "x": 36,
-            "y": 176,
+            "y": 126.1,
             "z": 2724
           },
           "fasteners": [
@@ -7210,7 +7311,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "End-frame diagonal, foot at the end wall post: 2 × 5×100 through the angled end, pre-drilled (E65)"
+          "note": "End-frame diagonal, foot at the end wall post: cut plumb against the post; 2 × 5×100 through the cut end, pre-drilled (E136)"
         },
         {
           "id": "k39-endrahmen-pfosten-front",
@@ -7219,7 +7320,7 @@
           "boardB": "vxtj5c13",
           "position": {
             "x": 564,
-            "y": 809,
+            "y": 838.5,
             "z": 2724
           },
           "fasteners": [
@@ -7234,7 +7335,7 @@
             }
           ],
           "fastenFrom": "a",
-          "note": "End-frame diagonal, head at the end front post: 2 × 5×100 through the angled end, pre-drilled (E65)"
+          "note": "End-frame diagonal, head at the end front post: two cuts, plumb against the post and level under the cross beam of the end; 2 × 5×100 through the cut end, pre-drilled (E136)"
         },
         {
           "id": "k61-dritte-latte-innen",
@@ -7319,7 +7420,7 @@
             "z": 84
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "k63-auflage-brett-a-vorn",
@@ -7332,7 +7433,7 @@
             "z": 84
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
         },
         {
           "id": "k63-querbalken-b-doppel",
@@ -7556,22 +7657,22 @@
           "boardB": "n1hs9r20",
           "position": {
             "x": 18,
-            "y": 144.2,
-            "z": 1530.2
+            "y": 124,
+            "z": 1502.2
           },
           "fasteners": [
             {
               "id": "k66-diagonale-fuss-f",
               "type": "wood_screw",
               "diameter": 5,
-              "length": 100,
+              "length": 120,
               "quantity": 2,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Sink-bay diagonal, foot: 2 × 5×100 through the angled end and the floor into the wall rail, bottom, pre-drilled (E82)"
+          "note": "Sink-bay diagonal, foot: cut level, it stands flat on the sink-bay floor above the bottom wall rail; 2 × 5×120 down through the foot and the 24 mm floor into the rail and on into the plinth frame, pre-drilled (E135, E136)"
         },
         {
           "id": "k66-diagonale-kopf",
@@ -7580,7 +7681,7 @@
           "boardB": "sy266mny",
           "position": {
             "x": 18,
-            "y": 554.8,
+            "y": 575.8,
             "z": 1949.5
           },
           "fasteners": [
@@ -7588,14 +7689,14 @@
               "id": "k66-diagonale-kopf-f",
               "type": "wood_screw",
               "diameter": 5,
-              "length": 100,
+              "length": 120,
               "quantity": 2,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Sink-bay diagonal, top at sink post C, wall: 2 × 5×100 through the angled end and the partition into the sink post, pre-drilled (E82)"
+          "note": "Sink-bay diagonal, head: two cuts, plumb against the lower partition C and level under the wall rail of the sink bay, so that it sits in that corner; 2 × 5×120 through the head and the 18 mm partition into sink post C, one behind the other, pre-drilled (E135, E136)"
         },
         {
           "id": "k72-auflage-herdwand-250-doppel",
@@ -7632,7 +7733,73 @@
             "z": 84
           },
           "fasteners": [],
-          "note": "Loose shelf laid on loose, removable: push towards the wall, forwards, sideways (E18)"
+          "note": "Loose shelf laid on loose, removable: the front board comes out to the front first, then the rear board is drawn forward off its posts and lifted out (E133)"
+        },
+        {
+          "id": "k88-querbalken-b-zweite-wandbalken",
+          "type": "butt",
+          "boardA": "ub0re15m",
+          "boardB": "k63-querbalken-b-zweite",
+          "position": {
+            "x": 36,
+            "y": 857,
+            "z": 1042
+          },
+          "fasteners": [
+            {
+              "id": "42f73tjy",
+              "type": "angle_bracket",
+              "diameter": 35,
+              "length": 60,
+              "quantity": 1,
+              "headType": "pan",
+              "material": "steel"
+            },
+            {
+              "id": "ixmasaiy",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 30,
+              "quantity": 4,
+              "headType": "pan",
+              "material": "steel",
+              "fastenFrom": "each"
+            }
+          ],
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of cross beam B: the two battens are glued into one pair (E80, E124, E137)"
+        },
+        {
+          "id": "k88-querbalken-b-zweite-frontbalken",
+          "type": "butt",
+          "boardA": "lff1326v",
+          "boardB": "k63-querbalken-b-zweite",
+          "position": {
+            "x": 528,
+            "y": 857,
+            "z": 1042
+          },
+          "fasteners": [
+            {
+              "id": "9t9kl2yf",
+              "type": "angle_bracket",
+              "diameter": 35,
+              "length": 60,
+              "quantity": 1,
+              "headType": "pan",
+              "material": "steel"
+            },
+            {
+              "id": "585gla49",
+              "type": "wood_screw",
+              "diameter": 4,
+              "length": 30,
+              "quantity": 4,
+              "headType": "pan",
+              "material": "steel",
+              "fastenFrom": "each"
+            }
+          ],
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of cross beam B: the two battens are glued into one pair (E80, E124, E137)"
         }
       ],
       "lastPartNo": 93
@@ -7699,13 +7866,13 @@
         {
           "id": "7q74r08g",
           "name": "Corner bay shelf B, rear board",
-          "width": 1208,
+          "width": 1253,
           "height": 30,
-          "depth": 261,
+          "depth": 306,
           "position": {
-            "x": 38,
+            "x": -7,
             "y": 390,
-            "z": 38
+            "z": -7
           },
           "rotation": {
             "x": 0,
@@ -7715,7 +7882,24 @@
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
           "edgeBanding": {},
-          "cutouts": [],
+          "cutouts": [
+            {
+              "id": "k86-ausklinkung-b-eckpfosten",
+              "x": 0,
+              "z": 0,
+              "width": 45,
+              "depth": 65,
+              "purpose": "Notch around the corner post, 2 mm air, marked from the post on the standing frame (E133)"
+            },
+            {
+              "id": "k86-ausklinkung-b-pfosten-mitte",
+              "x": 1209,
+              "z": 0,
+              "width": 44,
+              "depth": 45,
+              "purpose": "Notch around the middle post at the hob wall, 2 mm air, marked from the post on the standing frame (E133)"
+            }
+          ],
           "grainDirection": "width",
           "role": "carcass",
           "partNo": 2,
@@ -7739,16 +7923,23 @@
               "face": "min",
               "size": 1.5
             }
-          ]
+          ],
+          "compensation": {
+            "kind": "other",
+            "axis": "z",
+            "minusMm": 3,
+            "plusMm": 3,
+            "note": "Fitted on site: the edges at the walls are cut so that 3 mm stay to the tiles, and the notches are marked from the posts; drawn for a wall gap of 10 mm, which is assumed until the frame stands at the wall (E53, E133)"
+          }
         },
         {
           "id": "zp89t1fs",
           "name": "Corner bay shelf B, front board",
-          "width": 1208,
+          "width": 1253,
           "height": 30,
           "depth": 261,
           "position": {
-            "x": 38,
+            "x": -7,
             "y": 390,
             "z": 301
           },
@@ -7784,18 +7975,25 @@
               "face": "min",
               "size": 1.5
             }
-          ]
+          ],
+          "compensation": {
+            "kind": "other",
+            "axis": "x",
+            "minusMm": 3,
+            "plusMm": 3,
+            "note": "Fitted on site: the edges at the walls are cut so that 3 mm stay to the tiles, and the notches are marked from the posts; drawn for a wall gap of 10 mm, which is assumed until the frame stands at the wall (E53, E133)"
+          }
         },
         {
           "id": "u6tpscn9",
           "name": "Corner bay shelf A, rear board",
-          "width": 261,
+          "width": 306,
           "height": 30,
-          "depth": 1058,
+          "depth": 1103,
           "position": {
-            "x": 38,
+            "x": -7,
             "y": 608,
-            "z": 38
+            "z": -7
           },
           "rotation": {
             "x": 0,
@@ -7805,7 +8003,24 @@
           "materialId": "multiplex-birke",
           "color": "#E8D5B7",
           "edgeBanding": {},
-          "cutouts": [],
+          "cutouts": [
+            {
+              "id": "k86-ausklinkung-a-eckpfosten",
+              "x": 0,
+              "z": 0,
+              "width": 45,
+              "depth": 65,
+              "purpose": "Notch around the corner post, 2 mm air, marked from the post on the standing frame (E133)"
+            },
+            {
+              "id": "k86-ausklinkung-a-pfosten-b",
+              "x": 0,
+              "z": 1059,
+              "width": 45,
+              "depth": 44,
+              "purpose": "Notch around post B at the sink wall, 2 mm air, marked from the post on the standing frame (E133)"
+            }
+          ],
           "grainDirection": "depth",
           "role": "carcass",
           "partNo": 4,
@@ -7830,18 +8045,25 @@
               "face": "min",
               "size": 1.5
             }
-          ]
+          ],
+          "compensation": {
+            "kind": "other",
+            "axis": "x",
+            "minusMm": 3,
+            "plusMm": 3,
+            "note": "Fitted on site: the edges at the walls are cut so that 3 mm stay to the tiles, and the notches are marked from the posts; drawn for a wall gap of 10 mm, which is assumed until the frame stands at the wall (E53, E133)"
+          }
         },
         {
           "id": "e6s92i6c",
           "name": "Corner bay shelf A, front board",
           "width": 261,
           "height": 30,
-          "depth": 1058,
+          "depth": 1103,
           "position": {
             "x": 301,
             "y": 608,
-            "z": 38
+            "z": -7
           },
           "rotation": {
             "x": 0,
@@ -7876,7 +8098,14 @@
               "face": "min",
               "size": 1.5
             }
-          ]
+          ],
+          "compensation": {
+            "kind": "other",
+            "axis": "z",
+            "minusMm": 3,
+            "plusMm": 3,
+            "note": "Fitted on site: the edges at the walls are cut so that 3 mm stay to the tiles, and the notches are marked from the posts; drawn for a wall gap of 10 mm, which is assumed until the frame stands at the wall (E53, E133)"
+          }
         }
       ],
       "joints": [
@@ -8964,7 +9193,45 @@
           "color": "#C4A882",
           "role": "back",
           "partNo": 4,
-          "carriesNothing": true
+          "carriesNothing": true,
+          "cutouts": [
+            {
+              "id": "k81-fenster-ventil-rechts",
+              "x": 350,
+              "z": 103,
+              "width": 100,
+              "depth": 132,
+              "purpose": "Access window behind the sink, field at the right angle valve (the appliance valve of the dishwasher). The four fields side by side are one opening, 290 × 340, for both angle valves, the drain and the dishwasher socket, with room for a hand. Provisional: its final size and place are marked from the measured valves, drain and socket on the standing frame and cut before the panel is nailed (E40, E121)",
+              "roomElementId": "raum-ventil-rechts"
+            },
+            {
+              "id": "k81-fenster-ablauf",
+              "x": 110,
+              "z": 103,
+              "width": 240,
+              "depth": 132,
+              "purpose": "Access window behind the sink, field at the drain; one opening with the fields beside it (E121)",
+              "roomElementId": "raum-ablauf"
+            },
+            {
+              "id": "k81-fenster-ventil-links",
+              "x": 110,
+              "z": 235,
+              "width": 340,
+              "depth": 86,
+              "purpose": "Access window behind the sink, field at the left angle valve; one opening with the fields beside it (E121)",
+              "roomElementId": "raum-ventil-links"
+            },
+            {
+              "id": "k81-fenster-steckdose",
+              "x": 110,
+              "z": 321,
+              "width": 340,
+              "depth": 72,
+              "purpose": "Access window behind the sink, field at the dishwasher socket, with the room below it for the plug, which points down (F18); one opening with the fields beside it (E121)",
+              "roomElementId": "raum-steckdose-spueler"
+            }
+          ]
         },
         {
           "id": "kgddtbg8",
@@ -9335,12 +9602,12 @@
               "type": "wood_screw",
               "diameter": 4,
               "length": 40,
-              "quantity": 4,
+              "quantity": 5,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
-          "note": "through the partition into the sink post, pre-drilled, countersunk head flush"
+          "note": "through the partition into the sink post, pre-drilled, countersunk head flush; one of the five right below the head of the sink-bay diagonal (E135)"
         },
         {
           "id": "3fe3etlb",
@@ -12637,7 +12904,7 @@
             "source": "must stay free for the chimney sweep; depth and door swing not measured"
           }
         },
-        "note": "About 324 mm remain between the right end panel and the opening (bottle place, gas outlet, right outlet: open, Q-D06)."
+        "note": "About 186 mm remain between the right end panel and the opening (the kitchen ends 1934 mm from the corner, E108). The gas hose leaves the end panel through Ö2 towards the bottle to the right of the kitchen (E68, E112). Before the end panel goes on, the cleaning doors must open freely (E62)."
       },
       {
         "id": "raum-kuehlschrank",
@@ -12838,17 +13105,17 @@
     },
     {
       "id": "schritt-06",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 19 Corner post – screw",
-      "boardIds": [
-        "5kk5806e"
-      ]
-    },
-    {
-      "id": "schritt-07",
       "title": "Substructure: Kitchen › Frame, bay 8 › Plinth frame – screw",
       "boardIds": [
         "ezxl41wy",
         "k64-sockelring-links-zweites"
+      ]
+    },
+    {
+      "id": "schritt-07",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 81 Knee brace, inner corner, bottom, 45° (S08-b)",
+      "boardIds": [
+        "c06-kopfband-unten"
       ]
     },
     {
@@ -12867,13 +13134,6 @@
     },
     {
       "id": "schritt-10",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) – screw",
-      "boardIds": [
-        "b02-eckfach-stuetze-250"
-      ]
-    },
-    {
-      "id": "schritt-11",
       "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw",
       "boardIds": [
         "l8p2dsbj",
@@ -12882,7 +13142,7 @@
       ]
     },
     {
-      "id": "schritt-12",
+      "id": "schritt-11",
       "title": "Substructure: Kitchen › Frame, bay 8 › Sink side – screw",
       "boardIds": [
         "jexbse7k",
@@ -12890,35 +13150,28 @@
       ]
     },
     {
-      "id": "schritt-13",
-      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 81 Knee brace, inner corner, bottom, 45° (S08-b) – screw",
-      "boardIds": [
-        "c06-kopfband-unten"
-      ]
-    },
-    {
-      "id": "schritt-14",
+      "id": "schritt-12",
       "title": "Substructure: Kitchen › Frame, bay 4 › Frame 33 Sink side cross rail B, bottom – screw",
       "boardIds": [
         "gh7m92or"
       ]
     },
     {
-      "id": "schritt-15",
+      "id": "schritt-13",
       "title": "Substructure: Kitchen › Frame, bay 5 › Frame 55 Sink side sink post B, front – screw",
       "boardIds": [
         "5cp3yas9"
       ]
     },
     {
-      "id": "schritt-16",
+      "id": "schritt-14",
       "title": "Substructure: Kitchen › Frame, bay 7 › Frame 57 Sink side sink post C, front – screw",
       "boardIds": [
         "fei1fnmn"
       ]
     },
     {
-      "id": "schritt-17",
+      "id": "schritt-15",
       "title": "Substructure: Kitchen › Frame, bay 9 – screw",
       "boardIds": [
         "1uijbhui",
@@ -12928,7 +13181,7 @@
       ]
     },
     {
-      "id": "schritt-18",
+      "id": "schritt-16",
       "title": "Plinth: Plinth carrier strip – screw",
       "boardIds": [
         "qj0u3290",
@@ -12936,7 +13189,7 @@
       ]
     },
     {
-      "id": "schritt-19",
+      "id": "schritt-17",
       "title": "Plinth: Plinth tiles – glue",
       "boardIds": [
         "m3j6ieme",
@@ -12944,105 +13197,7 @@
       ]
     },
     {
-      "id": "schritt-20",
-      "title": "Substructure: Kitchen › Frame, bay 4 › Sink side – screw",
-      "boardIds": [
-        "wc025r3u",
-        "69g08ef8"
-      ]
-    },
-    {
-      "id": "schritt-21",
-      "title": "Substructure: Kitchen › Frame, bay 4 – screw and fix with brackets",
-      "boardIds": [
-        "yxfogw5a",
-        "s5li9cxl"
-      ]
-    },
-    {
-      "id": "schritt-22",
-      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 51 Corner bay rail B, 468 – screw and fix with brackets",
-      "boardIds": [
-        "zxogier8"
-      ]
-    },
-    {
-      "id": "schritt-23",
-      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 90 Tie block, sink post B front to post B front (E84) – screw",
-      "boardIds": [
-        "k65-klotz-spuelenpfosten-b-vorn"
-      ]
-    },
-    {
-      "id": "schritt-24",
-      "title": "Substructure: Kitchen › Frame, bay 8 › Sink side – screw (2)",
-      "boardIds": [
-        "6uufwgym",
-        "y9fatvmt"
-      ]
-    },
-    {
-      "id": "schritt-25",
-      "title": "Substructure: Kitchen › Frame, bay 8 – screw",
-      "boardIds": [
-        "k65-klotz-spuelenpfosten-c-vorn",
-        "hb1g54yi"
-      ]
-    },
-    {
-      "id": "schritt-26",
-      "title": "Substructure: Kitchen › Frame, bay 9 › Sink side – screw and fix with brackets",
-      "boardIds": [
-        "qe2rs3kh",
-        "yfg39qbv",
-        "0601cwy6"
-      ]
-    },
-    {
-      "id": "schritt-27",
-      "title": "Substructure: Kitchen › Frame, bay 8 › Frame 37 Sink side cross beam C, top – screw and fix with brackets",
-      "boardIds": [
-        "10z5wr6x"
-      ]
-    },
-    {
-      "id": "schritt-28",
-      "title": "Back panels: Kitchen › Dishwasher – nail",
-      "boardIds": [
-        "3ew9e4c3"
-      ]
-    },
-    {
-      "id": "schritt-29",
-      "title": "Carcass: Kitchen › Corner bay › Corner 1 Corner bay shelf, bottom – screw",
-      "boardIds": [
-        "mnk6bu6z"
-      ]
-    },
-    {
-      "id": "schritt-30",
-      "title": "Carcass: Kitchen › Bay 1 – screw",
-      "boardIds": [
-        "v464dh7t"
-      ]
-    },
-    {
-      "id": "schritt-31",
-      "title": "Carcass: Kitchen › Sink bay › Partition – screw",
-      "boardIds": [
-        "6uc53bod",
-        "n02q4pgw"
-      ]
-    },
-    {
-      "id": "schritt-32",
-      "title": "Carcass: Kitchen › Sink bay › Sink 1 Sink bay floor, bottom – screw",
-      "boardIds": [
-        "d5hofsfm"
-      ]
-    },
-    {
-      "id": "schritt-33",
+      "id": "schritt-18",
       "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw (2)",
       "boardIds": [
         "cjffi6jz",
@@ -13052,93 +13207,172 @@
       ]
     },
     {
-      "id": "schritt-34",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Hob side – screw and fix with brackets",
+      "id": "schritt-19",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Hob side post – screw",
       "boardIds": [
         "biasls8m",
-        "fedqe5c9",
-        "avtft5ii",
-        "87svr249",
-        "k63-wandbalken-herd-unten"
+        "fedqe5c9"
       ]
     },
     {
-      "id": "schritt-35",
+      "id": "schritt-20",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 43 Hob side wall rail, oven bay – screw and fix with brackets",
+      "boardIds": [
+        "87svr249"
+      ]
+    },
+    {
+      "id": "schritt-21",
       "title": "Substructure: Kitchen › Frame, bay 2 › Frame 46 Corner bay rail, middle, 250 – screw and fix with brackets",
       "boardIds": [
         "s7k25gb7"
       ]
     },
     {
+      "id": "schritt-22",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Sink side – screw",
+      "boardIds": [
+        "wc025r3u",
+        "69g08ef8"
+      ]
+    },
+    {
+      "id": "schritt-23",
+      "title": "Substructure: Kitchen › Frame, bay 4 – screw and fix with brackets",
+      "boardIds": [
+        "yxfogw5a",
+        "s5li9cxl"
+      ]
+    },
+    {
+      "id": "schritt-24",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 51 Corner bay rail B, 468 – screw and fix with brackets",
+      "boardIds": [
+        "zxogier8"
+      ]
+    },
+    {
+      "id": "schritt-25",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Frame 90 Tie block, sink post B front to post B front (E84) – screw",
+      "boardIds": [
+        "k65-klotz-spuelenpfosten-b-vorn"
+      ]
+    },
+    {
+      "id": "schritt-26",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Sink side – screw (2)",
+      "boardIds": [
+        "6uufwgym",
+        "y9fatvmt"
+      ]
+    },
+    {
+      "id": "schritt-27",
+      "title": "Substructure: Kitchen › Frame, bay 8 – screw",
+      "boardIds": [
+        "k65-klotz-spuelenpfosten-c-vorn",
+        "hb1g54yi"
+      ]
+    },
+    {
+      "id": "schritt-28",
+      "title": "Substructure: Kitchen › Frame, bay 9 › Sink side – screw and fix with brackets",
+      "boardIds": [
+        "qe2rs3kh",
+        "yfg39qbv",
+        "0601cwy6"
+      ]
+    },
+    {
+      "id": "schritt-29",
+      "title": "Substructure: Kitchen › Frame, bay 8 › Frame 37 Sink side cross beam C, top – screw and fix with brackets",
+      "boardIds": [
+        "10z5wr6x"
+      ]
+    },
+    {
+      "id": "schritt-30",
+      "title": "Back panels: Kitchen › Dishwasher – nail",
+      "boardIds": [
+        "3ew9e4c3"
+      ]
+    },
+    {
+      "id": "schritt-31",
+      "title": "Carcass: Kitchen › Corner bay › Corner 1 Corner bay shelf, bottom – screw",
+      "boardIds": [
+        "mnk6bu6z"
+      ]
+    },
+    {
+      "id": "schritt-32",
+      "title": "Carcass: Kitchen › Oven bay › Oven 2 Oven bay side wall, right – screw and fix with brackets",
+      "boardIds": [
+        "x5encq3a"
+      ]
+    },
+    {
+      "id": "schritt-33",
+      "title": "Carcass: Kitchen › Bay 1 – screw",
+      "boardIds": [
+        "v464dh7t"
+      ]
+    },
+    {
+      "id": "schritt-34",
+      "title": "Carcass: Kitchen › Sink bay › Partition – screw",
+      "boardIds": [
+        "6uc53bod",
+        "n02q4pgw"
+      ]
+    },
+    {
+      "id": "schritt-35",
+      "title": "Carcass: Kitchen › Sink bay › Sink 1 Sink bay floor, bottom – screw",
+      "boardIds": [
+        "d5hofsfm"
+      ]
+    },
+    {
       "id": "schritt-36",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Corner bay support, hob wall – screw and fix with brackets",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Corner – screw and fix with brackets",
       "boardIds": [
-        "sm2v97pn",
-        "k63-auflage-herdwand-468-zweite"
-      ]
-    },
-    {
-      "id": "schritt-37",
-      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 50 Corner bay rail, middle, 468 – screw and fix with brackets",
-      "boardIds": [
-        "ekr5sba0"
-      ]
-    },
-    {
-      "id": "schritt-38",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Corner bay support, hob wall – screw and fix with brackets (2)",
-      "boardIds": [
+        "5kk5806e",
+        "b02-eckfach-stuetze-250",
         "wex8apzo",
         "k72-auflage-herdwand-250-zweite"
       ]
     },
     {
-      "id": "schritt-39",
+      "id": "schritt-37",
       "title": "Substructure: Kitchen › Frame, bay 3 › Frame 45 Corner bay support, sink wall, 250 – screw and fix with brackets",
       "boardIds": [
         "a3ooj3y9"
       ]
     },
     {
-      "id": "schritt-40",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) – screw",
-      "boardIds": [
-        "b02-eckfach-sitzklotz-468"
-      ]
-    },
-    {
-      "id": "schritt-41",
+      "id": "schritt-38",
       "title": "Substructure: Kitchen › Frame, bay 5 › Frame 54 Sink side sink post B, wall – screw",
       "boardIds": [
         "7ch0d587"
       ]
     },
     {
-      "id": "schritt-42",
+      "id": "schritt-39",
       "title": "Substructure: Kitchen › Frame, bay 7 › Frame 56 Sink side sink post C, wall – screw",
       "boardIds": [
         "sy266mny"
       ]
     },
     {
-      "id": "schritt-43",
-      "title": "Carcass: Kitchen › Corner bay › Corner bay shelf B – lay in",
+      "id": "schritt-40",
+      "title": "Carcass: Kitchen › Corner bay › Corner 2 Corner bay shelf B, rear board – lay in",
       "boardIds": [
-        "7q74r08g",
-        "zp89t1fs"
+        "7q74r08g"
       ]
     },
     {
-      "id": "schritt-44",
-      "title": "Carcass: Kitchen › Oven bay – screw and fix with brackets",
-      "boardIds": [
-        "ddn8ly9h",
-        "x5encq3a",
-        "4s45yzkc"
-      ]
-    },
-    {
-      "id": "schritt-45",
+      "id": "schritt-41",
       "title": "Carcass: Kitchen › Sink bay › Partition – screw (2)",
       "boardIds": [
         "cc0k42j6",
@@ -13146,14 +13380,30 @@
       ]
     },
     {
-      "id": "schritt-46",
+      "id": "schritt-42",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Corner bay – screw and fix with brackets",
+      "boardIds": [
+        "b02-eckfach-sitzklotz-468",
+        "sm2v97pn",
+        "k63-auflage-herdwand-468-zweite"
+      ]
+    },
+    {
+      "id": "schritt-43",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 50 Corner bay rail, middle, 468 – screw and fix with brackets",
+      "boardIds": [
+        "ekr5sba0"
+      ]
+    },
+    {
+      "id": "schritt-44",
       "title": "Substructure: Kitchen › Frame, bay 6 – screw",
       "boardIds": [
         "k66-diagonale-spuelenfach"
       ]
     },
     {
-      "id": "schritt-47",
+      "id": "schritt-45",
       "title": "Substructure: Kitchen › Frame, bay 7 › Sink side – screw and nail",
       "boardIds": [
         "nxe4ylu0",
@@ -13161,58 +13411,78 @@
       ]
     },
     {
-      "id": "schritt-48",
-      "title": "Substructure: Kitchen › Frame, bay 3 – screw and fix with brackets",
+      "id": "schritt-46",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 49 Corner bay support, sink wall, 468 – screw and fix with brackets",
       "boardIds": [
-        "c04-sitz-a-pfosten-b",
         "3z33z746"
       ]
     },
     {
-      "id": "schritt-49",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 78 Seat block under the second batten A at the corner post (S08-a) – screw",
+      "id": "schritt-47",
+      "title": "Back panels: Kitchen › Sink bay – nail",
       "boardIds": [
-        "c04-sitz-a-eckpfosten"
+        "89ox50td"
+      ]
+    },
+    {
+      "id": "schritt-48",
+      "title": "Carcass: Kitchen › Corner bay › Corner bay shelf – lay in",
+      "boardIds": [
+        "zp89t1fs",
+        "u6tpscn9"
+      ]
+    },
+    {
+      "id": "schritt-49",
+      "title": "Carcass: Kitchen › Oven bay › Oven bay – screw and fix with brackets",
+      "boardIds": [
+        "ddn8ly9h",
+        "4s45yzkc"
       ]
     },
     {
       "id": "schritt-50",
-      "title": "Substructure: Kitchen › Frame, bay 3 › Sink side wall beam, top – screw and glue",
+      "title": "Carcass: Kitchen › Sink bay › Sink support – screw",
       "boardIds": [
+        "ly05d0sq",
+        "1wcpyqoh"
+      ]
+    },
+    {
+      "id": "schritt-51",
+      "title": "Substructure: Kitchen › Frame, bay 1 – screw and glue",
+      "boardIds": [
+        "c04-sitz-a-eckpfosten",
+        "avtft5ii",
+        "k63-wandbalken-herd-unten"
+      ]
+    },
+    {
+      "id": "schritt-52",
+      "title": "Substructure: Kitchen › Frame, bay 3 – screw and glue",
+      "boardIds": [
+        "c04-sitz-a-pfosten-b",
         "c04-wandbalken-a-unten",
         "ub0re15m"
       ]
     },
     {
-      "id": "schritt-51",
+      "id": "schritt-53",
       "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw and fix with brackets",
       "boardIds": [
         "vitoiitu",
         "6tvfhec4",
         "0qob3wtc",
+        "w9gle8hs",
         "k61-frontbalken-innen-unten"
       ]
     },
     {
-      "id": "schritt-52",
-      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 27 Hob side cross beam, end, top – screw and fix with brackets",
-      "boardIds": [
-        "w9gle8hs"
-      ]
-    },
-    {
-      "id": "schritt-53",
+      "id": "schritt-54",
       "title": "Substructure: Kitchen › Frame, bay 3 › Sink side cross beam B – screw and glue",
       "boardIds": [
         "k63-querbalken-b-zweite",
         "4lap2f6y"
-      ]
-    },
-    {
-      "id": "schritt-54",
-      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 80 Knee brace, inner corner, top, 45° (S08-b) – screw",
-      "boardIds": [
-        "c06-kopfband-oben"
       ]
     },
     {
@@ -13225,26 +13495,23 @@
     },
     {
       "id": "schritt-56",
-      "title": "Back panels: Kitchen – nail",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Frame 80 Knee brace, inner corner, top, 45° (S08-b) – screw",
       "boardIds": [
-        "4nqxf7yz",
-        "89ox50td"
+        "c06-kopfband-oben"
       ]
     },
     {
       "id": "schritt-57",
-      "title": "Carcass: Kitchen › Corner bay › Corner bay shelf A – lay in",
+      "title": "Back panels: Kitchen › Oven bay – nail",
       "boardIds": [
-        "u6tpscn9",
-        "e6s92i6c"
+        "4nqxf7yz"
       ]
     },
     {
       "id": "schritt-58",
-      "title": "Carcass: Kitchen › Sink bay › Sink support – screw",
+      "title": "Carcass: Kitchen › Corner bay › Corner 5 Corner bay shelf A, front board – lay in",
       "boardIds": [
-        "ly05d0sq",
-        "1wcpyqoh"
+        "e6s92i6c"
       ]
     },
     {
@@ -13351,6 +13618,12 @@
     "thicknessMm": 0.5,
     "positionMm": 1
   },
+  "materialGrades": {
+    "fichte": {
+      "strengthClass": "C16",
+      "source": "Battens from the barn, old and of high quality, sawn at a sawmill, without grading stamp (E72, E113): planned as C16 until graded, the class the plan relies on (the kitchen is designed to hold with C16; better battens add margin). Each batten is checked by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; old nails or metal looked for before planing. A batten that fails goes to a use that carries nothing. An assumption until graded, not a proof"
+    }
+  },
   "stockOnHand": [
     {
       "kind": "sheet",
@@ -13363,15 +13636,9 @@
       "materialId": "fichte",
       "thicknessMm": 36,
       "widthMm": 56,
-      "qty": 133
+      "qty": 100
     }
   ],
-  "materialGrades": {
-    "fichte": {
-      "strengthClass": "C16",
-      "source": "Battens from the barn, old and of high quality, sawn at a sawmill, without grading stamp (E72, E113): planned as C16 until graded, the class the plan relies on (the kitchen is designed to hold with C16; better battens add margin). Each batten is checked by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; old nails or metal looked for before planing. A batten that fails goes to a use that carries nothing. An assumption until graded, not a proof"
-    }
-  },
   "assemblyOrderState": "suggested",
   "materialStock": {
     "aluminium": [
@@ -13389,21 +13656,21 @@
         "kind": "piece"
       }
     ],
+    "fichte": [
+      {
+        "kind": "bar",
+        "lengthMm": 4000,
+        "allowanceMm": 4,
+        "lengthAllowanceMm": 50,
+        "supplier": "Stock: battens from the barn, about 400 m, rough 40 × 60, planed to 36 × 56, 4 m long (E125): 100 bars = 400 m at 4000; the longest part is 2034"
+      }
+    ],
     "schiefer": [
       {
         "kind": "sheet",
         "lengthMm": 800,
         "widthMm": 800,
         "supplier": "own stock: 13 plates 800 × 800 (E63), thickness 35 mm assumed – to be confirmed on the stock; the stonemason cuts to drawing, after measuring on the frame"
-      }
-    ],
-    "fichte": [
-      {
-        "kind": "bar",
-        "lengthMm": 3000,
-        "allowanceMm": 4,
-        "lengthAllowanceMm": 50,
-        "supplier": "Stock: battens from the barn, about 400 m, rough 40 × 60, planed to 36 × 56 (E72). Lengths not known: 3000 mm assumed (the longest part is 2660), still to be measured; 133 bars = 400 m at 3000"
       }
     ]
   }
