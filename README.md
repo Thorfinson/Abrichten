@@ -13,11 +13,12 @@ What it is for, and what it is not: [docs/intent.md](docs/intent.md).
 ## Features
 
 - **Modelling**: boards with material, grain, edge banding and rectangular or round cut-outs on one 3D canvas with front, side, top and 3D views; joints and fasteners between any two boards; nested assemblies, with design variants kept as unticked assemblies.
+- **A realistic look**: the 3D view can show the piece as it will look — materials with their grain and finish, light and shadow, the room as a room — and save a picture of it, which says that it is a view only.
 - **Structural check**: loads followed from board to board down to the floor, each board solved as a finite-element plate or panel, results painted on the boards, and every contact that is no proven support reported ([guide](docs/user/statics.md)).
 - **Workshop output**: part numbers on every part ("Herd 2"), cutting list, bar cut plan, sheet nesting, 32 mm boring list, shop drawings and cost; CSV, DXF and SVG export, and printing.
 - **Assembly workspace (Montage)**: assembly steps with their fixings and a printable instruction, on the same model, without touching the design.
 - **Hardware**: Blum, Grass and Hettich catalogue; drawer and hinge calculators that act on the model.
-- **AI assistant**: turns a sketch or a description into boards, through OpenRouter.
+- **AI assistant**: turns a sketch or a description into boards, with your own key at Anthropic or OpenRouter, or at an OpenAI-compatible endpoint of your own. The key is kept in the system's key store, and every answer says what it cost.
 - German and English.
 
 The full list is in [docs/user/features.md](docs/user/features.md).
@@ -51,7 +52,11 @@ npm start -- path/to/Musterregal.abrichten.json
 
 ## Web page
 
-The app is also shown as a web page, at [thorfinson.github.io/Abrichten](https://thorfinson.github.io/Abrichten/): the window part of the same build, served as plain files. The page runs in the browser only and keeps nothing. Nothing is uploaded, nothing is stored in the browser, and what you do there ends with the tab unless you save it as a file. It opens the example project with the decisions behind it ("Open the example", or the link `?example=example-kitchen`), and it says what only the desktop app does: work on a file on your disk, read and write the entries beside a project, the assistant, the scripts ([decision 0240](docs/decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
+The app is also shown as a web page, at [thorfinson.github.io/Abrichten](https://thorfinson.github.io/Abrichten/): the window part of the same build, served as plain files. The page runs in the browser only and keeps nothing: nothing is stored in the browser, and what you do there ends with the tab unless you save it as a file. It opens the example project with the decisions behind it ("Open the example", or the link `?example=example-kitchen`), and it says what only the desktop app does: work on a file on your disk, read and write the entries beside a project, keep the assistant's key and conversation between starts, the scripts ([decision 0240](docs/decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)).
+
+The page asks nothing outside its own folder until you enter a key of your own for the assistant. From then on what you type, the parts of the project the assistant asks for and the pictures it is shown go to the provider you chose, Anthropic or OpenRouter, directly from the page, and the page says so in its band. The key is held for the open tab only, in a worker of the page, and a reload asks for it again; this project runs no server. The page's policy lets it reach those two hosts and no other ([decision 0347](docs/decisions-log/0347-the-assistant-is-on-the-web-page-with-a-persons-own-key-and-the-page-says-what-leaves-it.md)).
+
+A project of your own goes through the page whole. "Open" takes a project file or a bundle: the project's folder as one zip file, `<name>.abrichten.zip`, with the project file, its entries and the files attached to them. In a project of your own you write entries and attach files; they live in the tab until you save, and "Save" then downloads the bundle. The desktop app unpacks a bundle into a folder and writes one with "Save as bundle" ([decisions 0354](docs/decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md), [0356](docs/decisions-log/0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md)). The example's own entries stay read only.
 
 ```bash
 npm run build                    # the same build as for the desktop app

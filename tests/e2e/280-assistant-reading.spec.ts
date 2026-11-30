@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { projectFileContent } from '../../src/shared/projectFile'
-import { projectOf, read, script, start, tool } from './assistant-fixture'
+import { projectOf, read, script, start, tool } from './door-fixture'
 
 /**
  * The assistant's reading tools in the window (spec 11 part 2, acceptance criterion 4): for an invented project they

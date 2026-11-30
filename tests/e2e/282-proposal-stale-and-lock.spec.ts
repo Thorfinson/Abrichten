@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { projectFileContent } from '../../src/shared/projectFile'
 import { undoState } from './helpers'
-import { CHANGE, accept, isMarked, markProject, projectOf, sceneObject, start, tool } from './assistant-fixture'
+import { CHANGE, accept, isMarked, markProject, projectOf, sceneObject, start, tool } from './door-fixture'
 
 /**
  * A proposal is bound to the state it was made for (spec 11 part 3, acceptance criterion 6), and the design lock holds

@@ -4,7 +4,8 @@
 // "unsure", and another computed every assembly where the window computes the ticked ones.
 // This test is the contract's other side: it breaks when the interface changes a field or a fixed word, and when the app
 // changes what the interface hands on. Known answers on an invented shelf unit "Musterregal": two sides on the floor, a
-// bottom between them that nothing holds, a brace turned by 20° (computed as its box: unsure), and an unticked
+// bottom between them that nothing holds, a brace turned by 20° (not rated from its box: not checked, decision 0309), a
+// board on an elastic bed on a block (computed as on rigid supports: unsure), and an unticked
 // assembly with one board in the air:
 //  - the result has exactly the fields of INTERFACE, a part exactly the part's fields, and only the fixed words;
 //  - the scope is named: 'counting' leaves the unticked assembly out and says so; 'all' computes it too;
@@ -37,10 +38,11 @@ const board = (id, name, w, h, d, x, y, z, extra = {}) => ({ id, name, width: w,
 const musterregal = {
   id: 'mr', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   assemblies: [
-    { id: 'r', name: 'Regal', visible: true, joints: [], boards: [
+    { id: 'r', name: 'Regal', visible: true, joints: [{ id: 'bett', type: 'bed', boardA: 'brett', boardB: 'klotz', position: { x: 0, y: 0, z: 0 }, fasteners: [] }], boards: [
       board('links', 'Seite links', 18, 720, 300, 0, 0, 0, { grainDirection: 'height' }), board('rechts', 'Seite rechts', 18, 720, 300, 582, 0, 0, { grainDirection: 'height' }),
       board('boden', 'Boden', 564, 18, 300, 18, 340, 0, { grainDirection: 'width' }),
-      board('strebe', 'Strebe', 300, 18, 60, 700, 0, 0, { grainDirection: 'width', rotation: { x: 0, y: 0, z: 20 } })
+      board('strebe', 'Strebe', 300, 18, 60, 700, 0, 0, { grainDirection: 'width', rotation: { x: 0, y: 0, z: 20 } }),
+      board('klotz', 'Klotz', 200, 40, 60, -660, 0, 0, { grainDirection: 'width' }), board('brett', 'Brett', 360, 18, 60, -740, 40, 0, { grainDirection: 'width' })
     ] },
     { id: 'z', name: 'Zusatz', visible: false, joints: [], boards: [board('extra', 'Brett', 400, 18, 300, 1200, 500, 0)] }
   ]
@@ -83,10 +85,10 @@ test('the result has exactly the fields of the contract, and only its fixed word
 
 test('the scope is named: the ticked assemblies as the window, or all; the code version is the build\'s', async () => {
   const counting = await evaluateProject(file)
-  assert.deepEqual(counting.scope, { kind: 'counting', assemblies: [{ id: 'r', name: 'Regal' }], leftOut: [{ id: 'z', name: 'Zusatz' }], parts: 4 })
-  assert.deepEqual(counting.statics.parts.map((p) => p.id), ['boden', 'links', 'rechts', 'strebe'])
+  assert.deepEqual(counting.scope, { kind: 'counting', assemblies: [{ id: 'r', name: 'Regal' }], leftOut: [{ id: 'z', name: 'Zusatz' }], parts: 6 })
+  assert.deepEqual(counting.statics.parts.map((p) => p.id), ['boden', 'brett', 'klotz', 'links', 'rechts', 'strebe'])
   const all = await evaluateProject(file, { all: true })
-  assert.deepEqual(all.scope, { kind: 'all', assemblies: [{ id: 'r', name: 'Regal' }, { id: 'z', name: 'Zusatz' }], leftOut: [], parts: 5 })
+  assert.deepEqual(all.scope, { kind: 'all', assemblies: [{ id: 'r', name: 'Regal' }, { id: 'z', name: 'Zusatz' }], leftOut: [], parts: 7 })
   assert.equal(all.statics.parts.find((p) => p.id === 'extra').status, 'unsupported')
   assert.deepEqual(counting.code, { version: packageVersion, sources: (await sourcesHash()).hash })
   assert.equal(counting.payloadKg, DEFAULT_PAYLOAD_KG)
@@ -96,11 +98,13 @@ test('the scope is named: the ticked assemblies as the window, or all; the code 
 test('unsure is handed on: a part rated ok whose numbers are in doubt is never ok', async () => {
   const r = await evaluateProject(file)
   const of = (id) => r.statics.parts.find((p) => p.id === id)
-  assert.deepEqual([of('strebe').status, of('strebe').unsure, of('strebe').verdict], ['ok', true, 'unknown'])
-  assert.equal(of('strebe').why.length, 1)
+  assert.deepEqual([of('brett').status, of('brett').unsure, of('brett').verdict], ['ok', true, 'unknown'])
+  assert.equal(of('brett').why.length, 1)
+  // a part turned at an angle is not checked: not known, never ok (decision 0309)
+  assert.deepEqual([of('strebe').status, of('strebe').unsure, of('strebe').verdict], ['notChecked', false, 'unknown'])
   assert.deepEqual([of('boden').status, of('boden').verdict], ['unsupported', 'look'])
   assert.deepEqual([of('links').status, of('links').unsure, of('links').verdict, of('links').why], ['ok', false, 'ok', []])
-  assert.ok(r.statics.problems.some((p) => p.id === 'strebe' && p.kind === 'unsure'))
+  assert.ok(r.statics.problems.some((p) => p.id === 'brett' && p.kind === 'unsure'))
   assert.equal(r.statics.counts.unsure, 1)
   assert.equal(r.statics.verdict, 'fails')
   assert.equal(r.ok, false, 'something needs a look: not ok')
@@ -116,7 +120,7 @@ test('the problems are the window\'s filter in its order and words; the findings
   const places = problemPlaces(simulateStatics(boards, { payloadKg: DEFAULT_PAYLOAD_KG, ...options }))
   assert.deepEqual(r.statics.problems.map((p) => [p.id, p.kind]), places.map((p) => [p.id, p.kind]))
   const de = await translator('de')
-  assert.deepEqual(r.statics.problems.map((p) => p.text), ['Regal 3 Boden: ' + de('sim.level.place.unsupported'), 'Regal 4 Strebe: ' + de('sim.level.place.unsure')])
+  assert.deepEqual(r.statics.problems.map((p) => p.text), ['Regal 3 Boden: ' + de('sim.level.place.unsupported'), 'Regal 4 Strebe: ' + de('sim.level.place.notChecked'), 'Regal 6 Brett: ' + de('sim.level.place.unsure')])
   assert.equal(r.statics.limits, de('sim.limits'))
   assert.equal((await evaluateProject(file, { lang: 'en' })).statics.problems[0].text, 'Regal 3 Boden: unsupported')
   // the statics' findings are in the list; the drilling list was not worked out here, nor — no steps are planned — was
@@ -134,7 +138,7 @@ test('the command line gives the module\'s result; a file that does not load is 
   assert.equal(out.code, 1)
   assert.deepEqual(JSON.parse(out.stdout), await evaluateProject(file))
   const text = await run('--text', '--lang', 'en', file)
-  assert.match(text.stdout.split('\n')[0], /^statics: fails · scope: counting · parts: 4 · code: /)
+  assert.match(text.stdout.split('\n')[0], /^statics: fails · scope: counting · parts: 6 · code: /)
   assert.equal(text.stdout.split('\n')[1], 'Regal 3 Boden: unsupported')
   assert.equal((await run()).code, 2)
   const broken = join(dir, 'kaputt.abrichten.json')
@@ -179,7 +183,7 @@ test('spatial questions: the parts in a region, at a plane, at one plane and not
   assert.deepEqual(keys(r), sorted(QUERY_INTERFACE.result))
   assert.deepEqual(keys(r.parts[0]), sorted(QUERY_INTERFACE.part))
   assert.ok(keys(r.query).every((k) => QUERY_INTERFACE.query.includes(k)))
-  assert.deepEqual([r.ok, r.interface, r.scope, r.code.version], [true, QUERY_INTERFACE.version, { kind: 'counting', parts: 4 }, packageVersion])
+  assert.deepEqual([r.ok, r.interface, r.scope, r.code.version], [true, QUERY_INTERFACE.version, { kind: 'counting', parts: 6 }, packageVersion])
   assert.deepEqual(r.parts[0], { id: 'boden', label: 'Regal 3', name: 'Boden', assemblyId: 'r', role: null, box: { min: { x: 18, y: 340, z: 0 }, max: { x: 582, y: 358, z: 300 } }, turned: false })
   const empty = await queryProject(file, {})
   assert.deepEqual([empty.ok, empty.error.code, 'parts' in empty], [false, 'empty-query', false])
@@ -188,7 +192,7 @@ test('spatial questions: the parts in a region, at a plane, at one plane and not
     .then((x) => ({ code: 0, ...x }), (err) => ({ code: err.code, stdout: err.stdout, stderr: err.stderr }))
   const text = await run('--parts', '--at', 'y=350', '--not-at', 'y=700', '--text', file)
   assert.equal(text.code, 0)
-  assert.match(text.stdout.split('\n')[0], /^parts: 1 of 4 · scope: counting · code: /)
+  assert.match(text.stdout.split('\n')[0], /^parts: 1 of 6 · scope: counting · code: /)
   assert.equal(text.stdout.split('\n')[1], 'Regal 3 Boden: x 18–582, y 340–358, z 0–300')
   const json = await run('--parts', '--region', '0,-,-,100,-,-', '--inside', file)
   assert.deepEqual(JSON.parse(json.stdout), await queryProject(file, { region: { min: { x: 0 }, max: { x: 100 } }, inside: true }))

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { projectFileContent } from '../../src/shared/projectFile'
 import { undoState } from './helpers'
 import { designFile, entries, startWithEntries } from './design-fixture'
-import { CHANGE, boot, musterregal, projectOf, sceneObject, tool } from './assistant-fixture'
+import { CHANGE, boot, musterregal, projectOf, sceneObject, tool } from './door-fixture'
 
 /**
  * Old files (spec 11, acceptance criterion 15, for the assistant's door): a project file and an entries file written

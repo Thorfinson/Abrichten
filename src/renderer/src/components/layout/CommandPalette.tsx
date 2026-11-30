@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { openProjectFile, saveProjectFile, confirmDiscardChanges, exportForFormat, exportSetAsideAutoSave, openExample } from '../../services/projectFile'
+import { canSaveBundle, useSaveBundle } from '../bundle/SaveBundleDialog'
 import { webPage } from '../../services/webPage'
 import { WRITABLE_FORMATS } from '../../utils/fileFormat'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
@@ -10,7 +11,7 @@ import { useUIStore, topModal } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { boardPresets, type BoardPreset } from '../../data/board-presets'
 import { addPresetBoard as addPreset } from '../../services/presetBoard'
-import { getApiKey } from './SettingsDialog'
+import { assistantReady } from '../../assistant/keyStates'
 import { useDialogFocus } from '../../hooks/useKeyboard'
 import { isDragActive } from '../../utils/transformLock'
 import { isCmdKey, keyName, keyCombo } from '../../utils/shortcutKeys'
@@ -316,6 +317,12 @@ export function CommandPalette() {
       keywords: ['save', 'speichern', 'export', 'file', 'datei'],
       shortcut: shortcutKeys('save', t),
       action: handleSave },
+    // the project's folder as one zip file (decision 0357); on the web page "Save" itself hands the bundle over
+    ...(canSaveBundle() ? [{ id: 'save-bundle', category: 'file' as Category,
+      label: t('bundle.save.command'),
+      description: t('bundle.save.commandDesc'),
+      keywords: ['bundle', 'bündel', 'zip', 'save', 'speichern', 'anhänge', 'attachments', 'weitergeben', 'share'],
+      action: () => { setShow(false); useSaveBundle.getState().show() } }] : []),
     // the outputs against each other, and what the unsaved changes do to them (decision 0172)
     { id: 'file-cross-check', category: 'analyse',
       label: t('fileChecks.crossCommand'),
@@ -349,7 +356,7 @@ export function CommandPalette() {
       keywords: ['format', 'version', 'older', 'älter', 'export', 'kompatibel', 'compatible', 'datei', 'file'],
       action: () => { setShow(false); void exportForFormat(version) }
     })),
-    ...(getApiKey() ? [{
+    ...(assistantReady() ? [{
       id: 'ai', category: 'file' as Category, design: true,
       label: t('ai.title'),
       description: t('palette.desc.ai'),

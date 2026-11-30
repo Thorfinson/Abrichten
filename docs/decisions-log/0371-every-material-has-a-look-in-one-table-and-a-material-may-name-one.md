@@ -1,0 +1,30 @@
+# 0371. Every material has a look in one table, and a material of the project may name one; what has no look is drawn grey and named
+
+- **Status:** Accepted, 2026-11-30
+- **Code:** `utils/realisticLooks.ts` (`LOOKS`, `MATERIAL_LOOKS`, `CATEGORY_LOOKS`, `MATERIAL_LOOK_COLORS`, `lookNameOf`, `finishOn`, `patternAxis`, `partLooks`, `withoutLook`), `components/views3d/realistic/patterns.ts`, `components/views3d/realistic/partGeometry.ts`, `types/furniture.ts` (`Material.look`), `utils/validateProject.ts` (`KNOWN_FIELDS.material`, `validateMaterial`), `components/panels/MaterialsPanel.tsx`
+- **Guard:** `tests/unit/realistic-looks.test.mjs` (names any built-in material without a look), `tests/unit/realistic-view.test.mjs`, `tests/unit/file-format-new-fields.test.mjs`, `tests/e2e/306-realistic-look.spec.ts`, `tests/e2e/309-realistic-pictures.spec.ts`
+
+## Context
+
+A material had one `color` (`data/materials.ts`), which the working view uses to tell parts apart. The model knows more that a realistic picture needs and that no view drew: a part's grain direction, its surface finish, also per face, and its banded edges. [Spec 12](../specs/12-realistic-view.md) asks that every material has a look, that patterns are made in code, and its owner settled that only a material may carry a new field for its look, and only the name of a look.
+
+## Decision
+
+- **One table.** `LOOKS` holds the looks by name — beech, oak, spruce, birch, pine; plywood, veneer, oak veneer, MDF, chipboard, hardboard, OSB, lacquered, laminate; glass; aluminium, steel; stone, slate, granite, marble, ceramic. A look says how the material takes light (rough to glossy, a metal or not, see-through), names its pattern with the numbers the pattern is made from (ring width, pores, knots, the width of glued staves), and for a board what its core is.
+- **Every built-in material has its row** in `MATERIAL_LOOKS`, by its id. A unit test names any built-in material without one, so a material added to `data/materials.ts` fails the tests until it has a look.
+- **A material of the project** takes the look it names (`Material.look`, a new optional field), else the look of its category: solid wood a fine-grained wood, a panel with a grain a veneer on plies and without one an MDF, stone a fine-grained stone, glass, metal a brushed steel. It is drawn in its own colour.
+- **What has no look is drawn in neutral grey and named:** a material that names a look this build does not know (a newer build's, a typing error in a script), a category this build does not know, a part whose material is not in the project. Never dressed in a guess; a finish does not dress it either. The strip over the view lists them: "Without a look, drawn grey: …".
+- **The field.** `Material.look` is a line of at most 40 characters, kept as written, also when this build does not know the name (so a newer build's look survives a save here). Anything else is dropped on loading, and the load report says so. It is in `KNOWN_FIELDS`, in the [file format page](../dev/file-format.md), left out of a copy for format 1 and named there. Only the realistic look reads it: no list, check or output. An older build keeps it as an unknown field; no new format is needed ([decision 0170](0170-a-project-file-names-its-format.md)). The materials panel offers the looks by name for a material of the project, "by category" first.
+- **The colour** is the material's own. Five built-in materials whose working colour is a signal colour more than the material's — both oaks, birch, hardboard, slate — have a look colour in `MATERIAL_LOOK_COLORS`. The working view keeps its colours.
+- **The pattern follows the grain.** A pattern's direction lies along the part's grain direction (`Board.grainDirection`) when its material has a grain and the direction lies in the part's face; else along the longer side of the face. Turning the direction turns the pattern. Where the grain meets a side end on, solid wood shows end grain.
+- **The finish changes the surface** (`finishOn`): raw, and no finish given, is the material as it comes, matt; oil and wax deepen the colour and add a low sheen; lacquer is glossier, with a clear coat; a sealer takes some of the matt; paint, a film face and melamine are even, in **the part's colour** (`Board.color`) — the model has no other place for a paint's colour —, and hide the grain. A finish never makes a surface rougher than the material is. A face with a finish of its own ([decision 0228](0228-a-face-may-have-its-own-finish-and-cut-edges-of-a-coated-board-are-checked.md)) is drawn with it.
+- **Edges.** A banded outer edge shows its band: the look of the part's face, the pattern along the edge. An edge without a band, and the rim of a cut-out, show the board's core — the plies of a plywood across the thickness, the fibre of an MDF, the dark core of a compact laminate —; where the finish covers (paint, film, melamine) and the edges are stated as sealed, the cover goes round. A material that is the same right through (solid wood, stone, metal, glass) shows itself.
+- **An appliance** (the part's role) is its box in brushed steel with a dark glass front toward the part's front ([decision 0131](0131-the-part-front-names-its-edges.md)), a steel front when its material is a metal. No brand, no detail the model does not hold.
+- **Every part starts at another place of the pattern** (from its id), so two doors of one wood are not the same piece of wood.
+
+## Consequences
+
+- Naming a look changes the material: it is a change of the design (it reads the design lock) and, like a change of the material's colour, it ends a release ([decision 0085](0085-what-else-a-release-holds.md)).
+- A part's own colour shows in the realistic look only under a covering finish. A part painted in the working view by its colour alone, with no finish stated, is drawn as its raw material: the model does not say it is painted.
+- A look is an impression from the model, not a measured rendering: one figure per species, no per-board photograph.
+- Open: tiles or a pattern on a room element; a material editor beyond naming a look and a colour (out of scope of spec 12).

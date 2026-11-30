@@ -1,6 +1,6 @@
 import type { Board, Project } from '../types/furniture'
 import type { StaticSimulation } from '../services/static-sim'
-import { notCheckedText, unsureText, unsupportedText, loadPathText, fittingsText, type Translate } from '../services/contactText'
+import { notCheckedText, unsureText, unsupportedText, loadPathText, fittingsText, sectionText, bearingText, type Translate } from '../services/contactText'
 import { hardwareById, hardwareName } from '../data/hardware'
 import { activeAssemblies, assemblyCounts } from './activeParts'
 import { problemPlaces, staticAnswer, staticCounts, type ProblemPlace, type StaticCounts } from './staticLevels'
@@ -152,7 +152,8 @@ export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationW
     const why = [
       r.status === 'notChecked' ? notCheckedText(r, words) : null,
       unsupportedText(r, words, title), fittingsText(r, words, hardwareOf), loadPathText(r, words, title),
-      ...(r.unsure ?? []).map((u) => unsureText(u, words, title, kg))
+      ...(r.unsure ?? []).map((u) => unsureText(u, words, title, kg)),
+      sectionText(r, words, title), bearingText(r, words, title)
     ].filter((line): line is string => !!line)
     // ok only when nothing asks for a look and nothing is in doubt; a doubt is never ok, whatever the rating
     const verdict: PartVerdict = kind && !UNKNOWN_KINDS.has(kind) ? 'look' : r.status === 'warning' ? 'look' : kind || unsure ? 'unknown' : 'ok'

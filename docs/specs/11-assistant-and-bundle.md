@@ -237,6 +237,39 @@ Decided while building, each by the [intent page](../intent.md):
 - The preview tells added, moved and removed parts apart by form, in the assistant's hue; the state palette is kept for the effect on the checks (0343).
 - In the window the findings tool reads the list the views show; elsewhere the reading interface's list (0344).
 
+### Part 9: the project as one bundle
+
+Built on the branch `s11/bundle` (decisions [0354](../decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md)–[0357](../decisions-log/0357-the-desktop-app-unpacks-a-bundle-into-a-folder-and-packs-the-folder-as-it-is-on-disk.md)). The layout's rules are `src/shared/bundle.ts`; the folder on a disk `src/main/bundleFolder.ts`; the desktop app's channels `src/main/bundleIpc.ts`; the web page's tab `services/webFiles.ts`; the command `scripts/bundle.mjs`. The formats: [file-format.md](../dev/file-format.md#the-project-folder-and-its-bundle), [design-module-format.md](../dev/design-module-format.md#attachments).
+
+| Part 9 says | Built | Test |
+|---|---|---|
+| One layout, two carriers | The folder (project file, entries file, `attachments/`, `documents/`) and the same folder as one zip file, `<name>.abrichten.zip`, told by its bytes. Packed byte for byte and without a time; only the layout's files are taken, everything else in a zip is named and not read | `tests/unit/bundle.test.mjs` |
+| An attachment belongs to an entry, named by hash and type | The entries' new optional field `attachments`, the actions `attach` and `detach` for the window and the script, the file as `attachments/<sha256>.<ext>` of a fixed list of documents and pictures; in the entries panel a file is added, listed, opened (desktop app), saved again and taken from the entry | `tests/unit/design-attachments.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `tests/e2e/295-entry-attachments.spec.ts` |
+| An attachment no entry names is kept and named; a missing one is reported | One report for the window, the main process and the command: present, missing, damaged, named by no entry, not an attachment by its name. Said on loading, once per state, and kept said in the entries panel; a file is deleted only on purpose | `tests/unit/bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs`, `tests/e2e/293-web-bundle.spec.ts` |
+| A result from the web is no attachment | Not built here: it belongs to part 5. Nothing in this part stores a page | – |
+| The web page: "Open" takes a project file or a bundle | Yes, by the file's bytes; the bundle's entries and attachments come into the tab | `tests/unit/web-bundle.test.mjs`, `tests/e2e/293-web-bundle.spec.ts` |
+| With a project held, entries can be written; they live in the tab until saved; the example stays read only | Yes, for a project of one's own: a file or a bundle opened, or a project saved from the tab (a saved project is held). The first entry comes from accepting a finding, as in the desktop app. Unsaved work in the tab is said and asked about. The example refuses in its sentence, in the panel, at the finding and in the bridge | `tests/unit/web-page-entries.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `294-web-old-files.spec.ts`, `180-web-page.spec.ts` |
+| "Save" downloads the project file while there is nothing else, and the bundle as soon as there are entries or attachments; the band says which | Yes; with the bundle the band says so beside its line, and stays one line | `tests/unit/web-bundle.test.mjs`, `tests/e2e/293-web-bundle.spec.ts`, `294-web-old-files.spec.ts` |
+| The web page warns when a bundle passes 100 MB | Yes: once when passed, and in the band while it is so (100,000,000 bytes of what the tab holds). Above 1 GB a bundle is refused: it is packed and read in memory | `tests/unit/web-bundle.test.mjs` |
+| The desktop app opens a bundle by unpacking it into a folder the person chooses, and writes one with "Save as bundle" | Yes: "Open" offers bundles; unpacked over nothing that is there; then the guarded open of the project file. "Save as bundle…" in the command palette packs the folder as it is on disk, with `documents/` generated then only when ticked | `tests/unit/bundle-folder.test.mjs` (the main process's functions and channels, with Electron's dialogs stood in), `tests/unit/bundle-documents.test.mjs` (the generated documents are the export command's, byte for byte) |
+| Never in a bundle: a key, the settings, the window's own marks | By construction: packing reads the layout's files and nothing else | `tests/unit/bundle-folder.test.mjs`, `tests/e2e/293-web-bundle.spec.ts` |
+| The published example carries no attachments | `withoutProvenance` leaves them out; `scripts/publish-example.mjs` is unchanged and writes its four files | `tests/unit/design-attachments.test.mjs`, `tests/unit/bundle-folder.test.mjs` |
+
+Acceptance criteria:
+
+| Criterion | State | Test |
+|---|---|---|
+| 12. Bundle | Built. Downloaded from the page and opened again: the same project file byte for byte, the same entries, every attachment with its hash; saved once more, the same bundle byte for byte. An attachment without an entry is named on loading, a missing one reported | `tests/e2e/293-web-bundle.spec.ts`, `tests/unit/web-bundle.test.mjs`, `tests/unit/bundle-folder.test.mjs` |
+| 13. Web entries | Built. An entry added to a project of one's own is in the downloaded bundle; the published example still refuses | `tests/e2e/293-web-bundle.spec.ts`, `tests/unit/web-page-entries.test.mjs` |
+| 15. Old files | Built for this part. A project file and an entries file without attachments load, save and behave as before, in the app and on the page: the project file is downloaded as the project file with the same bytes, an old entries file is saved byte for byte, and no door mark of an entry moves | `tests/e2e/294-web-old-files.spec.ts`, `tests/unit/design-attachments.test.mjs`, `tests/unit/web-bundle.test.mjs`, and the specs of the design module, which pass unchanged |
+
+Not built in this part:
+
+- **A bundle in the real desktop app, driven by a test.** The channels and the folder's functions are held by unit tests with Electron's dialogs and shell stood in; `tests/integration` has no case yet.
+- **The first entry of a project without accepting a finding.** The entries panel shows once there are entries, on the page as in the desktop app.
+- **A conversation saved into the bundle** (part 8) and **a web result kept as a source** (part 5): other parts.
+- **A preview** of an attached picture or page in the window.
+
 ## Out of scope
 
 - **A server, an account, shared projects.** The app stays a local tool, and the page a page.
@@ -258,3 +291,35 @@ Decided while building, each by the [intent page](../intent.md):
 ## Open decisions
 
 None. What the owner settled is listed at the top. A question that comes up while building is added here with the default the build assumes.
+
+Questions that came up while parts 1 and 10 were built, each with the default the build took (the reasons are in the decision records named):
+
+- **Which sentence of the intent page changes with part 1?** None. "The web page shows it with the example project and keeps nothing" stays, as agreed; what changed is decision 0240's reading, recorded in [0347](../decisions-log/0347-the-assistant-is-on-the-web-page-with-a-persons-own-key-and-the-page-says-what-leaves-it.md). The sentence on what the assistant does ("it also researches, explains what the checks found, and proposes changes and entries") describes parts 3, 5 and 6 and is changed by the commits that build them, so the page never says what the app cannot do yet.
+- **What is a conversation's limit before a person sets one?** 5 US dollars; an empty field is no limit. In US dollars, because the providers price in them ([0348](../decisions-log/0348-every-answer-says-what-it-used-and-a-conversation-has-a-limit.md)).
+- **How is the custom endpoint's address given?** In a field of the settings, in the desktop app; before, it was fixed when the app was built. Its key belongs to the address it was entered for ([0345](../decisions-log/0345-the-assistant-talks-to-a-provider-through-one-seam-and-the-key-is-held-where-the-window-cannot-take-it.md)).
+- **Where the system has no key store that encrypts?** The key is kept for this run of the app only, never written, and the settings say so (0345).
+- **A key of before in the window's local storage:** moved at the next start and removed there. The files Chromium keeps for that storage may still hold it until it compacts them; the app cannot rewrite them (0345).
+- **What may the desktop app's window connect to?** Its own folder only, now that the main process asks the provider (0345).
+- **Is a worker held to the page's policy?** In Chromium it is not. The worker that holds the key therefore guards its own requests in code, and the policy stays the page's own second line ([0346](../decisions-log/0346-a-provider-is-on-the-web-page-when-its-host-takes-a-request-from-a-browser.md)).
+- **A model the provider's list does not name, or one that does not say what it can do?** The first is refused for the assistant, in words; the second (a custom endpoint) is used, and the settings say that it is not known ([0349](../decisions-log/0349-what-a-providers-answer-can-make-the-app-do-is-decided-by-the-conversation-loop.md)).
+- **A request Anthropic's classifiers decline?** It is first run again on the model Anthropic names for it, in the same call; what still ends declined is said as declined and is no answer (0349).
+
+## Built
+
+### Parts 1 and 10: providers, keys, cost (s11/providers)
+
+The seam and everything that asks a provider live in `src/shared/assistant/`; the window's side in `src/renderer/src/assistant/` and `components/ai/`; the desktop app's key store in `src/main/assistant.ts`. How the pieces fit, how a provider is added and how a test stands in for one: [architecture](../dev/architecture.md#the-assistant), [testing](../dev/testing.md#the-assistant).
+
+| Part | Built | Not built |
+|---|---|---|
+| 1 One seam | `seam.ts`: a conversation with tools, text, images and PDFs in; text, tool calls, sources (address, title, passage) and usage out, streamed; abort. One module per provider; nothing else knows a wire format. A stand-in provider for every test | |
+| 1 Providers | Anthropic (the official SDK, Messages API, streamed; its web search and web fetch, the reuse of an unchanged start, its own fallback for a declined request, PDF and image input), OpenRouter (the chat-completions format with tool calls, its prices and the cost it reports, its web search), a custom OpenAI-compatible endpoint in the desktop app | Google and OpenAI: each a module behind the seam, a line in `providers.ts` and `host.ts`, and its host in `scripts/build-pages.mjs` once it is tried from a browser |
+| 1 What a model can do | per model from the provider's list: tools, images, PDF, web research, reuse of an unchanged start, reported cost; "not known" where the provider does not say; said in words in the settings; a model without tool calls refused for the assistant | the kinds of work themselves (research, check, see) are parts 4 to 6: the abilities are read, and nothing is offered yet that a model could lack except the assistant itself and attachments |
+| 1 The key | desktop app: the system's key store, never plain text, the main process asks the provider; a key of before moved once. Web page and browser: from its field into a worker of the page, held for the tab, nowhere on the page. In no message, tool answer, log or error text; blotted out of whatever a provider echoes. The two lines at the field, with a link per provider to where a limit is set | |
+| 1 The web page | the assistant offered there; the policy names the providers' hosts, the build script holds the list and refuses any other; no request before a key; the band says what leaves the page | |
+| 10 Cost in view | tokens in and out and the price of every answer, the conversation's total, a limit in money that stops a run and says so, a limit in tokens asked for before the first request where the price is not known; Anthropic's prices in one table with source and day; the start that stays marked for reuse, and the same start for every request of a run | the outline in place of the whole project, and budgets for tool answers: part 2 |
+| The conversation loop | in the window: tools from `assistantTools()` run on inputs their schema allows, every call answered, several answered together, nothing run for an answer that was cut off, declined or stopped; stops on abort and on the limit | the tools themselves and the proposals: parts 2 and 3. With none, a conversation works as before: boards from a description or a sketch, in one undo step |
+
+Switched off, ready behind the seam: **research** (`research: false` where the loop is called in `components/ai/ChatPanel.tsx`; a provider's sources arrive as events and are shown with address, title and passage).
+
+Acceptance criteria held by tests: 1 (`assistant-seam.test.mjs`, `285`), 2 (`assistant-host.test.mjs`, `assistant-key-store.test.mjs`, `286`, `180`, `tests/integration/assistant-key.spec.ts`), 3 (`build-pages.test.mjs`, `180`), 14 (`assistant-loop.test.mjs`, `285`), 15 for settings and conversations (`assistant-settings.test.mjs`, `286`, `285`).

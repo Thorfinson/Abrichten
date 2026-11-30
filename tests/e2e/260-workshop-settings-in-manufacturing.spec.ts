@@ -6,7 +6,8 @@ import { bootWithSample } from './helpers'
  * the order list's read-only line shows the new sheet at once, and a change after a release makes the outputs a draft
  * again — the band says so without a reload, the column's release card names the workshop settings. The rest of the
  * design stays read only, releasing too, and its hint names the manufacturing workspace, not the assembly. In the
- * assembly workspace the fields stay greyed. Invented shelf "Musterregal", released first through the store.
+ * assembly workspace the fields stay greyed. In the manufacturing workspace the outputs are docked beside the model,
+ * regions and no dialogs (decision 0328). Invented shelf "Musterregal", released first through the store.
  */
 
 async function loadMusterregal(page: Page): Promise<void> {
@@ -21,7 +22,8 @@ async function loadMusterregal(page: Page): Promise<void> {
     })
   })
 }
-const closeDialog = (dialog: Locator) => dialog.getByRole('button', { name: /^(Schließen|Close)$/ }).last().click()
+/** A docked output closes with the × of its header */
+const closeOutput = (pane: Locator) => pane.getByTestId('output-close').click()
 
 test('in the manufacturing workspace the sheet layout changes the workshop settings; a release then no longer holds', async ({ page }) => {
   await bootWithSample(page)
@@ -34,7 +36,7 @@ test('in the manufacturing workspace the sheet layout changes the workshop setti
 
   // the sheet layout, opened from the column: its fields are live, with no read-only hint
   await column.getByTestId('manufacturing-out-nesting').click()
-  const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
+  const nesting = page.getByRole('region', { name: /Plattenbelegung|Sheet layout/ })
   await expect(nesting.getByTestId('nesting-preview').locator('svg')).toBeVisible()
   const width = nesting.getByLabel(/Plattenbreite|Sheet Width/i)
   await expect(width).toBeEnabled()
@@ -43,24 +45,24 @@ test('in the manufacturing workspace the sheet layout changes the workshop setti
   await width.press('Enter')
   await expect.poll(() => page.evaluate(() => window.__projectStore.getState().project.workshopSettings)).toEqual({ sheetWidthMm: 2500 })
   await expect(nesting).toContainText(/2500 × 2070 mm/)
-  // the release no longer holds, and says why — in the dialog's mark and, at once, in the band and the column
-  await expect(nesting.getByTestId('release-mark')).toHaveAttribute('data-state', 'void')
-  await expect(nesting.getByTestId('release-changes')).toContainText('Werkstatt-Einstellungen (Platte, Stab)')
+  // the release no longer holds, and says why — at once, in the band and the column's release card; the docked output
+  // has no band of its own that would repeat it (decision 0329)
+  await expect(nesting.getByTestId('release-mark')).toHaveCount(0)
   await expect(band).toHaveAttribute('data-state', 'void')
   await expect(band).toContainText('Entwurf – nicht freigegeben')
   await expect(column.getByTestId('manufacturing-release-card')).toContainText('Seit der Freigabe geändert: Werkstatt-Einstellungen (Platte, Stab)')
-  await closeDialog(nesting)
+  await closeOutput(nesting)
 
   // the order list's one line shows the new sheet, and its "ändern" opens the sheet layout, where the fields work
   await column.getByTestId('manufacturing-out-order').click()
-  const order = page.getByRole('dialog', { name: /Bestellliste|Order List/ })
+  const order = page.getByRole('region', { name: /Bestellliste|Order List/ })
   await expect(order.getByTestId('workshop-line')).toContainText('Platte 2500 × 2070 mm')
   await expect(order.getByTestId('order-section-sheet')).toContainText(/2500 × 2070/)
   await order.getByTestId('workshop-change').click()
   await expect(order).toHaveCount(0)
   await expect(nesting).toBeVisible()
   await expect(nesting.getByLabel(/Plattenbreite|Sheet Width/i)).toBeEnabled()
-  await closeDialog(nesting)
+  await closeOutput(nesting)
 
   // the rest of the design stays read only here: a part does not change, and releasing waits for the design workspace,
   // with a hint that names this workspace

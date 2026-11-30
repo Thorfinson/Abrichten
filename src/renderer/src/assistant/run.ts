@@ -16,7 +16,6 @@ export async function runAssistantTool(name: string, input: unknown): Promise<As
   try {
     return await tool.run(input)
   } catch (err) {
-    console.error(`The assistant's tool ${name} failed:`, err)
     return { ok: false, text: `The tool ${name} failed (${err instanceof Error ? err.message : String(err)}). Nothing was changed; what it would have answered is not known.` }
   }
 }

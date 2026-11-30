@@ -73,9 +73,23 @@ test('what is always loaded imports none of what a tool runs', async () => {
     const text = (await source(file)).split('\n').filter((line) => !/^import type /.test(line)).join('\n')
     assert.doesNotMatch(text, lazy, `${file} loads a tool's reader with the window`)
   }
-  // every file of the assistant is in one list or the other
-  const all = (await readdir(join(ROOT, 'assistant'))).map((f) => `assistant/${f}`)
-  assert.deepEqual(all.filter((f) => !always.includes(f)).sort(), ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts'])
+  // and nothing else in the window loads them with itself: what a tool runs is imported by the three files of it alone
+  // (the folder holds the conversation's files too: its loop takes the list of tools, never a reader)
+  const runs = ['assistant/propose.ts', 'assistant/readings.ts', 'assistant/reference.ts']
+  const importers = []
+  const walk = async (dir) => {
+    for (const entry of await readdir(join(ROOT, dir), { withFileTypes: true })) {
+      const rel = dir ? `${dir}/${entry.name}` : entry.name
+      if (entry.isDirectory()) await walk(rel)
+      else if (/\.(ts|tsx)$/.test(entry.name)) {
+        const text = (await source(rel)).split('\n').filter((line) => !/^import type /.test(line)).join('\n')
+        if (/from '[^']*assistant\/(?:readings|propose|reference)'|from '\.\/(?:readings|propose|reference)'/.test(text) && rel.startsWith('assistant/') || /from '[^']*\/assistant\/(?:readings|propose|reference)'/.test(text)) importers.push(rel)
+      }
+    }
+  }
+  await walk('')
+  assert.deepEqual(importers.filter((f) => !runs.includes(f)), [], 'these load a tool\'s reader with themselves')
+  for (const f of [...always, ...runs]) assert.ok((await source(f)).length > 0, f)
   const tools = await source('assistant/tools.ts')
   assert.match(tools, /const readings = \(\): Promise<typeof import\('\.\/readings'\)> => import\('\.\/readings'\)/)
   assert.match(tools, /const propose = \(\): Promise<typeof import\('\.\/propose'\)> => import\('\.\/propose'\)/)

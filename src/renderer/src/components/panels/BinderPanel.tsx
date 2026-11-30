@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Dialog, Button, LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { Button, LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { printHtml } from '../../utils/printHtml'
 import { BINDER_SECTIONS, BINDER_SECTION_TITLE, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from '../../utils/binder'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { rowSettings, useRowFields } from '../../utils/drillingRows'
 import { withPrintedSet } from '../../utils/planSetLog'
 import { binderOptions, revisionText } from '../../utils/documentSet'
@@ -70,7 +71,7 @@ export function BinderPanel() {
   }
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('binder.title')}
       titleId="binder-title"
       onClose={() => setShow(false)}
@@ -79,11 +80,11 @@ export function BinderPanel() {
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted">{t('binder.picturesNote')}</span>
         <Button variant="primary" onClick={print} disabled={sections.length === 0}>{t('binder.print')}</Button>
-        <Button onClick={() => setShow(false)}>{t('ui.close')}</Button>
       </>}
     >
-      {/* draft or released for cutting (decision 0080), with the way to the release gate, as every output dialog has it */}
-      <ReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
+      {/* draft or released for cutting (decision 0080), with the way to the release gate, as every output dialog has it;
+          docked, the workspace's band says it (decision 0329) */}
+      <OutputReleaseMark mark={release} className="-mx-3 -mt-3 mb-3" />
       <div className="flex min-h-0 flex-1 gap-3">
       <div className="flex w-60 shrink-0 flex-col gap-2 overflow-y-auto text-xs" data-testid="binder-options">
         <fieldset>
@@ -111,6 +112,6 @@ export function BinderPanel() {
       <iframe title={t('binder.preview')} sandbox="" srcDoc={html} tabIndex={-1}
         className="min-h-0 min-w-0 flex-1 rounded border border-chrome-border bg-white" />
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }

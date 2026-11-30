@@ -7,12 +7,16 @@ import { usePartLabels } from '../../hooks/usePartLabels'
 import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
 import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup } from '../../utils/nesting'
-import { Dialog, Button } from '../ui/Dialog'
+import { Button } from '../ui/Dialog'
+import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
+import { useLinkedPart } from '../manufacturing/partRowLink'
+import { sheetOfPart } from '../manufacturing/partRows'
+import { SheetPieceLinks } from '../manufacturing/SheetPieceLinks'
 import { workshopOf } from '../../utils/workshopSettings'
 import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
-import { ReleaseMark, useReleaseMark } from '../release/ReleaseMark'
+import { useReleaseMark } from '../release/ReleaseMark'
 import { nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 import { nestingPrintHtml } from '../../utils/documentSet'
 import { printHtml } from '../../utils/printHtml'
@@ -61,6 +65,14 @@ export function NestingPanel() {
     return () => clearTimeout(timer)
   }, [showNestingPanel, allBoards, sheetW, sheetH, kerf, fieldsOk, allowRotation, sheetGrain, project])
 
+  // a piece and its part are linked where the layout is docked (decision 0328): the sheet shown is the one of the part
+  // chosen in the model
+  const linked = useLinkedPart()
+  useEffect(() => {
+    const at = sheetOfPart(result, linked)
+    if (at) { setActiveGroup(at.group); setActiveSheet(at.sheet) }
+  }, [linked, result])
+
   if (!showNestingPanel) return null
 
   // A recomputed layout may have fewer groups or sheets: stay on the last one
@@ -83,7 +95,7 @@ export function NestingPanel() {
   const handlePrint = () => printHtml(nestingPrintHtml(project, { t, lang, release, date: new Date(), rows: currentRowSettings() }))
 
   return (
-    <Dialog
+    <OutputFrame
       title={t('nesting.title')}
       titleId="nesting-panel-title"
       onClose={() => setShowNestingPanel(false)}
@@ -98,10 +110,9 @@ export function NestingPanel() {
         </span>
         <Button onClick={handleExportSvg} disabled={!svgContent} title={t('nesting.exportSheetTitle')}>{t('nesting.exportSheet')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={!result || result.totalSheets === 0}>{t('nesting.printAll')}</Button>
-        <Button onClick={() => setShowNestingPanel(false)}>{t('ui.close')}</Button>
       </>}
     >
-      <ReleaseMark mark={release} />
+      <OutputReleaseMark mark={release} />
       {/* The workshop settings, kept in the project (decision 0265): edited here, shown as a line where they are read */}
       <WorkshopSettingsFields rotationDisablesGrain={allowRotation && !anyRequired} />
 
@@ -173,12 +184,16 @@ export function NestingPanel() {
               {' · '}{t('nesting.waste')} <span className="text-chrome-text">{percentText(group.wastePercent / 100, lang, 1)}</span>
             </p>
           )}
-          {preview ? (
-            <div
-              className="min-h-0 flex-1 [&>svg]:h-full [&>svg]:w-full"
-              data-testid="nesting-preview"
-              dangerouslySetInnerHTML={{ __html: preview }}
-            />
+          {preview && currentSheet ? (
+            <div className="relative min-h-0 flex-1">
+              <div
+                className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full"
+                data-testid="nesting-preview"
+                dangerouslySetInnerHTML={{ __html: preview }}
+              />
+              {/* docked: a piece chooses its part, and the part chosen in the model is outlined (data-part-id) */}
+              <SheetPieceLinks sheet={currentSheet} picture={preview} labels={labels} />
+            </div>
           ) : (
             <p className="m-auto text-xs italic text-chrome-hint">
               {allBoards.length === 0 || result?.groups.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
@@ -186,6 +201,6 @@ export function NestingPanel() {
           )}
         </div>
       </div>
-    </Dialog>
+    </OutputFrame>
   )
 }
