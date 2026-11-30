@@ -3,6 +3,7 @@ import { useUIStore } from '../../store/useUIStore'
 import type { ViewMode } from '../../types/measurement'
 import { Icon } from './Icon'
 import { keyCombo } from '../../utils/shortcutKeys'
+import { LookSwitch } from './LookSwitch'
 
 const views: { key: ViewMode; labelKey: string; shortcut: string; axes: string }[] = [
   { key: 'front', labelKey: 'views.front', shortcut: keyCombo('1', ['alt']), axes: 'XY' },
@@ -52,6 +53,8 @@ export function ViewTabs() {
           {t('layout.views.all')}
         </span>
       )}
+      {/* the two looks of the 3D view, where the realistic one is offered (spec 12) */}
+      <LookSwitch />
       {/* Quad-view toggle — right-aligned */}
       <div className="ml-auto pr-1.5 flex items-center">
         <button

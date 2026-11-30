@@ -251,11 +251,11 @@ function withLeftBehind(err: unknown, tmp: string): unknown {
  *    uv__fs_fsync) calls fcntl F_FULLFSYNC, falling back to F_BARRIERFSYNC, then fsync.
  * Not kept: the owner when another user owned the file (it is now the saving user's), the creation date.
  */
-export async function safeWriteFile(filePath: string, data: string): Promise<SaveNote[]> {
+export async function safeWriteFile(filePath: string, data: string | Uint8Array): Promise<SaveNote[]> {
   return replaceFile(filePath, await writeTarget(filePath), data)
 }
 
-async function replaceFile(filePath: string, target: string, data: string, beforeRename?: () => Promise<void>): Promise<SaveNote[]> {
+async function replaceFile(filePath: string, target: string, data: string | Uint8Array, beforeRename?: () => Promise<void>): Promise<SaveNote[]> {
   const old = await stat(target).catch((err) => {
     if (codeOf(err) === 'ENOENT') return null
     throw err
