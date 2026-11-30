@@ -29,20 +29,22 @@ test('the cut list and the shop drawings carry each part\'s check list and its "
   await page.evaluate(() => window.__uiStore.getState().setShowCuttingList(true))
   const cells = cutList(page).getByTestId('cut-design')
   await expect(cells).toHaveCount(3)
-  // the shelf: E2 asks for 18 mm, the model has 16; E2 and E5 name it and are not OK yet. On the screen one state chip
-  // (decision 0266): each entry once, with its title, the worst state first — not the lines repeated per kind
+  // the shelf: E2 asks for 18 mm, the model has 16; E2 and E5 name it and are not OK yet. On the screen the state's dot
+  // and a number (decisions 0266, 0331): each entry once, with its title, the worst state first — not the lines
+  // repeated per kind, and no chip with a word
   const shelfRow = cutList(page).locator('tr', { hasText: 'Fachboden' })
   await expect(shelfRow.getByTestId('cut-design')).toHaveAttribute('data-warn', 'true')
-  const shelf = shelfRow.getByTestId('cut-design-chip')
+  const shelf = shelfRow.getByTestId('cut-design-count')
   await expect(shelf).toHaveAttribute('data-state', 'critical')
   await expect(shelf).toHaveAttribute('data-count', '2')
-  await expect(shelf.getByRole('button')).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft\nE5 Fachboden 19 mm – ungeprüft/)
-  await shelf.getByRole('button').click()
-  await expect(shelfRow.getByTestId('cut-design-chip-list')).toContainText('E5 Fachboden 19 mm – ungeprüft')
+  await expect(shelf).toHaveAttribute('title', /E2 Fachboden mindestens 18 mm – nicht erfüllt \(16 mm\), ungeprüft\nE5 Fachboden 19 mm – ungeprüft/)
+  // a click unfolds the row to its entries
+  await shelf.click()
+  await expect(cutList(page).getByTestId('cut-detail-open')).toContainText('E5 Fachboden 19 mm – ungeprüft')
   // the sides: no requirement with a criterion, but E1 is not checked yet
-  const side = cutList(page).locator('tr', { hasText: 'Seite links' }).getByTestId('cut-design-chip')
+  const side = cutList(page).locator('tr', { hasText: 'Seite links' }).getByTestId('cut-design-count')
   await expect(side).toHaveAttribute('data-count', '1')
-  await expect(side.getByRole('button')).toHaveAttribute('title', /E1 Seiten aus 18 mm Multiplex – ungeprüft/)
+  await expect(side).toHaveAttribute('title', /E1 Seiten aus 18 mm Multiplex – ungeprüft/)
 
   // in print, a box to tick per line
   await cutList(page).getByRole('button', { name: /PDF drucken|Print PDF/ }).click()
