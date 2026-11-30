@@ -4,6 +4,7 @@
  * may use Node or the DOM. The rules: docs/decisions-log/0018 (guarded writes) and 0019 (the open file).
  */
 import type { DesignAPI } from './designFile'
+import type { AssistantAPI } from './assistant/bridge'
 
 /** One version of one file. Identity is the path and the content, never the project id (copies share it). */
 export interface FileRevision {
@@ -81,9 +82,10 @@ export interface AppStateRecord {
  * The bridge src/preload/index.ts exposes as window.electronAPI. The renderer never names a path to read
  * or to bind: paths come from the native dialogs or from the main process's memory, and the renderer
  * refers to them by token. The design module's entries file beside the project file: DesignAPI
- * (src/shared/designFile.ts).
+ * (src/shared/designFile.ts). The assistant's calls to the main process, which holds the keys: AssistantAPI
+ * (src/shared/assistant/bridge.ts).
  */
-export interface ElectronAPI extends DesignAPI {
+export interface ElectronAPI extends DesignAPI, AssistantAPI {
   /** Save dialog, then the guarded write; the main process then holds the written revision. null: cancelled */
   fileSave: (data: string, defaultName: string) => Promise<SaveResult | null>
   /** Open dialog and the chosen file as read. Nothing is held until acceptFile */

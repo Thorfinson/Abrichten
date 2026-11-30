@@ -4,7 +4,6 @@ import { Icon } from './Icon'
 import { SwitchTrack } from './Switch'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { useModellingStore } from '../../store/useModellingStore'
-import { IS_WEB_PAGE } from '../../services/webPage'
 import { useReleaseMark } from '../release/ReleaseMark'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { HUB_AI, HUB_GROUPS, type HubItem } from './panelHubItems'
@@ -92,8 +91,8 @@ export function PanelHub() {
             </div>
           ))}
 
-          {/* the assistant is the desktop app's: the web page has none, so the hub does not offer it (decision 0279) */}
-          {!IS_WEB_PAGE && (
+          {/* the assistant, in the desktop app and on the web page (spec 11, decision 0347) */}
+          {(
             <div className="border-t border-chrome-border mt-2 pt-2">
               {row(HUB_AI, locked, readOnly)}
             </div>
