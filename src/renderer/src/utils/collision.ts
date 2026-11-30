@@ -4,6 +4,8 @@ import { insideCutout } from './cutoutPlace'
 import { isBuilt, jointGroove } from './machining'
 import { squareToRoom } from './machiningFace'
 import { assemblyCounts, countingJoints } from './activeParts'
+import { hasEndCuts } from './endCuts'
+import { bodiesOverlap, bodyBounds, boxBody, partBody, type PartBody } from './partBody'
 
 export interface CollisionPair {
   boardIdA: string
@@ -211,20 +213,35 @@ interface BoardEntry {
   board: Board
   aabb: AABB3D
   obb: OBB
+  /** a part whose ends are sawn at an angle (decision 0378): its real body, which is less than its box */
+  body?: PartBody
+}
+
+/** The box of the room's axes around a part's real body */
+function bodyAABB(body: PartBody): AABB3D {
+  const { min, max } = bodyBounds(body)
+  return { minX: min[0], maxX: max[0], minY: min[1], maxY: max[1], minZ: min[2], maxZ: max[2] }
 }
 
 /**
  * Build sorted board entries for sweep-and-prune.
- * Sorted by AABB minX so the inner loop can break early.
+ * Sorted by AABB minX so the inner loop can break early. A part with cut ends is taken with its real body
+ * (utils/partBody): the corners of its box that the cuts take away are not part of it, here or in the box around it.
  */
 function buildSorted(boards: Board[]): BoardEntry[] {
   return boards
-    .map((board) => ({
-      board,
-      aabb: board3DAABB(board),
-      obb: boardToOBB(board)
-    }))
+    .map((board) => {
+      const body = hasEndCuts(board) ? partBody(board) : undefined
+      return { board, aabb: body ? bodyAABB(body) : board3DAABB(board), obb: boardToOBB(board), ...(body ? { body } : {}) }
+    })
     .sort((a, b) => a.aabb.minX - b.aabb.minX)
+}
+
+/** Whether two parts reach into each other by more than touching: their boxes as turned, or — where an end of one
+ *  of them is cut at an angle — their real bodies, so a cut face lying on a neighbour is no collision */
+function partsOverlap(a: BoardEntry, b: BoardEntry): boolean {
+  if (!a.body && !b.body) return satOBBOverlap(a.obb, b.obb)
+  return bodiesOverlap(a.body ?? partBody(a.board), b.body ?? partBody(b.board), TOUCH_MM)
 }
 
 /** The overlap lies in a notch or hole of one of the boards (e.g. a shelf notched around a post). */
@@ -346,7 +363,7 @@ export function detectCollisions(
       if (b.aabb.minZ >= a.aabb.maxZ || b.aabb.maxZ <= a.aabb.minZ) continue
 
       // SAT narrow phase — accurate for rotated boards
-      if (!satOBBOverlap(a.obb, b.obb)) continue
+      if (!partsOverlap(a, b)) continue
       // only a certain collision; a groove not known is left to detectCollisionsAndUnknowns
       if (overlapVerdict(a, b, grooved) !== 'collision') continue
 
@@ -409,7 +426,7 @@ export function detectCollisionsAndUnknowns(
       if (b.aabb.minY >= a.aabb.maxY || b.aabb.maxY <= a.aabb.minY) continue
       if (b.aabb.minZ >= a.aabb.maxZ || b.aabb.maxZ <= a.aabb.minZ) continue
 
-      if (!satOBBOverlap(a.obb, b.obb)) continue
+      if (!partsOverlap(a, b)) continue
       const verdict = overlapVerdict(a, b, grooved)
       if (verdict === 'intended') continue
 
@@ -424,10 +441,11 @@ export function detectCollisionsAndUnknowns(
 
 /**
  * Does the part reach into a box along the axes by more than touching? The same test as between two parts
- * (SAT on the part's oriented box, so a rotated part counts by its real shape), for the room's elements
- * (utils/roomChecks), which are boxes along the axes. Cutouts are not looked at here.
+ * (SAT on the part's oriented box, so a rotated part counts by its real shape; a part with cut ends by its real
+ * body), for the room's elements (utils/roomChecks), which are boxes along the axes. Cutouts are not looked at here.
  */
 export function boardHitsBox(board: Board, box: AABB3D): boolean {
+  if (hasEndCuts(board)) return bodiesOverlap(partBody(board), boxBody([box.minX, box.minY, box.minZ], [box.maxX, box.maxY, box.maxZ]), TOUCH_MM)
   const half = { x: (box.maxX - box.minX) / 2, y: (box.maxY - box.minY) / 2, z: (box.maxZ - box.minZ) / 2 }
   const obb: OBB = {
     center: { x: box.minX + half.x, y: box.minY + half.y, z: box.minZ + half.z },

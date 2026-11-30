@@ -476,7 +476,8 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
 
   // Board geometry: plain box, or an extruded outline with holes and edge notches
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const boardGeometry = useMemo(() => buildBoardGeometry(board), [board.width, board.height, board.depth, board.cutouts])
+  // the cuts of its ends are in its own frame (utils/endCuts): which size is the length follows the face and the edge bands
+  const boardGeometry = useMemo(() => buildBoardGeometry(board), [board.width, board.height, board.depth, board.cutouts, board.endCuts, board.thicknessAxis, board.edgeBanding])
 
   useEffect(() => () => boardGeometry.dispose(), [boardGeometry])
 

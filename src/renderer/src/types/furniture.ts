@@ -137,6 +137,39 @@ export interface MachiningStep {
 }
 
 /**
+ * An end of a part sawn at an angle (decision 0378), stated in the workpiece's own terms, so moving or turning the part
+ * changes nothing of it. The part's box stays the stock piece: its length is the length over the long points, and a cut
+ * only takes material away. Read it through utils/endCuts (the planes, what does not fit) and utils/partBody (the body).
+ *
+ * The part's own frame: l along its length, the longer side of its face (the rule of the cut list, utils/cuttingDims),
+ * w along its width, the shorter side of the face, t through its thickness (utils/boardFace); each from 0 at the start
+ * of that size's own axis (Board.width runs along the part's x, height along y, depth along z, before its rotation).
+ *  end     'min': the end at l = 0, 'max': the end at l = length
+ *  across  the section size the saw line runs across: 'width' (the cut is seen at an angle on the face, its long and
+ *          short point lie on the two edges) or 'thickness' (seen on the edge, the points lie on the two faces)
+ *  cuts    one cut, or two that meet in a ridge (a point that sits in a corner)
+ *  ridge   two cuts: where the ridge lies, mm across from the 'min' side of `across` (above 0, less than that size)
+ * A cut is a plane square to the face (across 'width') or to the edge (across 'thickness'), turned `angle` degrees
+ * from the square end. It keeps the full length at its long point and sets the end back by tan(angle) for every mm
+ * away from it: one cut has its long point on the edge or face at the `long` side of `across` ('min': at 0, 'max':
+ * at the far side); of two cuts both have theirs on the ridge, the one with long 'max' lies between the 'min' side and
+ * the ridge, the one with long 'min' between the ridge and the 'max' side.
+ * An older build keeps the field unread (unknown field) and reads the part as its box.
+ */
+export interface EndCutFace {
+  /** Degrees from the square end, above 0 and at most 89 */
+  angle: number
+  /** The side of `across` its long point lies toward: the cut sets the end back toward the other side */
+  long: 'min' | 'max'
+}
+export interface EndCut {
+  end: 'min' | 'max'
+  across: 'width' | 'thickness'
+  cuts: EndCutFace[]
+  ridge?: number
+}
+
+/**
  * A fixing of a part to a wall (decision 0091): the only way a wall carries anything in the statics and the stability
  * check (the room itself is never counted, decision 0042).
  *  hanger   cabinet hangers on a rail or hooks: carries the part's weight and holds it to the wall
@@ -249,6 +282,9 @@ export interface Board {
   cutouts?: BoardCutout[]
   /** Grooves, rebates, chamfers and rounds that do not go through (MachiningStep, utils/machining) */
   machining?: MachiningStep[]
+  /** Its ends sawn at an angle (EndCut, decision 0378): at most one statement per end. Missing: both ends square, as
+   *  before. An older build keeps the field unread and reads the part as its box. */
+  endCuts?: EndCut[]
   hardware?: AttachedHardware[]
   /** Payload in kg on this board for the load simulation; missing = the global payload per shelf */
   loadKg?: number  /** Loads placed on the top face for the load simulation (a box of books, a TV) */

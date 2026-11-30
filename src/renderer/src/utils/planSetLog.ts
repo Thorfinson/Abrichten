@@ -24,14 +24,15 @@ const n = (v: number): string => String(Math.round(v * 10) / 10)
 
 /** A part as a plan set records it: its label, size, place, turn, material, and a hash of everything else drawn. */
 export function partPrint(board: Board, label: string): PlanSetPart {
-  const { machining, edgeBanding, hardware, grainDirection, thicknessAxis, role } = board
+  const { machining, edgeBanding, hardware, grainDirection, thicknessAxis, role, endCuts } = board
   return {
     l: label,
     s: `${n(board.width)}×${n(board.height)}×${n(board.depth)}`,
     p: `${n(board.position.x)},${n(board.position.y)},${n(board.position.z)}`,
     r: `${n(board.rotation.x)},${n(board.rotation.y)},${n(board.rotation.z)}`,
     m: board.materialId,
-    o: shortHash(JSON.stringify([clampCutouts(board), machining ?? [], edgeBanding ?? {}, hardware ?? [], grainDirection ?? '', thicknessAxis ?? '', role ?? '']))
+    // the ends sawn at an angle are drawn too (decision 0378); only when stated, so a part without them keeps its print
+    o: shortHash(JSON.stringify([clampCutouts(board), machining ?? [], edgeBanding ?? {}, hardware ?? [], grainDirection ?? '', thicknessAxis ?? '', role ?? '', ...(endCuts?.length ? [endCuts] : [])]))
   }
 }
 

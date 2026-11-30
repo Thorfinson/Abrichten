@@ -1,6 +1,7 @@
 import type { Project } from '../types/furniture'
 import type { Workspace } from './useUIStore'
 import { keyCombo } from '../utils/shortcutKeys'
+import type { EndCutProblem } from '../utils/endCuts'
 
 /**
  * The assembly workspace (Montage) reads the design and writes only the assembly plan:
@@ -60,10 +61,11 @@ export function lockedIn(workspace: Workspace, field?: keyof Project): boolean {
   return fields !== null && (field === undefined || !fields.has(field))
 }
 
-/** What was refused: a change, an undo or a redo of the design in the assembly workspace, or a change that
- *  would put a part beyond the bounds a file may hold (`outOfRange`, store/useProjectStore `set`). This is
- *  the one channel by which the project store tells the user that it refused something (a toast, App.tsx). */
-export type LockedKind = 'change' | 'undo' | 'redo' | 'outOfRange'
+/** What was refused: a change, an undo or a redo of the design in the assembly workspace, a change that
+ *  would put a part beyond the bounds a file may hold (`outOfRange`, store/useProjectStore `set`), or an end cut
+ *  that does not read or does not fit its part (`endCuts.…` with the rule that refuses it, utils/endCuts, decision
+ *  0378). This is the one channel by which the project store tells the user that it refused something (a toast, App.tsx). */
+export type LockedKind = 'change' | 'undo' | 'redo' | 'outOfRange' | `endCuts.${EndCutProblem}`
 
 let lockedNow: () => Workspace = () => 'design'
 let notice: (kind: LockedKind) => void = () => {}
@@ -116,5 +118,7 @@ export function readOnlyHintText(t: (key: string, values: Record<string, string>
  * (default: the platform the page runs on).
  */
 export function lockedNoticeText(t: (key: string, values: Record<string, string>) => string, kind: LockedKind, mac?: boolean): string {
+  // an end cut that was refused: the rule in the words every output says it with (endCut.problem)
+  if (kind.startsWith('endCuts.')) return t('endCut.refused', { why: t(`endCut.problem.${kind.slice('endCuts.'.length)}`, {}) })
   return t(`designLock.${kind}`, { key: keyCombo('1', ['cmd'], mac), undo: keyCombo('Z', ['cmd'], mac), redo: keyCombo('Z', ['cmd', 'shift'], mac) })
 }
