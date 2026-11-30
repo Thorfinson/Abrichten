@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Supports and niches (w11/supports)
+- The depth of an appliance's niche no longer depends on the order of the parts in the file. It runs to the frontmost front face of every part that frames the niche at its sides — on each side all parts within 10 mm of the nearest, so a bay's posts a few millimetres behind a plinth rail that stands proud at the floor count — where before only the first part found in the nearest plane did: a recessed plinth rail could make a bay read 70 mm shallower than its posts. Of several parts in one plane the key dimension names the first by id ([decision 0300](docs/decisions-log/0300-a-niches-front-is-the-frontmost-of-every-part-that-frames-it.md)).
+
 ### Design system (w10/design-system)
 From the UI review of 2026-11-29.
 - The room's open values on the model are short labels: the element's name, cut to a word that fits, and an "offen" / "open" mark in the unknown colour; the sentence ("Wand hinten – offen: Breite, Höhe · bis über das Modell gezeichnet") opens on hover and while the element's row is open in the room list. The labels give way to each other as the key dimensions' and the statics' do, or to a dot; before, the sentences of connections close together stood over each other on the example kitchen ([decision 0295](docs/decisions-log/0295-the-rooms-open-values-are-short-labels-on-the-model-that-give-way.md)).

@@ -20,6 +20,10 @@ import type { KeyDimCheck } from './keyDims'
  * faces +x or −x states them as its manual does; a part with a cut-out over a connection zone frees the zone there; and
  * each niche size is a key dimension the appliance states (nicheKeyDimensions), judged by the one limits rule
  * (utils/limits) and shown wherever key dimensions are: 3D, the shop drawings, the step that installs the appliance.
+ *
+ * Since decision 0300: the parts beside the niche on a side are all that stand there within NICHE_SIDE_MM of the nearest,
+ * not the first one found, and of several parts in one plane the first by id is named, so the order of the parts in the
+ * file decides nothing.
  */
 
 type Axis = 'x' | 'y' | 'z'
@@ -28,6 +32,12 @@ const AXES: Axis[] = ['x', 'y', 'z']
 const TOUCH_MM = 0.5
 /** A part this close (mm) on a fixing side is one to fix into */
 const FIX_GAP_MM = 2
+/**
+ * A part on a side of the niche whose face toward the appliance lies at most this much (mm) behind the nearest one there
+ * still frames the niche, and its front counts for the niche's depth (decision 0300): a rail or a plinth standing a few
+ * millimetres proud of a bay's posts at the floor; less than the thickness of a carcass side or a post
+ */
+const NICHE_SIDE_MM = 10
 export type NicheDim = 'width' | 'height' | 'depth'
 export const NICHE_DIMS: readonly NicheDim[] = ['width', 'height', 'depth']
 
@@ -74,18 +84,30 @@ const turnedOff90 = (b: Board): boolean => [b.rotation.x, b.rotation.y, b.rotati
 const overlap = (a: SnapBox, b: SnapBox, k: Axis): number => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k])
 const across = (a: SnapBox, b: SnapBox, axis: Axis): boolean => AXES.filter((k) => k !== axis).every((k) => overlap(a, b, k) > TOUCH_MM)
 
-/** The nearest part beside the box on one side (its face toward the box, and the part), among those that overlap it across */
-function nearest(box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace): { at: number; id: string } | null {
+/**
+ * The parts beside the box on one side, among those that overlap it across (each with its face toward the box): the
+ * nearest, and those whose face lies at most `band` mm further off; nearest first, then by id, so the order of the parts
+ * in the file decides nothing (decision 0300)
+ */
+function besideOn(box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace, band: number): { at: number; id: string }[] {
   const axis = side[1] as Axis, plus = side[0] === '+'
-  let best: { at: number; id: string } | null = null
+  const found: { at: number; id: string; off: number }[] = []
   for (const o of others) {
     if (!across(box, o.box, axis)) continue
     if (plus ? o.box.min[axis] < box.max[axis] - TOUCH_MM : o.box.max[axis] > box.min[axis] + TOUCH_MM) continue
     const at = plus ? o.box.min[axis] : o.box.max[axis]
-    if (!best || (plus ? at < best.at : at > best.at)) best = { at, id: o.id }
+    found.push({ at, id: o.id, off: plus ? at : -at })
   }
-  return best
+  if (!found.length) return []
+  const near = Math.min(...found.map((f) => f.off))
+  return found.filter((f) => f.off <= near + band + 1e-9).sort((p, q) => p.off - q.off || (p.id < q.id ? -1 : p.id > q.id ? 1 : 0))
+    .map(({ at, id }) => ({ at, id }))
 }
+
+/** The nearest part beside the box on one side (its face toward the box, and the part); of several in one plane the
+ *  first by id */
+const nearest = (box: SnapBox, others: { id: string; box: SnapBox }[], side: PartFace): { at: number; id: string } | null =>
+  besideOn(box, others, side, 0)[0] ?? null
 
 /** The checks of one appliance against the parts around it; `joints`: the joints that count, to say which fixing side
  *  has its joint */
@@ -107,15 +129,17 @@ export function installationCheck(board: Board, others: Board[], joints: readonl
     let value: number | null = null, why: NicheCheck['why'], fromFloor = false, ends: NicheCheck['ends']
     if (dim === 'depth') {
       const back = nearest(box, parts, axes.back)
-      // the parts beside it, and of each the face toward the room (the front): the niche ends at the frontmost
-      const beside = [nearest(box, parts, face('-', axes.width)), nearest(box, parts, face('+', axes.width))].flatMap((n) => {
-        const p = n && parts.find((x) => x.id === n.id)
+      // the parts that frame it at the sides (decision 0300): on each side the nearest and those up to NICHE_SIDE_MM
+      // behind it (a bay's posts behind a rail that stands proud at the floor), and of each the face toward the room
+      // (the front): the niche ends at the frontmost, the first by id of several in one plane
+      const beside = [...besideOn(box, parts, face('-', axes.width), NICHE_SIDE_MM), ...besideOn(box, parts, face('+', axes.width), NICHE_SIDE_MM)].flatMap((n) => {
+        const p = parts.find((x) => x.id === n.id)
         return p ? [{ id: p.id, at: axes.frontSign > 0 ? p.box.max[a] : p.box.min[a] }] : []
-      })
+      }).sort((p, q) => (p.id < q.id ? -1 : p.id > q.id ? 1 : 0))
       if (!back) why = 'nothingBehind'
       else if (!beside.length) why = 'nothingBeside'
       else {
-        const front = beside.reduce((best, x) => (axes.frontSign * (x.at - best.at) > 0 ? x : best))
+        const front = beside.reduce((best, x) => (axes.frontSign * (x.at - best.at) > 1e-9 ? x : best))
         value = axes.frontSign * (front.at - back.at)
         // the back part's face toward the room, the side part's front face
         const toRoom = face(axes.frontSign > 0 ? '+' : '-', a)
