@@ -3,10 +3,13 @@ import { useUIStore } from '../store/useUIStore'
 import { useProjectStore } from '../store/useProjectStore'
 import { isDesignLocked } from '../store/designLock'
 import { IS_WEB_PAGE } from '../services/webPage'
+import { isExampleTarget } from '../services/webFiles'
 import { conflictOf, ipcErrorReason, refusalOf } from '../utils/changedFile'
 import { designFileContent, type DesignObservation } from '../../../shared/designFile'
+import { attachmentReport, namedAttachments, reportSaysSomething, soundAttachmentNames, type AttachmentFile } from '../../../shared/bundle'
 import { applyDesignAction, DesignRefusal, emptyDesign, readDesignText, todayText, type DesignActionName, type DesignContext } from './designModel'
 import { refusalText } from './designText'
+import { attachmentReportLines } from './attachmentText'
 import { OFF, useDesignStore } from './useDesignStore'
 
 /*
@@ -18,9 +21,13 @@ import { OFF, useDesignStore } from './useDesignStore'
  * refused, read again, and said. Without a project file or without an entries file nothing happens and
  * nothing is shown. The one write that makes an entries file is the first acceptance of a finding (writeInWindow
  * with `create`, decision 0233): beside a project file the window holds, where there is none yet.
- * On the web page (services/webPage.ts, decision 0240) the entries of the published example are shown and none is
- * ever written: the page keeps nothing. That is said before a person types anything (writesNoEntries), not only when
- * a write is refused.
+ * On the web page (services/webPage.ts, decision 0240) the bridge is the page's own (services/webFiles.ts): the entries
+ * of a project of one's own are written into the tab and leave it with "Save", as part of the bundle (decision 0356).
+ * The entries of the published example are shown and never written; that is said before a person types anything
+ * (writesNoEntries), not only when a write is refused.
+ * The files the entries rest on lie in attachments/ beside the project file (decision 0355): listed through the bridge
+ * when the window takes another project file, on focus and after a change of its own (readAttachmentsNow), and held
+ * against what the entries name. What is missing, and what no entry names, is said once per state.
  */
 
 const ui = useUIStore.getState
@@ -49,18 +56,19 @@ function take(obs: DesignObservation, target: string, quiet = false): void {
       useDesignStore.setState({ ...OFF })
       return
     case 'none':
-      useDesignStore.setState({ ...OFF, status: 'none', name: obs.name, projectTarget: target })
+      // the attachments are listed for the project file, with entries or without: kept while the file is the same
+      useDesignStore.setState({ ...OFF, status: 'none', name: obs.name, projectTarget: target, attachments: before.projectTarget === target ? before.attachments : null })
       return
     case 'same':
       return
     case 'unavailable':
-      useDesignStore.setState({ ...OFF, status: 'unavailable', name: obs.name, projectTarget: target, reason: obs.reason })
+      useDesignStore.setState({ ...OFF, status: 'unavailable', name: obs.name, projectTarget: target, reason: obs.reason, attachments: before.projectTarget === target ? before.attachments : null })
       return
     case 'file': {
       const reading = readDesignText(obs.content)
       useDesignStore.setState({
         status: reading.design ? 'loaded' : 'invalid',
-        name: obs.name, hash: obs.hash, projectTarget: target,
+        name: obs.name, hash: obs.hash, projectTarget: target, attachments: before.projectTarget === target ? before.attachments : null,
         design: reading.design, problems: reading.problems, unknown: reading.unknown, newer: reading.newer, reason: null
       })
       // read again while the window held it (a script wrote it): said once
@@ -88,15 +96,54 @@ export function readDesignNow(quiet = false): Promise<void> {
   })
 }
 
+/** What was last said about a project file's attachments (the report as one word), so it is said once per state */
+const saidOf = new Map<string, string>()
+
+/**
+ * List the files in attachments/ beside the held project file now, after the entries as they are read (the same
+ * queue), and hold them against what the entries name (src/shared/bundle.ts attachmentReport): an attachment that is
+ * missing or damaged, a file no entry names — kept — and a file that is no attachment by its name are said, once per
+ * state of things, never dropped and never passed over. With entries that cannot be used nothing is said: what they
+ * name is not known then.
+ */
+export function readAttachmentsNow(): Promise<void> {
+  return serial(async () => {
+    const api = window.electronAPI
+    const ref = ui().projectFile
+    if (!api?.attachmentList || !ref) {
+      if (ds().attachments !== null) useDesignStore.setState({ attachments: null })
+      return
+    }
+    let files: AttachmentFile[]
+    try {
+      files = await api.attachmentList(ref.target)
+    } catch (err) {
+      console.error('Listing the attachments failed:', err)
+      return
+    }
+    if (ui().projectFile?.target !== ref.target) return   // the window holds another file by now
+    const s = ds()
+    if (JSON.stringify(s.attachments) !== JSON.stringify(files)) useDesignStore.setState({ attachments: files })
+    if (s.status !== 'loaded' && s.status !== 'none') return
+    const report = attachmentReport(namedAttachments(s.design), files)
+    const word = reportSaysSomething(report) ? JSON.stringify([report.named.filter((a) => a.state !== 'present').map((a) => [a.file, a.state]), report.unnamed.map((f) => f.name), report.foreign.map((f) => f.name)]) : ''
+    if (word === (saidOf.get(ref.target) ?? '')) return
+    saidOf.set(ref.target, word)
+    // after what is being said already (a bundle just opened says where it went): neither message replaces the other
+    if (word) say([ui().exportStatus, ...attachmentReportLines(report, t)].filter(Boolean).join(' '))
+  })
+}
+
 /** Starts the reading: on another project file, on focus, on a timer. Returns the stop. */
 export function startDesignSync(): () => void {
   const off = useUIStore.subscribe((s, prev) => {
-    if (s.projectFile?.target !== prev.projectFile?.target || s.projectFile?.path !== prev.projectFile?.path) void readDesignNow()
+    if (s.projectFile?.target !== prev.projectFile?.target || s.projectFile?.path !== prev.projectFile?.path) { void readDesignNow(); void readAttachmentsNow() }
   })
-  const onFocus = (): void => { void readDesignNow() }
+  const onFocus = (): void => { void readDesignNow(); void readAttachmentsNow() }
   window.addEventListener('focus', onFocus)
   const timer = setInterval(() => { if (ui().projectFile && window.electronAPI?.designRead) void readDesignNow() }, POLL_MS)
   void readDesignNow()
+  void readAttachmentsNow()
   return () => {
     off()
     window.removeEventListener('focus', onFocus)
@@ -105,17 +152,19 @@ export function startDesignSync(): () => void {
 }
 
 /**
- * Where this window never writes entries, in words; null where it may. The web page keeps nothing (services/webPage.ts
- * IS_WEB_PAGE, the one rule for "is this the web page"): it shows the entries published beside an example and has no
- * file to write one to. One sentence for the entries panel, for accepting a finding (components/findings/
- * designFindings useAcceptBlocked) and for a write that is asked all the same (services/webFiles.ts designWrite).
+ * Where this window never writes entries, in words; null where it may. On the web page (services/webPage.ts
+ * IS_WEB_PAGE, the one rule for "is this the web page") the published example is shown and never changed: its entries
+ * are the ones published beside it. A project of one's own has its entries written into the tab, and they leave it
+ * with "Save" (decision 0356, which supersedes decision 0237 for a project of one's own). One sentence for the entries
+ * panel, for accepting a finding (components/findings/designFindings useAcceptBlocked) and for a write that is asked
+ * all the same (services/webFiles.ts designWrite).
  */
-export const writesNoEntries = (): string | null => (IS_WEB_PAGE ? t('webPage.entriesNotWritten') : null)
+export const writesNoEntries = (): string | null => (IS_WEB_PAGE && isExampleTarget(ui().projectFile?.target) ? t('webPage.entriesNotWritten') : null)
 
 /** Why the window does not change the entries file now; null: it may. `create`: also where the held project file has
  *  no entries file beside it yet (the write then makes it) */
 export function notWritable(create = false): string | null {
-  // the web page: never, whatever the file's state, and said first
+  // the web page's published example: never, whatever the file's state, and said first
   const never = writesNoEntries()
   if (never) return never
   const s = ds()
@@ -169,7 +218,8 @@ export function writeInWindow(plan: (apply: (action: DesignActionName, args: unk
     let next = before
     try {
       // the findings as the window has them now: what a pointer at a finding is written and checked against
-      const ctx: DesignContext = { project, at: todayText(), agent: 'person', findings: s.findings, via: 'window' }
+      // and the files in attachments/ as last listed: what an entry may name
+      const ctx: DesignContext = { project, at: todayText(), agent: 'person', findings: s.findings, attachments: s.attachments ? soundAttachmentNames(s.attachments) : null, via: 'window' }
       plan((action, args) => {
         const out = applyDesignAction(next, action, args, ctx)
         next = out.design

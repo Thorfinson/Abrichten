@@ -1,6 +1,6 @@
 # 0237. On the web page the entries are read only, and that is said before anything is typed
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0356](0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md): in a project of one's own the entries are written, into the tab, and leave it with "Save"; the published example stays read only, said before anything is typed, in a sentence of its own.
 - **Code:** `design/designSync.ts` (`writesNoEntries`, `notWritable`), `components/findings/designFindings.ts` (`useAcceptBlocked`), `services/webPage.ts` (`IS_WEB_PAGE`), `services/webFiles.ts` (`designWrite`), i18n `webPage.entriesNotWritten`
 - **Guard:** `tests/unit/web-page-entries.test.mjs`, `tests/unit/web-page.test.mjs`, `tests/e2e/180-web-page.spec.ts`
 
