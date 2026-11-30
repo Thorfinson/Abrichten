@@ -8,8 +8,9 @@ import { clampCentre, fitInsets, placeLabels, type Insets } from '../layout/layo
 import { STATE_COLORS } from '../../utils/stateColors'
 import { leaderStart, type Point, type ScreenPoint, type ScreenSize } from '../../utils/stepCallouts'
 
-/** What the step view writes on the model: a part's number, or a mark where something of the step does not work */
-export type StepLabelKind = 'callout' | 'mark'
+/** What the step view writes on the model: a part's number, a mark where something of the step does not work, or the
+ *  count of a kind of fastener */
+export type StepLabelKind = 'callout' | 'mark' | 'tag'
 
 export interface StepLabel {
   /** Its own in the layer */
@@ -27,6 +28,8 @@ export interface StepLabel {
   state?: 'critical' | 'warning' | 'unknown'
   /** What a click on it does; without one it takes no click */
   pick?: (e: React.MouseEvent) => void
+  /** Told when the pointer comes onto it and leaves it */
+  hover?: (over: boolean) => void
 }
 
 /** A label keeps this far from the edges of what the view leaves free (px) */
@@ -34,10 +37,16 @@ const EDGE_PX = 6
 /** The dot a leader ends in, on the part (px) */
 const DOT_PX = 5
 /** Where a label sits from the point it names (px): a callout up and to the right, so its leader reads as one; a
- *  mark on the point itself */
-const LIFT: Record<StepLabelKind, ScreenPoint> = { callout: { x: 18, y: -20 }, mark: { x: 0, y: 0 } }
-/** A callout has a leader and a dot on its part; a mark stands on its place and needs neither */
-const LEADS: Record<StepLabelKind, boolean> = { callout: true, mark: false }
+ *  mark on the point itself; a tag up and to the left, away from the callouts */
+const LIFT: Record<StepLabelKind, ScreenPoint> = { callout: { x: 18, y: -20 }, mark: { x: 0, y: 0 }, tag: { x: -18, y: -20 } }
+/** A callout and a tag have a leader and a dot where they point; a mark stands on its place and needs neither */
+const LEADS: Record<StepLabelKind, boolean> = { callout: true, mark: false, tag: true }
+/** The leader and the dot of a kind: a callout's in the workspace's hue, a tag's in the chrome's grey */
+const LEAD_LOOK: Record<StepLabelKind, { line: string; dot: string }> = {
+  callout: { line: 'stroke-ws-assembly/70', dot: 'bg-ws-assembly' },
+  mark: { line: '', dot: '' },
+  tag: { line: 'stroke-chrome-muted', dot: 'bg-chrome-secondary' }
+}
 /** The overlays over the view are measured again this often while the labels are placed (ms) */
 const INSETS_EVERY_MS = 500
 
@@ -60,7 +69,9 @@ const LOOK: Record<StepLabelKind, string> = {
   // the assembly workspace's own hue (decision 0298): no state's colour
   callout: 'font-mono text-meta leading-4 px-1 rounded border border-ws-assembly/60 text-ws-assembly',
   // a disc in its state's colour with the state's own sign, so it reads without the colour
-  mark: 'w-4 h-4 rounded-full grid place-items-center font-mono text-meta font-bold leading-none text-chrome-deep'
+  mark: 'w-4 h-4 rounded-full grid place-items-center font-mono text-meta font-bold leading-none text-chrome-deep',
+  // a count is no part and no state: the chrome's own colours
+  tag: 'font-mono text-meta leading-4 px-1 rounded border border-chrome-divider text-chrome-text'
 }
 /** The ground of a label: the canvas' label pill; a mark's is its state's colour, ringed by the canvas' own */
 function ground(l: StepLabel): React.CSSProperties {
@@ -175,14 +186,15 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
     if (el) into.current.set(id, el)
     else into.current.delete(id)
   }, [])
-  const leave = (id: string) => () => setHovered((h) => (h === id ? null : h))
+  const enter = (l: StepLabel) => () => { setHovered(l.id); l.hover?.(true) }
+  const leave = (l: StepLabel) => () => { setHovered((h) => (h === l.id ? null : h)); l.hover?.(false) }
   const shown = hovered ? labels.find((l) => l.id === hovered) : undefined
   if (labels.length === 0) return null
   return (
     <Html fullscreen calculatePosition={coverView} style={{ pointerEvents: 'none' }} zIndexRange={HTML_Z_RANGE}>
       <svg aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', overflow: 'visible', pointerEvents: 'none' }}>
         {labels.filter((l) => LEADS[l.kind]).map((l) => (
-          <line key={l.id} ref={keep(lineEls, l.id)} data-testid="step-leader" data-label={l.id} className="stroke-ws-assembly/70" strokeWidth={1} style={{ visibility: 'hidden' }} />
+          <line key={l.id} ref={keep(lineEls, l.id)} data-testid="step-leader" data-label={l.id} className={LEAD_LOOK[l.kind].line} strokeWidth={1} style={{ visibility: 'hidden' }} />
         ))}
       </svg>
       {labels.filter((l) => LEADS[l.kind]).map((l) => (
@@ -192,11 +204,11 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
           data-testid="step-label-dot"
           data-label={l.id}
           // the dot of a label that gave way says what the label would have said
-          onPointerEnter={() => setHovered(l.id)}
-          onPointerLeave={leave(l.id)}
+          onPointerEnter={enter(l)}
+          onPointerLeave={leave(l)}
           onClick={(e) => { e.stopPropagation(); l.pick?.(e) }}
           onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onDoubleClick={stop} onContextMenu={stop}
-          className="rounded-full bg-ws-assembly"
+          className={`rounded-full ${LEAD_LOOK[l.kind].dot}`}
           style={{ position: 'absolute', left: 0, top: 0, visibility: 'hidden', width: DOT_PX, height: DOT_PX, pointerEvents: 'auto', cursor: l.pick ? 'pointer' : 'default' }}
         />
       ))}
@@ -211,8 +223,8 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
           data-label={l.id}
           data-chosen={l.chosen ? 'true' : undefined}
           data-state={l.state}
-          onPointerEnter={() => setHovered(l.id)}
-          onPointerLeave={leave(l.id)}
+          onPointerEnter={enter(l)}
+          onPointerLeave={leave(l)}
           // a label over the model must not hand the pointer to the view underneath (it would hit another place)
           onClick={(e) => { e.stopPropagation(); l.pick?.(e) }}
           onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onDoubleClick={stop} onContextMenu={stop}

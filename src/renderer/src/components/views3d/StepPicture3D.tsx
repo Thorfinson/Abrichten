@@ -6,15 +6,25 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useSteps } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
 import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
+import { computeJointPosition } from '../../utils/geometry'
+import { formatPlain } from '../../utils/units'
+import { markRadius } from '../../utils/stepPictureMarks'
+import { fastenerGroups, fastenerTags } from '../../utils/stepFasteners'
 import { partLabel, partTitle } from '../../utils/partLabel'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
 import { partWays, stepArrows, stepMarks, type StepArrow } from '../../utils/stepWays'
+import { CANVAS } from '../canvasTheme'
 import { StepArrows3D } from './StepArrows3D'
 import { StepLabels3D, type StepLabel } from './StepLabels3D'
 
 const NO_PARTS: PlacedBoard[] = []
 const NO_LABELS: StepLabel[] = []
 const NO_ARROWS: StepArrow[] = []
+/** A joint lit while the pointer is on its fasteners' count: one shape made once, in the workspace's hue, over the
+ *  model and never picked */
+const LIGHT_SHAPE = new THREE.SphereGeometry(1, 16, 12)
+const LIGHT = new THREE.MeshBasicMaterial({ color: CANVAS.wsAssembly, depthTest: false, depthWrite: false, transparent: true, opacity: 0.85 })
+const NO_RAY = (): void => {}
 /** The sign of a mark, one per state, so it reads without its colour: out of reach, no way in, not known */
 const MARK_SIGN = { reach: '!', blocked: '✕', unknown: '?' } as const
 
@@ -67,8 +77,9 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
 
 /**
  * The step's picture in the step view (decision 0350): what a printed instruction draws into a step's picture, on the
- * live model — the numbers of the step's parts, an arrow for the way each comes in, and a mark where a part has no
- * free way or a fastener is out of the tool's reach. Only for the shown step: the parts of earlier steps carry nothing.
+ * live model — the numbers of the step's parts, an arrow for the way each comes in, a mark where a part has no free
+ * way or a fastener is out of the tool's reach, and the count of each kind of fastener the step drives. Only for the
+ * shown step: the parts of earlier steps carry nothing.
  * The ways and the reach are the results the checks of the steps give from the background (store/useCheckRuns,
  * decision 0260): until those of the model as it is are there, no arrow and no mark is drawn — a way is never shown
  * that the check did not find. A view only, like the outline of the finished piece (decision 0327): it changes nothing
@@ -81,7 +92,8 @@ export function StepPicture3D() {
 }
 
 function ShownStep({ index }: { index: number }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const steps = useProjectStore((s) => s.project.assemblySteps)
   const numbers = useUIStore((s) => s.showStepNumbers)
@@ -144,11 +156,52 @@ function ShownStep({ index }: { index: number }) {
     }))
   }, [waysOn, labelsHere, ways, checks, plan, index, parts, assemblies, t])
 
-  // what fails has the right of way, then the numbers
-  const labels = useMemo(() => (marks.length ? [...marks, ...callouts] : callouts), [marks, callouts])
+  // the fasteners the step drives, by kind and size (the step panel's own counts): a tag each while they are few
+  const joints = plan.steps[index]?.joints
+  const groups = useMemo(() => {
+    if (!numbers || !joints?.length) return []
+    const boards = new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+    return fastenerGroups(joints, (id) => boards.get(id))
+  }, [numbers, joints, assemblies])
+  const tags = useMemo((): StepLabel[] => {
+    if (!labelsHere) return NO_LABELS
+    const n = (v: number): string => formatPlain(v, lang, { grouping: false })
+    return fastenerTags(groups).map((g) => ({
+      id: `fasteners:${g.key}`, kind: 'tag' as const, at: g.at, text: `${n(g.qty)}× ${n(g.diameter)} × ${n(g.length)}`,
+      hint: t('montage.stepFasteners', { count: g.jointIds.length, qty: n(g.qty), fastener: t(`joints.f_${g.type}`), size: `${n(g.diameter)} × ${n(g.length)}` }),
+      // the pointer on a count lights its joints, here and wherever the step's fasteners are listed (the UI store)
+      hover: (over: boolean) => {
+        const ui = useUIStore.getState()
+        if (over) ui.setHoveredFasteners({ key: g.key, jointIds: g.jointIds })
+        else if (ui.hoveredFasteners?.key === g.key) ui.setHoveredFasteners(null)
+      }
+    }))
+  }, [labelsHere, groups, lang, t])
+  // another step, or leaving the view: what the pointer was on is gone with it
+  useEffect(() => () => useUIStore.getState().setHoveredFasteners(null), [index])
+  // the joints of the group the pointer is on — set here or by a list of the step's fasteners
+  const hovered = useUIStore((s) => s.hoveredFasteners)
+  const lit = useMemo(() => {
+    if (!hovered || !joints?.length) return []
+    const wanted = new Set(hovered.jointIds)
+    const boards = new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+    return joints.flatMap((j) => {
+      const a = boards.get(j.boardA), b = boards.get(j.boardB)
+      if (!wanted.has(j.id) || !a || !b) return []
+      const p = computeJointPosition(a, b)
+      return [{ id: j.id, at: [p.x, p.y, p.z] as [number, number, number] }]
+    })
+  }, [hovered, joints, assemblies])
+  const lightRadius = useMemo(() => (lit.length ? markRadius(plan) : 0), [lit, plan])
+
+  // what fails has the right of way, then the counts, then the numbers
+  const labels = useMemo(() => (marks.length || tags.length ? [...marks, ...tags, ...callouts] : callouts), [marks, tags, callouts])
   return (
     <>
       <StepArrows3D arrows={arrows} />
+      {lit.map((j) => (
+        <mesh key={j.id} name="step-joint-light" userData={{ jointId: j.id }} position={j.at} scale={lightRadius} geometry={LIGHT_SHAPE} material={LIGHT} renderOrder={1002} raycast={NO_RAY} />
+      ))}
       <StepLabels3D labels={labels} />
     </>
   )

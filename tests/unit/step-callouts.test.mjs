@@ -84,6 +84,7 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
     'components/views3d/StepLabels3D.tsx',
     'components/views3d/StepPicture3D.tsx',
     'store/useUIStore.ts',
+    'utils/stepFasteners.ts',
     'utils/stepWays.ts'
   ])
   const picture = await readFile(`${root}/components/views3d/StepPicture3D.tsx`, 'utf8')

@@ -194,3 +194,115 @@ test('the callouts give way to each other and keep clear of what lies over the c
   const overNow = [...await box(page, '[data-testid="assembly-timeline"]'), ...await box(page, '[data-canvas-inset]')]
   for (const p of zoomed) for (const o of overNow) expect(hit(p, o), 'a callout under an overlay after zooming in').toBe(false)
 })
+
+// ── The fastener counts (the same switch: "Nummern") ────────────────────────────────────────────────────────────────
+
+type Vec = [number, number, number]
+const part = (id: string, size: Vec, at: Vec, no: number) => ({
+  id, name: `Musterteil ${id}`, partNo: no, width: size[0], height: size[1], depth: size[2],
+  position: { x: at[0], y: at[1], z: at[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#ccbb99'
+})
+const fixing = (a: string, b: string, type: string, diameter: number, length: number, quantity: number, headType = 'countersunk') => ({
+  id: `${a}~${b}`, type: type === 'dowel' ? 'dowel' : 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 },
+  fasteners: [{ id: 'f', type, diameter, length, quantity, headType, material: 'steel' }]
+})
+// two sides, then a bottom, a top and a shelf between them
+const UNIT = [
+  part('links', [18, 720, 300], [0, 0, 0], 1), part('rechts', [18, 720, 300], [582, 0, 0], 2),
+  part('boden', [564, 18, 300], [18, 0, 0], 3), part('deckel', [564, 18, 300], [18, 702, 0], 4), part('fach', [564, 18, 280], [18, 350, 0], 5)
+]
+
+async function loadUnit(page: Page, joints: unknown[]): Promise<void> {
+  await bootWithSample(page)
+  await page.evaluate(({ boards, joints }) => {
+    window.__projectStore.getState().loadProject({
+      id: 'musterregal', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'a', name: 'Musterregal', shortName: 'Regal', visible: true, boards, joints }],
+      assemblySteps: [{ id: 'st-1', title: 'Musterschritt 1', boardIds: ['links', 'rechts'] }, { id: 'st-2', title: 'Musterschritt 2', boardIds: ['boden', 'deckel', 'fach'] }]
+    })
+    window.__uiStore.getState().setWorkspace('assembly')
+    window.__uiStore.getState().setAssemblyLevel(2)
+  }, { boards: UNIT, joints })
+  await setView(page, '3d')
+  await fitView(page)
+  await page.waitForTimeout(300)
+}
+const tags = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-testid="step-tag"]')]
+  .filter((el) => getComputedStyle(el).visibility === 'visible').map((el) => el.textContent ?? '').sort())
+const lights = (page: Page) => page.evaluate(() => {
+  const out: string[] = []
+  window.__r3f.scene.traverse((o: any) => { if (o.name === 'step-joint-light') out.push(o.userData.jointId) })
+  return out.sort()
+})
+const hovered = (page: Page) => page.evaluate(() => window.__uiStore.getState().hoveredFasteners)
+
+test('each kind and size of fastener the step drives has its count at its joints; the pointer on it lights them', async ({ page }) => {
+  const joints = [
+    fixing('boden', 'links', 'wood_screw', 4, 40, 3), fixing('boden', 'rechts', 'wood_screw', 4, 40, 3),
+    fixing('deckel', 'links', 'wood_screw', 4, 40, 3), fixing('deckel', 'rechts', 'wood_screw', 4, 40, 3),
+    fixing('fach', 'links', 'dowel', 8, 35, 2, 'none'), fixing('fach', 'rechts', 'dowel', 8, 35, 2, 'none')
+  ]
+  await loadUnit(page, joints)
+  // the sides are joined to nothing in their own step: a joint is made when its second part goes in
+  await expect(page.getByTestId('step-tag')).toHaveCount(0)
+  await show(page, 1)
+  await expect.poll(() => tags(page)).toEqual(['12× 4 × 40', '4× 8 × 35'])
+  // no state's colour and not the workspace's hue: a count is neither
+  const screws = page.getByTestId('step-tag').filter({ hasText: '12× 4 × 40' })
+  await expect(screws).toHaveCSS('color', 'rgb(244, 244, 245)')
+  // it stands at one of its joints: its leader ends where two of its parts meet
+  const ends = await Promise.all([[18, 9, 150], [582, 9, 150], [18, 711, 150], [582, 711, 150]].map(([x, y, z]) => projectToCanvas(page, { x, y, z })))
+  const leader = await page.evaluate(() => {
+    const line = document.querySelector('[data-testid="step-leader"][data-label="fasteners:wood_screw|4|40|countersunk"]')!
+    const layer = line.closest('svg')!.getBoundingClientRect()
+    return { x: layer.left + Number(line.getAttribute('x2')), y: layer.top + Number(line.getAttribute('y2')) }
+  })
+  expect(Math.min(...ends.map((e) => Math.hypot(e.x - leader.x, e.y - leader.y)))).toBeLessThan(2)
+
+  // the pointer on it: what it counts, its joints lit in the view, and the group in the UI store for whoever lists it
+  expect(await lights(page)).toEqual([])
+  await screws.hover()
+  await expect(page.getByTestId('step-label-hint')).toHaveText('12 × Holzschraube 4 × 40 an 4 Verbindungen dieses Schritts')
+  await expect.poll(() => lights(page)).toEqual(['boden~links', 'boden~rechts', 'deckel~links', 'deckel~rechts'])
+  expect(await hovered(page)).toEqual({ key: 'wood_screw|4|40|countersunk', jointIds: ['boden~links', 'boden~rechts', 'deckel~links', 'deckel~rechts'] })
+  await page.getByTestId('step-tag').filter({ hasText: '4× 8 × 35' }).hover()
+  await expect.poll(() => lights(page)).toEqual(['fach~links', 'fach~rechts'])
+  const panel = (await page.getByTestId('assembly-panel').boundingBox())!
+  await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height - 20)
+  await expect.poll(() => lights(page)).toEqual([])
+  expect(await hovered(page)).toBeNull()
+
+  // set from elsewhere — a list of the step's fasteners — the same joints light up; another step takes it away
+  await page.evaluate(() => window.__uiStore.getState().setHoveredFasteners({ key: 'dowel|8|35|none', jointIds: ['fach~links'] }))
+  await expect.poll(() => lights(page)).toEqual(['fach~links'])
+  await show(page, 0)
+  await expect.poll(() => lights(page)).toEqual([])
+  expect(await hovered(page)).toBeNull()
+
+  // the numbers' switch is the counts' switch
+  await show(page, 1)
+  await expect.poll(() => tags(page)).toHaveLength(2)
+  await page.getByTestId('assembly-step-numbers').click()
+  await expect(page.getByTestId('step-tag')).toHaveCount(0)
+  await expect(page.getByTestId('step-callout')).toHaveCount(0)
+})
+
+test('a step with more than four kinds of fastener shows no count in the view', async ({ page }) => {
+  // four kinds: a tag each
+  const four = [
+    fixing('boden', 'links', 'wood_screw', 4, 40, 2), fixing('boden', 'rechts', 'wood_screw', 4, 50, 2),
+    fixing('deckel', 'links', 'wood_screw', 5, 60, 2), fixing('deckel', 'rechts', 'dowel', 8, 35, 2, 'none')
+  ]
+  await loadUnit(page, four)
+  await show(page, 1)
+  await expect.poll(() => tags(page)).toEqual(['2× 4 × 40', '2× 4 × 50', '2× 5 × 60', '2× 8 × 35'])
+  // a fifth kind: none — the step panel lists them
+  await page.evaluate((joints) => {
+    const project = window.__projectStore.getState().project
+    window.__projectStore.getState().loadProject({ ...project, id: 'musterregal-5', assemblies: [{ ...project.assemblies[0], joints }] })
+    window.__uiStore.getState().setAssemblyStep(1)
+  }, [...four, fixing('fach', 'links', 'confirmat', 7, 50, 2)])
+  await expect(page.getByTestId('step-callout')).toHaveCount(3)
+  await page.waitForTimeout(300)
+  await expect(page.getByTestId('step-tag')).toHaveCount(0)
+})

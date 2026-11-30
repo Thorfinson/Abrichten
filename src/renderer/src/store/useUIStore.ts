@@ -255,6 +255,12 @@ export interface UIState {
    *  and a fastener out of the tool's reach (decision 0350): a view only. Remembered; on until the person chooses */
   showStepWays: boolean
   setShowStepWays: (show: boolean) => void
+  /** The fasteners of one kind and size the pointer is on, in the assembly workspace: their key (utils/stepFasteners
+   *  fastenerKey: type, diameter, length, head) and the joints of the shown step that take them. The step view lights
+   *  these joints (decision 0350); whatever lists the step's fasteners may set it for its own row and read it to mark
+   *  that row. Null: none. Not saved, and gone with the step. */
+  hoveredFasteners: HoveredFasteners | null
+  setHoveredFasteners: (group: HoveredFasteners | null) => void
   /** The share of the main area the docked output takes beside the model in the manufacturing workspace (0–1; the rule
    *  that bounds it is components/manufacturing/outputLayout, decision 0328) — a view preference, remembered like
    *  hudCollapsed, never in the project */
@@ -271,6 +277,8 @@ export type StaticLevel = 1 | 2 | 3
 export type AssemblyLevel = 1 | 2 | 3
 /** A hand move: a part of the shown step by id, or a line of its fasteners by its place in the step's list */
 export type AssemblyFocus = { kind: 'part'; id: string } | { kind: 'fastener'; index: number }
+/** Fasteners of one kind and size under the pointer, and the joints of the shown step that take them (hoveredFasteners) */
+export interface HoveredFasteners { key: string; jointIds: string[] }
 export interface StaticFocus { level: StaticLevel; boardId: string | null }
 
 /** design changes the model; assembly plans the steps; manufacturing gathers the workshop outputs, the release and the
@@ -599,6 +607,8 @@ export const useUIStore = create<UIState>((set, get) => ({
     try { localStorage.setItem(STEP_NUMBERS_KEY, show ? '1' : '0') } catch { /* session only */ }
     set({ showStepNumbers: show })
   },
+  hoveredFasteners: null,
+  setHoveredFasteners: (group) => set((s) => (s.hoveredFasteners === group || (!s.hoveredFasteners && !group) ? {} : { hoveredFasteners: group })),
   showStepWays: storedFlag(STEP_WAYS_KEY, true),
   setShowStepWays: (show) => {
     try { localStorage.setItem(STEP_WAYS_KEY, show ? '1' : '0') } catch { /* session only */ }
