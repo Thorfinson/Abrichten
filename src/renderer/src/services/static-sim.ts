@@ -1225,12 +1225,12 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     const on = found[x].filter((s) => s.by >= 0 && s.by !== y && standing[s.by])
     return on.length > 0 && standsOn(members[x], on) && steadyInPlane(members[x], on)
   }
-  // A part that counts as farther from what stands than the part resting on it still carries that part where it has a
-  // way of its own to what stands (decision 0312, S41): a block screwed to a post carries the rail that lies on it and is
-  // screwed to it, and a beam held by a bracket carries the board lying on it; neither hangs on what it carries. A way of
-  // its own goes through its joints, not through a part that rests on it and needs it to stand (`needing`), nor through
-  // the part in question. A part held only by what rests on it (a batten screwed under a top, a post with air under its
-  // foot) has no such way and hangs, as before
+  // A part that counts as farther from what stands than the part lying on it still carries that part, where that part
+  // does not stand without it and it has a way of its own to what stands (decision 0312, S41): a block screwed to a post
+  // carries the rail that lies on it and is screwed to it, and does not hang on the rail. A way of its own goes through
+  // its joints, not through a part that rests on it and needs it to stand (`needing`). A part held only by what rests
+  // on it (a batten screwed under a top, a post with air under its foot) has no such way and hangs, as before; so does a
+  // part under one that stands without it, and two parts that meet end to side at one level are decided by their distance
   const restsOn = (x: number, y: number): Support[] => (found[y].some((s) => s.by === x) ? [] : found[x].filter((s) => s.by === y))
   const needing: number[][] = members.map(() => [])
   for (const x of members) {
@@ -1243,9 +1243,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
   }
   const carriesAbove = (x: number, y: number): boolean => {
     const at = restsOn(x, y)
-    if (!at.length || !(dist[y] > dist[x])) return false
-    if (!needing[y].includes(x) && at.some((s) => s.kind !== 'below')) return false
-    return Number.isFinite(walk(new Set([...needing[y], x]))[y])
+    if (!at.length || at.some((s) => s.kind !== 'below') || !needing[y].includes(x) || !(dist[y] > dist[x])) return false
+    return Number.isFinite(walk(new Set(needing[y]))[y])
   }
   for (const { a, b, region, gap, why } of pairs.values()) {
     // the contact of the pair, if any: who rests on whom

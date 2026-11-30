@@ -1,5 +1,5 @@
 // A block fixed to the side of a post under the end of a rail (decisions 0312, 0313; S41).
-//  - The block carries the rail also where the rail is screwed to it: a part that rests on another and needs it is carried
+//  - The block carries the rail also where the rail is screwed to it: a part that lies on another and needs it is carried
 //    by it where that other has a way of its own to what stands; it does not hang on what it carries.
 //  - Such a block, held by its joint to the post alone, reaching no farther from the post than the joint is high, on at
 //    least two screws, is carried in shear by that joint: rated by the shear through it and the bearing on it, not as a
