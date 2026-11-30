@@ -1,6 +1,6 @@
 # 0371. Every material has a look in one table, and a material of the project may name one; what has no look is drawn grey and named
 
-- **Status:** Accepted, 2026-11-30
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0374](0374-an-appliance-of-stone-or-ceramic-is-drawn-in-its-material.md): an appliance of stone or ceramic is drawn in its material, not as a steel box with a glass front
 - **Code:** `utils/realisticLooks.ts` (`LOOKS`, `MATERIAL_LOOKS`, `CATEGORY_LOOKS`, `MATERIAL_LOOK_COLORS`, `lookNameOf`, `finishOn`, `patternAxis`, `partLooks`, `withoutLook`), `components/views3d/realistic/patterns.ts`, `components/views3d/realistic/partGeometry.ts`, `types/furniture.ts` (`Material.look`), `utils/validateProject.ts` (`KNOWN_FIELDS.material`, `validateMaterial`), `components/panels/MaterialsPanel.tsx`
 - **Guard:** `tests/unit/realistic-looks.test.mjs` (names any built-in material without a look), `tests/unit/realistic-view.test.mjs`, `tests/unit/file-format-new-fields.test.mjs`, `tests/e2e/306-realistic-look.spec.ts`, `tests/e2e/309-realistic-pictures.spec.ts`
 
