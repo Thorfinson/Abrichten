@@ -37,6 +37,17 @@ const union = (boxes: AABB3D[]): AABB3D => ({
 
 /** The arrows of step `index`; `only`: for these parts alone, each with its own arrow (the picture of a hand move) */
 export function insertionArrows(project: Project, plan: AssemblyPlan, index: number, only?: readonly string[]): InsertArrow[] {
+  if (!plan.steps[index]) return []
+  return arrowsOfWays(plan, index, new Map(insertionPaths(project).filter((p) => p.step === index).map((p) => [p.id, wayIn(p)])), only)
+}
+
+/**
+ * The arrows of step `index` for the way each of its parts comes in by (`ways`, by part id; a part without one gets no
+ * arrow): the one drawing rule of insertionArrows, for a caller that has the ways already — the step view takes them
+ * from the checks worked out in the background (components/views3d/StepPicture3D, decision 0350) and never asks the
+ * insertion check on the window's thread.
+ */
+export function arrowsOfWays(plan: AssemblyPlan, index: number, ways: ReadonlyMap<string, InsertWay | undefined>, only?: readonly string[]): InsertArrow[] {
   const step = plan.steps[index]
   if (!step) return []
   const all = plan.steps.flatMap((s) => s.boards.map((p) => board3DAABB(p.board)))
@@ -44,7 +55,6 @@ export function insertionArrows(project: Project, plan: AssemblyPlan, index: num
   const model = union(all)
   const length = Math.max(LENGTH_MIN, Math.min(LENGTH_MAX, LENGTH_SHARE * Math.max(model.maxX - model.minX, model.maxY - model.minY, model.maxZ - model.minZ)))
   const wanted = only ? new Set(only) : null
-  const ways = new Map(insertionPaths(project).filter((p) => p.step === index).map((p) => [p.id, wayIn(p)]))
   const groups = new Map<InsertWay, { id: string; box: AABB3D }[]>()
   for (const p of step.boards) {
     const way = ways.get(p.board.id)

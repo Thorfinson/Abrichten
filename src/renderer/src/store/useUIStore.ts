@@ -242,6 +242,10 @@ export interface UIState {
    *  decision 0350): a view only. Remembered like hudCollapsed; on until the person chooses */
   showStepNumbers: boolean
   setShowStepNumbers: (show: boolean) => void
+  /** The step view draws the way each part of the shown step comes in as an arrow, and marks a part without a free way
+   *  and a fastener out of the tool's reach (decision 0350): a view only. Remembered; on until the person chooses */
+  showStepWays: boolean
+  setShowStepWays: (show: boolean) => void
   /** The share of the main area the docked output takes beside the model in the manufacturing workspace (0–1; the rule
    *  that bounds it is components/manufacturing/outputLayout, decision 0328) — a view preference, remembered like
    *  hudCollapsed, never in the project */
@@ -385,6 +389,7 @@ const INPUT_DEVICE_KEY = 'abrichten-input-device'
 const KEY_DIMS_SHOWN_KEY = 'abrichten-key-dims-shown'
 const FINISHED_OUTLINE_KEY = 'abrichten-finished-outline'
 const STEP_NUMBERS_KEY = 'abrichten-step-numbers'
+const STEP_WAYS_KEY = 'abrichten-step-ways'
 const OUTPUT_SHARE_KEY = 'abrichten-output-share'
 const OUTPUT_MODEL_KEY = 'abrichten-output-model'
 /** The docked output's share of the main area until the person drags the divider: two thirds, the model a third */
@@ -582,6 +587,11 @@ export const useUIStore = create<UIState>((set, get) => ({
   setShowStepNumbers: (show) => {
     try { localStorage.setItem(STEP_NUMBERS_KEY, show ? '1' : '0') } catch { /* session only */ }
     set({ showStepNumbers: show })
+  },
+  showStepWays: storedFlag(STEP_WAYS_KEY, true),
+  setShowStepWays: (show) => {
+    try { localStorage.setItem(STEP_WAYS_KEY, show ? '1' : '0') } catch { /* session only */ }
+    set({ showStepWays: show })
   },
 
   setActiveView: (view) => set({ activeView: view }),

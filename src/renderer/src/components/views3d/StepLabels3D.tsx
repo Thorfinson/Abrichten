@@ -5,10 +5,11 @@ import * as THREE from 'three'
 import { OVERLAYS } from '../CameraController'
 import { HTML_Z_RANGE } from '../canvasTheme'
 import { clampCentre, fitInsets, placeLabels, type Insets } from '../layout/layoutRules'
+import { STATE_COLORS } from '../../utils/stateColors'
 import { leaderStart, type Point, type ScreenPoint, type ScreenSize } from '../../utils/stepCallouts'
 
-/** What the step view writes on the model: a part's number */
-export type StepLabelKind = 'callout'
+/** What the step view writes on the model: a part's number, or a mark where something of the step does not work */
+export type StepLabelKind = 'callout' | 'mark'
 
 export interface StepLabel {
   /** Its own in the layer */
@@ -22,6 +23,8 @@ export interface StepLabel {
   hint: string
   /** Drawn as chosen: the callout of a selected part */
   chosen?: boolean
+  /** A mark: the state whose colour it is in (utils/stateColors, decision 0181) */
+  state?: 'critical' | 'warning' | 'unknown'
   /** What a click on it does; without one it takes no click */
   pick?: (e: React.MouseEvent) => void
 }
@@ -30,8 +33,11 @@ export interface StepLabel {
 const EDGE_PX = 6
 /** The dot a leader ends in, on the part (px) */
 const DOT_PX = 5
-/** Where a label sits from the point it names (px): up and to the right, so its leader reads as one */
-const LIFT: Record<StepLabelKind, ScreenPoint> = { callout: { x: 18, y: -20 } }
+/** Where a label sits from the point it names (px): a callout up and to the right, so its leader reads as one; a
+ *  mark on the point itself */
+const LIFT: Record<StepLabelKind, ScreenPoint> = { callout: { x: 18, y: -20 }, mark: { x: 0, y: 0 } }
+/** A callout has a leader and a dot on its part; a mark stands on its place and needs neither */
+const LEADS: Record<StepLabelKind, boolean> = { callout: true, mark: false }
 /** The overlays over the view are measured again this often while the labels are placed (ms) */
 const INSETS_EVERY_MS = 500
 
@@ -52,7 +58,14 @@ const stop = (e: React.SyntheticEvent): void => e.stopPropagation()
 
 const LOOK: Record<StepLabelKind, string> = {
   // the assembly workspace's own hue (decision 0298): no state's colour
-  callout: 'font-mono text-meta leading-4 px-1 rounded border border-ws-assembly/60 text-ws-assembly'
+  callout: 'font-mono text-meta leading-4 px-1 rounded border border-ws-assembly/60 text-ws-assembly',
+  // a disc in its state's colour with the state's own sign, so it reads without the colour
+  mark: 'w-4 h-4 rounded-full grid place-items-center font-mono text-meta font-bold leading-none text-chrome-deep'
+}
+/** The ground of a label: the canvas' label pill; a mark's is its state's colour, ringed by the canvas' own */
+function ground(l: StepLabel): React.CSSProperties {
+  if (l.kind !== 'mark') return { background: 'var(--color-canvas-label)' }
+  return { background: STATE_COLORS[l.state ?? 'unknown'].screen, boxShadow: '0 0 0 2px var(--color-canvas-label)' }
 }
 const HINT_LOOK = 'max-w-80 rounded border border-chrome-border bg-chrome-bg/95 px-2 py-1 text-meta leading-4 text-chrome-text shadow-lg'
 
@@ -168,11 +181,11 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
   return (
     <Html fullscreen calculatePosition={coverView} style={{ pointerEvents: 'none' }} zIndexRange={HTML_Z_RANGE}>
       <svg aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', overflow: 'visible', pointerEvents: 'none' }}>
-        {labels.map((l) => (
+        {labels.filter((l) => LEADS[l.kind]).map((l) => (
           <line key={l.id} ref={keep(lineEls, l.id)} data-testid="step-leader" data-label={l.id} className="stroke-ws-assembly/70" strokeWidth={1} style={{ visibility: 'hidden' }} />
         ))}
       </svg>
-      {labels.map((l) => (
+      {labels.filter((l) => LEADS[l.kind]).map((l) => (
         <span
           key={`dot:${l.id}`}
           ref={keep(dotEls, l.id)}
@@ -197,13 +210,14 @@ export function StepLabels3D({ labels }: { labels: readonly StepLabel[] }) {
           data-testid={`step-${l.kind}`}
           data-label={l.id}
           data-chosen={l.chosen ? 'true' : undefined}
+          data-state={l.state}
           onPointerEnter={() => setHovered(l.id)}
           onPointerLeave={leave(l.id)}
           // a label over the model must not hand the pointer to the view underneath (it would hit another place)
           onClick={(e) => { e.stopPropagation(); l.pick?.(e) }}
           onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onDoubleClick={stop} onContextMenu={stop}
           className={`${LOOK[l.kind]} ${l.chosen ? 'ring-1 ring-action' : ''}`}
-          style={{ position: 'absolute', left: 0, top: 0, visibility: 'hidden', whiteSpace: 'nowrap', background: 'var(--color-canvas-label)', pointerEvents: 'auto', cursor: l.pick ? 'pointer' : 'default', zIndex: 1 }}
+          style={{ position: 'absolute', left: 0, top: 0, visibility: 'hidden', whiteSpace: 'nowrap', ...ground(l), pointerEvents: 'auto', cursor: l.pick ? 'pointer' : 'default', zIndex: 1 }}
         >
           {l.text}
         </span>
