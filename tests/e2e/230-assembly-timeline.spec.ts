@@ -26,12 +26,12 @@ async function loadRow(page: Page): Promise<void> {
     ]
     // the rail first: after its step it is carried by nothing yet, a temporary support (a warning in the step list)
     const steps = [
-      { id: 'st-r', title: 'Unterkonstruktion: Musterküche › Gestell, Riegel', boardIds: ['riegel'] },
-      { id: 'st-p', title: 'Unterkonstruktion: Musterküche › Gestell, Pfosten', boardIds: ['p0', 'p1'] }
+      { id: 'st-r', title: 'Unterkonstruktion: Musterküche › Musterrahmen, Riegel', boardIds: ['riegel'] },
+      { id: 'st-p', title: 'Unterkonstruktion: Musterküche › Musterrahmen, Pfosten', boardIds: ['p0', 'p1'] }
     ]
     for (let i = 0; steps.length < n; i++) {
       boards.push(board(`k${i}`, `Klotz ${i + 1}`, [100, 50, 100], [(i % 10) * 150, 0, 300 + Math.floor(i / 10) * 150]))
-      steps.push({ id: `st-${i}`, title: `Unterkonstruktion: Musterküche › Gestell, Feld ${i + 1}`, boardIds: [`k${i}`] })
+      steps.push({ id: `st-${i}`, title: `Unterkonstruktion: Musterküche › Musterrahmen, Feld ${i + 1}`, boardIds: [`k${i}`] })
     }
     window.__projectStore.getState().loadProject({
       id: 'zeile', name: 'Musterküche', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
@@ -109,9 +109,9 @@ test('a step\'s name is whole in the list, without the part its run shares, and 
   await expect(list.getByTestId('assembly-step-run')).toHaveCount(1)
   await expect(list.getByTestId('assembly-step-run-head')).toContainText('Unterkonstruktion: Musterküche')
   for (const n of [1, 2, 12]) {
-    const name = list.locator(`[data-step-name="Unterkonstruktion: Musterküche › Gestell, Feld ${n}"]`)
-    await expect(name).toHaveText(`Gestell, Feld ${n}`)
-    await expect(list.getByTestId('assembly-step-row').nth(n + 1)).toHaveAttribute('title', `Unterkonstruktion: Musterküche › Gestell, Feld ${n}`)
+    const name = list.locator(`[data-step-name="Unterkonstruktion: Musterküche › Musterrahmen, Feld ${n}"]`)
+    await expect(name).toHaveText(`Musterrahmen, Feld ${n}`)
+    await expect(list.getByTestId('assembly-step-row').nth(n + 1)).toHaveAttribute('title', `Unterkonstruktion: Musterküche › Musterrahmen, Feld ${n}`)
     expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     await expect(name.locator('[data-part="head"]')).toHaveCount(0)
   }
