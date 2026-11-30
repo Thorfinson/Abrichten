@@ -24,6 +24,7 @@ import { cleanInstallation } from './installation'
 import { cleanCompensation } from './compensation'
 import { cleanConsumables } from './consumables'
 import { cleanFindingNotes } from './findingNotes'
+import { cleanAssemblyOrderState } from './assemblyOrderState'
 import { cleanMaterialGrades } from './materialGrades'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
@@ -71,7 +72,7 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings', 'assemblyOrderState']),
   // a note on a finding of the checks, as an earlier version wrote it (decisions 0211, 0234; utils/findingNotes cleanFindingNote)
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
@@ -254,7 +255,9 @@ export function validateProject(raw: unknown): Project {
     workshopSettings: cleanWorkshopSettings(raw.workshopSettings),
     // the notes on findings an earlier version kept in the file (decision 0211): checked as before and kept, no longer
     // applied (decision 0234); missing: none
-    findingNotes: cleanFindingNotes(raw.findingNotes)
+    findingNotes: cleanFindingNotes(raw.findingNotes),
+    // where the order of the assembly steps comes from (decision 0338); missing or neither of the two: nothing is said
+    assemblyOrderState: cleanAssemblyOrderState(raw.assemblyOrderState)
   }
 }
 

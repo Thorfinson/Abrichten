@@ -13,6 +13,7 @@ import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
 import { stepTitleWith } from '../../utils/assemblySteps'
+import { suggestionCounts, suggestionLine } from '../../utils/assemblyOrderState'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
@@ -189,8 +190,12 @@ export function AssemblyModePanel() {
       if (now.assemblies !== asked.assemblies || now.assemblySteps !== asked.assemblySteps) return
       const kept = (asked.assemblySteps ?? []).slice(0, Math.max(0, keep))
       const steps = [...kept, ...stepsOfOrder(o.result.order, stepTitle, () => crypto.randomUUID())]
-      store().setAssemblySteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
+      // the order is a suggestion until a person confirms it (decision 0338); what the suggestion did is said in one
+      // line, against the plan it replaced (decision 0337). It never blocks, and one undo takes it back
+      store().applySuggestedSteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
       setAssemblyStep(keep)
+      const told = suggestionCounts(asked.assemblySteps?.length ?? 0, keep, o.result, { states, insertion })
+      useUIStore.getState().setExportStatus(suggestionLine(tr, told.now, told.before))
     })
   }
   // the checked rows of the shown step, those still in it

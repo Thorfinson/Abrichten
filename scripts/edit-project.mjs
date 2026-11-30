@@ -54,6 +54,7 @@ const { roomReadingChanges } = await app('renderer/src/utils/roomImport.ts')
 const { FORMAT_VERSION, formatState, isReadOnlyFormat, projectFileContent } = await app('shared/projectFile.ts')
 const { contentHash, writeProjectFile, writeTarget } = await app('main/safeWrite.ts')
 const { setClock, setIdSource } = await app('renderer/src/store/idSource.ts')
+const { sameAssemblyOrder } = await app('renderer/src/utils/assemblyOrderState.ts')
 
 const store = () => useProjectStore.getState()
 
@@ -117,6 +118,11 @@ export const ACTIONS = Object.freeze({
   removeAssemblyStep: ['id'],
   moveAssemblyStep: ['id', 'num'],
   assignBoardsToStep: ['ids', 'id|null'],
+  // a suggested order: the steps as setAssemblySteps takes them, and the order marked as a suggestion (decision 0338)
+  applySuggestedSteps: ['objs'],
+  // where the order of the steps comes from: 'suggested', or null: nothing said. 'confirmed' is for a person in the
+  // window (personOnly below); a script that changes the order of a confirmed plan makes it a suggestion again
+  setAssemblyOrderState: [['suggested', 'confirmed', null]],
   // the room as reference geometry (spec 07): a description { elements: [...] } as the file holds it
   setRoom: ['obj|null'],
   setRoomElement: ['obj'],
@@ -404,6 +410,12 @@ function uiCheck(name, args, t) {
  * file. What is left for a script here is to take a note of an earlier version away (null).
  */
 function personOnly(name, args, lang) {
+  // an assembly order is confirmed by a person in the window (decision 0338): a script suggests
+  if (name === 'setAssemblyOrderState' && args[0] === 'confirmed') {
+    return lang === 'de'
+      ? 'Ein Skript kann die Montagereihenfolge nicht bestätigen: Bestätigen heißt, dass eine Person die Reihenfolge geprüft hat, und das geschieht im Fenster („Reihenfolge bestätigen“). Ein Skript kann sie als Vorschlag kennzeichnen ("suggested") oder die Angabe entfernen (null).'
+      : 'A script cannot confirm the assembly order: confirming says that a person has checked the order, and that is done in the window ("Confirm the order"). A script can mark it as a suggestion ("suggested") or take the statement away (null).'
+  }
   if (name !== 'setFindingNote' || args[1] == null) return null
   if (args[1]?.state === 'accepted') {
     return lang === 'de'
@@ -591,6 +603,14 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
       result.actions.push({ action, ...(returned !== undefined ? { returned } : {}) })
     }
 
+    // an order a person confirmed that this run changed is a suggestion again (decision 0338): what a script put in
+    // order was not checked by anyone. A step's title, note or view is no part of the order
+    if (loaded.assemblyOrderState === 'confirmed' && store().project.assemblyOrderState === 'confirmed' && !sameAssemblyOrder(loaded.assemblySteps, store().project.assemblySteps)) {
+      store().setAssemblyOrderState('suggested')
+      result.assemblyOrder = { was: 'confirmed', now: 'suggested', text: lang === 'de'
+        ? 'Die Montagereihenfolge war von einer Person bestätigt; dieses Skript hat sie geändert, sie gilt wieder als Vorschlag, bis eine Person sie im Fenster bestätigt.'
+        : 'The assembly order was confirmed by a person; this script changed it, so it is a suggestion again until a person confirms it in the window.' }
+    }
     // the file content, by the window's own serialisation; it must open as it is: the same check as
     // opening it in the window (a size out of range, a joint to a board that is gone)
     const edited = store().project

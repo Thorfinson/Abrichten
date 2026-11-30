@@ -252,6 +252,22 @@
     "suggestTitle": "Build steps bottom-up, by what carries what, and so that the tool still reaches every screw where an order can do that; the part roles decide only where both can go (replaces the current ones; {{shortcut}} undoes it)",
     "suggestHere": "Suggest from here",
     "suggestHereTitle": "Keep the steps before this one and suggest the rest anew ({{shortcut}} undoes it)",
+    "suggestion": {
+      "line": "Suggestion: {{now}}",
+      "lineBefore": "Suggestion: {{now}} · before {{before}}",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "withSupport": "{{count}} with a support",
+      "shutOut_one": "{{count}} part cannot be put in",
+      "shutOut_other": "{{count}} parts cannot be put in",
+      "and": " · "
+    },
+    "order": {
+      "suggested": "Order: a suggestion, confirmed by no one",
+      "confirmed": "Order: confirmed by a person",
+      "confirm": "Confirm the order",
+      "confirmTitle": "Confirm that a person has checked the order of the steps ({{shortcut}} undoes it)"
+    },
     "addStep": "+ Step",
     "addStepTitle": "Insert a new step after this one",
     "newStep": "New step",

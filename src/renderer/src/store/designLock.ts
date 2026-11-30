@@ -4,7 +4,8 @@ import { keyCombo } from '../utils/shortcutKeys'
 
 /**
  * The assembly workspace (Montage) reads the design and writes only the assembly plan:
- * the steps, their order, titles, notes and which part goes into which step. Everything
+ * the steps, their order, titles, notes and which part goes into which step, and whether that
+ * order is a suggestion or confirmed (assemblyOrderState, decision 0338). Everything
  * else — parts, joints, assemblies, parameters, materials, prices, hardware — belongs to
  * the design workspace (Entwurf). This is the one rule; the project store applies it to
  * every change (useProjectStore `set`), undo and redo apply it too (services/history.ts),
@@ -21,7 +22,7 @@ import { keyCombo } from '../utils/shortcutKeys'
  * the workshop settings (sheet, kerf, rotation, grain; bar length, kerf, trim): they are set where the sheets are cut,
  * and a release still holds them, so a change there makes the outputs a draft again (decision 0320).
  */
-const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'updatedAt', 'name', 'displayUnit', 'language', 'planSets', 'findingNotes'])
+const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'assemblyOrderState', 'updatedAt', 'name', 'displayUnit', 'language', 'planSets', 'findingNotes'])
 const MANUFACTURING_FIELDS: ReadonlySet<string> = new Set<string>([...ASSEMBLY_FIELDS, 'workshopSettings' satisfies keyof Project])
 
 /** What each workspace but the design workspace may change; the design workspace changes everything */

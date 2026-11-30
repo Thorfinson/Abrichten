@@ -40,7 +40,9 @@ const NEW_IN_FORMAT_2 = [
   ['project', 'tolerances'], ['project', 'measured'],
   ['fastener', 'intoA'], ['planSets', 'roomHash'], ['project', 'stockOnHand'],
   ['stockForm', 'allowanceMm'], ['stockForm', 'lengthAllowanceMm'], ['stockForm', 'oneOff'],
-  ['project', 'findingNotes'], ['project', 'workshopSettings']
+  ['project', 'findingNotes'], ['project', 'workshopSettings'],
+  // the state of the assembly order (decision 0338)
+  ['project', 'assemblyOrderState']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings']
@@ -66,6 +68,7 @@ const musterregal = () => validateProject({
   ], joints: [{ id: 'j1', type: 'screw', boardA: 'boden', boardB: 'seite', position: { x: 19, y: 409, z: 200 },
     fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1 }] }] }],
   assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
+  assemblyOrderState: 'suggested',
   keyDimensions: [{ id: 'k1', name: 'Fuge am Boden', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'seite', face: '+y' }, target: 401, minus: 1, limit: 'atLeast' }],
   planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [] }], parts: {}, jointsHash: '89abcdef', roomHash: '0123abcd' }
 })
@@ -90,6 +93,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.tolerances, { cutMm: 0.5 })
   assert.deepEqual(p.measured, { boden: { width: 561.5 } })
   assert.deepEqual(p.workshopSettings, { sheetWidthMm: 2500, barStockMm: 3000 })
+  assert.equal(p.assemblyOrderState, 'suggested')
   assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
   // kept, and said: a file of this format that holds the notes reports them as kept and no longer applied (0234)
   const own = JSON.parse(projectForFormat(p, FORMAT_VERSION).content)
@@ -111,7 +115,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('materialReason' in seite, false)
   assert.equal('deflectionLimit' in boden, false)
   assert.equal('view' in file.assemblySteps[0], false)
-  for (const field of ['stockOnHand', 'tolerances', 'measured', 'findingNotes', 'workshopSettings']) assert.equal(field in file, false, field)
+  for (const field of ['stockOnHand', 'tolerances', 'measured', 'findingNotes', 'workshopSettings', 'assemblyOrderState']) assert.equal(field in file, false, field)
   assert.equal('carriesNothing' in file.assemblies[0].boards[3], false)
   assert.equal('pieceOf' in file.assemblies[0].boards[5], false)
   assert.deepEqual(seite.finish, { kind: 'oiled' }, 'the finish stays, without its faces')
@@ -129,6 +133,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Sockelblende', 'assemblies[0].boards[3].carriesNothing'],
     ['Winkel Schenkel', 'assemblies[0].boards[5].pieceOf'],
     ['Regal', 'assemblies[0].joints[0].fasteners[0].intoA'],
+    ['Projekt', 'assemblyOrderState'],
     ['Projekt', 'assemblySteps[0].view'],
     ['Projekt', 'consumables'],
     ['Projekt', 'findingNotes'],

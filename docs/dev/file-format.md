@@ -100,6 +100,7 @@ Project
 │   └── drawerBox          DrawerBoxRules
 ├── hardwareBridges        { hardwareId: [from, to] }
 ├── assemblySteps[]        AssemblyStep
+├── assemblyOrderState     'suggested' | 'confirmed'
 ├── room                   Room (reference geometry, never counted)
 │   └── elements[]         RoomElement
 │       ├── position       { x, y, z } of RoomValue
@@ -144,6 +145,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `customHardware` | array of CustomHardwareItem | – | The project's own hardware | no | See [Custom hardware](#custom-hardware) |
 | `hardwareBridges` | object hardware id → `[from, to]` | mm | Gap a catalogue hardware item bridges in this project (statics) | no | Ranges cleaned as `bridgesMm`; bad entries dropped; an empty map dropped |
 | `assemblySteps` | array of AssemblyStep | – | Assembly instruction steps, in order | no | Not an array: dropped. See [Assembly step](#assembly-step) |
+| `assemblyOrderState` | `'suggested'` or `'confirmed'` | – | Where the order of the assembly steps comes from, said once for the whole plan: a suggestion of the app or a script that nobody has confirmed, or confirmed by a person in the window. Shown only while there are steps; the app drops it with the last step. A script (`scripts/edit-project.mjs`) can set `'suggested'` and cannot set `'confirmed'`, and its change of the order of a confirmed plan makes it `'suggested'` again. Part of the assembly plan: the assembly workspace changes it, a release does not hold it ([decision 0338](../decisions-log/0338-a-plan-says-once-whether-its-order-is-a-suggestion-and-only-a-person-confirms-it.md), `utils/assemblyOrderState.ts`) | no | Any other value: dropped. Written by format 2 only: a copy for format 1 leaves it out |
 | `laborHours` | number | h | Labour for the cost panel | no | Dropped unless finite; no range check |
 | `laborRate` | number | per h | Hourly rate | no | Dropped unless finite |
 | `overheadPct` | number | fraction | Overhead, 0.15 = 15 % | no | Dropped unless finite; no range check |
@@ -764,6 +766,7 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `CustomHardwareItem.articleNo`, `nominalLengthMm`, `loadCapacityKg` | Not given: the order list groups the item by its id, the calculator has no box length, no capacity is shown |
 | `CustomHardwareItem.accessories`, `drawerBox` | None; a runner without box rules gives no box in the calculator |
 | `Project.assemblySteps` | Nothing planned |
+| `Project.assemblyOrderState` | Nothing is said about where the order of the steps comes from (steps made by hand, a file of before) |
 | `Project.findingNotes` | No notes of an earlier version. (With or without them, every finding is open unless an entry of the design module accepts it) |
 | `Project.materialPrices` | Guide prices |
 | `Project.materialStock` | Each material bought as its category says (solid wood bars and sheets, panels sheets at the panels' size, as before; stone, glass and metal cut by the supplier) |
