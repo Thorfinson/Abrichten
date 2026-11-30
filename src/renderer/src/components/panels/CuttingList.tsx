@@ -1,15 +1,15 @@
-import { Fragment, useState, useMemo } from 'react'
+import { Fragment, useEffect, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS, SECTION_LABEL_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { CountMark, DetailLine, Dot, FoldButton, ListFlag, OneLine, ROW_DETAIL_TD, ROW_NUM, ROW_TD, ROW_TH } from './ListParts'
 import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
-import { usePartIdsOf } from '../manufacturing/partRowLink'
+import { useLinkedPart, usePartIdsOf } from '../manufacturing/partRowLink'
 import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { printHtml } from '../../utils/printHtml'
 import { roleKey } from '../../utils/boardRole'
-import { BOARD_ROLES, type BoardRole, type FastenerMaterial, type HeadType } from '../../types/furniture'
+import { BOARD_ROLES, type BoardRole } from '../../types/furniture'
 import { joinLabels } from '../../utils/partLabel'
 import { renumberPartsAsked } from '../../services/partNumbers'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
@@ -85,6 +85,8 @@ export function CuttingList() {
   // the rows unfolded to their details, and the list of the open entries above the table
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(new Set())
   const [entriesOpen, setEntriesOpen] = useState(false)
+  // what is not sawn (appliances, bought parts) is one folded line under the list, opened by the person (decision 0384)
+  const [itemsOpen, setItemsOpen] = useState(false)
   const [exportToast, setExportToast] = useState<string | null>(null)
   // draft or released for cutting (decision 0080): on the screen, the print, the CSV and the DXF
   const release = useReleaseMark(showCuttingList)
@@ -100,13 +102,16 @@ export function CuttingList() {
 
   // an entry's title by its id, for the state chips (the design module's entries file; nothing without it)
   const titleOf = useEntryTitle()
-  const headText = (h: HeadType | undefined): string => (h ? t(`montage.head_${h}`) : '')
-  const materialText = (m: FastenerMaterial | undefined): string => (m ? t(`cutting.fmat_${m}`) : '')
 
   // The list as listed, printed and exported: one builder for the window and a script (utils/cutListDocument)
   const list = useMemo(() => (showCuttingList ? cutList(project, {
     sortCol, sortDir, filterText, filterMaterial, filterRole: filterRoleState, groupIdentical, groupRole: groupRoleState, ...(filterOpen ? { filterOpen } : {})
   }, t, lang, notes ?? undefined) : null), [showCuttingList, project, sortCol, sortDir, filterText, filterMaterial, filterRoleState, groupIdentical, groupRoleState, filterOpen, t, lang, notes])
+
+  // docked beside the model, a part chosen there that is not sawn has its row behind the fold: the fold opens for it
+  const linked = useLinkedPart()
+  const linkedIsItem = !!linked && !!list?.itemRows.some((r) => (partIds(r) ?? '').split(' ').includes(linked))
+  useEffect(() => { if (linkedIsItem) setItemsOpen(true) }, [linkedIsItem])
 
   const handleSort = (col: SortCol) => {
     if (sortCol === col) {
@@ -120,7 +125,7 @@ export function CuttingList() {
   // Early return only AFTER every hook: a conditional return above the useMemos
   // changes the hook count between renders and crashes React (#310).
   if (!showCuttingList || !list) return null
-  const { itemRows, rolesUsed, designColumn, designOpen, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, fastenerRows, doubled, hiddenCount, totalPieces } = list
+  const { itemRows, rolesUsed, designColumn, designOpen, filterRole, groupRole, sorted, roleGroups, totalEdgeBandingMm, bandMissing, uniqueMaterials, doubled, hiddenCount, totalPieces } = list
   // the screen leaves out a column that is empty in every row it shows (print and CSV keep theirs); cut-outs and
   // machining are flags in one narrow column, not two columns of dashes (decision 0331)
   const bandsUsed = sorted.some((r) => r.ebLabel)
@@ -175,7 +180,6 @@ export function CuttingList() {
 
   // nothing to list at all (an open-entries filter that leaves no row still shows its line, to take it off again)
   const empty = sorted.length === 0 && itemRows.length === 0 && !filterOpen
-  const num = `${TD_CLASS} text-right font-mono tabular-nums`
 
   return (
     <OutputFrame
@@ -423,63 +427,43 @@ export function CuttingList() {
         {bandMissing > 0 && (
           <p className={`mt-2 text-[11px] ${STATE_CLASSES.warning.soft}`} data-testid="cut-band-missing">{t('cutting.bandMissing', { count: bandMissing })}</p>
         )}
-        {itemRows.length > 0 && (
-          <section className="mt-5" data-testid="cut-items">
-            <h3 className={`${SECTION_LABEL_CLASS} mb-0.5`}>{t('cutting.items')}</h3>
-            <p className="mb-1.5 text-[11px] text-chrome-muted">{t('cutting.itemsHint')}</p>
-            <table className="border-collapse text-xs">
-              <thead>
-                <tr>
-                  <th className={TH_CLASS}>{t('partLabel.nr')}</th>
-                  <th className={TH_CLASS}>{t('cutting.assembly')}</th>
-                  <th className={TH_CLASS}>{t('board.name')}</th>
-                  <th className={TH_CLASS}>{t('cutting.itemSize', { unit })}</th>
-                  <th className={TH_CLASS}>{t('role.label')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {itemRows.map((r, i) => (
-                  <tr key={i} data-part-id={partIds(r)}>
-                    <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
-                    <td className={`${TD_CLASS} text-chrome-secondary`} title={r.assemblyName}>{lastPathSegment(r.assemblyName)}</td>
-                    {/* part-name-ok: the label has the first column */}
-                    <td className={TD_CLASS}>{r.name}</td>
-                    <td className={`${TD_CLASS} font-mono`}>{itemSize(r)}</td>
-                    <td className={`${TD_CLASS} text-chrome-secondary`}>{roleLabel(r.role)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        )}
-        {fastenerRows.length > 0 && (
-          <section className="mt-5">
-            <h3 className={`${SECTION_LABEL_CLASS} mb-1.5`}>{t('cutting.fasteners')}</h3>
-            <table className="border-collapse text-xs">
-              <thead>
-                <tr>
-                  <th className={TH_CLASS}>{t('joints.fastener')}</th>
-                  <th className={TH_CLASS}>{t('cutting.fastenerSize')}</th>
-                  <th className={TH_CLASS}>{t('cutting.fastenerHead')}</th>
-                  <th className={TH_CLASS}>{t('cutting.fastenerMaterial')}</th>
-                  <th className={`${TH_CLASS} text-right`}>{t('cutting.qty')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fastenerRows.map((f) => (
-                  <tr key={`${f.type}-${f.size}-${f.headType ?? ''}-${f.material ?? ''}`} data-testid="fastener-row">
-                    <td className={TD_CLASS}>{t(`joints.f_${f.type}`)}</td>
-                    <td className={`${TD_CLASS} font-mono`}>{f.size}</td>
-                    <td className={TD_CLASS}>{headText(f.headType) || <span className="text-chrome-hint">—</span>}</td>
-                    <td className={TD_CLASS}>{materialText(f.material) || <span className="text-chrome-hint">—</span>}</td>
-                    <td className={`${num} font-bold`}>{f.qty}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        )}
       </div>
+      {/* What is not sawn — appliances, bought parts — is no row of the list, and is not left out silently either: one
+          line under the list says how many there are, always in view, and opens to them (decision 0384). The print and
+          the CSV, which cannot be unfolded, list them below the table as before. */}
+      {itemRows.length > 0 && (
+        <section className="shrink-0 border-t border-chrome-border px-4 py-1 text-xs" data-testid="cut-items" data-count={itemRows.length} data-open={itemsOpen || undefined}>
+          <FoldButton open={itemsOpen} onToggle={() => setItemsOpen(!itemsOpen)} testId="cut-items-toggle">{t('cutting.itemsCount', { count: itemRows.length })}</FoldButton>
+          {itemsOpen && (
+            <div className="max-h-48 overflow-y-auto pb-1 pt-1" data-testid="cut-items-list">
+              <p className="mb-1.5 text-meta text-chrome-muted">{t('cutting.itemsHint')}</p>
+              <table className="border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th className={TH_CLASS}>{t('partLabel.nr')}</th>
+                    <th className={TH_CLASS}>{t('cutting.assembly')}</th>
+                    <th className={TH_CLASS}>{t('board.name')}</th>
+                    <th className={TH_CLASS}>{t('cutting.itemSize', { unit })}</th>
+                    <th className={TH_CLASS}>{t('role.label')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {itemRows.map((r, i) => (
+                    <tr key={i} data-part-id={partIds(r)} data-testid="cut-item">
+                      <td className={`${TD_CLASS} whitespace-nowrap font-mono`}>{r.label}</td>
+                      <td className={`${TD_CLASS} text-chrome-secondary`} title={r.assemblyName}>{lastPathSegment(r.assemblyName)}</td>
+                      {/* part-name-ok: the label has the first column */}
+                      <td className={TD_CLASS}>{r.name}</td>
+                      <td className={`${TD_CLASS} font-mono`}>{itemSize(r)}</td>
+                      <td className={`${TD_CLASS} text-chrome-secondary`}>{roleLabel(r.role)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </OutputFrame>
   )
 }

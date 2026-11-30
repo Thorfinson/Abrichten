@@ -978,8 +978,6 @@
     "hiddenExcluded_other": "{{count}} ausgeblendete Baugruppen nicht enthalten",
     "fasteners": "Verbindungsmittel",
     "fastenerSize": "Größe (mm)",
-    "fastenerHead": "Kopf",
-    "fastenerMaterial": "Werkstoff",
     "fmat_steel": "Stahl",
     "fmat_stainless": "Edelstahl",
     "fmat_brass": "Messing",
@@ -989,6 +987,8 @@
     "bandMissing_one": "{{count}} Teil mit Kantenband hat keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, wird es pro Kante um die Kantenstärke zu groß gesägt.",
     "bandMissing_other": "{{count}} Teile mit Kantenband haben keine Kantenstärke: Zuschnitt = Modellmaß. Hält das Modell das Fertigmaß, werden sie pro Kante um die Kantenstärke zu groß gesägt.",
     "items": "Nicht gesägt: Einbaugeräte und Kaufteile",
+    "itemsCount_one": "Nicht gesägt: {{count}} Einbaugerät oder Kaufteil",
+    "itemsCount_other": "Nicht gesägt: {{count}} Einbaugeräte und Kaufteile",
     "itemsHint": "Bauteilart Einbaugerät oder Kaufteil: nicht in Zuschnitt, Plattenbelegung und Plattenkosten.",
     "itemSize": "B × H × T ({{unit}})"
   },
@@ -2294,7 +2294,7 @@
     "title": "Ausgaben prüfen",
     "crossTab": "Ausgaben gegeneinander",
     "impactTab": "Auswirkung der Änderungen",
-    "crossIntro": "Zuschnittliste, Plattenzuschnitt, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen.",
+    "crossIntro": "Zuschnittliste, Plattenzuschnitt, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen. Die Verbindungsmittel stehen nur in der Bestellliste; sie wird gegen die Verbindungen des Modells geprüft.",
     "crossAt": "Erstellt mit den Werkstatt-Einstellungen des Projekts: {{settings}}",
     "impactIntro": "Was sich seit dem zuletzt geöffneten oder gespeicherten Stand an den Ausgaben und Prüfungen ändert (Freigabevermerk ausgenommen; Statik mit {{kg}} kg je Fach).",
     "noSaved": "Kein gespeicherter Stand zum Vergleichen.",
@@ -2327,7 +2327,7 @@
     "entriesNotWritten": "das veröffentlichte Beispiel wird gezeigt und nicht geändert; in einem eigenen Projekt schreibst du hier Einträge, und sie bleiben in diesem Tab, bis du speicherst"
   },
   "crossCheck": {
-    "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste" },
+    "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste", "joints": "Verbindungen des Modells" },
     "check": {
       "parts": "jedes gesägte Teil einmal, im Zuschnittmaß",
       "sheets": "Platten je Werkstoff und Dicke",
@@ -2338,7 +2338,7 @@
       "dxfParts": "dieselben Teile im selben Maß",
       "dxfOutline": "jede Kontur so groß wie das Teil",
       "drillings": "jede Bohrung gezeichnet",
-      "fasteners": "Verbindungsmittel"
+      "fasteners": "Verbindungsmittel wie gekauft"
     },
     "same": "{{a}} und {{b}}, {{what}}: gleich ({{count}} geprüft)",
     "differs_one": "{{a}} und {{b}}, {{what}}: {{count}} Unterschied",

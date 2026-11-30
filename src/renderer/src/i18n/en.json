@@ -978,8 +978,6 @@
     "hiddenExcluded_other": "{{count}} hidden assemblies not included",
     "fasteners": "Fasteners",
     "fastenerSize": "Size (mm)",
-    "fastenerHead": "Head",
-    "fastenerMaterial": "Material",
     "fmat_steel": "steel",
     "fmat_stainless": "stainless steel",
     "fmat_brass": "brass",
@@ -989,6 +987,8 @@
     "bandMissing_one": "{{count}} banded part has no band thickness: cut size = model size. If the model holds the finished size, it is sawn too large by the band on each edge.",
     "bandMissing_other": "{{count}} banded parts have no band thickness: cut size = model size. If the model holds the finished size, they are sawn too large by the band on each edge.",
     "items": "Not sawn: appliances and bought parts",
+    "itemsCount_one": "Not sawn: {{count}} appliance or bought part",
+    "itemsCount_other": "Not sawn: {{count}} appliances and bought parts",
     "itemsHint": "Part role appliance or bought part: not in the cut list, the sheet layout or the sheet cost.",
     "itemSize": "W × H × D ({{unit}})"
   },
@@ -2294,7 +2294,7 @@
     "title": "Check the outputs",
     "crossTab": "Outputs against each other",
     "impactTab": "Impact of the changes",
-    "crossIntro": "Cut list, sheet layout, bar plan, order list, DXF and drilling list, each from its own builder, checked against each other: the same parts, the same sizes, the same counts.",
+    "crossIntro": "Cut list, sheet layout, bar plan, order list, DXF and drilling list, each from its own builder, checked against each other: the same parts, the same sizes, the same counts. The fasteners stand in the order list only; it is checked against the model's joints.",
     "crossAt": "Made with the project's workshop settings: {{settings}}",
     "impactIntro": "What changes in the outputs and checks since the version last opened or saved (the release mark left out; statics with {{kg}} kg per shelf).",
     "noSaved": "No saved version to compare with.",
@@ -2327,7 +2327,7 @@
     "entriesNotWritten": "the published example is shown and not changed; in a project of your own you write entries here, and they stay in this tab until you save"
   },
   "crossCheck": {
-    "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list" },
+    "output": { "cutList": "cut list", "nesting": "sheet layout", "barPlan": "bar plan", "orderList": "order list", "dxf": "DXF", "drillings": "drilling list", "joints": "the model's joints" },
     "check": {
       "parts": "every sawn part once, at its cut size",
       "sheets": "sheets per material and thickness",
@@ -2338,7 +2338,7 @@
       "dxfParts": "the same parts at the same size",
       "dxfOutline": "every outline as large as its part",
       "drillings": "every drilling drawn",
-      "fasteners": "fasteners"
+      "fasteners": "the fasteners as bought"
     },
     "same": "{{a}} and {{b}}, {{what}}: the same ({{count}} checked)",
     "differs_one": "{{a}} and {{b}}, {{what}}: {{count}} difference",
