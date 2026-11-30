@@ -14,7 +14,7 @@ import { cleanName } from '../../utils/validateProject'
 import { CommitInput } from '../ui/CommitInput'
 
 const OPTION_DARK = 'bg-gray-800 text-white'
-const INPUT = 'min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
+const INPUT = 'min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
 const DIMS = ['width', 'height', 'depth'] as const
 type Zone = NonNullable<ApplianceInstallation['connections']>[number]
 
@@ -60,16 +60,16 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
   const zoneKeys: (keyof Zone)[] = ['x', 'y', 'z', 'width', 'height', 'depth']
 
   return (
-    <div data-testid="appliance-installation" className="text-[10px]">
-      <div className="text-[9px] text-white/40 mt-1 mb-1">{t('install.hint')}</div>
+    <div data-testid="appliance-installation" className="text-meta">
+      <div className="text-meta text-chrome-hint mt-1 mb-1">{t('install.hint')}</div>
       <CommitInput
         type="text" value={req.source ?? ''} placeholder={t('install.source')} aria-label={t('install.source')}
         onCommit={(v) => write({ ...req, source: cleanName(v, '') || undefined })} className={`w-full ${INPUT}`}
       />
       <div className="mt-1 grid grid-cols-[auto_1fr_1fr] gap-1 items-center">
         <span />
-        <span className="text-white/40">{t('install.min')}</span>
-        <span className="text-white/40">{t('install.max')}</span>
+        <span className="text-chrome-hint">{t('install.min')}</span>
+        <span className="text-chrome-hint">{t('install.max')}</span>
         {DIMS.map((dim) => (
           <div key={dim} className="contents">
             <span className="text-white/60">{t(`install.niche.${dim}`)}</span>
@@ -82,18 +82,18 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
         ))}
       </div>
 
-      <div className="mt-2 text-white/40">{t('install.gaps')}</div>
+      <div className="mt-2 text-chrome-hint">{t('install.gaps')}</div>
       {(req.gaps ?? []).map((g, i) => (
         <div key={i} className="mt-0.5 grid grid-cols-[1fr_3.5rem_1rem] gap-1">
           {sideSelect(g.side, (f) => write({ ...req, gaps: req.gaps!.map((x, k) => (k === i ? { ...x, side: f } : x)) }), t('install.gapSide', { n: i + 1 }))}
           <input type="number" min={0} value={g.mm} className={INPUT} aria-label={t('install.gapMm', { n: i + 1 })}
             onChange={(e) => write({ ...req, gaps: req.gaps!.map((x, k) => (k === i ? { ...x, mm: num(e.target.value) ?? 0 } : x)) })} />
-          <button type="button" className="text-white/40 hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, gaps: req.gaps!.filter((_, k) => k !== i) })}>×</button>
+          <button type="button" className="text-chrome-hint hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, gaps: req.gaps!.filter((_, k) => k !== i) })}>×</button>
         </div>
       ))}
       <button type="button" className="mt-0.5 text-white/50 hover:text-white" data-testid="install-add-gap" onClick={() => write({ ...req, gaps: [...(req.gaps ?? []), { side: '+y', mm: 0 }] })}>+ {t('install.addGap')}</button>
 
-      <div className="mt-2 text-white/40">{t('install.connections')}</div>
+      <div className="mt-2 text-chrome-hint">{t('install.connections')}</div>
       {(req.connections ?? []).map((c, i) => (
         <div key={i} className="mt-0.5 flex flex-wrap gap-1">
           <input type="text" value={c.name} className={`${INPUT} w-24`} aria-label={t('install.zoneName', { n: i + 1 })}
@@ -102,16 +102,16 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
             <input key={key} type="number" value={c[key] as number} className={`${INPUT} w-12`} title={t(`install.zone.${key}`)} aria-label={`${t(`install.zone.${key}`)} ${i + 1}`}
               onChange={(e) => { const n = numberFieldValue(e.target.value); if (n !== null) write({ ...req, connections: req.connections!.map((x, k) => (k === i ? { ...x, [key]: n } : x)) }) }} />
           ))}
-          <button type="button" className="text-white/40 hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, connections: req.connections!.filter((_, k) => k !== i) })}>×</button>
+          <button type="button" className="text-chrome-hint hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, connections: req.connections!.filter((_, k) => k !== i) })}>×</button>
         </div>
       ))}
       <button type="button" className="mt-0.5 text-white/50 hover:text-white" onClick={() => write({ ...req, connections: [...(req.connections ?? []), { name: t('install.zoneDefault'), x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }] })}>+ {t('install.addZone')}</button>
 
-      <div className="mt-2 text-white/40">{t('install.fixings')}</div>
+      <div className="mt-2 text-chrome-hint">{t('install.fixings')}</div>
       {(req.fixings ?? []).map((f, i) => (
         <div key={i} className="mt-0.5 grid grid-cols-[1fr_1rem] gap-1">
           {sideSelect(f.side, (s) => write({ ...req, fixings: req.fixings!.map((x, k) => (k === i ? { ...x, side: s } : x)) }), t('install.fixingSide', { n: i + 1 }))}
-          <button type="button" className="text-white/40 hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, fixings: req.fixings!.filter((_, k) => k !== i) })}>×</button>
+          <button type="button" className="text-chrome-hint hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, fixings: req.fixings!.filter((_, k) => k !== i) })}>×</button>
         </div>
       ))}
       <button type="button" className="mt-0.5 text-white/50 hover:text-white" onClick={() => write({ ...req, fixings: [...(req.fixings ?? []), { side: '-x' }] })}>+ {t('install.addFixing')}</button>
@@ -120,7 +120,7 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
       {check && (
         <div className="mt-2 flex flex-col gap-0.5" data-testid="install-checks">
           {check.turned && <div className={STATE_CLASSES.unknown.soft}>{t('install.turned')}</div>}
-          {check.niche.length > 0 && partFront(seen) !== '+z' && <div className="text-white/40" data-testid="install-axes">{t('install.nicheAxes', { width: axes.width, depth: axes.depth })}</div>}
+          {check.niche.length > 0 && partFront(seen) !== '+z' && <div className="text-chrome-hint" data-testid="install-axes">{t('install.nicheAxes', { width: axes.width, depth: axes.depth })}</div>}
           {check.niche.map((n) => (
             <div key={n.dim} data-state={n.state} className={n.state === 'out' ? STATE_CLASSES.critical.soft : n.state === 'unknown' ? STATE_CLASSES.unknown.soft : 'text-white/60'}>
               {n.value === null
@@ -149,7 +149,7 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
             <button type="button" className="mt-0.5 self-start rounded border border-white/15 px-1.5 py-0.5 text-white/70 hover:text-white" data-testid="install-add-joints"
               onClick={() => useProjectStore.getState().addJoints(fixingJoints(project, board.id))}>{t('install.addJoints', { count: toJoin.length })}</button>
           )}
-          {keys.length > 0 && <div className="text-white/40" data-testid="install-keys" data-ids={check.niche.map((n) => nicheDimensionId(board.id, n.dim)).join(' ')}>{t('install.asKeyDims', { keys: keys.join(', ') })}</div>}
+          {keys.length > 0 && <div className="text-chrome-hint" data-testid="install-keys" data-ids={check.niche.map((n) => nicheDimensionId(board.id, n.dim)).join(' ')}>{t('install.asKeyDims', { keys: keys.join(', ') })}</div>}
         </div>
       )}
     </div>

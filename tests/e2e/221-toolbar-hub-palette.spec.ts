@@ -97,7 +97,7 @@ test('the palette lists panels and tools first and the presets last, a preset wi
   await expect(palette.getByRole('option').first()).not.toContainText(/^(Brett|Board)/)
   // the category labels in the section-label style (chrome hint), not in the action blue
   const labelColour = await palette.getByTestId('palette-group').first().locator('div').first().evaluate((el) => getComputedStyle(el).color)
-  expect(labelColour).toBe('rgb(113, 113, 122)')
+  expect(labelColour).toBe('rgb(142, 142, 150)')   // the hint grey, raised to 4.6:1 (decision 0297)
 
   // a side panel stands on its edge: 19 mm is its thickness, and the words say so
   await palette.getByRole('combobox').fill('Regalseite')

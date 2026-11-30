@@ -190,7 +190,7 @@ export function DrawerCalcPanel() {
     >
           {/* Inputs */}
           <div className="bg-chrome-deep/60 border border-chrome-border rounded p-3 space-y-2">
-            <h3 className="text-xs font-bold text-chrome-muted uppercase mb-1">{t('drawer.opening')}</h3>
+            <h3 className="section-label text-chrome-hint mb-1">{t('drawer.opening')}</h3>
             {numberRow('drawer-opening-w', t('drawer.openingWidth'), openingW, setOpeningW)}
             {numberRow('drawer-opening-h', t('drawer.openingHeight'), openingH, setOpeningH)}
             {numberRow('drawer-opening-d', t('drawer.openingDepth'), openingD, setOpeningD, t('drawer.optional'), prompt('noLength'))}
@@ -211,7 +211,7 @@ export function DrawerCalcPanel() {
           {/* The runner's rules: edited on the project's own runner; a catalogue runner gives none */}
           {runner && (
             <div className="border border-chrome-border rounded p-3 space-y-2" data-testid="drawer-rules">
-              <h3 className="text-xs font-bold text-chrome-muted uppercase">{t('drawer.rules')}</h3>
+              <h3 className="section-label text-chrome-hint">{t('drawer.rules')}</h3>
               <p className="text-[11px] text-chrome-muted">
                 {t('drawer.nominalLength')}: {runner.nominalLengthMm !== undefined ? mm(runner.nominalLengthMm) : t('drawer.notGivenShort')}
               </p>
@@ -226,7 +226,7 @@ export function DrawerCalcPanel() {
 
           {/* Results */}
           <div className="border border-chrome-border rounded p-3 space-y-2">
-            <h3 className="text-xs font-bold text-info uppercase mb-1">{t('drawer.box')}</h3>
+            <h3 className="text-info section-label mb-1">{t('drawer.box')}</h3>
             {!plan ? <p className="text-xs text-chrome-secondary" data-testid="drawer-opening-missing">{t('drawer.openingMissing')}</p> : (
               <>
                 {row(t('drawer.boxWidth'), plan.width, runner && rules.sideDeductionMm !== undefined ? `${num(w!)} − 2 × ${num(rules.sideDeductionMm)}` : '', 'drawer-box-width')}

@@ -24,7 +24,7 @@ export function MoreFields({ count, open, onToggle }: { count: number; open: boo
       title={open ? t('func.fewerFieldsTitle') : t('func.moreFieldsTitle')}
       data-testid={open ? 'card-fewer' : 'card-more'}
       data-count={count}
-      className="mt-1.5 text-[9px] text-white/45 hover:text-white/80 rounded outline-none focus-visible:ring-1 focus-visible:ring-action"
+      className="mt-1.5 text-meta text-chrome-hint hover:text-white/80 rounded outline-none focus-visible:ring-1 focus-visible:ring-action"
     >
       {open ? t('func.fewerFields') : t('func.moreFields', { count })}
     </button>

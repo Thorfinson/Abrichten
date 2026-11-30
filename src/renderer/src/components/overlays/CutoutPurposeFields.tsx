@@ -8,8 +8,8 @@ import { cleanName } from '../../utils/validateProject'
 import { roomReport } from '../../utils/roomChecks'
 import { cutoutCheckText } from '../../utils/roomText'
 
-const FIELD = 'flex-1 min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
-const SELECT = 'min-w-0 max-w-[50%] text-[10px] bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
+const FIELD = 'flex-1 min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none'
+const SELECT = 'min-w-0 max-w-[50%] text-meta bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
 const OPTION = 'bg-gray-800 text-white'
 
 /**
@@ -30,7 +30,7 @@ export function CutoutPurposeFields({ board, cutout, n, onChange }: { board: Boa
   return (
     <div className="pl-4 mt-0.5" data-testid="cutout-purpose">
       <div className="flex items-center gap-1">
-        <span className="text-white/40 shrink-0">{t('room.purpose.label')}</span>
+        <span className="text-chrome-hint shrink-0">{t('room.purpose.label')}</span>
         <CommitInput
           key={`${cutout.id}-p-${cutout.purpose ?? ''}`}
           type="text"

@@ -411,7 +411,7 @@ export function AssemblyDrawer() {
               defaultValue={shortNameOf(assembly)}
               maxLength={MAX_SHORT_NAME}
               aria-label={t('partLabel.shortName')}
-              className="w-20 shrink-0 text-[10px] font-mono bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none"
+              className="w-20 shrink-0 text-label font-mono bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none"
               onClick={(e) => e.stopPropagation()}
               onBlur={(e) => handleShortNameCommit(assembly.id, e.target.value)}
               onKeyDown={(e) => {
@@ -431,7 +431,7 @@ export function AssemblyDrawer() {
                 data-testid={`short-name-${assembly.id}`}
                 data-suggested={suggested}
                 onClick={(e) => { e.stopPropagation(); setEditingShortId(assembly.id) }}
-                className={`shrink-0 truncate rounded px-1 text-[10px] font-mono font-normal border ${suggested ? 'max-w-[3.5rem]' : 'max-w-[5.5rem]'} ${
+                className={`shrink-0 truncate rounded px-1 text-label font-mono font-normal border ${suggested ? 'max-w-[3.5rem]' : 'max-w-[5.5rem]'} ${
                   twice ? 'border-transparent bg-accent-dim/70 text-accent-text'
                     : suggested ? 'border-dashed border-chrome-divider italic text-chrome-hint hover:text-chrome-text'
                     : 'border-transparent bg-chrome-surface text-chrome-muted hover:text-chrome-text'
@@ -452,7 +452,7 @@ export function AssemblyDrawer() {
         {open && (
           <div className="ml-3 mt-1">
             {stats && (
-              <div className={`text-[10px] text-chrome-hint px-2 py-0.5 font-mono ${dim}`}>
+              <div className={`text-meta text-chrome-hint px-2 py-0.5 font-mono ${dim}`}>
                 {stats.w}×{stats.h}×{stats.d}mm · {stats.kg}kg
               </div>
             )}
@@ -497,7 +497,7 @@ export function AssemblyDrawer() {
                   <div className="flex-1 min-w-0">
                     {/* part-name-ok: the label leads the line below */}
                     <div className="truncate leading-tight">{board.name}</div>
-                    <div className={`truncate text-[10px] font-mono leading-tight ${
+                    <div className={`truncate text-meta font-mono leading-tight ${
                       selectedBoardIds.includes(board.id) ? 'text-info' : 'text-chrome-hint'
                     }`}>
                       <span className="text-chrome-secondary" data-testid="part-label">{labels.get(board.id)}</span> · {board.width}×{board.height}×{board.depth}
@@ -522,7 +522,7 @@ export function AssemblyDrawer() {
                 <div className="absolute left-0 top-full z-50 bg-chrome-bg text-chrome-text rounded-lg shadow-2xl border border-chrome-border py-1 w-52 max-h-80 overflow-y-auto">
                   {presetGroups.map((group) => (
                     <div key={group.labelKey}>
-                      <div className="px-3 py-1 text-[10px] font-bold text-chrome-muted uppercase tracking-wide">
+                      <div className="px-3 py-1 section-label text-chrome-hint">
                         {t(group.labelKey)}
                       </div>
                       {group.ids.map((pid) => {
@@ -539,7 +539,7 @@ export function AssemblyDrawer() {
                               style={{ backgroundColor: preset.color }}
                             />
                             <span className="flex-1 truncate">{t(preset.labelKey)}</span>
-                            <span className="text-[10px] text-chrome-hint whitespace-nowrap">
+                            <span className="text-meta text-chrome-hint whitespace-nowrap">
                               {preset.width}x{preset.height}x{preset.depth}
                             </span>
                           </button>
@@ -551,21 +551,21 @@ export function AssemblyDrawer() {
                   <div className="border-t border-chrome-border mt-1 pt-1">
                     {customFormAssemblyId === assembly.id ? (
                       <div className="px-3 py-2">
-                        <div className="text-[10px] font-bold text-chrome-muted uppercase mb-1">{t('board.customBoard')}</div>
+                        <div className="section-label text-chrome-hint mb-1">{t('board.customBoard')}</div>
                         {[
                           { label: t('board.width'), state: customW, setter: setCustomW },
                           { label: t('board.height'), state: customH, setter: setCustomH },
                           { label: t('board.depth'), state: customD, setter: setCustomD }
                         ].map(({ label, state, setter }) => (
                           <div key={label} className="flex items-center gap-1 mb-1">
-                            <label className="text-[10px] text-chrome-muted w-10 shrink-0">{label}</label>
+                            <label className="text-meta text-chrome-muted w-10 shrink-0">{label}</label>
                             <input
                               type="number"
                               value={state}
                               onChange={(e) => setter(e.target.value)}
                               className="flex-1 min-w-0 text-xs bg-chrome-deep text-chrome-text border border-chrome-border rounded px-1 py-0.5 outline-none focus:border-action-hover"
                             />
-                            <span className="text-[10px] text-chrome-hint">mm</span>
+                            <span className="text-meta text-chrome-hint">mm</span>
                           </div>
                         ))}
                         <div className="flex gap-1 mt-1">
@@ -614,8 +614,8 @@ export function AssemblyDrawer() {
           className="w-72 shrink-0 bg-chrome-bg text-chrome-text border-r border-chrome-border flex flex-col min-h-0 select-none"
         >
           <div className="flex items-center gap-2 h-8 px-3 border-b border-chrome-border shrink-0">
-            <h3 className="text-[11px] font-semibold text-chrome-muted uppercase tracking-wider">{groupBy === 'assembly' ? t('layout.drawer.title') : t('workspace.parts')}</h3>
-            <label htmlFor="drawer-group-by" className="ml-auto text-[10px] text-chrome-muted">{t('workspace.groupBy')}</label>
+            <h3 className="section-label text-chrome-hint">{groupBy === 'assembly' ? t('layout.drawer.title') : t('workspace.parts')}</h3>
+            <label htmlFor="drawer-group-by" className="ml-auto text-meta text-chrome-muted">{t('workspace.groupBy')}</label>
             <select
               id="drawer-group-by"
               value={groupBy}
@@ -658,7 +658,7 @@ export function AssemblyDrawer() {
                     <Icon name={open ? 'chevronDown' : 'chevronRight'} className="w-3 h-3" strokeWidth={2.25} />
                     <span className="inline-block w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: g.color }} />
                     <span className="flex-1 text-left truncate">{g.labelIsKey ? t(g.label) : g.label}</span>
-                    <span className="text-[10px] font-mono text-chrome-muted tabular-nums">{g.items.length}</span>
+                    <span className="text-meta font-mono text-chrome-muted tabular-nums">{g.items.length}</span>
                   </button>
                   <EyeToggle ids={g.items.filter((i) => counting.has(i.assemblyId)).map((i) => i.board.id)} name={g.labelIsKey ? t(g.label) : g.label} />
                   <HighlightToggle ids={g.items.filter((i) => counting.has(i.assemblyId)).map((i) => i.board.id)} name={g.labelIsKey ? t(g.label) : g.label} />
@@ -685,7 +685,7 @@ export function AssemblyDrawer() {
                       <div className="flex-1 min-w-0">
                         {/* part-name-ok: the label leads the line below */}
                         <div className="truncate leading-tight">{board.name}</div>
-                        <div className={`truncate text-[10px] font-mono leading-tight ${selectedBoardIds.includes(board.id) ? 'text-info' : 'text-chrome-hint'}`}>
+                        <div className={`truncate text-meta font-mono leading-tight ${selectedBoardIds.includes(board.id) ? 'text-info' : 'text-chrome-hint'}`}>
                           <span className="text-chrome-secondary" data-testid="part-label">{labels.get(board.id)}</span> · {board.width}×{board.height}×{board.depth}
                         </div>
                       </div>

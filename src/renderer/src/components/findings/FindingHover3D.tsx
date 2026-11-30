@@ -82,7 +82,7 @@ function Hover() {
   return (
     <Html position={hit.at} zIndexRange={HTML_Z_RANGE} style={{ pointerEvents: 'none' }}>
       <div data-testid="finding-hover" data-part={hit.id}
-        className="ml-3 mt-3 w-64 rounded border border-chrome-border bg-chrome-bg/95 px-2 py-1.5 text-[10px] text-chrome-text shadow-lg">
+        className="ml-3 mt-3 w-64 rounded border border-chrome-border bg-chrome-bg/95 px-2 py-1.5 text-meta text-chrome-text shadow-lg">
         <div className="font-semibold truncate">{partTitle(labels.get(board.id), board.name)}</div>
         <ul className="mt-0.5 space-y-0.5">
           {mine.slice(0, HOVER_MAX).map((f) => {

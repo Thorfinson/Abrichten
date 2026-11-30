@@ -15,11 +15,11 @@ export function PartOriginField({ assemblyId, board }: { assemblyId: string; boa
   const updateBoard = useProjectStore((s) => s.updateBoard)
   return (
     <div data-testid="part-origin">
-      <div className="text-[9px] text-white/40 mt-2 mb-1">{t('origin.label')}</div>
+      <div className="text-meta text-chrome-hint mt-2 mb-1">{t('origin.label')}</div>
       <select
         value={board.origin ?? ''}
         onChange={(e) => updateBoard(assemblyId, board.id, { origin: (e.target.value || undefined) as PartOrigin | undefined })}
-        className="w-full text-[10px] bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
+        className="w-full text-meta bg-white/8 border border-white/15 text-white rounded px-1.5 py-1 outline-none"
         aria-label={t('origin.label')}
         title={t('origin.hint')}
       >

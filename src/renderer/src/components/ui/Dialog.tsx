@@ -170,8 +170,9 @@ export function Button({ variant = 'secondary', size = 'md', className = '', typ
 export const FIELD_CLASS =
   'rounded border border-chrome-border bg-chrome-deep px-2 py-1 text-xs text-chrome-text outline-none placeholder:text-chrome-hint focus:border-action disabled:opacity-50'
 
-/** Small uppercase section heading */
-export const SECTION_LABEL_CLASS = 'text-[10px] font-semibold uppercase tracking-wider text-chrome-hint'
+/** The one uppercase label (decision 0297): a section, a group, a column's head — the `section-label` utility of
+ *  index.css (10 px, semibold, uppercase, wider tracking) in the hint grey */
+export const SECTION_LABEL_CLASS = 'section-label text-chrome-hint'
 
 /** Field label above an input */
 export const LABEL_CLASS = 'mb-1 block text-xs text-chrome-muted'

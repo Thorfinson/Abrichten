@@ -57,13 +57,13 @@ export function WallFixingFields({ board, list, onChange }: {
         <div key={f.id} className="flex flex-col gap-1.5 border border-chrome-border rounded p-2" data-testid="wall-fixing-row">
           <div className="grid grid-cols-2 gap-1.5">
             <label className="block min-w-0">
-              <span className="block text-[10px] text-chrome-secondary mb-0.5">{t('wallFixing.kind')}</span>
+              <span className="block text-meta text-chrome-secondary mb-0.5">{t('wallFixing.kind')}</span>
               <select value={f.kind} onChange={(e) => set(f.id, { kind: e.target.value as WallFixingKind })} className={`w-full ${INPUT}`} aria-label={`${t('wallFixing.kind')} ${i + 1}`}>
                 {WALL_FIXING_KINDS.map((k) => <option key={k} value={k}>{t(`wallFixing.kinds.${k}`)}</option>)}
               </select>
             </label>
             <label className="block min-w-0">
-              <span className="block text-[10px] text-chrome-secondary mb-0.5">{t('wallFixing.wall')}</span>
+              <span className="block text-meta text-chrome-secondary mb-0.5">{t('wallFixing.wall')}</span>
               <select
                 value={f.wallId ?? ''}
                 onChange={(e) => {
@@ -81,23 +81,23 @@ export function WallFixingFields({ board, list, onChange }: {
           </div>
           <div className="grid grid-cols-[1fr_4rem_5rem_5rem] gap-1.5 items-end">
             <label className="block min-w-0">
-              <span className="block text-[10px] text-chrome-secondary mb-0.5">{t('wallFixing.side')}</span>
+              <span className="block text-meta text-chrome-secondary mb-0.5">{t('wallFixing.side')}</span>
               <select value={f.side ?? 'back'} onChange={(e) => set(f.id, { side: e.target.value as WallSide })} className={`w-full ${INPUT}`} aria-label={`${t('wallFixing.side')} ${i + 1}`}>
                 {WALL_SIDES.map((s) => <option key={s} value={s}>{t(`wallFixing.sides.${s}`)}</option>)}
               </select>
             </label>
             <label className="block min-w-0">
-              <span className="block text-[10px] text-chrome-secondary mb-0.5">{t('wallFixing.quantity')}</span>
+              <span className="block text-meta text-chrome-secondary mb-0.5">{t('wallFixing.quantity')}</span>
               <input type="number" min={1} max={MAX_QUANTITY} step={1} value={Number.isFinite(f.quantity) ? f.quantity : ''}
                 onChange={(e) => set(f.id, { quantity: num(e.target.value) ?? Number.NaN })} className={`w-full ${INPUT} px-1`} aria-label={`${t('wallFixing.quantity')} ${i + 1}`} />
             </label>
             <label className="block min-w-0">
-              <span className="block text-[10px] text-chrome-secondary mb-0.5">{t('wallFixing.capacity')}</span>
+              <span className="block text-meta text-chrome-secondary mb-0.5">{t('wallFixing.capacity')}</span>
               <input type="number" min={0} step={1} value={f.capacityKg ?? ''} placeholder={t('wallFixing.notKnown')}
                 onChange={(e) => set(f.id, { capacityKg: num(e.target.value) })} className={`w-full ${INPUT} px-1`} aria-label={`${t('wallFixing.capacity')} ${i + 1}`} data-testid="wall-fixing-capacity" />
             </label>
             <label className="block min-w-0">
-              <span className="block text-[10px] text-chrome-secondary mb-0.5">{t('wallFixing.height')}</span>
+              <span className="block text-meta text-chrome-secondary mb-0.5">{t('wallFixing.height')}</span>
               <input type="number" min={0} step={1} value={f.heightMm ?? ''} placeholder={t('wallFixing.atTop')}
                 onChange={(e) => set(f.id, { heightMm: num(e.target.value) })} className={`w-full ${INPUT} px-1`} aria-label={`${t('wallFixing.height')} ${i + 1}`} />
             </label>
@@ -108,7 +108,7 @@ export function WallFixingFields({ board, list, onChange }: {
             <button type="button" onClick={() => onChange(list.filter((x) => x.id !== f.id))}
               className="text-chrome-muted hover:text-danger text-sm leading-none" title={t('wallFixing.remove')} aria-label={`${t('wallFixing.remove')} ${i + 1}`}>✕</button>
           </div>
-          <div className="text-[10px] text-chrome-muted">{t(`wallFixing.statics.${f.kind}`)}</div>
+          <div className="text-meta text-chrome-muted">{t(`wallFixing.statics.${f.kind}`)}</div>
         </div>
       ))}
       <button type="button" onClick={() => onChange([...list, newWallFixing()])} data-testid="wall-fixing-add"

@@ -169,12 +169,12 @@ export function HardwareDetailsFields({ item }: { item: CustomHardwareItem }) {
         </label>
       </div>
       <div>
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint">{t('hardware.accessories')}</p>
+        <p className="mb-1 section-label text-chrome-hint">{t('hardware.accessories')}</p>
         <AccessoriesFields item={item} />
       </div>
       {item.category === 'slides' && (
         <div>
-          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-hint" title={t('hardware.rulesHint')}>{t('hardware.rules')}</p>
+          <p className="mb-1 section-label text-chrome-hint" title={t('hardware.rulesHint')}>{t('hardware.rules')}</p>
           <BoxRulesFields item={item} />
         </div>
       )}

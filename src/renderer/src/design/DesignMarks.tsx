@@ -58,23 +58,23 @@ export function DesignStepSection({ stepId }: { stepId: string }) {
   if (!live.length) return null
   return (
     <section data-testid="assembly-step-design">
-      <h3 className="text-[9px] font-bold text-white/35 uppercase tracking-widest mb-1">{t('design.step.title')}</h3>
+      <h3 className="section-label text-chrome-hint mb-1">{t('design.step.title')}</h3>
       {live.map((r) => (
         <button key={r.entry.id} type="button" onClick={() => setShowPanel(true, r.entry.id)}
-          className="block w-full text-left rounded px-1 -mx-1 py-0.5 hover:bg-white/10 text-[10px]"
+          className="block w-full text-left rounded px-1 -mx-1 py-0.5 hover:bg-white/10 text-meta"
           data-testid="assembly-step-design-entry" data-id={r.entry.id} data-not-ok={r.notOk.join(' ')} data-result={r.result ?? ''}>
           <span className="flex items-start gap-1">
-            <span className="font-mono text-white/40 shrink-0">{r.entry.id}</span>
+            <span className="font-mono text-chrome-hint shrink-0">{r.entry.id}</span>
             <span className="flex-1 min-w-0 text-white/80 break-words">{r.entry.statement}</span>
             <StatusChip status={r.entry.status} t={words.t} />
             <NotOkMarks kinds={r.notOk} t={words.t} />
           </span>
           {r.entry.check && r.results.filter((p) => p.step === stepId).map((p, i) => (
-            <span key={i} className={`block text-[9px] pl-1 ${resultTone(p.result)}`} data-testid="assembly-step-design-result" data-result={p.result}>
+            <span key={i} className={`block text-meta pl-1 ${resultTone(p.result)}`} data-testid="assembly-step-design-result" data-result={p.result}>
               {RESULT_SIGN[p.result]} {checkText(r.entry.check!, words)} · {resultAtStep(p, words)}
             </span>
           ))}
-          {r.reasons.length > 0 && <span className={`block text-[9px] pl-1 break-words ${notOkTone(worstNotOk(r.notOk) ?? 'unchecked')}`}>{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>}
+          {r.reasons.length > 0 && <span className={`block text-meta pl-1 break-words ${notOkTone(worstNotOk(r.notOk) ?? 'unchecked')}`}>{r.reasons.map((x) => reasonText(x, words)).join(' · ')}</span>}
         </button>
       ))}
     </section>

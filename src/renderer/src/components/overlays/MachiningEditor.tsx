@@ -9,8 +9,8 @@ import { faceRoomName } from '../../utils/machiningFace'
 import { describeMachining, placeStep, type JointMachining } from '../../utils/machining'
 import { numberFieldValue } from '../../utils/units'
 
-const FIELD = 'w-12 shrink-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
-const SELECT = 'min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
+const FIELD = 'w-12 shrink-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
+const SELECT = 'min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
 const OPTION = 'bg-gray-800 text-white'
 
 /** A new step of a kind, sized to fit the part: a groove 8 × 8 mm, 20 mm in from E1; a rebate 10 × 10; a chamfer 2, a round 3. */
@@ -45,7 +45,7 @@ export function MachiningEditor({ board, joints, label, onChange }: {
 
   const numberField = (s: MachiningStep, key: 'offset' | 'width' | 'depth' | 'size' | 'length' | 'start', min = 0.1) => (
     <label className="flex items-center gap-1">
-      <span className="text-white/40">{t(`machining.field.${key}`)}</span>
+      <span className="text-chrome-hint">{t(`machining.field.${key}`)}</span>
       <CommitInput key={`${s.id}-${key}-${s[key] ?? ''}`} type="number" min={key === 'offset' || key === 'start' ? 0 : min} value={s[key] ?? ''}
         aria-label={`${t(`machining.field.${key}`)} ${t(`machining.kind.${s.kind}`)}`}
         onCommit={(text) => { const n = num(text, key === 'offset' || key === 'start' ? 0 : min); if (n !== null) put(s.id, { ...s, [key]: n }) }} className={FIELD} />
@@ -53,13 +53,13 @@ export function MachiningEditor({ board, joints, label, onChange }: {
   )
 
   return (
-    <div data-testid="machining-editor" className="text-[10px]">
+    <div data-testid="machining-editor" className="text-meta">
       {steps.map((s, i) => {
         const placed = placeStep(board, s, i + 1)
         return (
           <div key={s.id} className="mb-2 pb-2 border-b border-white/10" data-testid="machining-row" data-kind={s.kind} data-problem={placed.problems.join(' ') || undefined}>
             <div className="flex items-center gap-1 mb-1">
-              <span className="text-white/40 w-3 shrink-0">{i + 1}</span>
+              <span className="text-chrome-hint w-3 shrink-0">{i + 1}</span>
               <select aria-label={t('machining.field.kind')} value={s.kind} className={SELECT}
                 onChange={(e) => put(s.id, newStep(e.target.value as MachiningKind, board, s))}>
                 {MACHINING_KINDS.map((k) => <option key={k} className={OPTION} value={k}>{t(`machining.kind.${k}`)}</option>)}
@@ -71,7 +71,7 @@ export function MachiningEditor({ board, joints, label, onChange }: {
                 {(['min', 'max'] as const).map((f) => <option key={f} className={OPTION} value={f}>{t(`cutout.edge.${faceRoomName(board, f)}`)}</option>)}
               </select>
               <span className="flex-1" />
-              <button onClick={() => onChange(steps.filter((x) => x.id !== s.id))} className="text-white/40 hover:text-danger text-[11px] leading-none shrink-0"
+              <button onClick={() => onChange(steps.filter((x) => x.id !== s.id))} className="text-chrome-hint hover:text-danger text-[11px] leading-none shrink-0"
                 title={t('machining.field.remove')} aria-label={t('machining.field.remove')}>✕</button>
             </div>
             <div className="flex items-center gap-1.5 pl-4 flex-wrap">
@@ -111,7 +111,7 @@ export function MachiningEditor({ board, joints, label, onChange }: {
           {derived.map((d) => <li key={d.n} className={d.warn ? STATE_CLASSES.warning.soft : 'text-white/55'}>{d.n} {d.text}</li>)}
         </ul>
       )}
-      <button onClick={() => onChange([...steps, newStep('groove', board)])} className="text-[10px] text-blue-400 hover:text-blue-300">+ {t('machining.add')}</button>
+      <button onClick={() => onChange([...steps, newStep('groove', board)])} className="text-meta text-blue-400 hover:text-blue-300">+ {t('machining.add')}</button>
     </div>
   )
 }

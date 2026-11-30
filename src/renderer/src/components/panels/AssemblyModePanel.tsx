@@ -259,7 +259,7 @@ export function AssemblyModePanel() {
     ? focus.kind === 'part' ? partName(focus.id) : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
     : undefined
   const open = (f: { kind: 'part'; id: string } | { kind: 'fastener'; index: number }): void => setLevel(3, f)
-  const GRIP = 'shrink-0 text-white/40 hover:text-white w-4 text-center'
+  const GRIP = 'shrink-0 text-chrome-hint hover:text-white w-4 text-center'
   const reachText = (r: ReachProblem): string => {
     const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
     return t(r.sameStep ? 'montage.reachSameStep' : 'montage.reachBlocked', {
@@ -282,7 +282,7 @@ export function AssemblyModePanel() {
           <>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index - 1)} disabled={index === 0}
               title={t('montage.prev')} aria-label={t('montage.prev')}>‹</button>
-            <span className="text-[10px] text-white/70 tabular-nums" data-testid="assembly-step-label">
+            <span className="text-meta text-white/70 tabular-nums" data-testid="assembly-step-label">
               {t('montage.stepOf', { n: index + 1, total })}
             </span>
             <button type="button" className={BTN} onClick={() => setAssemblyStep(index + 1)} disabled={index >= total - 1}
@@ -329,7 +329,7 @@ export function AssemblyModePanel() {
                 onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
                 placeholder={t('montage.notePlaceholder')}
                 aria-label={t('montage.stepNote')}
-                className="w-full resize-y bg-white/8 border border-white/15 rounded px-1.5 py-1 text-[10px] outline-none focus:border-action placeholder:text-white/30"
+                className="w-full resize-y bg-white/8 border border-white/15 rounded px-1.5 py-1 text-meta outline-none focus:border-action placeholder:text-white/30"
               />
               <div className="flex flex-wrap gap-1">
                 <button type="button" className={BTN} onClick={() => move(index - 1)} disabled={index === 0} title={t('montage.moveEarlier')} aria-label={t('montage.moveEarlier')}>↑</button>
@@ -371,7 +371,7 @@ export function AssemblyModePanel() {
               <>
                 <h3 className={PHASE} data-testid="assembly-phase" data-phase="before">{t('montage.phase.before')}</h3>
                 {beforeLines.length > 0 && (
-                  <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-before">{beforeLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+                  <ul className="space-y-0.5 text-meta" data-testid="assembly-step-before">{beforeLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
                 )}
                 {/* A step that cannot be undone gets a hold point with more help (decisions 0183, 0215) */}
                 <HoldPoint project={project} plan={plan} index={index} state={state} labelOf={partName} />
@@ -388,7 +388,7 @@ export function AssemblyModePanel() {
             {current.boards.length > 0 && (
               <section data-testid="assembly-step-insert">
                 <h4 className={`${LABEL} mb-1`}>{t('montage.insert.title')}</h4>
-                <ul className="space-y-0.5 text-[10px]">
+                <ul className="space-y-0.5 text-meta">
                   {insertLines.length === 0
                     ? <li className="text-white/70">{t('montage.insert.free')}</li>
                     : insertLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
@@ -402,14 +402,14 @@ export function AssemblyModePanel() {
             <section>
               <h4 className={`${LABEL} mb-1`}>{t('montage.fasteners')}</h4>
               {fasteners.length === 0 ? (
-                <p className="text-[10px] italic text-white/40">{t('montage.noFasteners')}</p>
+                <p className="text-meta italic text-chrome-hint">{t('montage.noFasteners')}</p>
               ) : (
-                <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-fasteners">
+                <ul className="space-y-0.5 text-meta" data-testid="assembly-step-fasteners">
                   {fasteners.map((l, i) => (
                     <li key={i} className="flex items-start gap-1">
                       <span className="flex-1 min-w-0">
                         <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {fastenerLabel(l, tr, lang)}
-                        {l.note && <span className="text-white/45">, {l.note}</span>}
+                        {l.note && <span className="text-chrome-hint">, {l.note}</span>}
                       </span>
                       <button type="button" className={GRIP} onClick={() => open({ kind: 'fastener', index: i })}
                         title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${fastenerLabel(l, tr, lang)}`} data-testid="assembly-open-fastener">›</button>
@@ -420,7 +420,7 @@ export function AssemblyModePanel() {
               {/* what the tool cannot reach at this step: a part installed before is in its path */}
               {blocked.length > 0 && (
                 <div className="mt-1.5" data-testid="assembly-step-reach">
-                  <h4 className={`text-[11px] font-bold uppercase tracking-wider ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
+                  <h4 className={`text-meta font-semibold ${STATE_CLASSES.critical.soft}`}>{t('montage.reachTitle')}</h4>
                   <ul className="space-y-0.5 text-[11px]">
                     {blocked.map((r, i) => <li key={i} className={r.sameStep ? STATE_CLASSES.warning.soft : STATE_CLASSES.critical.soft}>{reachText(r)}</li>)}
                   </ul>
@@ -435,9 +435,9 @@ export function AssemblyModePanel() {
             <section>
               <h4 className={`${LABEL} mb-1`}>{t('montage.hardware')}</h4>
               {hardware.length === 0 ? (
-                <p className="text-[10px] italic text-white/40">{t('montage.noHardware')}</p>
+                <p className="text-meta italic text-chrome-hint">{t('montage.noHardware')}</p>
               ) : (
-                <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-hardware">
+                <ul className="space-y-0.5 text-meta" data-testid="assembly-step-hardware">
                   {hardware.map((l) => (
                     <li key={l.hardwareId}>
                       <span className="font-mono font-bold tabular-nums">{l.qty} ×</span> {hardwareLabel(l, tr, lang)}
@@ -454,18 +454,18 @@ export function AssemblyModePanel() {
             {fixings.length > 0 && (
               <section data-testid="assembly-step-wall">
                 <h4 className={`${LABEL} mb-1`}>{t('montage.wallFixings')}</h4>
-                <ul className="space-y-0.5 text-[10px]">{fixings.map((f, i) => <li key={i}>{f}</li>)}</ul>
+                <ul className="space-y-0.5 text-meta">{fixings.map((f, i) => <li key={i}>{f}</li>)}</ul>
               </section>
             )}
 
             {doLines.length > 0 && (
-              <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-do">{doLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-do">{doLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
             )}
 
             <h3 className={PHASE} data-testid="assembly-phase" data-phase="check">{t('montage.phase.check')}</h3>
             {/* What must be right at this step: the joints, plumb, level, square, the wall, where there is play */}
             {checkLinesShown.length > 0 && (
-              <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-checks">{checkLinesShown.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-checks">{checkLinesShown.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
             )}
 
 
@@ -473,7 +473,7 @@ export function AssemblyModePanel() {
             {keyDims.length > 0 && (
               <section data-testid="assembly-step-keydims">
                 <h4 className={`${LABEL} mb-1`}>{t('keyDims.stepChecks')}</h4>
-                <ul className="space-y-0.5 text-[10px]">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
+                <ul className="space-y-0.5 text-meta">{keyDims.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>
               </section>
             )}
 
@@ -487,11 +487,11 @@ export function AssemblyModePanel() {
             {/* Does what stands so far stand on its own (utils/buildStates, decision 0093) */}
             <section data-testid="assembly-step-state" data-computing={statesComputing || undefined}>
               {statesComputing
-                ? <p className={`text-[10px] text-white/55 ${COMPUTING_DOT}`} data-testid="assembly-step-state-computing">{t('montage.state.computing')}</p>
-                : <ul className="space-y-0.5 text-[10px]">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>}
+                ? <p className={`text-meta text-white/55 ${COMPUTING_DOT}`} data-testid="assembly-step-state-computing">{t('montage.state.computing')}</p>
+                : <ul className="space-y-0.5 text-meta">{stateLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}</ul>}
             </section>
             {afterLines.length > 0 && (
-              <ul className="space-y-0.5 text-[10px]" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
+              <ul className="space-y-0.5 text-meta" data-testid="assembly-step-after">{afterLines.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined} data-kind={l.kind}>{l.text}</li>)}</ul>
             )}
             <p className={LIMITS}>{t('montage.state.limits')}</p>
 
@@ -512,7 +512,7 @@ export function AssemblyModePanel() {
 
         {/* Parts in no step */}
         {plan.unplanned.length > 0 && (
-          <details className="text-[10px]" data-testid="assembly-unplanned">
+          <details className="text-meta" data-testid="assembly-unplanned">
             <summary className={`cursor-pointer select-none ${STATE_CLASSES.warning.soft}`}>
               {t('montage.unplannedCount', { count: plan.unplanned.length })}
             </summary>
@@ -525,7 +525,7 @@ export function AssemblyModePanel() {
               {plan.unplanned.map((p) => (
                 <li key={p.board.id} className="flex items-center gap-1.5">
                   <span className="flex-1 min-w-0 truncate" title={assemblyPath(project.assemblies, p.assemblyId)}>
-                    <span className="font-mono text-white/70">{labels.get(p.board.id)}</span> {p.board.name} <span className="text-white/40 font-mono">{dims(p)}</span>
+                    <span className="font-mono text-white/70">{labels.get(p.board.id)}</span> {p.board.name} <span className="text-chrome-hint font-mono">{dims(p)}</span>
                   </span>
                   {current && (
                     <button type="button" className={BTN} onClick={() => store().assignBoardsToStep([p.board.id], current.step.id)}>

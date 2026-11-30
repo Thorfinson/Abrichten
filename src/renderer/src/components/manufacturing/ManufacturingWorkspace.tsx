@@ -126,18 +126,18 @@ export function ManufacturingColumn() {
       onPointerDown={(e) => e.stopPropagation()}>
       {/* The release gate: the state every output carries */}
       <section className={`m-2 rounded border p-2 ${rel.border}`} data-testid="manufacturing-release-card" data-state={mark.state}>
-        <h3 className="text-[10px] font-semibold uppercase tracking-wider text-chrome-muted mb-1">{t('manufacturing.release')}</h3>
+        <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.release')}</h3>
         <p className={`font-medium ${rel.soft}`}>{mark.title}</p>
         {mark.changes.length > 0 && <p className="mt-1 text-chrome-muted">{t('release.changedSince', { list: mark.changes.join('; ') })}</p>}
-        <p className="mt-1 text-[10px] text-chrome-hint">{t('manufacturing.releaseHere', { key: keyCombo('1', ['cmd']) })}</p>
-        <button type="button" onClick={() => ui().setShowReleasePanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-[10px]" data-testid="manufacturing-open-release">
+        <p className="mt-1 text-meta text-chrome-hint">{t('manufacturing.releaseHere', { key: keyCombo('1', ['cmd']) })}</p>
+        <button type="button" onClick={() => ui().setShowReleasePanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta" data-testid="manufacturing-open-release">
           {t('manufacturing.openRelease')}
         </button>
       </section>
 
       {/* The outputs, each opened as from the Panels menu */}
       <section className="px-2">
-        <h3 className="px-1 text-[10px] font-semibold uppercase tracking-wider text-chrome-muted mb-1">{t('manufacturing.outputs')}</h3>
+        <h3 className="px-1 section-label text-chrome-hint mb-1">{t('manufacturing.outputs')}</h3>
         <ul className="space-y-0.5">
           {outputs.map((o) => {
             const n = count(o.kinds)
@@ -148,36 +148,36 @@ export function ManufacturingColumn() {
                   <Icon name={o.icon} className="w-3.5 h-3.5 text-chrome-muted shrink-0" />
                   <span className="flex-1 min-w-0">
                     <span className="block truncate">{t(`manufacturing.out.${o.id}`)}{o.id === 'dxf' ? ` – ${t('manufacturing.export')}` : ''}</span>
-                    <span className="block truncate text-[10px] text-chrome-hint">{t(`manufacturing.out.${o.id}Desc`)}</span>
+                    <span className="block truncate text-meta text-chrome-hint">{t(`manufacturing.out.${o.id}Desc`)}</span>
                   </span>
-                  {n > 0 && <span className={`font-mono text-[9px] px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`}>{t('manufacturing.notes', { count: n })}</span>}
+                  {n > 0 && <span className={`font-mono text-label px-1 rounded ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`}>{t('manufacturing.notes', { count: n })}</span>}
                 </button>
               </li>
             )
           })}
         </ul>
-        {exported && <p className="px-1 mt-1 text-[10px] text-chrome-muted" data-testid="manufacturing-exported">{t('manufacturing.exported', { file: exported })}</p>}
+        {exported && <p className="px-1 mt-1 text-meta text-chrome-muted" data-testid="manufacturing-exported">{t('manufacturing.exported', { file: exported })}</p>}
       </section>
 
       {/* The cross-checks of the outputs (utils/outputCrossCheck): how many agree, differ, are not known; all of them in the file checks */}
       <section className="px-3 mt-3" data-testid="manufacturing-cross">
-        <h3 className="text-[10px] font-semibold uppercase tracking-wider text-chrome-muted mb-1">{t('manufacturing.crossChecks')}</h3>
+        <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.crossChecks')}</h3>
         {cross.pending || !crossCounts ? <p className="text-chrome-hint">{t('manufacturing.crossPending')}</p>
           : <p className={crossCounts.differs ? STATE_CLASSES.critical.soft : crossCounts.unknown ? STATE_CLASSES.unknown.soft : 'text-chrome-secondary'} data-testid="manufacturing-cross-summary"
             data-differs={crossCounts.differs} data-unknown={crossCounts.unknown}>{t('manufacturing.crossSummary', crossCounts)}</p>}
-        <button type="button" onClick={() => useFileChecks.getState().show('cross')} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-[10px]" data-testid="manufacturing-cross-open">
+        <button type="button" onClick={() => useFileChecks.getState().show('cross')} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta" data-testid="manufacturing-cross-open">
           {t('fileChecks.crossTab')}
         </button>
       </section>
 
       {/* The findings the workshop acts on, worst first */}
       <section className="px-3 mt-3 mb-3">
-        <h3 className="text-[10px] font-semibold uppercase tracking-wider text-chrome-muted mb-1">{t('manufacturing.findings')}</h3>
+        <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.findings')}</h3>
         {!findings ? <p className="text-chrome-hint">{t('findings.hudPending')}</p>
           : workshop.length === 0 ? <p className="text-chrome-hint">{t('manufacturing.findingsNone')}</p>
           : <ul className="space-y-1">{workshop.slice(0, SHOWN).map(row)}</ul>}
         {workshop.length > SHOWN && <p className="mt-1 text-chrome-hint">{t('manufacturing.more', { count: workshop.length - SHOWN })}</p>}
-        <button type="button" onClick={() => ui().setShowFindingsPanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-[10px]">
+        <button type="button" onClick={() => ui().setShowFindingsPanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta">
           {t('manufacturing.allFindings')}
         </button>
       </section>

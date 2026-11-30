@@ -8,8 +8,8 @@ import { cutoutInRoom, cutoutKind, faceAxesInRoom, placementOf, storedFromFace, 
 import { numberFieldValue } from '../../utils/units'
 import { CutoutPurposeFields } from './CutoutPurposeFields'
 
-const FIELD = 'w-14 shrink-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
-const SELECT = 'min-w-0 text-[10px] bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
+const FIELD = 'w-14 shrink-0 text-meta bg-white/8 border border-white/15 text-white rounded px-1 py-0.5 outline-none text-right'
+const SELECT = 'min-w-0 text-meta bg-white/8 border border-white/15 text-white rounded px-0.5 py-0.5 outline-none'
 const OPTION = 'bg-gray-800 text-white'
 const round1 = (n: number): string => String(Math.round(n * 10) / 10)
 
@@ -80,10 +80,10 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
           </select>
         )
         return (
-          <div key={c.id} className="mb-2 pb-2 border-b border-white/10 text-[10px]" data-testid="cutout-row" data-kind={kind} data-problem={problem ?? undefined}>
+          <div key={c.id} className="mb-2 pb-2 border-b border-white/10 text-meta" data-testid="cutout-row" data-kind={kind} data-problem={problem ?? undefined}>
             {/* 1: number, shape, what the workshop calls it */}
             <div className="flex items-center gap-1.5 mb-1">
-              <span className="text-white/40 w-3 shrink-0">{idx + 1}</span>
+              <span className="text-chrome-hint w-3 shrink-0">{idx + 1}</span>
               <select
                 aria-label={t('cutout.shape')}
                 value={round ? 'circle' : 'rect'}
@@ -101,26 +101,26 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
                 <option className={OPTION} value="circle">{t('cutout.circle')}</option>
               </select>
               <span className="flex-1 min-w-0 truncate text-white/60" data-testid="cutout-kind">{t(`cutout.kind.${kind}`)}</span>
-              <button onClick={() => onChange(cutouts.filter((x) => x.id !== c.id))} className="text-white/40 hover:text-danger text-[11px] leading-none shrink-0" title={t('board.removeCutout')} aria-label={t('board.removeCutout')}>✕</button>
+              <button onClick={() => onChange(cutouts.filter((x) => x.id !== c.id))} className="text-chrome-hint hover:text-danger text-[11px] leading-none shrink-0" title={t('board.removeCutout')} aria-label={t('board.removeCutout')}>✕</button>
             </div>
             {/* 2: size */}
             <div className="flex items-center gap-1.5 mb-1 pl-4">
               {round ? (
                 <label className="flex items-center gap-1">
-                  <span className="text-white/40">Ø</span>
+                  <span className="text-chrome-hint">Ø</span>
                   <CommitInput key={`${c.id}-d-${c.width}`} type="number" min={1} value={c.width} aria-label={t('cutout.diameter')}
                     onCommit={(text) => { const n = num(text); if (n) put(c.id, placed(c, { width: n, depth: n }, p)) }} className={FIELD} />
                 </label>
               ) : (
                 <>
                   <label className="flex items-center gap-1">
-                    <span className="text-white/40">{axisWord(u)}</span>
+                    <span className="text-chrome-hint">{axisWord(u)}</span>
                     <CommitInput key={`${c.id}-w-${c.width}`} type="number" min={1} value={c.width} aria-label={axisWord(u)}
                       onCommit={(text) => { const n = num(text); if (n) put(c.id, placed(c, { width: n, depth: fc.depth }, p)) }} className={FIELD} />
                   </label>
-                  <span className="text-white/30">×</span>
+                  <span className="text-chrome-hint">×</span>
                   <label className="flex items-center gap-1">
-                    <span className="text-white/40">{axisWord(v)}</span>
+                    <span className="text-chrome-hint">{axisWord(v)}</span>
                     <CommitInput key={`${c.id}-h-${c.depth}`} type="number" min={1} value={c.depth} aria-label={axisWord(v)}
                       onCommit={(text) => { const n = num(text); if (n) put(c.id, placed(c, { width: fc.width, depth: n }, p)) }} className={FIELD} />
                   </label>
@@ -131,18 +131,18 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
             <div className="flex items-center gap-1 mb-0.5 pl-4 flex-wrap">
               <CommitInput key={`${c.id}-u-${p.uDist}-${p.uFrom}`} type="number" min={0} value={p.uDist} aria-label={`${t('cutout.from')} ${edgeWord(u, p.uFrom)}`}
                 onCommit={(text) => { const n = num(text); if (n !== null) put(c.id, placed(c, fc, { ...p, uDist: n })) }} className={FIELD} />
-              <span className="text-white/40">{t('cutout.fromShort')}</span>
+              <span className="text-chrome-hint">{t('cutout.fromShort')}</span>
               {edgePick(u, 'u')}
               <span className="w-1" />
               <CommitInput key={`${c.id}-v-${p.vDist}-${p.vFrom}`} type="number" min={0} value={p.vDist} aria-label={`${t('cutout.from')} ${edgeWord(v, p.vFrom)}`}
                 onCommit={(text) => { const n = num(text); if (n !== null) put(c.id, placed(c, fc, { ...p, vDist: n })) }} className={FIELD} />
-              <span className="text-white/40">{t('cutout.fromShort')}</span>
+              <span className="text-chrome-hint">{t('cutout.fromShort')}</span>
               {edgePick(v, 'v')}
             </div>
             {/* why it is not built: off the board, or it would cut the board in two */}
             {problem && <div className={`pl-4 mb-0.5 ${STATE_CLASSES.warning.soft}`} data-testid="cutout-problem">{t(`cutout.problem.${problem === 'splits' && other ? 'splitsWith' : problem}`, { n: other })}</div>}
             {/* 4: the same place in the room — the one reference system */}
-            <div className="pl-4 text-white/40" data-testid="cutout-room">
+            <div className="pl-4 text-chrome-hint" data-testid="cutout-room">
               {t('cutout.inRoom')}: {roomWord(u)} {round1(room[u.room][0])}–{round1(room[u.room][1])} · {roomWord(v)} {round1(room[v.room][0])}–{round1(room[v.room][1])}
             </div>
             {/* 5: what it is for, the room element it frees, and what lies behind it (spec 07) */}
@@ -150,7 +150,7 @@ export function CutoutEditor({ board, onChange }: { board: Board; onChange: (cut
           </div>
         )
       })}
-      <button onClick={add} className="text-[10px] text-blue-400 hover:text-blue-300" title={t('board.addCutout')}>+ {t('cutout.add')}</button>
+      <button onClick={add} className="text-meta text-blue-400 hover:text-blue-300" title={t('board.addCutout')}>+ {t('cutout.add')}</button>
     </div>
   )
 }

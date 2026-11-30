@@ -499,7 +499,7 @@ export function CommandPalette() {
             placeholder={t('palette.placeholder')}
             className="flex-1 bg-transparent text-sm text-chrome-text placeholder-chrome-hint outline-none"
           />
-          <kbd className="text-[10px] bg-chrome-bg border border-chrome-border px-1.5 py-0.5 rounded text-chrome-muted shrink-0">
+          <kbd className="text-label bg-chrome-bg border border-chrome-border px-1.5 py-0.5 rounded text-chrome-muted shrink-0">
             Esc
           </kbd>
         </div>
@@ -546,14 +546,14 @@ export function CommandPalette() {
                           </div>
                         </div>
                         {off ? (
-                          <span className="ml-auto text-[10px] text-chrome-hint shrink-0" data-testid="command-in-design">{inDesign}</span>
+                          <span className="ml-auto text-meta text-chrome-hint shrink-0" data-testid="command-in-design">{inDesign}</span>
                         ) : cmd.shortcut && (
-                          <span className="ml-auto text-[10px] font-mono text-chrome-hint bg-chrome-surface px-1.5 py-0.5 rounded border border-chrome-border shrink-0">
+                          <span className="ml-auto text-label font-mono text-chrome-hint bg-chrome-surface px-1.5 py-0.5 rounded border border-chrome-border shrink-0">
                             {cmd.shortcut}
                           </span>
                         )}
                         {isActive && !off && (
-                          <kbd className="text-[10px] bg-chrome-hover border border-chrome-divider px-1.5 py-0.5 rounded text-chrome-muted shrink-0">
+                          <kbd className="text-label bg-chrome-hover border border-chrome-divider px-1.5 py-0.5 rounded text-chrome-muted shrink-0">
                             ↵
                           </kbd>
                         )}

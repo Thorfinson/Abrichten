@@ -77,7 +77,7 @@ export function hudStaticCounts(sim: StaticSimulation): { problems: string[]; un
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   return (
     <div className="flex items-center gap-2 px-2.5 py-[3px]">
-      <kbd className="font-mono text-[10px] bg-chrome-surface px-1.5 py-0.5 rounded min-w-[32px] text-center text-chrome-secondary leading-none shrink-0">
+      <kbd className="font-mono text-label bg-chrome-surface px-1.5 py-0.5 rounded min-w-[32px] text-center text-chrome-secondary leading-none shrink-0">
         {keys}
       </kbd>
       <span className="text-chrome-muted text-[11px] leading-none">{label}</span>
@@ -286,7 +286,7 @@ export function ContextHUD() {
       {showJointMarkers && jointTypes.length > 0 && (
         <div className="flex flex-wrap gap-x-2 gap-y-0.5 px-2.5 py-1 border-t border-chrome-border max-w-[280px]" data-testid="joint-legend">
           {jointTypes.map((type) => (
-            <span key={type} className="flex items-center gap-1 text-[10px] text-chrome-muted">
+            <span key={type} className="flex items-center gap-1 text-meta text-chrome-muted">
               <span aria-hidden="true" className="w-2 h-2 rounded-full" style={{ background: JOINT_COLORS[type] }} />
               {t(`joints.${type}`)}
             </span>

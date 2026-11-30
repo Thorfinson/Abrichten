@@ -23,20 +23,20 @@ export function RoomPartSection({ board }: { board: Board }) {
   const tone = (state: string): string => (state === 'conflict' ? STATE_CLASSES.critical.soft : state === 'clear' ? 'text-white/70' : state === 'tolerance' ? STATE_CLASSES.warning.soft : STATE_CLASSES.unknown.soft)
   return (
     <div className="px-3 py-1" data-testid="room-part-section">
-      <div className="text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1">{project.room ? t('room.gap.title') : t('room.label')}</div>
-      {project.room && gaps.length === 0 && <div className="text-[10px] text-white/40">{t('room.gap.none')}</div>}
+      <div className="section-label text-chrome-hint mb-1">{project.room ? t('room.gap.title') : t('room.label')}</div>
+      {project.room && gaps.length === 0 && <div className="text-meta text-chrome-hint">{t('room.gap.none')}</div>}
       {gaps.map((g) => (
-        <div key={g.elementId} className={`text-[10px] ${tone(g.state)}`} data-testid="room-gap" data-state={g.state} data-element={g.elementId}>
+        <div key={g.elementId} className={`text-meta ${tone(g.state)}`} data-testid="room-gap" data-state={g.state} data-element={g.elementId}>
           {wallGapText(g, words)}
         </div>
       ))}
       {mine.findings.map((f) => (
-        <div key={`${f.kind}-${f.elementId}`} className={`text-[10px] mt-0.5 ${tone(f.state)}`} data-testid="room-part-finding" data-state={f.state}>
+        <div key={`${f.kind}-${f.elementId}`} className={`text-meta mt-0.5 ${tone(f.state)}`} data-testid="room-part-finding" data-state={f.state}>
           {roomFindingText(f, words)}
         </div>
       ))}
       {mine.purposes.map((c) => (
-        <div key={c.n} className={`text-[10px] mt-0.5 ${c.state === 'tolerance' ? STATE_CLASSES.warning.soft : isCutoutProblem(c) ? STATE_CLASSES.critical.soft : c.state === 'clear' ? 'text-white/70' : STATE_CLASSES.unknown.soft}`} data-testid="room-part-cutout" data-state={c.state}>
+        <div key={c.n} className={`text-meta mt-0.5 ${c.state === 'tolerance' ? STATE_CLASSES.warning.soft : isCutoutProblem(c) ? STATE_CLASSES.critical.soft : c.state === 'clear' ? 'text-white/70' : STATE_CLASSES.unknown.soft}`} data-testid="room-part-cutout" data-state={c.state}>
           {cutoutCheckText(c, words)}
         </div>
       ))}

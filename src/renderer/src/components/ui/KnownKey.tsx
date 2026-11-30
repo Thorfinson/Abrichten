@@ -9,7 +9,7 @@ import { KNOWN_KINDS, knownClass } from '../../utils/stateColors'
 export function KnownKey({ className = '' }: { className?: string }) {
   const { t } = useTranslation()
   return (
-    <p className={`text-[10px] text-chrome-muted ${className}`} data-testid="known-key">
+    <p className={`text-meta text-chrome-muted ${className}`} data-testid="known-key">
       {t('known.key')}{' '}
       {KNOWN_KINDS.map((k, i) => (
         <span key={k}>

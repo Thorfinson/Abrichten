@@ -30,7 +30,7 @@ import { StepName } from './AssemblyWorkspace'
 
 /** The label of a section of the step panel, one for its levels and the step's picture view: 11 px, readable on the
  *  chrome (9 px at white/35 before, 3.2:1) */
-export const LABEL = 'text-[11px] font-semibold text-chrome-muted uppercase tracking-wider'
+export const LABEL = 'section-label text-chrome-hint'
 /** A button of the step panel */
 export const BTN = 'text-[11px] font-medium px-2 py-1 rounded bg-white/8 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-35 disabled:pointer-events-none'
 const lineClass = (l: StepLine): string => (l.warn ? STATE_CLASSES.warning.soft : 'text-white/70')
@@ -42,14 +42,14 @@ export function LevelCrumbs({ index, total, grip }: { index: number; total: numb
   const setLevel = useUIStore((s) => s.setAssemblyLevel)
   const crumb = (on: boolean) => `hover:text-white ${on ? 'text-white font-semibold' : 'text-white/50'}`
   return (
-    <nav aria-label={t('montage.level.label')} className="flex items-center gap-1 text-[10px] min-w-0" data-testid="assembly-levels" data-level={level}>
+    <nav aria-label={t('montage.level.label')} className="flex items-center gap-1 text-meta min-w-0" data-testid="assembly-levels" data-level={level}>
       <button type="button" className={crumb(level === 1)} onClick={() => setLevel(1)} data-testid="assembly-level-1">{t('montage.level.overview')}</button>
       {total > 0 && <>
-        <span className="text-white/30">›</span>
+        <span className="text-chrome-hint">›</span>
         <button type="button" className={crumb(level === 2)} onClick={() => setLevel(2)} data-testid="assembly-level-2">{t('montage.level.step', { n: index + 1 })}</button>
       </>}
       {level === 3 && grip && <>
-        <span className="text-white/30">›</span>
+        <span className="text-chrome-hint">›</span>
         <span className="text-white font-semibold truncate" data-testid="assembly-level-3">{grip}</span>
       </>}
     </nav>
@@ -85,7 +85,7 @@ export function AssemblyOverview({ project, plan, marks, index }: { project: Pro
               <button type="button" onClick={() => { setStep(i); setLevel(2) }} data-testid="assembly-overview-step" aria-current={i === index ? 'step' : undefined}
                 className={`w-full text-left px-2 py-1 rounded ${i === index ? 'bg-ws-assembly/20' : 'hover:bg-white/5'}`}>
                 <div className="flex items-center gap-1.5 text-[11px]">
-                  <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-[10px]">{i + 1}</span>
+                  <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-meta">{i + 1}</span>
                   <StepName title={s.step.title} className="flex-1" />
                   {m.map((x) => (
                     <span key={x.kind} className={`shrink-0 font-mono text-[11px] leading-4 px-1 rounded ${STATE_CLASSES[SEVERITY_STATE[x.severity]].bg} ${STATE_CLASSES[SEVERITY_STATE[x.severity]].soft}`}
@@ -121,9 +121,9 @@ export function HoldPoint({ project, plan, index, state, labelOf }: { project: P
   const traits = stepTraits(checks, fastenerLines(step.joints), state ?? undefined)
   return (
     <section className={`rounded border p-2 space-y-1 ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.bg}`} data-testid="assembly-hold-point" data-reasons={hold.reasons.join(' ')}>
-      <h3 className={`text-[10px] font-bold uppercase tracking-wider ${STATE_CLASSES.warning.soft}`}>{hold.title}</h3>
-      {hold.intro.map((x, i) => <p key={i} className="text-[10px] text-white/75">{x}</p>)}
-      <ul className="space-y-0.5 text-[10px] text-white/80">
+      <h3 className={`text-meta font-semibold ${STATE_CLASSES.warning.soft}`}>{hold.title}</h3>
+      {hold.intro.map((x, i) => <p key={i} className="text-meta text-white/75">{x}</p>)}
+      <ul className="space-y-0.5 text-meta text-white/80">
         {hold.items.map((x, i) => <li key={i}>☐ {x}</li>)}
       </ul>
       <WorkshopTips tips={tipsFor({ traits })} tier="hint" testId="assembly-hold-tips" />
@@ -187,20 +187,20 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
       <section>
         <h3 className={`${LABEL} mb-1`}>{board ? t('montage.grip.part') : t('montage.grip.fastener')}</h3>
         {board
-          ? <p className="text-[11px]"><span className="font-mono text-white/70">{labelOf(board.id)}</span> <span className="text-white/40 font-mono">{dims}</span></p>
-          : <p className="text-[11px]"><span className="font-mono font-bold">{line!.qty} ×</span> {fastenerLabel(line!, tr, lang)}{line!.note ? <span className="text-white/45">, {line!.note}</span> : null}</p>}
-        {!board && <p className="text-[10px] text-white/60" data-testid="assembly-handgrip-joins">{t('montage.grip.joins', { parts: ids.map(labelOf).join(', ') })}</p>}
+          ? <p className="text-[11px]"><span className="font-mono text-white/70">{labelOf(board.id)}</span> <span className="text-chrome-hint font-mono">{dims}</span></p>
+          : <p className="text-[11px]"><span className="font-mono font-bold">{line!.qty} ×</span> {fastenerLabel(line!, tr, lang)}{line!.note ? <span className="text-chrome-hint">, {line!.note}</span> : null}</p>}
+        {!board && <p className="text-meta text-white/60" data-testid="assembly-handgrip-joins">{t('montage.grip.joins', { parts: ids.map(labelOf).join(', ') })}</p>}
       </section>
       <section>
         <h3 className={`${LABEL} mb-1`}>{t('montage.grip.picture')}</h3>
         <button type="button" className={BTN} onClick={() => setPicture({ key, src: renderStepPicture(project, plan, index, ids) ?? null })} data-testid="assembly-handgrip-draw">{t('montage.grip.pictureShow')}</button>
         {picture?.key === key && (picture.src
           ? <img src={picture.src} alt={t('montage.grip.picture')} className="mt-1 w-full rounded border border-white/10 bg-white" data-testid="assembly-handgrip-picture" />
-          : <p className="mt-1 text-[10px] text-white/45">{t('montage.grip.pictureNone')}</p>)}
+          : <p className="mt-1 text-meta text-chrome-hint">{t('montage.grip.pictureNone')}</p>)}
       </section>
       <section data-testid="assembly-handgrip-checks">
         <h3 className={`${LABEL} mb-1`}>{t('montage.grip.check')}</h3>
-        <ul className="space-y-0.5 text-[10px]">
+        <ul className="space-y-0.5 text-meta">
           {checks.length === 0 ? <li className="text-white/60">{t('montage.grip.nothing')}</li> : checks.map((l, i) => <li key={i} className={lineClass(l)} data-warn={l.warn || undefined}>{l.text}</li>)}
         </ul>
       </section>

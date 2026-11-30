@@ -77,7 +77,7 @@ export function WelcomeDialog() {
         <span className="mr-auto text-xs text-chrome-hint">{t('dlg.welcomePaletteHint', { shortcut: keyCombo('K', ['cmd']) })}</span>
         <Button variant="ghost" size="sm" onClick={handleShortcuts}>
           {t('dlg.welcomeShortcuts')}
-          <kbd className="rounded border border-chrome-border bg-chrome-deep px-1 font-mono text-[10px] text-chrome-muted">?</kbd>
+          <kbd className="rounded border border-chrome-border bg-chrome-deep px-1 font-mono text-label text-chrome-muted">?</kbd>
         </Button>
       </>}
     >
