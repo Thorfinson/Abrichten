@@ -1,6 +1,6 @@
 # Decisions log: Kitchen 5 – draft – not released
 
-Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 190, superseded: 53. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
+Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 208, superseded: 66. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said.
 
 ## E1 · Decision · in the model
 
@@ -28,46 +28,46 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 4 Rear panel, rear right; Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher)
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E6 · Decision · in the model
+## E6 · Decision · superseded – no longer valid
 
-**Open shelves (4 parts): corner bay bottom, corner bay B, corner bay A, bay 1 bottom: birch plywood, oiled, all four the same**
+~~Open shelves (4 parts): corner bay bottom, corner bay B, corner bay A, bay 1 bottom: birch plywood, oiled, all four the same~~
 
+- Superseded by E126 (Reason: The four loose boards of the corner bay are 30 mm, not 18 mm; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Same task (heavy pots), same wear (abrasion, knocks on the edges, grease, mopping water at the bottom), visible together. The same wood as the fronts and end panels. Rejected: solid oak (a second wood, moves, more expensive), stainless-steel sheet on top (noisy, like a commercial kitchen). Thickness: all four 18 mm.
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E7 · Decision · in the model
+## E7 · Decision · superseded – no longer valid
 
-**Waste under the sink: a pull-out on full-extension runners. The box must come out completely for cleaning. The box is made of black film-faced plywood; the waste stands in removable bins. The joints between sink and slate (2 and 3 mm) are closed**
+~~Waste under the sink: a pull-out on full-extension runners. The box must come out completely for cleaning. The box is made of black film-faced plywood; the waste stands in removable bins. The joints between sink and slate (2 and 3 mm) are closed~~
 
+- Superseded by E131 (Reason: The joint between sink and slate is 5 mm (E84), not 2 and 3 mm; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: A trolley on the shelf would not come out far enough, because the shelf lies 100 mm above the kitchen floor and the plinth sits in front of it. A trolley on the kitchen floor would need the frame below to be rebuilt.
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Sink bay 5 Pull-out front, sink bay
 - Relations to entries: raises F15; raises F18; raises F23; raises F24; raises F26
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E8 · Decision · in the model
+## E8 · Decision · superseded – no longer valid
 
-**Floors in the sink bay (2 parts): under the pull-out, under the sink: black film-faced plywood like the box. Seal the edges and the drain hole with resin**
+~~Floors in the sink bay (2 parts): under the pull-out, under the sink: black film-faced plywood like the box. Seal the edges and the drain hole with resin~~
 
+- Superseded by E128 (Reason: The floor is 24 mm and the sink lies on two support boards, not on a floor board of 30 mm; the edges are painted, not sealed with resin; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Both get wet and are seen together with the box when the pull-out is open. The faces are already sealed by the film; only the edges stay open. Dark inside, the light birch front outside. Structure: a good 100 kg lie under the sink; the 30 mm board deflects less than 0.1 mm (1.6 mm allowed).
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
 - Relations to entries: raises F15
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E9 · Decision · in the model
 
@@ -83,18 +83,18 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: raises F15
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E10 · Decision · in the model
+## E10 · Decision · superseded – no longer valid
 
-**Oven bay: both side walls and the floor under the oven: birch plywood 18 mm, oiled. The outer faces of the side walls stay where they are; the niche becomes 564 mm wide. The floor rests on the aluminium angles on the side walls, top edge 220 mm as now. It reaches from 90 to 600 mm depth; at the back a ventilation gap of 30 mm stays in front of the wall rail**
+~~Oven bay: both side walls and the floor under the oven: birch plywood 18 mm, oiled. The outer faces of the side walls stay where they are; the niche becomes 564 mm wide. The floor rests on the aluminium angles on the side walls, top edge 220 mm as now. It reaches from 90 to 600 mm depth; at the back a ventilation gap of 30 mm stays in front of the wall rail~~
 
+- Superseded by E129 (Reason: The top edge of the floor is at 235 mm, it ends at 582 mm depth and the ventilation slot is 34 mm (E90, E111), not 220, 600 and 30; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Bosch: niche 560–568 mm; the intermediate floor needs a ventilation cut-out (at least 20 mm). The oven is screwed into the side walls; plywood holds that even after being fitted and removed several times. The left side wall is seen from the corner bay together with the birch shelves.
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E11 · Decision · in the model
 
@@ -181,17 +181,17 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Entered: person, by a script
 - How known: decided
 
-## E18 · Decision · in the model
+## E18 · Decision · superseded – no longer valid
 
-**Loose shelves in the corner bay (A and B): removable and interchangeable, nothing threaded in**
+~~Loose shelves in the corner bay (A and B): removable and interchangeable, nothing threaded in~~
 
+- Superseded by E133 (Reason: The boards go to the walls and the rear boards are notched around the posts, so the boards of a level are no longer interchangeable; loose, removable and nothing threaded in stand as restated) – no longer valid
+- Superseded: person, by a script
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E19 · Decision · in the model
 
@@ -231,19 +231,19 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: raises F2; raises F3; raises F4; raises F25
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E22 · Decision · in the model
+## E22 · Decision · superseded – no longer valid
 
-**Grain direction of the sink supports (E14): face veneers along the 600 mm**
+~~Grain direction of the sink supports (E14): face veneers along the 600 mm~~
 
+- Superseded by E130 (Reason: The long side of the supports is 580 mm, not 600 mm) – no longer valid
+- Superseded: person, by a script
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Sink bay 6 Sink support, left (grain); Sink bay 7 Sink support, right (grain)
 - Supersedes: befund.e14.faserrichtung
 - Relations to entries: raises F16; depends on E14
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E23 · Decision · in the model
 
@@ -511,7 +511,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Entered: person, by a script
 - Entered by a script, not confirmed in the window
 - How known: decided
-- Not OK yet: unchecked: stands alone: no link to the model or to another entry; uncertain: decided by an AI, not by a person
+- Not OK yet: uncertain: decided by an AI, not by a person
 
 ## E45 · Decision · in the model
 
@@ -609,16 +609,16 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Worktop 1 Worktop, corner, left; Worktop 2 Worktop, left, before the sink; Worktop 3 Worktop, cooktop, left; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 6 Worktop, cooktop, right; Worktop 7 Worktop, left, rear; Substrate 4 Cork underlay 3 mm, sink side, front (E21, F3); Substrate 5 Cork underlay 3 mm, corner to cooktop (E21, F3); Substrate 6 Cork underlay 3 mm, in front of the cooktop (E21, F3); Substrate 7 Cork underlay 3 mm, right of the cooktop (E21, F3); Substrate 8 Cork underlay 3 mm, sink side, rear (E21, F3)
 - Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced; uncertain: entered by a script, not confirmed in the window
 
-## F4 · Requirement · decided
+## F4 · Requirement · superseded – no longer valid
 
-**There is no cork on the rim of the sink. The slate rests on the fibre cement, which reaches to 3 mm short of the sink (E42). Towards the rim there is only a seal joint of natural-stone silicone, about 3 mm, which carries nothing.**
+~~There is no cork on the rim of the sink. The slate rests on the fibre cement, which reaches to 3 mm short of the sink (E42). Towards the rim there is only a seal joint of natural-stone silicone, about 3 mm, which carries nothing.~~
 
+- Superseded by E132 (Reason: The seal joint is 5 mm (E84), not about 3 mm; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Decided: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: assumed
 - Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Sink 4 Sink side wall, left (appliance); Sink 5 Sink side wall, right (appliance)
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced; uncertain: entered by a script, not confirmed in the window
 
 ## F5 · Requirement · decided
 
@@ -1286,21 +1286,21 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 28 Hob side post, end, wall; End panel 1 End panel, right; room: Cooker connection box (Bachmann, IP20, fixed connection); room: Double socket, low, hob wall (double frame)
 - Relations to entries: concerns E49
 
-## S01 · Decision · in the model
+## S01 · Decision · superseded – no longer valid
 
-**Corner-bay supports on the sink wall: a short post 36 × 254 × 56 under the lower support and a screwed seat block 36 × 120 × 56 under the upper one (offcuts, no batten length changes, E18 paths free); as modelled a 998 mm cantilever on one angle (17.5–22 N/mm²), with the seat 5.8 N/mm².**
+~~Corner-bay supports on the sink wall: a short post 36 × 254 × 56 under the lower support and a screwed seat block 36 × 120 × 56 under the upper one (offcuts, no batten length changes, E18 paths free); as modelled a 998 mm cantilever on one angle (17.5–22 N/mm²), with the seat 5.8 N/mm².~~
 
+- Superseded by E134 (Reason: The seat block is 150 mm long, not 120 (E133); the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Decided: AI
 - Put into the model: person, by a script
 - Entered: AI, by a script
-- Entered by a script, not confirmed in the window
 - How known: computed
 - Points in the model at: Frame 45 Corner bay support, sink wall, 250; Frame 49 Corner bay support, sink wall, 468; Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended)
 - Supersedes: frage.e18.auflager-wandecke
 - Relations to entries: concerns frage.e18.auflager-wandecke
 - Check criterion: stands without a temporary support
 - View of: statics
-- Not OK yet: unchecked: never checked against the model; uncertain: decided by an AI, not by a person
 
 ## S05 · Decision · in the model
 
@@ -1376,7 +1376,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Entered by a script, not confirmed in the window
 - How known: computed
 - Points in the model at: Frame 80 Knee brace, inner corner, top, 45° (S08-b); Frame 81 Knee brace, inner corner, bottom, 45° (S08-b); Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended); Frame 78 Seat block under the second batten A at the corner post (S08-a)
-- Relations to entries: depends on S01; depends on E51
+- Relations to entries: depends on E51; depends on E134
 - View of: statics
 - Not OK yet: unchecked: never checked against the model; uncertain: decided by an AI, not by a person
 
@@ -1586,19 +1586,19 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns S08; concerns E15; depends on E52
 - View of: statics, ordering
 
-## E67 · Decision · in the model
+## E67 · Decision · superseded – no longer valid
 
-**Corner-bay shelves: thicker boards instead of a load limit. The thickness was first worked out as 24 mm (a calculation: under a lasting 25 kg a front board (span 1008) sags 5.3 mm at 18 mm and 3.4 mm at 21 mm, against span/400 = 2.5 mm for a shelf under load for years; at 24 mm it sags 2.4 mm). The thickness was then set to 27 mm (E73); all four boards have it, so that each level stays flush.**
+~~Corner-bay shelves: thicker boards instead of a load limit. The thickness was first worked out as 24 mm (a calculation: under a lasting 25 kg a front board (span 1008) sags 5.3 mm at 18 mm and 3.4 mm at 21 mm, against span/400 = 2.5 mm for a shelf under load for years; at 24 mm it sags 2.4 mm). The thickness was then set to 27 mm (E73); all four boards have it, so that each level stays flush.~~
 
+- Superseded by E127 (Reason: The boards are 30 mm (E108), not 27 mm; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Decided: person
 - Put into the model: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Corner 5 Corner bay shelf A, front board; Corner 4 Corner bay shelf A, rear board; Corner 3 Corner bay shelf B, front board; Corner 2 Corner bay shelf B, rear board
 - Relations to entries: concerns E18; concerns Q-D02
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E68 · Decision · decided
 
@@ -1870,21 +1870,21 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns E72
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E82 · Decision · in the model
+## E82 · Decision · superseded – no longer valid
 
-**Bracing of the dishwasher bay and its niche: two diagonal battens 36 × 56 – one in the end frame behind the removable end panel, as before, the other now in the back field of the sink bay to the right of the access window, from the floor up to sink post C at the wall, each with 2 screws 5 × 100 per end; one hold-down strap at the foot of the front end post of the sink side; a second hold-down strap at the feet of the two front posts of the oven bay. Nothing stands behind the dishwasher any more: the niche is 600 deep from the rear panel to the front posts, 606 wide and 849 high, and the plinth frame ends at post C. The appliance stands at its data-sheet size 600 × 600 × 845, at most about 20–25 mm forward of the rear panel, so that its hoses run in its rear recess under cross rail C into the sink bay; its door ends at most flush with the slate edge.**
+~~Bracing of the dishwasher bay and its niche: two diagonal battens 36 × 56 – one in the end frame behind the removable end panel, as before, the other now in the back field of the sink bay to the right of the access window, from the floor up to sink post C at the wall, each with 2 screws 5 × 100 per end; one hold-down strap at the foot of the front end post of the sink side; a second hold-down strap at the feet of the two front posts of the oven bay. Nothing stands behind the dishwasher any more: the niche is 600 deep from the rear panel to the front posts, 606 wide and 849 high, and the plinth frame ends at post C. The appliance stands at its data-sheet size 600 × 600 × 845, at most about 20–25 mm forward of the rear panel, so that its hoses run in its rear recess under cross rail C into the sink bay; its door ends at most flush with the slate edge.~~
 
+- Superseded by E135 (Reason: The diagonal of the sink bay gets fitted ends, screws 5 × 120 and screws that hold the plywood beside its ends; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Worked out in the plan: the diagonal behind the dishwasher and the plinth frame took 36 mm of the 600 mm the appliance needs (niche 564). The diagonal moves to the part of the sink bay's back field where no valve, drain or socket is. Along the sink wall the dishwasher bay is now held at its top by the screwed fibre cement, which passes the force to post C at the wall and through the sink post into the diagonal: 1.09 kN in the diagonal (0.41 of its screws), post C in bending 0.81 at C16 (0.54 at C24), the screws through the shear wall 0.3 of their capacity. The pull test at the end of the dishwasher bay before the slate shows it. Hand calculation, checked by no competent person.
 - Decided: person
 - Put into the model: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: computed
 - Points in the model at: Frame 92 Diagonal, back field of the sink bay (E82); Frame 83 Diagonal, end frame of the sink side (E65); Frame 35 Sink side post C, wall; Frame 56 Sink side sink post C, wall; Frame 41 Sink side post, end, front; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Dishwasher 1 Dishwasher 60 (appliance)
 - Supersedes: E65
 - Relations to entries: concerns E35; concerns E56
 - View of: statics
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E83 · Decision · in the model
 
@@ -2308,21 +2308,21 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - View of: installation
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
-## E113 · Decision · in the model
+## E113 · Decision · superseded – no longer valid
 
-**Battens from the barn: old battens of high quality, sawn by the owner himself at a sawmill; about 400 m, rough 40 × 60 mm, planed to 36 × 56 (as before, E72). Order of work as before: cut to rough length, two weeks in the kitchen room, then planed, then painted; the lengths of the battens are not known yet, 3000 mm is assumed for the cutting plan. They carry no grading stamp. They are planned as strength class C16 until graded, and the model states C16, so that the structural check rates every batten: the kitchen is designed to hold with C16, and better battens only add margin; no C24 in the model. Each batten gets a quick check by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; and, because it is barn wood, it is searched for old nails or metal before planing. A batten that fails goes to a use that carries nothing (spacers, packing, noggins without load). Where E93 names the class as unknown, it is C16 by this entry.**
+~~Battens from the barn: old battens of high quality, sawn by the owner himself at a sawmill; about 400 m, rough 40 × 60 mm, planed to 36 × 56 (as before, E72). Order of work as before: cut to rough length, two weeks in the kitchen room, then planed, then painted; the lengths of the battens are not known yet, 3000 mm is assumed for the cutting plan. They carry no grading stamp. They are planned as strength class C16 until graded, and the model states C16, so that the structural check rates every batten: the kitchen is designed to hold with C16, and better battens only add margin; no C24 in the model. Each batten gets a quick check by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; and, because it is barn wood, it is searched for old nails or metal before planing. A batten that fails goes to a use that carries nothing (spacers, packing, noggins without load). Where E93 names the class as unknown, it is C16 by this entry.~~
 
+- Superseded by E125 (Reason: The battens are 4 m long and the cutting plan is made for bars of 4 m, not for an assumed 3 m; the rest stands as restated) – no longer valid
+- Superseded: person, by a script
 - Reason: Worked out in the plan: with the class unknown the structural check rated none of the 75 battens and listed them as not checked, while the hand calculations rely on C16 and pass with it (E78–E80, E108). Sorting class S7 of DIN 4074-1 is assigned to C16, the lower of the two common classes for spruce; planning with it leaves what better battens give as reserve. The check by eye at cutting is what the assumption rests on: a batten that would not pass carries nothing. Old nails in barn wood ruin the knives of the planer. Hand calculation, checked by no competent person.
 - Decided: person
 - Put into the model: person, by a script
 - Entered: person, by a script
-- Entered by a script, not confirmed in the window
 - How known: decided
 - Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner
 - Supersedes: E72, E89
 - Relations to entries: concerns E93; concerns E52; concerns E80; concerns E103
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
 
 ## E114 · Decision · in the model
 
@@ -2409,4 +2409,282 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E109
 - Relations to entries: concerns E108; concerns E49; concerns E112
 - View of: installation
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E120 · Finding · superseded – no longer valid
+
+~~The rear panel behind the sink has no opening for the water connections: both angle valves, the drain and the socket of the dishwasher lie behind it at the sink wall, and the model drew the panel closed.~~
+
+- Superseded by E121 (Reason: Answered: the access window is in the model, provisional in size until the connections are measured) – no longer valid
+- Superseded: person, by a script
+- Reason: Seen in the model. The opening had been named as still open when the rear panels were decided (E56) and was never drawn.
+- Decided: person, by a script
+- Entered: person, by a script
+- How known: read off
+- Points in the model at: Sink bay 4 Rear panel, left B (sink); room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; room: Angle valve, left (Schell) – rosette; room: Drain Ø 80 (wall pass-through); room: Dishwasher socket (single frame, plug pointing down)
+- Relations to entries: concerns E56; concerns F23
+- View of: installation
+
+## E121 · Decision · in the model
+
+**Access window in the rear panel behind the sink: one rectangular opening, 290 mm wide and 340 mm high, from 1180 to 1470 mm from the corner of the frame and from 200 to 540 mm above the floor. It frees the right angle valve (the appliance valve of the dishwasher), the left angle valve, the drain and the socket of the dishwasher, each with its tolerance, with room for a hand above the valves and 60 mm below the socket for the plug, which points down (F18). Provisional in size and place: the opening is marked on the panel from the valves, the drain and the socket as measured on the standing frame, and cut before the panel is nailed (E40). In the model the opening is drawn as four fields side by side, one for each of the four connections; it is cut as the one rectangle. This closes the point the decision on the rear panels left open (E56) and gives the access the requirement on service space asks for (F23); the notch in the lower partition B that the requirement describes is no part of it: at the right valve the check of E104 decides. The panel stays MDF 3 mm, nailed (E56, E91).**
+
+- Reason: Worked out in the plan: the opening had been named since the rear panels were decided and was never drawn. Towards the corner it begins behind the lower partition B: sink post B at the wall, to which the panel is nailed, and that partition stand directly in front of the panel there, so an opening further towards the corner would cut the panel off its post and give no hand any room; the right valve with its tolerance begins 8 mm inside the opening. Towards the dishwasher it ends 30 mm before the diagonal batten of the back field as that is drawn (E82). At least 103 mm of panel stay around it. Inside the bay nothing stands in front of it but the waste pull-out: with the pull-out closed, the back piece of its box stands 92 mm in front of the panel over the lower part of the opening, up to 443 mm above the floor; with the box out, the opening is free from the front. The room check cannot say yet that the four connections are free: how far the valves and the drain stand out from the wall and how high the frame of the socket is are not measured, so it answers not known for each until they are.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: assumed
+- Points in the model at: Sink bay 4 Rear panel, left B (sink); Frame 54 Sink side sink post B, wall; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 13 Box back piece (waste pull-out, provisional); cut-out "Access window behind the sink, field at the right angle valve (the appliance valve of the dishwasher). The four fields side by side are one opening, 290 × 340, for both angle valves, the drain and the dishwasher socket, with room for a hand. Provisional: its final size and place are marked from the measured valves, drain and socket on the standing frame and cut before the panel is nailed (E40, E121)" in Sink bay 4 Rear panel, left B (sink); cut-out "Access window behind the sink, field at the drain; one opening with the fields beside it (E121)" in Sink bay 4 Rear panel, left B (sink); cut-out "Access window behind the sink, field at the left angle valve; one opening with the fields beside it (E121)" in Sink bay 4 Rear panel, left B (sink); cut-out "Access window behind the sink, field at the dishwasher socket, with the room below it for the plug, which points down (F18); one opening with the fields beside it (E121)" in Sink bay 4 Rear panel, left B (sink); room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; room: Angle valve, left (Schell) – rosette; room: Drain Ø 80 (wall pass-through); room: Dishwasher socket (single frame, plug pointing down)
+- Supersedes: E120
+- Relations to entries: concerns E56; concerns F23; concerns E40; concerns E91; concerns E104; concerns F18; concerns F24; concerns E82
+- View of: installation
+- Not OK yet: unchecked: never checked against the model; uncertain: assumed, not evidenced; uncertain: entered by a script, not confirmed in the window
+
+## E122 · Decision · in the model
+
+**Hold-downs, post by post: 17 pieces on eight posts, as before, now as two items. Ten hold-down straps at post feet: one at each of seven posts – post B and post C of the sink side, each at the wall and at the front, the end post of the sink side at the wall, and the middle front post and the end front post of the hob side; a second one at the middle front post and at the end front post of the hob side, the two front posts of the oven bay; and one at the front end post of the sink side. Seven narrow angles at post tops: one at each of the seven posts named first; the front end post of the sink side has none. Every piece is 2 mm thick and at most 35 mm wide, with 3 + 3 screws 4 × 40; the product is open and is chosen by its capacity (S07). Where the bracing of the dishwasher bay names a second hold-down strap at the feet of the two front posts of the oven bay (E82), it is one more strap at each of the two posts.**
+
+- Reason: Worked out in the plan: the model carried one item, a hold-down or narrow angle, with the counts 2, 2, 2, 2, 2, 3, 3 and 1 on the eight posts, and nothing in the model said which piece is a strap at a foot and which an angle at a top. Checked against the decisions on the bracing (E54, E82) and the calculation of the connectors (S07): the counts are right, and none changes. The two straps at each front post of the oven bay take up to 2.9 kN together at the foot of the left oven-bay wall; the strap at the front end post of the sink side takes the lift under the diagonal of the end frame, 0.78 kN. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 40 Sink side post, end, wall; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 41 Sink side post, end, front
+- Relations to entries: concerns E54; concerns E82; concerns S07; concerns E118
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E123 · Decision · superseded – no longer valid
+
+~~Bracing of the dishwasher bay along the sink wall: the diagonal batten in the back field of the sink bay goes, and crossed flat steel straps in the back field behind the dishwasher take its place, corner to corner between post C at the wall and the end post at the wall, on the wall-side faces of the posts, so that they cost no niche depth. The two knee braces at the inner corner stay, because the kitchen has no wall fixing (S08-b); the diagonal of the end frame stays. This is steel in the bracing, by the decision of the owner, as the angles and the hold-down straps already are; the frame itself stays battens only (E52). Not applied to the model: the reason says why, and the variants name the ways.~~
+
+- Superseded by E135 (Reason: Decided anew: the batten of the sink bay stays, with fitted ends and longer screws; no flat steel straps) – no longer valid
+- Superseded: person, by a script
+- Reason: Worked out in the plan, and the reason why the model still has the batten: by hand, the crossed pair behind the dishwasher braces one way only. The strap from the foot of post C to the top of the end post holds a push along the sink wall away from the corner: 1.03 kN in the strap, 0.07 of a perforated strap 40 × 2 and 0.34 of four screws 4 × 40 at each end; post C is lifted by 0.51 kN, 0.23 of its hold-down strap; post C bends at 0.17 of its strength instead of 0.81, because the strap takes the push at the top beam; the drift under the pull test is about 0.5 mm. The other strap would have its foot on the end post, and that foot is held by nothing along the wall and by nothing against lifting: since the plinth frame of the sink wall ends at post C (E81, E82), the end post stands on its pad and is tied to the end frame only. A push towards the corner therefore finds no brace in that field: a strap cannot take it, and a batten there could take it only as far as the weight on the end post reaches, about 0.27 kN against the 0.5 kN of the pull test. The batten in the back field of the sink bay holds both ways, because both its ends stand on parts that are tied into the base (E82). So the batten stays in the model until one of the ways is decided. Hand calculation, checked by no competent person.
+- Decided: person, by a script
+- Entered: person, by a script
+- How known: decided
+- Points in the model at: Frame 92 Diagonal, back field of the sink bay (E82); Frame 35 Sink side post C, wall; Frame 40 Sink side post, end, wall; Dishwasher 2 Rear panel, left C (dishwasher); Frame 80 Knee brace, inner corner, top, 45° (S08-b); Frame 81 Knee brace, inner corner, bottom, 45° (S08-b); Frame 83 Diagonal, end frame of the sink side (E65)
+- Considered: Leave the bracing as it is: the batten in the back field of the sink bay (E82), which holds both ways (1.09 kN, 0.41 of its screws). Nothing to buy, nothing behind the dishwasher. (considered); The crossed straps as decided, and the foot of the end post tied back to post C by a batten along the wall at floor level behind the dishwasher, as the plinth frame ran before the niche was made 600 mm deep. It stands 36 mm into the niche at floor level, so it is possible only if the data sheet of the dishwasher shows a recess there (E116); and one batten alone does not hold the end post down (1.22 of its strength at C16): it would take two battens screwed together, or the weight of the appliance tied to the end posts. (considered); Two flat steel straps in a V from the foot of post C: one behind the dishwasher, for the push away from the corner, and one behind the sink bay, right of the access window, up to the wall rail of the sink bay, for the push towards the corner. No batten diagonal and nothing in the niche; but for that push post C bends at 0.81 of its strength as today, the wall rail of the sink bay bends at 0.6, and the rail needs a connector plate to its sink post, because its screws go into end grain. (considered)
+- Relations to entries: concerns E82; concerns E52; concerns E54; concerns S08-b; concerns E81; concerns E116; concerns E117; concerns E121
+- View of: statics, carpentry, material, assembly
+
+## E124 · Decision · in the model
+
+**Steel angles of the frame: all 30 are narrow angles, 60 × 60 × 2 mm, at most 35 mm wide. The model drew them 60 mm wide, wider than any face of a batten 36 × 56. One size for all of them. Their screws stay: two screws 4 × 30 per leg, and at the three corner angles of the front beams four screws 4 × 35 per leg (E69). On a 36 mm face the two screws of a leg sit one behind the other on the middle of the face; on a 56 mm face they may sit side by side. The product is open and is chosen with the hold-downs (S07, E122): the seven angles at the post tops and the two angles of the end frame (E118) may be the same article, if its holes take their three screws per leg. The two aluminium angle profiles under the oven floor are not meant.**
+
+- Reason: Worked out in the plan: 10 of the 30 angles lie with at least one leg on a 36 mm face, where an angle of 60 mm would stand 24 mm proud: the two under the wall rail of the oven bay and the four under the corner-bay supports, each with its leg on the post, and the four at the flat beams over the dishwasher bay with both legs. The other 20 lie on 56 mm faces, where it would stand 4 mm proud. A wider angle would fit those 20, but one size is one line to order and one drilling template, and the width carries nothing: the calculation of the connectors counts the screws, 0.75 kN each, and has asked for steel parts of at most 35 mm from the start (S07). Its highest use, 0.71 at a corner angle of the front beams with four screws in each leg, does not change: the two rows of the 2 × 2 pattern lie about 17 mm apart and 19.5 mm from the edges of the 56 mm face. A screw 4 × 30 goes 28 mm into the wood through the 2 mm leg and does not come out of a 36 mm batten. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Butt Frame 11 Hob side wall beam, top – Frame 12 Sink side wall beam, top, A; Screw Frame 11 Hob side wall beam, top – Frame 22 Hob side cross beam, middle, top; Screw Frame 11 Hob side wall beam, top – Frame 27 Hob side cross beam, end, top; Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Screw Frame 13 Sink side wall beam, top, B – Frame 37 Sink side cross beam C, top; Screw Frame 13 Sink side wall beam, top, B – Frame 42 Sink side cross beam, end, top; Screw Frame 15 Hob side front beam, top, inner – Frame 22 Hob side cross beam, middle, top; Screw Frame 15 Hob side front beam, top, inner – Frame 27 Hob side cross beam, end, top; Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Screw Frame 18 Sink side front beam, top, B – Frame 37 Sink side cross beam C, top; Screw Frame 18 Sink side front beam, top, B – Frame 42 Sink side cross beam, end, top; Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner; Butt Frame 19 Corner post – Frame 44 Corner bay support, hob wall, 250; Butt Frame 19 Corner post – Frame 48 Corner bay support, hob wall, 468; Butt Frame 23 Hob side post, middle, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 23 Hob side post, middle, wall – Frame 44 Corner bay support, hob wall, 250; Butt Frame 23 Hob side post, middle, wall – Frame 46 Corner bay rail, middle, 250; Butt Frame 23 Hob side post, middle, wall – Frame 48 Corner bay support, hob wall, 468; Butt Frame 23 Hob side post, middle, wall – Frame 50 Corner bay rail, middle, 468; Butt Frame 24 Hob side post, middle, front – Frame 46 Corner bay rail, middle, 250; Butt Frame 24 Hob side post, middle, front – Frame 50 Corner bay rail, middle, 468; Butt Frame 28 Hob side post, end, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 30 Sink side post B, wall – Frame 47 Corner bay rail B, 250; Butt Frame 30 Sink side post B, wall – Frame 51 Corner bay rail B, 468; Butt Frame 31 Sink side post B, front – Frame 47 Corner bay rail B, 250; Butt Frame 31 Sink side post B, front – Frame 51 Corner bay rail B, 468; Butt Frame 30 Sink side post B, wall – Frame 45 Corner bay support, sink wall, 250; Butt Frame 30 Sink side post B, wall – Frame 49 Corner bay support, sink wall, 468
+- Relations to entries: concerns S07; concerns S01; concerns E69; concerns E43; concerns E122; concerns E118
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E125 · Decision · in the model
+
+**Battens from the barn: old battens of high quality, sawn by the owner himself at a sawmill; about 400 m, rough 40 × 60 mm, planed to 36 × 56, and 4 m long. The cutting plan is made for bars of 4 m, with 50 mm more per piece and 4 mm to plane off the section; 100 bars are the 400 m. Order of work as before: cut to rough length, two weeks in the kitchen room, then planed, then painted. The plinth frame on the sink wall stays in two pieces (E81): it was divided because the length of the battens was not known; a single piece would now be possible, and it is not changed. As before (E113): the battens carry no grading stamp. They are planned as strength class C16 until graded, and the model states C16, so that the structural check rates every batten: the kitchen is designed to hold with C16, and better battens only add margin; no C24 in the model. Each batten gets a quick check by eye when it is cut, by the visual grading of DIN 4074-1 (sorting class S7 is assigned to C16): no large knot or knot cluster at an edge, no crack through, no insect holes or rot; and, because it is barn wood, it is searched for old nails or metal before planing. A batten that fails goes to a use that carries nothing (spacers, packing, noggins without load). Where E93 names the class as unknown, it is C16 by this entry.**
+
+- Reason: The length is the fact the plan lacked: until now 3000 mm was assumed for the cutting plan, because the lengths of the battens were not known. As before (E113): sorting class S7 of DIN 4074-1 is assigned to C16, the lower of the two common classes for spruce; planning with it leaves what better battens give as reserve. The check by eye at cutting is what the assumption rests on: a batten that would not pass carries nothing. Old nails in barn wood ruin the knives of the planer.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 4 Plinth frame, left; Frame 88 Plinth frame, left, second piece (E81)
+- Supersedes: E113
+- Relations to entries: concerns E81; concerns E72; concerns E93; concerns E52; concerns E80; concerns E103; concerns F13
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E126 · Decision · in the model
+
+**Open shelves: the bottom shelf of the corner bay, the bottom shelf of bay 1 and the four loose boards of the corner bay (levels A and B, two boards each): birch plywood, oiled, all of the same wood. The two bottom shelves are 18 mm thick; the four loose boards are 30 mm (E108, E127). As before (E6) in everything else; changed is the thickness of the loose boards, and the shelves are six parts, not four, since each level of the corner bay is two boards.**
+
+- Reason: As before (E6): the same task (heavy pots), the same wear (abrasion, knocks on the edges, grease, mopping water at the bottom), visible together; the same wood as the fronts and end panels. Rejected: solid oak (a second wood, moves, more expensive), stainless-steel sheet on top (noisy, like a commercial kitchen). The earlier text gave all four shelves as 18 mm; the loose boards became thicker instead of getting a load limit (E127).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
+- Supersedes: E6
+- Relations to entries: concerns E1; concerns E96; concerns E127; concerns E108
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E127 · Decision · in the model
+
+**Corner-bay shelves: thicker boards instead of a load limit. The four loose boards are birch plywood 30 mm thick, all four the same, so that each level stays flush (E108). How the thickness came about: first worked out as 24 mm, then set to 27 mm, then, with the corner bay 140 mm longer, to 30 mm.**
+
+- Reason: Worked out in the plan: under a lasting 25 kg a front board over the first span of 1008 mm sags 5.3 mm at 18 mm and 3.4 mm at 21 mm, against span/400 = 2.5 mm for a shelf under load for years; at 24 mm it sags 2.4 mm. With the longer corner bay the boards of level B span 1148 mm: 27 mm would use 91–96 % of span/400 under 25 kg per board, 30 mm, the next sheet thickness, 68–72 %, about 40 kg per board (E108). Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: computed
+- Points in the model at: Corner 5 Corner bay shelf A, front board; Corner 4 Corner bay shelf A, rear board; Corner 3 Corner bay shelf B, front board; Corner 2 Corner bay shelf B, rear board
+- Supersedes: E67
+- Relations to entries: concerns E18; concerns E108; concerns E94
+- Check criterion: thickness 30 mm to 30 mm
+- View of: statics, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E128 · Decision · in the model
+
+**Boards of the sink bay that get wet: the floor under the pull-out and the two support boards under the sink (E14): black film-faced plywood 24 mm, like the box of the pull-out. Their cut edges and holes are sealed with red-orange acrylic paint (E23), not with resin. As before (E8) in material and look; changed: the sink no longer lies on a floor board of 30 mm but on the two support boards (E14), and the floor is 24 mm.**
+
+- Reason: As before (E8): both get wet and are seen together with the box when the pull-out is open; the faces are already sealed by the film, only the edges stay open; dark inside, the light birch front outside. Structure: a good 100 kg, 104 kg with water (E92), lie on the two support boards, which rest on the rails above the sink posts (E14, S05). The figure of the earlier text, less than 0.1 mm of sag for a board of 30 mm, belonged to the floor board that is gone; the structural check reads the floor and both support boards as holding.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 6 Sink support, left; Sink bay 7 Sink support, right
+- Supersedes: E8
+- Relations to entries: concerns E14; concerns E23; concerns S05; raises F15
+- Check criterion: thickness 24 mm to 24 mm
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E129 · Decision · in the model
+
+**Oven bay: both side walls and the floor under the oven: birch plywood 18 mm, oiled. The outer faces of the side walls stay where they are; the niche is 564 mm wide. The floor rests on the aluminium angles on the side walls. Its top edge is set at fitting with a gauge from the underside of the front beams, so that the niche measures 593–594 mm in height (E90): 235 mm above the floor in the model, not 220 as before. It reaches from 90 to 582 mm depth, to the front edges of the side walls, not to 600; at the back a ventilation slot of 34 mm stays in front of the wall rail (E111), not 30.**
+
+- Reason: As before (E10): Bosch asks for a niche 560–568 mm wide, and the intermediate floor needs a ventilation cut-out of at least 20 mm. The oven is screwed into the side walls; plywood holds that even after being fitted and removed several times. The left side wall is seen from the corner bay together with the birch shelves. The three figures follow later decisions: the height of the niche governs the place of the floor (E75, E90), and the floor ends with the side walls, 18 mm behind the front of the frame.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top
+- Supersedes: E10
+- Relations to entries: concerns E75; concerns E90; concerns E111; concerns E108
+- Check criterion: thickness 18 mm to 18 mm
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E130 · Decision · in the model
+
+**Grain direction of the sink supports (E14): the face veneers run along the long side of the boards, 580 mm (F16).**
+
+- Reason: The earlier text gave the long side as 600 mm; the boards are 580 mm long in the model, and the correction to the requirement already says so.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Sink bay 6 Sink support, left (grain); Sink bay 7 Sink support, right (grain)
+- Supersedes: E22
+- Relations to entries: concerns E14; concerns F16
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E131 · Decision · in the model
+
+**Waste under the sink: a pull-out on full-extension runners. The box must come out completely for cleaning. The box is made of black film-faced plywood; the waste stands in removable bins. The joint between the sink and the slate is closed with silicone: 5 mm all round (E84), not 2 and 3 mm as before.**
+
+- Reason: As before (E7): a trolley on the shelf would not come out far enough, because the shelf lies 100 mm above the kitchen floor and the plinth sits in front of it. A trolley on the kitchen floor would need the frame below to be rebuilt. The joint moves about 1 mm under load and needs at least 5 mm (S05, E84).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Sink bay 5 Pull-out front, sink bay
+- Supersedes: E7
+- Relations to entries: concerns E84; concerns E48; concerns E115
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E132 · Requirement · decided
+
+**There is no cork on the rim of the sink. The slate rests on the fibre cement, which reaches to 3 mm short of the sink (E42). Towards the rim there is only a seal joint of natural-stone silicone, 5 mm (E84), which carries nothing.**
+
+- Reason: The joint was given as about 3 mm; it moves about 1 mm under load and needs at least 5 mm (S05, E84). In the model the rim of the sink lies 5 mm below the slate.
+- Decided: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Worktop 2 Worktop, left, before the sink; Worktop 7 Worktop, left, rear; Sink 4 Sink side wall, left (appliance); Sink 5 Sink side wall, right (appliance)
+- Supersedes: F4
+- Relations to entries: concerns E84; concerns E42; concerns S05; concerns E33; concerns K-F4
+- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E133 · Decision · in the model
+
+**Corner-bay shelves of levels A and B: the four loose boards go to the walls, to 3 mm from the tiles on both walls, and the rear board of each level is notched around the posts it meets, 2 mm air, like the bottom shelf. Level B, along the hob wall: the rear board 1253 × 306 mm with notches around the corner post and the middle post at the wall, the front board 1253 × 261. Level A, along the sink wall: the rear board 306 × 1103 with notches around the corner post and post B at the wall, the front board 261 × 1103. The boards stay loose and removable, nothing threaded in (E18, E94); they are no longer interchangeable, since the rear board of a level is wider than its front board and notched. They come out to the front: the front board first, then the rear board is drawn forward off its posts and lifted out. The edges at the walls and the notches are fitted on site: the 3 mm to the tiles are drawn for a wall gap of 10 mm, which is assumed until the frame stands at the wall (E53). The three short seat blocks on the posts are lengthened downwards, so that each ends 2 mm above the shelf below it: 150 mm under the upper corner-bay support of the sink wall, 133 mm under the second batten of beam A at the corner post and at post B. They stay hanging on their screws, with air: the shelf stays loose and does not carry them.**
+
+- Reason: Worked out in the plan: the boards ended 38 mm in front of the back face of the frame, 48 mm in front of the tiles, and lay on the supports of the sink wall by 18 mm only; now they lie on the full 56 mm of those supports. In the strip the boards newly cover stands nothing but the three posts: there is no rear panel in the corner bay (E5) and no room element, and the angles under the supports sit below the boards. All four notches lie at corners of their boards and are open towards the wall, so each board slides in from the front; 152 mm are clear above level B and 135 mm above level A. The four boards still come from one sheet of 30 mm. The rear board of level B weighs about 8.0 kg instead of 6.6 kg, about 4 % more on its supports under 25 kg of load. The seat blocks: their screws, which govern, do not depend on the length of the block; the two figures that do, shear and bending in the block under the second batten of beam A, fall from 0.33 and 0.04 of the strength to 0.30 and 0.03 of it. That the rear edges go to 3 mm from the tiles, and not only to the back face of the frame, is the recommendation of the plan, taken with the yes to the whole proposal. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board; Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended); Frame 78 Seat block under the second batten A at the corner post (S08-a); Frame 79 Seat block under the second batten A at post B, wall (S08-a); Frame 19 Corner post; Frame 23 Hob side post, middle, wall; Frame 30 Sink side post B, wall; Frame 45 Corner bay support, sink wall, 250; Frame 49 Corner bay support, sink wall, 468; cut-out "Notch around the corner post, 2 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board; cut-out "Notch around the middle post at the hob wall, 2 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board; cut-out "Notch around the corner post, 2 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board; cut-out "Notch around post B at the sink wall, 2 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board
+- Supersedes: E18
+- Relations to entries: concerns E94; concerns E127; concerns E126; concerns E53; concerns E96; concerns E5; concerns S08-a; concerns S08-b; concerns E134
+- View of: carpentry, material, assembly, statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E134 · Decision · in the model
+
+**Corner-bay supports on the sink wall: a short post 36 × 254 × 56 under the lower support and a screwed seat block 36 × 150 × 56 under the upper one, both on the face of the corner post (offcuts, no batten length changes). The seat block is 150 mm long, not 120: lengthened downwards, it ends 2 mm above the shelf of level B (E133). The ways of the loose shelves out to the front stay free. As before (S01): as first modelled, each support was a cantilever of 998 mm on one angle (17.5–22 N/mm²); with the seat 5.8 N/mm².**
+
+- Reason: The two screws of the block into the corner post carry the seat, 0.46 kN of 2.46 kN, and do not depend on its length; the top screw stays at least 60 mm below the top of the block. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: computed
+- Points in the model at: Frame 45 Corner bay support, sink wall, 250; Frame 49 Corner bay support, sink wall, 468; Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended)
+- Supersedes: S01
+- Relations to entries: concerns E133; concerns S08-b
+- Check criterion: stands without a temporary support
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E135 · Decision · in the model
+
+**Bracing of the dishwasher bay and its niche: the diagonal batten in the back field of the sink bay stays; no flat steel straps are fitted. Its ends are cut to fit (E136): the foot level, so that it stands flat on the sink-bay floor above the bottom wall rail; the head with two cuts, plumb against the lower partition C and level under the wall rail of the sink bay, so that it sits in that corner in front of sink post C. Two screws 5 × 120 per end, through the foot and the floor into the rail, and through the head and the partition into the sink post; two more screws 4 × 50 through the floor into the rail beside the foot, and one more screw 4 × 40 through the partition into the sink post below the head. As before (E82): a second diagonal batten 36 × 56 in the end frame behind the removable end panel, with 2 screws 5 × 100 per end; one hold-down strap at the foot of the front end post of the sink side and a second one at the foot of each of the two front posts of the oven bay (E122). Nothing stands behind the dishwasher: the niche is 600 deep from the rear panel to the front posts, 606 wide and 849 high, and the plinth frame ends at post C. The appliance stands at its data-sheet size 600 × 600 × 845, at most about 20–25 mm forward of the rear panel, so that its hoses run in its rear recess under cross rail C into the sink bay; its door ends at most flush with the slate edge. The two knee braces at the inner corner stay (S08-b).**
+
+- Reason: Worked out in the plan: a full diagonal fits none of the three fields. Under the sink it would cross the socket or the left valve and the access window; behind the dishwasher the appliance stands 20 mm from the back of the frame; in the corner bay the wall plane is taken by the shelf supports and the boards. Crossed flat steel straps behind the dishwasher hold one way only, because the foot of the end post is tied to nothing along the wall (E123). The batten holds both ways, because both its ends stand on parts tied into the base. Pressed, by a push towards the corner, the head bears by contact on the partition and under the wall rail at 0.36 of the strength across the grain, the foot bears on the floor at 0.19 of it, and the two screws of the foot keep it from sliding on the film at 0.31 of their capacity. Pulled, by a push away from the corner, the screws carry it: 0.18 at the foot and 0.19 at the head, pulled out and in shear together. These figures count the floor and the partition as held, which the added screws beside each end make true; with the plywood counted as a loose spacer they read 0.76, 0.65 and 0.50 instead. As before (E82): along the sink wall the dishwasher bay is held at its top by the screwed fibre cement, which passes the force to post C at the wall and through the sink post into the diagonal: 1.09 kN in the diagonal, post C in bending 0.81 at C16 (0.54 at C24), the screws through the shear wall 0.3 of their capacity. The pull test at the end of the dishwasher bay before the slate shows it. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: computed
+- Points in the model at: Frame 92 Diagonal, back field of the sink bay (E82); Frame 83 Diagonal, end frame of the sink side (E65); Frame 35 Sink side post C, wall; Frame 56 Sink side sink post C, wall; Frame 41 Sink side post, end, front; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Dishwasher 1 Dishwasher 60 (appliance); Sink bay 1 Sink bay floor, bottom; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Frame 9 Sink side wall rail, bottom; Screw Frame 92 Diagonal, back field of the sink bay (E82) – Frame 9 Sink side wall rail, bottom; Screw Frame 92 Diagonal, back field of the sink bay (E82) – Frame 56 Sink side sink post C, wall; Screw Frame 9 Sink side wall rail, bottom – Sink bay 1 Sink bay floor, bottom; Screw Frame 56 Sink side sink post C, wall – Sink bay 9 Partition C, bottom (sink bay, carries the Movento)
+- Supersedes: E123, E82
+- Relations to entries: concerns E52; concerns E54; concerns E56; concerns E35; concerns E116; concerns E121; concerns E122; concerns E136; concerns S08-b
+- View of: statics
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E136 · Decision · in the model
+
+**The four sloping battens are cut to fit at both ends, so that each bears with its whole end face: the diagonal in the back field of the sink bay, the diagonal of the end frame of the sink side, and the two knee braces at the inner corner. The model draws each with its real ends: its box is the stock piece, and its length in the cutting list and in the bar plan is the length over the long points. Angles are given from the square end. Diagonal of the sink bay, 46.62° to the level: 676 mm over the points; foot cut level at 43.38°, so that it stands flat on the sink-bay floor; head with two cuts that meet in a ridge 26.4 mm from its lower edge, plumb at 46.62° against the lower partition C and level at 43.38° under the wall rail of the sink bay. Diagonal of the end frame, 54.22° to the level: 920.1 mm over the points; foot cut plumb at 54.22° against the end post at the wall; head with two cuts that meet in a ridge 12.3 mm from its lower edge, plumb at 54.22° against the end post at the front and level at 35.78° under the cross beam of the end. Upper knee brace, 45°: 335.8 mm over the points, both ends cut at 45°. Lower knee brace, 45°: 355.8 mm over the points, both ends cut at 45°. Each is scribed on the standing frame before it is cut.**
+
+- Reason: Worked out in the plan from the model: until the model could describe an end sawn at an angle, each of the four was drawn as a square-ended box 0.2 mm short of its field, and the cutting list gave them too short by 81.5, 67.7, 72 and 112 mm. Each keeps the axis it was drawn with; the ridge of a head with two cuts is where that axis puts the corner it sits in. The fitted foot of the diagonal of the sink bay begins 1463.7 mm from the corner of the frame: 3.7 mm beside the socket of the dishwasher and 69 mm below the access window. With bars of 4 m there is batten enough for the longer pieces (E125).
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: computed
+- Points in the model at: Frame 92 Diagonal, back field of the sink bay (E82); Frame 83 Diagonal, end frame of the sink side (E65); Frame 80 Knee brace, inner corner, top, 45° (S08-b); Frame 81 Knee brace, inner corner, bottom, 45° (S08-b); Screw Frame 92 Diagonal, back field of the sink bay (E82) – Frame 9 Sink side wall rail, bottom; Screw Frame 92 Diagonal, back field of the sink bay (E82) – Frame 56 Sink side sink post C, wall; Screw Frame 83 Diagonal, end frame of the sink side (E65) – Frame 40 Sink side post, end, wall; Screw Frame 83 Diagonal, end frame of the sink side (E65) – Frame 41 Sink side post, end, front; Screw Frame 80 Knee brace, inner corner, top, 45° (S08-b) – Frame 14 Hob side front beam, top, outer; Screw Frame 80 Knee brace, inner corner, top, 45° (S08-b) – Frame 17 Sink side front beam, top, A, inner; Screw Frame 81 Knee brace, inner corner, bottom, 45° (S08-b) – Frame 8 Hob side front rail, bottom; Screw Frame 81 Knee brace, inner corner, bottom, 45° (S08-b) – Frame 10 Sink side front rail, bottom
+- Relations to entries: concerns E135; concerns S08-b; concerns E125; concerns F13
+- View of: carpentry, material, assembly, ordering
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
+
+## E137 · Decision · in the model
+
+**The two steel angles at the ends of the doubled cross beam B sit on the free side of its second batten: one in the corner with wall beam A of the sink side, one in the corner with the inner front beam A of the sink side. Each is a narrow angle 60 × 60 × 2, at most 35 mm wide, with four screws 4 × 30, two per leg (E124); it is the same angle as before, moved, and the number of angles stays 30. The first batten keeps its two screws 5 × 80 into the end grain at each end.**
+
+- Reason: Worked out in the plan: the angle was drawn on the side of the first batten where the second batten lies glued to it, and on its other side only 14 mm of the wall beam and of the front beam remain, so it had no place. The second batten is glued to the first over its full face and screwed with two screws 5 × 70 (E80): the two are one pair, and the angle on the free side of the pair carries its end as before. The calculation of the connectors counts the screws in each leg, 0.75 kN each with 0.7 for the lever: 1.05 kN per angle, on whichever batten of the pair it sits. Under the upper bound of a load of 1 kN on the slate edge that the cross beam takes alone, 0.75 kN at one end, that is 0.71 of the angle, as before. New is only what passes through the glue line from the first batten to the second: half of that load, about 0.03 N/mm², 0.02 of the strength of the glue line. Hand calculation, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 87 Sink side cross beam B, top, second batten beside it (E80); Frame 32 Sink side cross beam B, top; Frame 12 Sink side wall beam, top, A; Frame 17 Sink side front beam, top, A, inner; Screw Frame 12 Sink side wall beam, top, A – Frame 32 Sink side cross beam B, top; Screw Frame 17 Sink side front beam, top, A, inner – Frame 32 Sink side cross beam B, top; Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Glued Frame 87 Sink side cross beam B, top, second batten beside it (E80) – Frame 32 Sink side cross beam B, top
+- Relations to entries: concerns E124; concerns E80; concerns S07
+- View of: statics, carpentry, material, assembly
 - Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window
