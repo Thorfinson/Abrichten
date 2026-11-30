@@ -29,20 +29,20 @@ const words = (lang) => translateFrom(JSON.parse(readFileSync(new URL(`../../src
 
 const board = (id, w, h, d, pos, extra = {}) => ({ id, name: id, width: w, height: h, depth: d,
   position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', role: 'substructure', ...extra })
-const screws = (quantity, diameter = 5, length = 90) => [{ id: 's', type: 'wood_screw', diameter, length, quantity, headType: 'countersunk', material: 'steel' }]
+const screws = (quantity, diameter = 5, length = 80) => [{ id: 's', type: 'wood_screw', diameter, length, quantity, headType: 'countersunk', material: 'steel' }]
 const joint = (a, b, fasteners = screws(2), type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 const run = (boards, joints) => { sim.clearStaticCache(); return sim.simulateStatics(boards, { payloadKg: 0, joints }) }
 const kgTo = (r, to) => r.reactions.filter((x) => x.to === to).reduce((s, x) => s + x.F, 0) / 9.81
 const reasons = (r) => (r.unsure ?? []).map((u) => u.reason)
 
 /**
- * Two posts 40 × 800 × 60 on the floor, 1000 apart along z. A seat block 40 × 120 × 50 is fixed flat to the side of the
+ * Two posts 40 × 800 × 60 on the floor, 1000 apart along z. A seat block 40 × 100 × 50 is fixed flat to the side of the
  * first, its top at 520; a rail 40 × 60 × 1000 on edge lies with one end on the block and is screwed to the second post
  * with the other, and carries `railKg` on its top. `blockJoint`: the joint of block and post; `railToBlock`: one screw
  * from the rail into the block (S41); `block`: other sizes of the block [height, reach]; `postAcross`: the first post
  * turned, so that the block sits on its broad face.
  */
-function frame({ railKg = 60, blockJoint = joint('block', 'post1'), railToBlock = true, block = [120, 50], postAcross = false } = {}) {
+function frame({ railKg = 60, blockJoint = joint('block', 'post1'), railToBlock = true, block = [100, 50], postAcross = false } = {}) {
   const [bh, reach] = block
   const boards = [
     postAcross ? board('post1', 60, 800, 40, [-10, 0, 20], { grainDirection: 'height' }) : board('post1', 40, 800, 60, [0, 0, 0], { grainDirection: 'height' }),
@@ -50,7 +50,7 @@ function frame({ railKg = 60, blockJoint = joint('block', 'post1'), railToBlock 
     board('block', 40, bh, reach, [0, 520 - bh, 60], { grainDirection: 'height' }),
     board('rail', 40, 60, 1000, [0, 520, 60], { grainDirection: 'depth', loadKg: railKg })
   ]
-  return run(boards, [blockJoint, joint('rail', 'post2'), ...(railToBlock ? [joint('rail', 'block', screws(1, 5, 100))] : [])])
+  return run(boards, [blockJoint, joint('rail', 'post2'), ...(railToBlock ? [joint('rail', 'block', screws(1, 5, 70))] : [])])
 }
 
 test('0312 (S41): the block carries the rail that lies on it, also where the rail is screwed to it', () => {
@@ -92,7 +92,7 @@ test('0313: a seat block on two screws is carried in shear by its joint: ok, and
   assert.ok(Math.abs(block.bracket.kg - kgTo(block, 'post1')) < 0.1)
   assert.ok(block.bracket.leverMm > 25 && block.bracket.leverMm <= 50, `the load acts ${block.bracket.leverMm} mm off the face`)
   // rated by the shear through it: τ = 1.5 V / A against f_v = f_m / 6 under a permanent load, and by the bearing on its top
-  const V = block.totalLoadN, shear = (1.5 * V) / (40 * 120) / ((24 * 0.6) / 6), bearing = kgTo(s.results.get('rail'), 'block') * 9.81 / (40 * 50) / (21 * 0.6)
+  const V = block.totalLoadN, shear = (1.5 * V) / (40 * 100) / ((24 * 0.6) / 6), bearing = kgTo(s.results.get('rail'), 'block') * 9.81 / (40 * 50) / (21 * 0.6)
   assert.ok(Math.abs(block.uMax - Math.max(shear, bearing)) < 0.005, `${block.uMax} against shear ${shear}, bearing ${bearing}`)
   // its support: a joint whose strength is not checked
   assert.deepEqual(block.carriedBy.map((c) => [c.to, c.by, c.proof, c.basis]), [['post1', 'joint', 'assumed', 'joint']])
@@ -146,13 +146,13 @@ test('0313: a badly joined block keeps the reading of a cantilever and is not ok
 })
 
 test('0313: what a block is: its supports, its proportions and its screws', () => {
-  const box = { x0: 0, x1: 40, y0: 400, y1: 520, z0: 60, z1: 110 }
-  const jointAt = { kind: 'joint', by: 0, rect: { x0: 0, x1: 40, z0: 60, z1: 60 }, y0: 400, y1: 520 }
+  const box = { x0: 0, x1: 40, y0: 420, y1: 520, z0: 60, z1: 110 }
+  const jointAt = { kind: 'joint', by: 0, rect: { x0: 0, x1: 40, z0: 60, z1: 60 }, y0: 420, y1: 520 }
   const post = () => ({ box: { x0: 0, x1: 40, y0: 0, y1: 800, z0: 0, z1: 60 }, lying: false, along: 'z', rated: true })
   const two = () => [{ type: 'wood_screw', quantity: 2 }]
   const part = (extra = {}) => ({ box, lying: false, along: 'z', supports: [jointAt], ...extra })
   const b = bracketOf(part(), two, post)
-  assert.deepEqual([b.carrier, b.side, b.face, b.reach, b.y0, b.y1, b.screws, b.inPlane], [0, -1, 60, 50, 400, 520, 2, true])
+  assert.deepEqual([b.carrier, b.side, b.face, b.reach, b.y0, b.y1, b.screws, b.inPlane], [0, -1, 60, 50, 420, 520, 2, true])
   assert.equal(BRACKET_REACH, 1)
   // it also rests on something, it lies, its joint only presses, it is fixed to two parts: no block
   assert.equal(bracketOf(part({ supports: [jointAt, { kind: 'below', by: 1, rect: { x0: 0, x1: 40, z0: 60, z1: 110 }, y0: 400, y1: 400 }] }), two, post), null)
