@@ -88,6 +88,8 @@ test('a solid-wood part without a grain direction is not checked, with its ratin
   const top = await findBoardIdByName(page, 'Deckel')
   await page.evaluate(({ a, b }) => window.__projectStore.getState().updateBoard(a, b, { materialId: 'buche', grainDirection: undefined }), { a: assemblyId, b: top })
   await open(page, 'setShowStaticSummary')
+  // the notes under each part, opened (decision 0293)
+  await page.getByTestId('static-notes-all').check()
   const why = page.getByTestId('static-not-checked')
   await expect(why).toHaveCount(1)
   await expect(why).toContainText(/nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab \(Faser längs 564 mm: ok; Faser längs 300 mm: kritisch\)/)
