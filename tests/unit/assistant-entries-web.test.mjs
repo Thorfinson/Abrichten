@@ -1,9 +1,11 @@
-// The assistant's entries on the web page (spec 11 part 3; decisions 0237, 0240): the page writes no entries yet, and
-// the proposing tool for entries refuses with that rule's sentence — the one rule for "this is the web page", asked
-// where every write of the window asks it (design/designSync notWritable), not a rule of the assistant's own.
+// The assistant's entries on the web page (spec 11 part 3; decisions 0237, 0240): where the page writes no entries —
+// the published example — the proposing tool for entries refuses with that rule's sentence. The rule is the design
+// module's (design/designSync writesNoEntries, asked where every write of the window asks it: notWritable), not one of
+// the assistant's own, so the tool refuses exactly where the entries panel does.
 // This file IS the web page: a window and a document with the page's mark stand in before the app's modules load
 // (as tests/unit/web-page-entries.test.mjs). Known answers:
-//  - proposing an entry is refused, in the sentence the entries panel shows there, in both languages;
+//  - with the published example held, proposing an entry is refused, in the sentence the entries panel shows there,
+//    in both languages; without a project file no entry is proposed either;
 //  - no proposal is made and the bridge is never asked to write;
 //  - the reading tools go on answering there.
 import { test } from 'node:test'
@@ -40,7 +42,7 @@ test('this file is the web page, by the one rule', () => {
 })
 
 for (const state of ['loaded', 'none', 'off']) {
-  test(`on the web page no entry is proposed: refused in that rule's sentence (entries ${state})`, async () => {
+  test(`on the web page no entry is proposed for the published example: refused in that rule's sentence (entries ${state})`, async () => {
     useUIStore.setState({ projectFile: state === 'off' ? null : { path: 'example-kitchen/example-kitchen.abrichten.json', target: TARGET, hash: 'p' }, exportStatus: '' })
     useDesignStore.setState({
       ...OFF,
@@ -51,7 +53,8 @@ for (const state of ['loaded', 'none', 'off']) {
       await i18n.changeLanguage(lang)
       const told = await runAssistantTool('propose_entries', add)
       assert.equal(told.ok, false)
-      assert.ok(told.text.includes(SENTENCE[lang]), told.text)
+      // the example held: the page's own sentence; no project file held: there is nothing to write the entries beside
+      if (state !== 'off') assert.ok(told.text.includes(SENTENCE[lang]), told.text)
       assert.equal(told.proposalId, undefined)
     }
     await i18n.changeLanguage('de')

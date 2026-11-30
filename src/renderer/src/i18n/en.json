@@ -2814,7 +2814,7 @@
     "parts": {
       "added": "new",
       "changed": "changed",
-      "moved": "moved or resized",
+      "moved": "place or size",
       "removed": "removed",
       "unticked": "in an unticked assembly: it does not count and is not shown"
     },

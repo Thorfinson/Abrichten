@@ -2812,7 +2812,7 @@
     "parts": {
       "added": "neu",
       "changed": "geändert",
-      "moved": "versetzt oder in der Größe geändert",
+      "moved": "Lage oder Maß",
       "removed": "entfällt",
       "unticked": "in einer nicht angehakten Baugruppe: zählt nicht und wird nicht gezeigt"
     },
