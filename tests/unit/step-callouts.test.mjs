@@ -98,6 +98,9 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
   // the view's events are connected to (where drei's Html goes), and only leaving that box is leaving the view
   assert.match(picture, /const connected = useThree\(\(s\) => s\.events\.connected\)/)
   assert.match(picture, /const box = connected \?\? el\.parentElement/)
+  // the step first, its picture a moment later: mounted in a task of its own, so entering the workspace does not wait
+  assert.match(picture, /const id = setTimeout\(\(\) => setMounted\(true\), 0\)/)
+  assert.match(picture, /return on && mounted \? <ShownStep index=\{current\} \/> : null/)
   // the canvas mounts it with one line
   const canvas = await readFile(`${root}/components/UnifiedCanvas.tsx`, 'utf8')
   assert.equal((canvas.match(/<StepPicture3D \/>/g) ?? []).length, 1)
