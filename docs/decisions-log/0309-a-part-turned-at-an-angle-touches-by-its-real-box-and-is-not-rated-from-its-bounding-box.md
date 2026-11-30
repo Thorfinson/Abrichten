@@ -6,7 +6,7 @@
 
 ## Context
 
-The statics takes every part as its box along the room's axes. A part turned by other than 90° is larger as that box than it is: a knee brace 264 mm long at 45° in plan is a box about 212 × 212 mm (S48). The check found one end of it in contact, hung it there as a cantilever, laid the board above it on the whole box and rated the plate of that box: critical, where by hand a short strut between two beams is at a few per cent. A diagonal in a frame took up, through its box, a beam above it over the whole span: the beam read a span of 0 and "ok 0 %", without a note of its own. The part itself was marked unsure ("computed as its bounding box"), the parts around it not.
+The statics takes every part as its box along the room's axes. A part turned by other than 90° is larger as that box than it is: a bar 300 × 40 mm at 45° is a box of 240 × 240 mm (S48). The check found one end of it in contact, hung it there as a cantilever, laid the board above it on the whole box and rated the plate of that box: critical, where by hand a short strut between two beams is at a few per cent. A diagonal in a frame took up, through its box, a beam above it over the whole span: the beam read a span of 0 and "ok 0 %", without a note of its own. The part itself was marked unsure ("computed as its bounding box"), the parts around it not.
 
 ## Decision
 
