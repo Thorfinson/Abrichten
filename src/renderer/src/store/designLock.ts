@@ -1,4 +1,5 @@
 import type { Project } from '../types/furniture'
+import type { Workspace } from './useUIStore'
 import { keyCombo } from '../utils/shortcutKeys'
 
 /**
@@ -7,7 +8,8 @@ import { keyCombo } from '../utils/shortcutKeys'
  * else — parts, joints, assemblies, parameters, materials, prices, hardware — belongs to
  * the design workspace (Entwurf). This is the one rule; the project store applies it to
  * every change (useProjectStore `set`), undo and redo apply it too (services/history.ts),
- * and the UI leaves out or greys what it would refuse (useDesignLocked).
+ * and the UI leaves out or greys what it would refuse (useDesignLocked). Each reads the
+ * workspace shown from the one source below and asks this file what that workspace may change.
  *
  * Besides the plan, the assembly workspace keeps what is about the file, not the design:
  * the project's name, display unit and language, the time of the last change, and the record
@@ -15,19 +17,46 @@ import { keyCombo } from '../utils/shortcutKeys'
  * findings of the checks that an earlier version left in the file (findingNotes: taking one away changes no part and
  * no output, decisions 0211, 0234).
  * The manufacturing workspace is locked the same way (decision 0182): it reads the design and
- * its outputs, and releasing for cutting waits for the design workspace (decision 0081).
+ * its outputs, and releasing for cutting waits for the design workspace (decision 0081). It may change one thing more,
+ * the workshop settings (sheet, kerf, rotation, grain; bar length, kerf, trim): they are set where the sheets are cut,
+ * and a release still holds them, so a change there makes the outputs a draft again (decision 0320).
  */
 const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'updatedAt', 'name', 'displayUnit', 'language', 'planSets', 'findingNotes'])
+const MANUFACTURING_FIELDS: ReadonlySet<string> = new Set<string>([...ASSEMBLY_FIELDS, 'workshopSettings' satisfies keyof Project])
 
-/** True when `after` differs from `before` in anything the assembly workspace may not change. */
-export function designChanged(before: Project, after: Project): boolean {
+/** What each workspace but the design workspace may change; the design workspace changes everything */
+const MAY_CHANGE: Record<Exclude<Workspace, 'design'>, ReadonlySet<string>> = { assembly: ASSEMBLY_FIELDS, manufacturing: MANUFACTURING_FIELDS }
+
+/** The fields `workspace` may change; null: all of them. A workspace this file does not know is held to what the
+ *  assembly workspace may change, never more. */
+function fieldsOf(workspace: Workspace): ReadonlySet<string> | null {
+  if (workspace === 'design') return null
+  return MAY_CHANGE[workspace] ?? ASSEMBLY_FIELDS
+}
+
+/** True when `after` differs from `before` in anything `workspace` may not change (by default the workspace shown). */
+export function refusesChange(before: Project, after: Project, workspace: Workspace = lockedNow()): boolean {
   if (before === after) return false
+  const fields = fieldsOf(workspace)
+  if (!fields) return false
   const keys = new Set([...Object.keys(before), ...Object.keys(after)])
   for (const key of keys) {
-    if (ASSEMBLY_FIELDS.has(key)) continue
+    if (fields.has(key)) continue
     if ((before as unknown as Record<string, unknown>)[key] !== (after as unknown as Record<string, unknown>)[key]) return true
   }
   return false
+}
+
+/** True when `after` differs from `before` in anything the assembly workspace may not change: a change of the design. */
+export function designChanged(before: Project, after: Project): boolean {
+  return refusesChange(before, after, 'assembly')
+}
+
+/** The design is read only in `workspace`; with `field`: that field of the project is (the UI greys its controls by
+ *  this, useDesignLocked, and the store refuses its change by refusesChange — the same sets). */
+export function lockedIn(workspace: Workspace, field?: keyof Project): boolean {
+  const fields = fieldsOf(workspace)
+  return fields !== null && (field === undefined || !fields.has(field))
 }
 
 /** What was refused: a change, an undo or a redo of the design in the assembly workspace, or a change that
@@ -35,14 +64,16 @@ export function designChanged(before: Project, after: Project): boolean {
  *  the one channel by which the project store tells the user that it refused something (a toast, App.tsx). */
 export type LockedKind = 'change' | 'undo' | 'redo' | 'outOfRange'
 
-let lockedNow: () => boolean = () => false
+let lockedNow: () => Workspace = () => 'design'
 let notice: (kind: LockedKind) => void = () => {}
 
-/** The design is read-only now (the assembly workspace is shown). Its one source is the
- *  UI store's workspace, which registers itself here (store/useUIStore.ts). */
-export const isDesignLocked = (): boolean => lockedNow()
+/** The design is read-only now (a workspace but the design workspace is shown); with `field`: that field of the project
+ *  is. Its one source is the UI store's workspace, which registers itself here (store/useUIStore.ts); a script names
+ *  its own (scripts/edit-project.mjs). */
+export const isDesignLocked = (field?: keyof Project): boolean => lockedIn(lockedNow(), field)
 
-export function setDesignLockSource(source: () => boolean): void {
+/** Where the lock reads the workspace shown */
+export function setDesignLockSource(source: () => Workspace): void {
   lockedNow = source
 }
 
@@ -53,6 +84,15 @@ export function setDesignLockedNotice(fn: (kind: LockedKind) => void): void {
 
 export function tellDesignLocked(kind: LockedKind): void {
   notice(kind)
+}
+
+/**
+ * The hint of a control the lock greys, naming the workspace shown ("In der Montage nur zum Lesen – …", "In der Fertigung
+ * nur zum Lesen – …"): the manufacturing workspace reads the design as the assembly workspace does, and says so in its
+ * own name (useDesignHint). `mac`: name ⌘ instead of Ctrl (default: the platform the page runs on).
+ */
+export function readOnlyHintText(t: (key: string, values: Record<string, string>) => string, workspace: Workspace, mac?: boolean): string {
+  return t(workspace === 'manufacturing' ? 'designLock.readOnlyManufacturing' : 'designLock.readOnly', { key: keyCombo('1', ['cmd'], mac) })
 }
 
 /**

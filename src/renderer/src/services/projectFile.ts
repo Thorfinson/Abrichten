@@ -11,6 +11,9 @@ import { FORMAT_VERSION, formatState, isReadOnlyFormat, projectFileContent, type
 import { projectForFormat } from '../utils/fileFormat'
 import type { Project } from '../types/furniture'
 import { webFiles } from './webFiles'
+import { bundleOpenedText, bundleRefusalText } from './bundleWords'
+import { bytesText } from '../utils/bytesText'
+import type { BundleObservation } from '../../../shared/bundle'
 
 /*
  * The project file of the window (decision 0019). The main process holds the file and is asked first:
@@ -232,6 +235,11 @@ async function openFile(api: NonNullable<Window['electronAPI']>, choose: () => P
       say(i18n.t('fileChanged.stale', { name: fileNameOf(result.revision.path) }))
       return false
     }
+    // opened from a bundle (src/shared/bundle.ts): where it was unpacked, and what the zip held besides a project
+    const opened = (result as BundleObservation).bundle
+    const said = opened ? bundleOpenedText(opened) : ''
+    // after what is being said already (what the attachments have to say): neither message replaces the other
+    if (said) say([ui().exportStatus, said].filter(Boolean).join(' '))
     return true
   } catch (err) {
     console.error('Failed to open project:', err)
@@ -239,14 +247,16 @@ async function openFile(api: NonNullable<Window['electronAPI']>, choose: () => P
     const conflict = conflictOf(err)
     say(conflict
       ? i18n.t('fileChanged.openRefused', { name: conflict.name })
-      : i18n.t('actions.invalidProjectFile', { reason: ipcErrorReason(err) }))
+      // a zip that is no bundle, a folder that holds something already: said in the bundle's own words
+      : i18n.t('actions.invalidProjectFile', { reason: bundleRefusalText(err) ?? ipcErrorReason(err) }))
     return false
   }
 }
 
-/** Browser fallback (no Electron: the web page, the E2E harness): hand the file to the browser as a download. */
-function downloadFile(data: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
+/** Browser fallback (no Electron: the web page, the E2E harness): hand the file to the browser as a download. The
+ *  project file as text, or the bytes of a bundle (the web page, services/webFiles.ts save). */
+function downloadFile(data: string | Uint8Array, fileName: string): void {
+  const url = URL.createObjectURL(new Blob([data as BlobPart], { type: typeof data === 'string' ? 'application/json' : 'application/zip' }))
   const a = document.createElement('a')
   a.href = url
   a.download = fileName
@@ -302,6 +312,19 @@ async function saveFile(): Promise<boolean> {
       askNext = false
       lastProblem = null
       say([i18n.t('func.savedTo', { path: result.revision.path }), ...notesText(result.notes)].join(' '))
+    } else if (webFiles()) {
+      // the web page: the project file alone, or with the entries and attachments the tab holds as one bundle; the
+      // tab then holds what was saved, as a project of one's own (services/webFiles.ts save, decision 0356)
+      const files = webFiles()!
+      const saved = await files.save(fileName, data)
+      downloadFile(saved.bytes ?? data, saved.name)
+      if (generation !== gen) {
+        // another project came in meanwhile: the download holds the one before, not the window's
+        await files.detachFile().catch(() => {})
+        return true
+      }
+      ui().setProjectFile(saved.revision)
+      if (saved.bytes) say(i18n.t('bundle.web.saved', { name: saved.name, size: bytesText(saved.bytes.length, i18n.language) }))
     } else {
       downloadFile(data, fileName)
     }
@@ -327,17 +350,18 @@ async function saveFile(): Promise<boolean> {
           refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
       : conflict
         ? i18n.t(`fileChanged.conflict_${conflict.reason}`, { name: conflict.name })
-        : i18n.t('func.saveFailed', { reason: ipcErrorReason(err) }))
+        : i18n.t('func.saveFailed', { reason: bundleRefusalText(err) ?? ipcErrorReason(err) }))
     return false
   }
 }
 
 /**
  * Ask before New / Open would throw away unsaved changes. True when there is
- * nothing unsaved or the user agrees to discard it.
+ * nothing unsaved or the user agrees to discard it. On the web page the entries and attachments written in the tab
+ * since the last save are unsaved work too: nothing else holds them (services/webFiles.ts).
  */
 export function confirmDiscardChanges(action?: 'new' | 'open'): boolean {
-  if (!isProjectDirty(store())) return true
+  if (!isProjectDirty(store()) && !webFiles()?.state().unsaved) return true
   const key = action === 'new' ? 'actions.confirmNew' : action === 'open' ? 'actions.confirmOpen' : 'func.confirmDiscard'
   return window.confirm(i18n.t(key))
 }

@@ -81,6 +81,15 @@ export function formatMoney(value: number, lang?: string): string {
   return (Number(value.toFixed(2)) || 0).toLocaleString(localeOf(lang), { style: 'currency', currency: 'EUR' })
 }
 
+/**
+ * What a request to an AI provider cost, in US dollars as the providers price it: "$0.42" in English, "0,42 $" in
+ * German. Below a cent it keeps what it is — four decimals, "$0.0032" — and never reads as nothing.
+ */
+export function formatUsd(value: number, lang?: string): string {
+  const digits = value !== 0 && Math.abs(value) < 0.01 ? 4 : 2
+  return (Number(value.toFixed(digits)) || 0).toLocaleString(localeOf(lang), { style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
 /** An area in mm² as the measuring tool says it: mm² below 1 cm², cm² below 1 m², else m² */
 export function formatAreaMm2(areaMm2: number, lang?: string): string {
   if (areaMm2 < 100) return formatQuantity(areaMm2, 'mm²', lang)

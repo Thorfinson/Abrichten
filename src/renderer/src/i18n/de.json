@@ -9,6 +9,68 @@
     "top": "Draufsicht",
     "3d": "3D-Ansicht"
   },
+  "look": {
+    "label": "Darstellung der 3D-Ansicht",
+    "working": "Arbeitsansicht",
+    "realistic": "Realistisch",
+    "workingHint": "Die Ansicht zum Planen: Farben, Auswahl, Beschriftung, Raster",
+    "realisticHint": "Das Möbel, wie es aussehen wird: Werkstoffe, Licht und Schatten, der Raum. Nur eine Ansicht: geprüft wird darin nichts.",
+    "loading": "Realistische Ansicht wird geladen …",
+    "controls": "Realistische Ansicht: Licht und Bild",
+    "light": {
+      "label": "Licht",
+      "dayLeft": "Tageslicht von links",
+      "dayRight": "Tageslicht von rechts",
+      "dayFront": "Tageslicht von vorn",
+      "evening": "Abendlicht"
+    },
+    "picture": {
+      "save": "Bild speichern",
+      "saving": "Speichert …",
+      "size": "Bildgröße",
+      "sizeOption": "{{width}} × {{height}} px",
+      "viewOnly": "Nur Ansicht, nichts geprüft",
+      "fileWord": "Ansicht",
+      "saved": "Bild gespeichert: {{file}}",
+      "failed": "Das Bild konnte nicht erstellt werden: {{reason}}"
+    },
+    "quality": {
+      "lowered": "Einfacher gezeichnet, damit die Ansicht auf diesem Rechner flüssig bleibt: {{what}}. Ein gespeichertes Bild wird vollständig gezeichnet.",
+      "softShadows": "gröbere Schatten",
+      "noContact": "keine Abdunklung, wo Teile aufeinandertreffen",
+      "lowResolution": "geringere Auflösung",
+      "noShadows": "keine Schatten"
+    },
+    "noLook": "Ohne Aussehen, grau gezeichnet: {{names}}",
+    "noMaterial": "Werkstoff „{{id}}“ (nicht im Projekt)",
+    "roomNotDrawn_one": "{{count}} Raumelement mit offenem Wert ist nicht gezeichnet",
+    "roomNotDrawn_other": "{{count}} Raumelemente mit offenen Werten sind nicht gezeichnet",
+    "failed": "Die realistische Ansicht konnte nicht geladen werden: {{reason}}",
+    "name": {
+      "beech": "Buche",
+      "oak": "Eiche",
+      "spruce": "Fichte",
+      "birch": "Birke",
+      "pine": "Kiefer",
+      "plywood": "Sperrholz (Multiplex)",
+      "veneer": "Furnier, feinjährig",
+      "oakVeneer": "Eichenfurnier",
+      "mdf": "MDF",
+      "chipboard": "Spanplatte",
+      "hardboard": "Hartfaser",
+      "osb": "OSB",
+      "lacquered": "Lackiert, glatt",
+      "laminate": "Schichtstoff",
+      "glass": "Glas",
+      "aluminium": "Aluminium, gebürstet",
+      "steel": "Stahl, gebürstet",
+      "stone": "Stein, feinkörnig",
+      "slate": "Schiefer",
+      "granite": "Granit",
+      "marble": "Marmor",
+      "ceramic": "Keramik"
+    }
+  },
   "sidebar": {
     "addBoard": "Brett hinzuf\u00fcgen",
     "addAssembly": "Baugruppe erstellen",
@@ -243,6 +305,8 @@
     "prev": "Voriger Schritt (←)",
     "next": "Nächster Schritt (→)",
     "keysHint": "← → blättern",
+    "finishedOutline": "Fertiges Stück andeuten",
+    "finishedOutlineTitle": "Zeichnet die Teile, die dieser Schritt noch nicht zeigt, als blassen Umriss: so ist zu sehen, wo im Stück der Schritt arbeitet. Nur eine Ansicht: vom Umriss lässt sich nichts anklicken.",
     "noSteps": "Noch keine Montageschritte.",
     "suggest": "Reihenfolge vorschlagen",
     "suggesting": "Reihenfolge wird berechnet …",
@@ -462,6 +526,19 @@
     },
     "steps": "Schritte",
     "noStepsHint": "Noch keine Schritte. Rechts „Reihenfolge vorschlagen“ wählen.",
+    "list": {
+      "partsHead": "Teile",
+      "parts_one": "{{count}} Teil",
+      "parts_other": "{{count}} Teile",
+      "marksUnknown": "Nicht berechnet: ob ein Schritt einen Hinweis hat",
+      "run_one": "{{count}} Schritt · {{from}}–{{to}}",
+      "run_other": "{{count}} Schritte · {{from}}–{{to}}",
+      "runMarks_one": "In {{count}} dieser Schritte: {{what}}",
+      "runMarks_other": "In {{count}} dieser Schritte: {{what}}",
+      "fold": "Diese Schritte einklappen",
+      "unfold": "Diese Schritte zeigen",
+      "foldShown": "Enthält den gezeigten Schritt: bleibt offen"
+    },
     "level": {
       "overview": "Übersicht",
       "step": "Schritt {{n}}",
@@ -634,7 +711,7 @@
     "supplyTitle": "Wie es gekauft wird und, bei Massivholz, seine Sortierklasse",
     "edit": "Bearbeiten",
     "delete": "Löschen",
-    "form": {"name": "Name (DE)", "nameEn": "Name (EN)", "namePlaceholder": "z. B. Spanplatte Spezial", "category": "Kategorie", "color": "Farbe", "colorHex": "Farbe (Hex)", "grain": "Maserung", "density": "Dichte (kg/m³)", "eModul": "E-Modul (N/mm²)", "strength": "Biegefestigkeit (N/mm²)", "cancel": "Abbrechen", "save": "Speichern", "add": "Hinzufügen", "nameMissing": "Name erforderlich", "thicknessMissing": "Mind. eine Dicke"}
+    "form": {"name": "Name (DE)", "nameEn": "Name (EN)", "namePlaceholder": "z. B. Spanplatte Spezial", "category": "Kategorie", "color": "Farbe", "colorHex": "Farbe (Hex)", "grain": "Maserung", "density": "Dichte (kg/m³)", "eModul": "E-Modul (N/mm²)", "strength": "Biegefestigkeit (N/mm²)", "cancel": "Abbrechen", "save": "Speichern", "add": "Hinzufügen", "nameMissing": "Name erforderlich", "thicknessMissing": "Mind. eine Dicke", "look": "Aussehen in der realistischen Ansicht", "lookByCategory": "nach Kategorie: {{name}}", "lookUnknown": "{{name}} (hier nicht bekannt: grau gezeichnet)"}
   },
   "statusBar": {
     "collisionCount": "{{count}} Kollision(en)",
@@ -1477,21 +1554,139 @@
   "ai": {
     "title": "KI-Assistent",
     "uploadSketch": "Skizze hochladen",
-    "selectModel": "VLM-Modell w\u00e4hlen",
     "analyze": "Analysieren",
     "apply": "\u00dcbernehmen",
-    "noApiKey": "Kein API-Key konfiguriert.",
-    "configureKey": "Richte einen OpenRouter API-Key in den Einstellungen ein, um den KI-Assistenten zu nutzen.",
+    "noApiKey": "Kein Schlüssel gesetzt.",
+    "configureKey": "Trage in den Einstellungen deinen eigenen Schlüssel für {{provider}} ein. Die App spricht damit direkt mit dem Anbieter; kein Server dieses Projekts ist dazwischen.",
     "openSettings": "Einstellungen öffnen",
     "analyzing": "Skizze wird analysiert...",
     "result": "Erkannte Bauteile",
-    "error": "Analyse fehlgeschlagen",
+    "answeredBy": "Beantwortet von {{model}}.",
+    "refusal": "Der Anbieter hat diese Anfrage abgelehnt. Nichts davon gilt als Antwort.",
+    "cutOff": "Die Antwort wurde an ihrer Längengrenze abgeschnitten. Werkzeuge, die sie nannte, wurden nicht ausgeführt.",
+    "tooManyTurns": "Der Lauf brauchte zu viele Anfragen, ohne zu enden, und wurde gestoppt.",
+    "sources": "Quellen",
+    "provider": {
+      "label": "Anbieter",
+      "custom": "Eigener Endpunkt (OpenAI-kompatibel)",
+      "hint": "Die App spricht direkt mit dem Anbieter, mit deinem eigenen Schlüssel. Kein Server dieses Projekts ist dazwischen.",
+      "desktopOnly": "Einen eigenen OpenAI-kompatiblen Endpunkt gibt es nur in der Desktop-App."
+    },
+    "endpoint": {
+      "label": "Adresse des Endpunkts",
+      "save": "Adresse speichern",
+      "refused": "Das ist keine Adresse, die die App anfragt: https, oder http auf diesem Rechner (localhost).",
+      "hint": "Ein Schlüssel gehört zu der Adresse, für die er eingetragen wurde: Eine neue Adresse vergisst ihn."
+    },
+    "key": {
+      "label": "Schlüssel für {{provider}}",
+      "save": "Schlüssel speichern",
+      "replace": "Schlüssel ersetzen",
+      "replaceHint": "neuen Schlüssel eintragen, um den gesetzten zu ersetzen",
+      "remove": "Schlüssel entfernen",
+      "set": "Ein Schlüssel ist gesetzt (er endet auf {{lastFour}}).",
+      "setShort": "Ein Schlüssel ist gesetzt.",
+      "none": "Kein Schlüssel gesetzt.",
+      "notNeeded": "Kein Schlüssel gesetzt. Trage einen nur ein, wenn dieser Endpunkt ihn verlangt.",
+      "notAKey": "Das ist kein Schlüssel: Ein Schlüssel hat mindestens 8 Zeichen und keine Leerzeichen.",
+      "notSaved": "Der Schlüssel ließ sich nicht speichern",
+      "kept": {
+        "key-store": "Er liegt im Schlüsselspeicher dieses Rechners, nie als Klartext, und das Fenster hält ihn nie.",
+        "session": "Dieses System bietet keinen Schlüsselspeicher, den die App nutzen kann: Der Schlüssel bleibt, bis die App geschlossen wird, und wird beim nächsten Start wieder verlangt.",
+        "tab": "Er gilt nur für diesen Tab und wird nirgends aufbewahrt: Nach dem Neuladen wird er wieder verlangt."
+      },
+      "risk": "Was die App nicht verhindern kann: Eine Browser-Erweiterung, die Seiten liest, oder ein Rechner, der nicht deiner ist, kann sehen, was hier getippt wird.",
+      "protect": "Was dagegen schützt: ein Schlüssel nur für diese App, mit einem Ausgabenlimit beim Anbieter, den du zurückziehst, wenn du ihn nicht mehr brauchst.",
+      "limitAt": "Limit bei {{provider}} setzen",
+      "makeAt": "Schlüssel bei {{provider}} anlegen"
+    },
+    "model": {
+      "label": "Modell",
+      "choose": "Modell wählen",
+      "start": "{{name}} (das Startmodell; die Liste des Anbieters wird gelesen, sobald ein Schlüssel gesetzt ist)",
+      "afterKey": "Die Modelle des Anbieters werden gelistet, sobald ein Schlüssel gesetzt ist.",
+      "reload": "Liste neu lesen",
+      "notInList": "{{model}} (nicht in der Liste des Anbieters)",
+      "optionNoTools": "{{name}} – keine Werkzeugaufrufe",
+      "notListed": "Die Liste des Anbieters nennt dieses Modell nicht, die App weiß also nicht, was es kann. Wähle in den Einstellungen ein Modell aus der Liste.",
+      "noTools": "Dieses Modell kann keine Werkzeuge aufrufen. Der Assistent arbeitet über seine Werkzeuge, deshalb ist er mit diesem Modell nicht nutzbar.",
+      "toolsUnknown": "Ob dieses Modell Werkzeuge aufrufen kann, weiß die App nicht: Der Endpunkt sagt es nicht. Der Assistent schickt seine Werkzeuge mit, und die Antwort des Endpunkts zeigt, ob er sie annimmt.",
+      "noResearch": "Dieses Modell kann nicht im Web suchen. Recherche ist mit ihm nicht verfügbar.",
+      "researchUnknown": "Ob dieses Modell im Web suchen kann, ist nicht bekannt. Recherche wird mit ihm nicht angeboten.",
+      "noImages": "Dieses Modell kann keine Bilder lesen. Eine Skizze oder ein Bild lässt sich ihm nicht schicken.",
+      "imagesUnknown": "Ob dieses Modell Bilder liest, ist nicht bekannt: Ein Bild wird geschickt, und die Antwort des Anbieters zeigt es.",
+      "noPdf": "Dieses Modell kann kein PDF lesen. Ein Datenblatt lässt sich ihm nicht als Datei geben.",
+      "pdfUnknown": "Ob dieses Modell ein PDF liest, ist nicht bekannt: Eine Datei wird geschickt, und die Antwort des Anbieters zeigt es.",
+      "noCachedStart": "Dieses Modell nutzt einen unveränderten Anfang des Gesprächs nicht günstiger wieder: Jede Anfrage zahlt ihre ganze Länge.",
+      "noPrice": "Den Preis dieses Modells kennt die App nicht, ein Limit in Geld lässt sich dafür also nicht halten. Die App verlangt stattdessen ein Limit in Token."
+    },
+    "price": {
+      "perMillion": "Preis: {{input}} je Million Token hinein, {{output}} heraus.",
+      "from": "Veröffentlichte Preise, gelesen am {{date}}:",
+      "fromList": "Aus der Liste des Anbieters:",
+      "source": "Quelle",
+      "reported": "Der Anbieter meldet, was jede Anfrage gekostet hat; ein fester Preis je Token ist nicht gelistet.",
+      "unknown": "Preis nicht bekannt."
+    },
+    "limit": {
+      "spendLabel": "Ausgabenlimit je Gespräch (US-Dollar)",
+      "spendHint": "Ein Lauf, der {{limit}} erreicht, stoppt und sagt es. Das Feld leer lassen für kein Limit.",
+      "spendNone": "Kein Limit gesetzt: Ein Lauf stoppt erst, wenn seine Antwort endet. Ein Limit beim Anbieter gilt weiter.",
+      "tokensLabel": "Limit in Token je Gespräch, für dieses Modell",
+      "tokensWhy": "Der Preis dieses Modells ist nicht bekannt, das Limit in Geld lässt sich dafür nicht halten; dieses Limit zählt stattdessen die Token hinein und heraus.",
+      "tokensAsk": "Der Preis von {{model}} ist nicht bekannt, ein Limit in Geld lässt sich dafür nicht halten. Setze ein Limit in Token für dieses Gespräch, bevor die erste Anfrage hinausgeht.",
+      "setAndSend": "Limit setzen und senden",
+      "spendReached": "Das Gespräch hat sein Ausgabenlimit von {{limit}} erreicht ({{spent}} verbraucht). Der Lauf wurde gestoppt. Erhöhe das Limit in den Einstellungen oder beginne ein neues Gespräch.",
+      "tokensReached": "Das Gespräch hat sein Limit von {{limit}} Token erreicht ({{spent}} verbraucht). Der Lauf wurde gestoppt. Erhöhe das Limit in den Einstellungen oder beginne ein neues Gespräch."
+    },
+    "usage": {
+      "answer": "{{in}} Token hinein · {{out}} heraus",
+      "cached": "davon {{tokens}} wiederverwendet",
+      "searches_one": "{{count}} Websuche",
+      "searches_other": "{{count}} Websuchen",
+      "total": "Gespräch: {{tokens}} Token",
+      "ofLimit": "{{cost}} von {{limit}}",
+      "noPrice": "Preis nicht bekannt",
+      "fromProvider": "Die Kosten, wie der Anbieter sie gemeldet hat",
+      "fromPriceList": "Aus den Token und dem gelisteten Preis des Modells errechnet",
+      "noPriceTitle": "Die App kennt keinen Preis für dieses Modell"
+    },
+    "tool": {
+      "running": "Werkzeug {{name}} …",
+      "ok": "Werkzeug {{name}}: beantwortet",
+      "failed": "Werkzeug {{name}}: mit einem Fehler beantwortet"
+    },
+    "research": {
+      "searched": "Im Web gesucht: {{query}}",
+      "read": "Gelesen:",
+      "searchFailed": "Eine Websuche schlug fehl",
+      "readFailed": "Eine Seite ließ sich nicht lesen"
+    },
+    "error": {
+      "no-key": "Für {{provider}} ist kein Schlüssel gesetzt.",
+      "key-refused": "{{provider}} nimmt diesen Schlüssel nicht an. Prüfe ihn in den Einstellungen.",
+      "payment": "{{provider}} verlangt Guthaben, bevor es antwortet.",
+      "not-allowed": "{{provider}} erlaubt diese Anfrage mit diesem Schlüssel nicht.",
+      "not-found": "{{provider}} kennt dieses Modell oder diese Adresse nicht.",
+      "bad-request": "{{provider}} hat die Anfrage abgelehnt.",
+      "too-large": "Die Anfrage ist für {{provider}} zu groß.",
+      "rate-limit": "{{provider}} wird gerade zu oft angefragt. Versuche es gleich noch einmal.",
+      "overloaded": "{{provider}} ist gerade überlastet. Versuche es gleich noch einmal.",
+      "provider": "{{provider}} hat nicht geantwortet.",
+      "network": "{{provider}} war nicht zu erreichen.",
+      "unexpected-answer": "Die Antwort von {{provider}} passt nicht zu dem, was die App liest: Der Anbieter hat seine Schnittstelle vielleicht geändert.",
+      "refused-host": "Die Anfrage wurde nicht gesendet: Ihre Adresse ist nicht die des Anbieters.",
+      "not-here": "{{provider}} gibt es nur in der Desktop-App."
+    },
     "chat": {
       "placeholder": "Nachricht eingeben...",
       "send": "Senden",
       "stop": "Stoppen",
-      "uploadImage": "Bild anh\u00e4ngen",
+      "uploadImage": "Bild oder PDF anhängen",
       "imageUploaded": "Bild hochgeladen",
+      "fileUploaded": "Datei angehängt",
+      "fileType": "Diese Datei ist weder ein Bild (PNG, JPEG, WebP, GIF) noch ein PDF: Sie wurde nicht angehängt.",
+      "stopped": "Antwort gestoppt.",
       "apply": "\u00dcbernehmen",
       "applied": "{{count}} Boards \u00fcbernommen",
       "materialNotes": "Spanplatte genommen, wo der Werkstoff nichts nennt, was die App oder das Projekt kennt: {{list}} – nach dem Übernehmen ändern",
@@ -1506,12 +1701,8 @@
   "settings": {
     "title": "Einstellungen",
     "language": "Sprache",
-    "apiKey": "OpenRouter API-Key",
-    "model": "VLM-Modell",
     "unit": "Einheit",
-    "fetchModels": "Modelle laden",
     "loadingModels": "Lade Modelle...",
-    "fetchError": "Fehler beim Laden der Modelle",
     "general": "Allgemein",
     "export": "Export",
     "ai": "KI / API",
@@ -1524,9 +1715,6 @@
     "csvComma": "Komma ,",
     "csvTab": "Tabulator ⇥",
     "csvHint": "Für deutsche Excel-Versionen: Semikolon empfohlen",
-    "testConnection": "Verbindung testen & Modelle laden",
-    "connected": "Verbunden",
-    "error": "Fehler",
     "inputDevice": "Eingabegerät",
     "inputAuto": "Automatisch",
     "inputMouse": "Maus",
@@ -1915,7 +2103,8 @@
     "title": "Ausgaben prüfen",
     "crossTab": "Ausgaben gegeneinander",
     "impactTab": "Auswirkung der Änderungen",
-    "crossIntro": "Zuschnittliste, Plattenzuschnitt, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen. Mit den Startwerten der Panels: Platte {{w}} × {{h}} mm, Schnittfuge {{kerf}} mm, Stange {{bar}} mm.",
+    "crossIntro": "Zuschnittliste, Plattenzuschnitt, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen.",
+    "crossAt": "Erstellt mit den Werkstatt-Einstellungen des Projekts: {{settings}}",
     "impactIntro": "Was sich seit dem zuletzt geöffneten oder gespeicherten Stand an den Ausgaben und Prüfungen ändert (Freigabevermerk ausgenommen; Statik mit {{kg}} kg je Fach).",
     "noSaved": "Kein gespeicherter Stand zum Vergleichen.",
     "copy": "Kopieren",
@@ -1933,17 +2122,18 @@
     "desktopOnly": "Was nur die Desktop-App kann",
     "desktopFiles": "Sie arbeitet an einer Projektdatei auf deiner Festplatte: Sie speichert in die Datei, hält eine automatische Sicherung und bemerkt Änderungen von außen. Hier liest „Öffnen“ eine Datei, die du wählst, im Browser, und „Speichern“ ist ein Download.",
     "desktopEntries": "Sie liest und schreibt die Einträge neben einer Projektdatei: Entscheidungen, Anforderungen, offene Fragen und Befunde. Hier werden die Einträge des Beispiels gezeigt und nicht geändert, und eine eigene Datei wird ohne ihre Einträge geöffnet.",
-    "desktopAssistant": "Sie hat den Assistenten: Er braucht einen Schlüssel von dir und schickt den Entwurf an einen KI-Dienst. Diese Seite schickt nichts.",
+    "desktopAssistant": "Sie hält den Schlüssel des Assistenten im Schlüsselspeicher des Rechners und das Gespräch zwischen den Starts, und sie kann mit einem eigenen Endpunkt sprechen. Hier gilt der Schlüssel nur für den offenen Tab, und das Gespräch endet mit ihm.",
     "desktopScripts": "Sie bringt die Skripte mit, die ein Projekt ohne Fenster ändern und alle Werkstattunterlagen schreiben.",
     "status": "Webseite: nichts wird aufbewahrt",
     "statusTitle": "Zeigen, was diese Webseite tut und was nur die Desktop-App kann",
-    "assistant": "Der Assistent gehört zur Desktop-App: Er braucht einen Schlüssel und schickt den Entwurf an einen KI-Dienst. Die Webseite schickt nichts.",
+    "noticeWithKey": "Webseite – hier wird nichts aufbewahrt. Mit deinem Schlüssel gehen an {{provider}}: was du tippst, die Teile des Projekts, nach denen der Assistent fragt, und die Bilder, die er gezeigt bekommt.",
+    "keepsNothingWithKey": "Abrichten läuft hier nur in deinem Browser. Ein Schlüssel für {{provider}} ist eingetragen: Was du tippst, die Teile des Projekts, nach denen der Assistent fragt, und die Bilder, die er gezeigt bekommt, gehen unter deinem Schlüssel an {{provider}}, direkt von dieser Seite. Die Seite selbst bewahrt weiter nichts auf, weder auf einem Server noch in diesem Browser, und dieses Projekt betreibt keinen Server: Mit dem Tab endet deine Arbeit, und der Schlüssel auch.",
     "openExample": "Das Beispiel öffnen",
     "openExampleDesc": "Ein Projekt, wie es gebaut wird, mit den Entscheidungen dahinter",
     "openExampleNamed": "Das Beispiel, das mit dieser Seite veröffentlicht ist ({{name}}), mit den Entscheidungen dahinter",
     "exampleNotPublished": "das Beispiel „{{name}}“ ist auf dieser Seite nicht veröffentlicht",
     "exampleMissing": "das Beispiel „{{name}}“ ließ sich von dieser Seite nicht lesen",
-    "entriesNotWritten": "die Webseite zeigt Einträge und kann keine schreiben, weil sie nichts aufbewahrt; das kann die Desktop-App"
+    "entriesNotWritten": "das veröffentlichte Beispiel wird gezeigt und nicht geändert; in einem eigenen Projekt schreibst du hier Einträge, und sie bleiben in diesem Tab, bis du speicherst"
   },
   "crossCheck": {
     "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste" },
@@ -1960,7 +2150,8 @@
       "fasteners": "Verbindungsmittel"
     },
     "same": "{{a}} und {{b}}, {{what}}: gleich ({{count}} geprüft)",
-    "differs": "{{a}} und {{b}}, {{what}}: {{n}} Unterschied(e)",
+    "differs_one": "{{a}} und {{b}}, {{what}}: {{count}} Unterschied",
+    "differs_other": "{{a}} und {{b}}, {{what}}: {{count}} Unterschiede",
     "diff": {
       "missing": "{{part}}: in {{a}} ({{expected}}), fehlt in {{b}} ({{found}})",
       "extra": "{{part}}: in {{b}}, nicht in {{a}}",
@@ -1968,7 +2159,11 @@
       "count": "{{part}}: {{a}} {{expected}}, {{b}} {{found}}"
     },
     "allSame": "Alle Ausgaben stimmen überein: dieselben Teile, Maße und Mengen.",
-    "differences": "{{count}} Unterschied(e) zwischen den Ausgaben.",
+    "pending": "Die Ausgaben werden gegeneinander geprüft …",
+    "col": { "a": "Ausgabe", "b": "gegen", "what": "Was verglichen wird", "checked": "Geprüft", "result": "Ergebnis" },
+    "result": { "same": "gleich", "differs_one": "{{count}} Unterschied", "differs_other": "{{count}} Unterschiede", "pending": "wird geprüft …", "unknown": "nicht bekannt" },
+    "differences_one": "{{count}} Unterschied zwischen den Ausgaben.",
+    "differences_other": "{{count}} Unterschiede zwischen den Ausgaben.",
     "unplaced": "passt auf keine Platte",
     "tooLong": "länger als eine Stange",
     "fromStock": "aus dem Lager",
@@ -2274,9 +2469,14 @@
     "notCheckedWhy": {
       "material": "nicht geprüft: Werkstoff „{{id}}“ fehlt im Projekt, sein Gewicht ist unbekannt",
       "materialValues": "nicht geprüft: beim Werkstoff fehlt {{list}}",
+      "turned": "nicht geprüft: es ist um einen anderen Winkel als 90° gedreht, und die Prüfung rechnet Teile entlang der Raumachsen: seine eigene Festigkeit ist nicht gerechnet. Seine Last geht an die Teile weiter, die es berührt, nach ihren Berührflächen geteilt",
+      "bearing": "nicht geprüft: es liegt vollflächig auf den Teilen darunter und wird gedrückt, nicht gebogen; sein Werkstoff gibt keine Druckfestigkeit an, gegen die die Pressung von {{p}} N/mm² zu halten wäre",
       "grain": "nicht geprüft: keine Faserrichtung eingetragen, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
       "grainThickness": "nicht geprüft: die Faserrichtung ist entlang der Dicke eingetragen, wo sie nichts bedeutet, und die Bewertung hängt von ihr ab ({{ways}}). Richtung im Eigenschaften-Fenster setzen.",
-      "grainWay": "Faser längs {{mm}} mm: {{status}}"
+      "grainWay": "Faser längs {{mm}} mm: {{status}}",
+      "loop": "nicht bekannt: es trägt und wird getragen in einem Kreis von Teilen, und seine Bewertung hängt davon ab, wo der Kreis aufgebrochen wird ({{ways}}). Keine der beiden gilt als seine Bewertung; die gezeigten Zahlen sind die des ungünstigeren Wegs",
+      "loopWay": "{{status}} bei {{u}} %",
+      "loopWayUnsupported": "{{status}}"
     },
     "materialValue": { "density": "die Dichte", "eModul": "der E-Modul", "bendingStrength": "die Biegefestigkeit" },
     "notChecked": "nicht geprüft",
@@ -2392,7 +2592,7 @@
     "unsureMissing": "unsicher: {{kg}} kg von {{part}} fehlen hier (Kreis)",
     "unsureChoice": "unsicher: hängt davon ab, wie ein Kreis aufgebrochen wird – andersherum {{u}} %, Last {{kg}} kg anders",
     "unsure": {
-      "schief": "Näherung: um einen anderen Winkel als 90° gedreht, gerechnet als sein umschließender Quader",
+      "schief": "unsicher: liegt auf {{part}} oder hängt daran, das schräg gedreht ist; diese Berührung ist dort genommen, wo der umschließende Quader von {{part}} liegt, der größer ist als das Teil",
       "bett": "unsicher: liegt auf einem elastischen Bett auf {{part}} und ist wie auf starren Auflagern gerechnet; wie das Bett die Last verteilt, ist nicht bekannt",
       "kippen": "unsicher: allein auf seinen Auflagern würde es kippen oder abheben; gerechnet, als hielte der Korpus es am Fuß fest. Kippen und Verankerung werden nicht geprüft",
       "eingespannt": "unsicher: hängt als Kragarm an seiner Verbindung zu {{part}}; das Moment in den Verbindungsmitteln und im tragenden Teil wird nicht geprüft",
@@ -2401,13 +2601,18 @@
       "wand": "unsicher: hängt an seiner Wandbefestigung ({{count}} Stück, {{kg}} kg), deren Tragkraft nicht eingetragen ist: Befestigung und Wand werden nicht geprüft",
       "zug": "unsicher: seine Verbindung zu {{part}} müsste ziehen, aber nichts hält {{part}} unten (es höbe ab); gerechnet, als drücke die Verbindung nur",
       "schiene": "unsicher: trägt einen Schubkasten auf seinem Auszugspaar ({{kg}} kg), dessen Tragkraft nicht eingetragen ist: der Auszug wird nicht geprüft",
-      "spalt": "unsicher: sein Auszugspaar sitzt über {{kg}} mm, und der Auszug gibt keinen Bereich für den Spalt an, den er überbrückt: ob er passt, wird nicht geprüft"
+      "spalt": "unsicher: sein Auszugspaar sitzt über {{kg}} mm, und der Auszug gibt keinen Bereich für den Spalt an, den er überbrückt: ob er passt, wird nicht geprüft",
+      "konsole": "unsicher: sitzt als Klotz seitlich an {{part}} und wird von dieser Verbindung auf Abscheren getragen, nicht als Kragarm gebogen: {{kg}} kg auf {{count}} Schrauben (je {{each}} kg), {{mm}} mm vor der Fläche. Die Festigkeit der Schrauben wird nicht geprüft",
+      "konsolmoment": "unsicher: {{part}} sitzt als Klotz daran; das Moment aus der Last dieses Klotzes wirkt quer zur Ebene dieses Teils und ist in seiner Rechnung nicht enthalten"
 
     },
     "countNotChecked": "{{count}} nicht geprüft",
     "countUnsure": "{{count}} unsicher",
     "countPathBroken": "{{count}} Lastweg unterbrochen",
     "fittingsNotRead": "Beschläge daran: {{names}} – die Statik liest daraus keine Verbindung; die Verbindung, die sie zum gehaltenen Teil herstellen, mit ihrem Verbindungsmittel eintragen",
+    "sectionNote": "zusammen mit {{parts}} als ein Querschnitt gerechnet, der Länge nach verbunden: sie teilen sich die Last nach ihrer Steifigkeit, jedes wird nach seinem eigenen Teil davon bewertet; Leim oder Verbindungsmittel zwischen ihnen sind nicht geprüft",
+    "bearingNote": "liegt vollflächig auf {{parts}}: gedrückt, nicht gebogen; die höchste Pressung darauf ist {{p}} N/mm², gegen {{f}} N/mm², die es auf Dauer hält",
+    "bearingOpen": "liegt vollflächig auf {{parts}}: gedrückt, nicht gebogen; die Pressung darauf, {{p}} N/mm², ist nicht geprüft: sein Werkstoff gibt keine Druckfestigkeit an",
     "loadPathNote": "Lastweg unterbrochen: die Last endet in {{parts}}, ohne Auflager oder ohne Weg zum Boden. Die Bewertung oben gilt nur für dieses Teil selbst.",
     "loadPathShort": "Lastweg unterbrochen",
     "loadPathChain": "Lastweg unterbrochen: die Last geht über {{chain}} und endet dort: {{why}}. Die Bewertung oben gilt nur für dieses Teil selbst.",
@@ -2444,7 +2649,7 @@
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "schräg gedreht", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "auf einem schräg gedrehten Teil", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft", "konsole": "Klotz an seinen Schrauben, nicht geprüft", "konsolmoment": "trägt einen Klotz, dessen Moment nicht gerechnet" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",
@@ -2823,12 +3028,14 @@
     "colorByRole": "Nach Bauteilart färben",
     "colorByRoleHint": "Das 3D-Modell in den Farben der Bauteilarten, wie die Teileliste sie nach Bauteilart zeigt; Teile ohne Bauteilart rot. Nur eine Ansicht: am Projekt ändert sich nichts.",
     "outputs": "Werkstattunterlagen",
+    "modelBeside": "Modell neben der Unterlage",
+    "divider": "Breite von Unterlage und Modell",
     "release": "Freigabe zum Zuschnitt",
     "releaseHere": "Freigeben ist eine Änderung am Entwurf: es geschieht im Entwurf ({{key}})",
     "openRelease": "Zur Freigabe …",
     "crossChecks": "Querprüfungen der Unterlagen",
     "crossSummary": "{{ok}} stimmen überein · {{differs}} weichen ab · {{unknown}} nicht bekannt",
-    "crossPending": "Wird berechnet …",
+    "crossAt": "mit {{settings}}",
     "findings": "Befunde für die Werkstatt",
     "findingsNone": "Keine der Werkstatt-Prüfungen findet etwas – kein Nachweis, dass es hält.",
     "allFindings": "Alle Befunde …",
@@ -2865,7 +3072,8 @@
     "outOfRange": "Nicht übernommen: Jedes Maß eines Teils muss größer als 0 und höchstens 100 m sein, und ein Teil darf höchstens 100 m vom Nullpunkt liegen, sonst ließe sich die Datei nicht mehr öffnen.",
     "hint": "Teile ändern im Entwurf ({{key}})",
     "inDesign": "im Entwurf ({{key}})",
-    "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})"
+    "readOnly": "In der Montage nur zum Lesen – ändern im Entwurf ({{key}})",
+    "readOnlyManufacturing": "In der Fertigung nur zum Lesen – ändern im Entwurf ({{key}})"
   },
   "eye": {
     "hide": "Im Bild ausblenden – zählt weiter mit",
@@ -3328,6 +3536,7 @@
       "groups": "Sicht von",
       "readOnly": "Nur lesen: {{why}}",
       "readOnlyAssembly": "in der Montage werden Einträge nicht geändert",
+      "readOnlyManufacturing": "in der Fertigung werden Einträge nicht geändert",
       "readOnlyProblems": "die Datei hat Fehler",
       "readOnlyNewer": "von einer neueren Version der App geschrieben",
       "problems": "Die Eintragsdatei {{name}} wird so nicht verwendet; nichts wird geändert. Bitte die Datei berichtigen:",
@@ -3459,6 +3668,8 @@
       "findingMissing": "Den Befund {{id}} melden die Prüfungen nicht; ein neuer Bezug zeigt nur auf einen Befund, der jetzt gemeldet wird.",
       "findingByPlace": "Der Befund {{id}} unterscheidet sich von einem anderen nur durch seinen Platz in der Liste; darauf zeigt kein Eintrag, weil die Kennung später den anderen meinen kann.",
       "seenGiven": "Den Stand im Modell ({{id}}) stellt die App selbst fest; er wird nicht mitgegeben.",
+      "attachmentsNotRead": "Ein Anhang ({{file}}) wird nur gegen den Ordner attachments/ des Projekts geschrieben; er wurde hier nicht gelesen.",
+      "attachmentMissing": "Die Datei {{file}} liegt nicht im Ordner attachments/ des Projekts (oder ihr Inhalt ist nicht der, den ihr Name sagt); ein Eintrag nennt nur einen Anhang, der da ist.",
       "noBundle": "Es gibt kein Bündel {{id}}.",
       "releaseByPerson": "Ein Bündel gibt nur eine Person frei ({{id}}).",
       "confirmInWindowOnly": "Bestätigt wird nur im Fenster, von einer Person; ein Skript kann das nicht ({{id}}).",
@@ -3489,6 +3700,30 @@
       "supersededBy": "{{id}} (abgelöst durch {{by}})",
       "leftOut": "Ausgelassen: {{superseded}} weitere abgelöste und {{others}} weitere Einträge."
     },
+    "attachment": {
+      "label": "Anhänge",
+      "add": "Datei anhängen …",
+      "addTitle": "Eine Datei, auf die sich der Eintrag stützt: ein Datenblatt (PDF), ein Foto (JPEG, PNG, WebP, GIF, HEIC) oder eine Textdatei. Sie liegt ganz im Ordner attachments/ des Projekts und in seinem Projektbündel (der Zip-Datei).",
+      "open": "Öffnen",
+      "save": "Speichern …",
+      "detach": "Vom Eintrag lösen: {{name}}",
+      "state": {
+        "missing": "fehlt: die Datei liegt nicht in attachments/",
+        "damaged": "nicht die Datei, die der Eintrag nennt: ihr Inhalt ist ein anderer"
+      },
+      "typeRefused": "{{name}}: Diese Art Datei nimmt ein Eintrag nicht. Möglich sind {{endings}}.",
+      "failed": "Mit dem Anhang ging es nicht: {{reason}}",
+      "remove": "Datei löschen",
+      "removeTitle": "Diese Datei nennt kein Eintrag. In der Desktop-App kommt sie in den Papierkorb, auf der Webseite verschwindet sie aus dem Tab.",
+      "removed": "Datei gelöscht: {{name}}",
+      "unnamed": "Dateien in attachments/, die kein Eintrag nennt. Sie bleiben erhalten, im Ordner und im Projektbündel, bis du sie hier löschst:",
+      "said": {
+        "missing": "Anhänge fehlen (ein Eintrag nennt sie, die Datei ist nicht da): {{names}}.",
+        "damaged": "Anhänge mit anderem Inhalt, als der Eintrag nennt: {{names}}.",
+        "unnamed": "Anhänge, die kein Eintrag nennt, bleiben erhalten: {{names}}.",
+        "foreign": "In attachments/, aber nicht als Anhang benannt (bleibt liegen, kommt in kein Projektbündel): {{names}}."
+      }
+    },
     "log": {
       "title": "Entscheidungsprotokoll: {{project}}",
       "intro": "Erzeugt aus den Entwurfseinträgen ({{name}}), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt.",
@@ -3511,6 +3746,49 @@
       "exportTitle": "Die Einträge als Seite zum Lesen: jeder Eintrag in der Reihenfolge, in der er geschrieben wurde; abgelöste bleiben stehen und sind als solche markiert",
       "noProvenance": "ohne Herkunft",
       "noProvenanceTitle": "Namen, Zeitpunkte, Quellen und Wortlaut weglassen – für ein Protokoll, das veröffentlicht werden darf"
+    }
+  },
+  "bundle": {
+    "refused": {
+      "notZip": "kein Bündel: die Datei ist keine lesbare Zip-Datei",
+      "noProject": "kein Bündel: die Zip-Datei enthält keine Projektdatei",
+      "severalProjects": "kein Bündel: die Zip-Datei enthält mehrere Projektdateien ({{detail}}); ein Bündel ist ein Projekt",
+      "tooLarge": "zu groß für ein Bündel ({{detail}}): ein Bündel wird im Arbeitsspeicher gepackt und gelesen",
+      "unsafeName": "ein Name, den der Aufbau eines Projekts nicht kennt: {{detail}}",
+      "twice": "dieselbe Datei zweimal: {{detail}}",
+      "folderNotEmpty": "über Vorhandenes wird nichts geschrieben: {{detail}}",
+      "overProject": "ein Bündel wird nie über eine Datei des Projekts selbst geschrieben ({{detail}})",
+      "noFolder": "kein Ordner: {{detail}}"
+    },
+    "opened": {
+      "unpacked": "Bündel entpackt nach {{folder}}; die App arbeitet jetzt in diesem Ordner.",
+      "leftOut": "In der Zip-Datei und kein Teil eines Projekts, nicht gelesen: {{names}}.",
+      "documentsNotKept": "{{count}} erzeugte Unterlagen (documents/) wurden nicht gelesen: die Seite bewahrt keine auf; exportiere sie neu aus dem Projekt."
+    },
+    "web": {
+      "saves": "Mit seinen Einträgen und Anhängen, als ein Bündel (.abrichten.zip).",
+      "savesTitle": "„Speichern“ lädt den Ordner des Projekts als eine Zip-Datei herunter: die Projektdatei, ihre Einträge und die Dateien, die an ihnen hängen. Die Desktop-App entpackt sie in einen Ordner; diese Seite öffnet sie mit „Öffnen“ wieder.",
+      "large": "Über 100 MB ({{size}}): diese Seite hält ein Bündel im Arbeitsspeicher, das kann langsam werden. Die Desktop-App arbeitet im Ordner.",
+      "saved": "Als Bündel heruntergeladen: {{name}} ({{size}})"
+    },
+    "save": {
+      "command": "Als Bündel speichern …",
+      "commandDesc": "Der Ordner des Projekts als eine Zip-Datei: Projektdatei, Einträge, Anhänge",
+      "title": "Als Bündel speichern",
+      "intro": "Ein Bündel ist der Ordner des Projekts als eine Zip-Datei: die Projektdatei, wie sie auf der Festplatte liegt, ihre Einträge und die Dateien, die an ihnen hängen. Die Webseite öffnet es, und die Desktop-App entpackt es in einen Ordner.",
+      "holds": "{{bundle}} enthält dann {{project}}, {{entries}} (wenn es Einträge gibt) und die Dateien aus attachments/.",
+      "documents": "Auch die Werkstattunterlagen, jetzt erzeugt (documents/)",
+      "documentsTitle": "Zuschnittliste, Bohrliste, Plattenaufteilung, Zeichnungen, Bestellliste, Anleitung, Plansatz, Mappe, die Befundliste und das Entscheidungsprotokoll, wie der Export sie schreibt. Das dauert einen Moment. Aus einem Bündel werden sie später nicht zurückgelesen.",
+      "never": "Nie in einem Bündel: ein Schlüssel, die Einstellungen, die eigenen Marken des Fensters.",
+      "needsFile": "Speichere oder öffne das Projekt zuerst als Datei: ein Bündel ist der Ordner einer Projektdatei.",
+      "unsaved": "Speichere das Projekt zuerst: ein Bündel enthält die Projektdatei, wie sie auf der Festplatte liegt.",
+      "go": "Als Bündel speichern …",
+      "working": "Packe …",
+      "workingDocuments": "Erzeuge die Unterlagen …",
+      "saved": "Bündel gespeichert: {{path}} ({{size}})",
+      "missing": "Nicht darin, weil die Datei fehlt: {{names}}.",
+      "leftOut": "Nicht darin, weil es kein Teil eines Projekts ist: {{names}}.",
+      "failed": "Bündel nicht gespeichert: {{reason}}"
     }
   },
   "cutout": {

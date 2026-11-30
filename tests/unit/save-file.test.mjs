@@ -7,6 +7,7 @@
 //  - the file counts only for the project it was opened or saved with (after New: no file, no overwrite suggested);
 //  - the title names the file, with a bullet while unsaved;
 //  - guard: the main process writes project and export files only through safeWriteFile.
+//  - an export may be bytes (a picture of the realistic look, spec 12): written byte for byte.
 // Links, permissions and file names:
 //  - a symlink stays a link and its target gets the new content, also when the target does not exist yet;
 //  - the old file's permission bits stay; a file without write permission, a locked file or a folder that
@@ -58,6 +59,19 @@ test('safe write replaces the whole file and leaves no temporary file', async ()
     await safeWriteFile(f, '{"neu":true}')
     assert.equal(await readFile(f, 'utf8'), '{"neu":true}')
     assert.deepEqual(await readdir(d), ['Musterküche.abrichten.json'])
+  } finally { await rm(d, { recursive: true, force: true }) }
+})
+
+test('safe write takes bytes as well as text: a picture is written byte for byte (spec 12)', async () => {
+  const d = await folder()
+  try {
+    const f = join(d, 'Musterküche_Ansicht.png')
+    // bytes that are no valid UTF-8: written as text they would come back changed
+    const bytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 255, 254, 128, 200])
+    await writeFile(f, 'alt')
+    await safeWriteFile(f, bytes)
+    assert.deepEqual(new Uint8Array(await readFile(f)), bytes)
+    assert.deepEqual(await readdir(d), ['Musterküche_Ansicht.png'])
   } finally { await rm(d, { recursive: true, force: true }) }
 })
 
