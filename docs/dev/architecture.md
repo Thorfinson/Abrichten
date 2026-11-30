@@ -27,9 +27,12 @@ src/
 │   ├── startFile.ts      #   the project file named on the command line (decision 0221)
 │   ├── appState.ts       #   what the running app holds, in a state file for outside tools (decision 0171)
 │   ├── designFile.ts     #   the design module's entries file beside the held project file (read, guarded write)
+│   ├── bundleFolder.ts   #   a project's folder on a disk: attachments/, packing it into a bundle, unpacking one (decision 0354)
+│   ├── bundleIpc.ts      #   the channels for the bundle and the attachments, and opening a bundle (decision 0357)
 │   └── safeWrite.ts      #   saving: temp file in the same folder, then rename; guarded project writes
 ├── preload/              # Electron preload: exposes only the file calls (electronAPI)
-├── shared/               # types and the file serialisation shared by main, preload and renderer
+├── shared/               # types and the file serialisation shared by main, preload and renderer; bundle.ts: the
+│                         # project folder's layout and its bundle, packed and read (decision 0354)
 └── renderer/
     └── src/
         ├── components/
@@ -73,6 +76,7 @@ scripts/
 ├── build-stamp.mjs       # the build's source hash; the test runs refuse an old build
 ├── build-pages.mjs       # the folder the web page is published from: the build, marked, and the published example
 ├── publish-example.mjs   # the example project from a private project folder, without provenance; it reports and never changes
+├── bundle.mjs            # a project's folder as one bundle: pack, unpack, list, attach (decisions 0354, 0357)
 ├── trust-map.mjs         # the trust map per function (docs/dev/trust-map.md); privacy-scan.mjs: what would be published
 └── lib/                  # app.mjs: the one loader of the app's TypeScript for the scripts, and the window's words;
                           # hidden-window.mjs/.cjs: PDF and 3D pictures by Electron in a window that is never shown;
@@ -93,7 +97,10 @@ Each rule the rest of the app depends on is kept in one function, and other code
 | An unticked assembly is out of the view and out of every list and total (cutting list, cost, nesting, boring, shop drawings, statics, assembly steps) | `utils/activeParts.ts` `assemblyCounts` ([decision 0004](../decisions-log/0004-tick-counts-eye-hides.md)) |
 | Nesting of assemblies: what moves, hides and deletes with a group | `utils/assemblyTree.ts` |
 | The web page keeps nothing: what makes a page the web page, the store that ends with the tab in the place of the browser's, no auto-save database; files as a browser can, in the place of the desktop app's bridge | `services/webPage.ts` (`readWebPageMark`, `keepNothing`), `services/storage.ts`, `services/webFiles.ts` ([decision 0240](../decisions-log/0240-the-web-page-keeps-nothing-and-one-workflow-publishes-it.md)) |
-| On the web page the entries are read only, said before anything is typed: one rule for "this is the web page", asked by the entries in one place | `services/webPage.ts` `IS_WEB_PAGE`, `design/designSync.ts` (`writesNoEntries`, `notWritable`), `components/findings/designFindings.ts` `useAcceptBlocked` ([decision 0237](../decisions-log/0237-on-the-web-page-the-entries-are-read-only-and-that-is-said-before-anything-is-typed.md)) |
+| On the web page the published example's entries are read only, said before anything is typed; in a project of one's own they are written into the tab: one rule for "this is the web page", one for "the held file is the published example", asked by the entries in one place and by the page's bridge before it changes anything | `services/webPage.ts` `IS_WEB_PAGE`, `services/webFiles.ts` (`isExampleTarget`, `ownFor`), `design/designSync.ts` (`writesNoEntries`, `notWritable`), `components/findings/designFindings.ts` `useAcceptBlocked` (decisions [0237](../decisions-log/0237-on-the-web-page-the-entries-are-read-only-and-that-is-said-before-anything-is-typed.md), [0356](../decisions-log/0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md)) |
+| What the tab holds of a project on the web page beside its model (entries, attachments), what "Save" hands over (the project file, or the bundle), and what counts as unsaved there | `services/webFiles.ts` (`save`, `state`), `services/projectFile.ts` `saveFile`, `hooks/useUnsavedChanges.ts` `useUnsaved`, `components/web/WebSaveLine.tsx` ([decision 0356](../decisions-log/0356-on-the-web-page-a-project-of-ones-own-has-its-entries-written-into-the-tab-and-save-hands-over-the-bundle.md)) |
+| A project's folder and its bundle: the layout's names, what is an attachment, what a bundle may hold, how one is packed and read, what is refused | `src/shared/bundle.ts` (`packBundle`, `unpackBundle`, `bundleFileName`, `isZip`, `BundleRefusal`); the folder on a disk: `src/main/bundleFolder.ts`; the desktop app's channels: `src/main/bundleIpc.ts`; the command: `scripts/bundle.mjs` (decisions [0354](../decisions-log/0354-a-project-is-a-folder-and-the-same-folder-as-one-zip-file-is-its-bundle.md), [0357](../decisions-log/0357-the-desktop-app-unpacks-a-bundle-into-a-folder-and-packs-the-folder-as-it-is-on-disk.md)) |
+| The files an entry rests on: named by hash and type, written only for a file that is there, and held against the folder (present, missing, damaged, named by no entry) | `src/shared/bundle.ts` (`ATTACHMENT_TYPES`, `attachmentFileName`, `attachmentReport`, `soundAttachmentNames`), `design/designModel.ts` (the actions `attach`, `detach`), `design/attachmentActions.ts` `attachInWindow`, `design/designSync.ts` `readAttachmentsNow` ([decision 0355](../decisions-log/0355-an-entry-names-the-files-it-rests-on-by-hash-and-type-and-none-is-dropped-silently.md)) |
 | The one example in git: its name, its four files, and that it is what the script wrote | `scripts/lib/example.mjs`, `scripts/publish-example.mjs`, `scripts/build-pages.mjs` `exampleToPublish` ([decision 0241](../decisions-log/0241-the-example-project-is-produced-by-a-script-and-published-without-provenance.md)) |
 | How typed numbers are read and shown; what drag handles write on release | `utils/units.ts`, `utils/handleRelease.ts` ([model sheet](model/inputs.md), [decision 0007](../decisions-log/0007-numbers-stay-as-typed.md)) |
 | What loading may change in a file, and that every change is reported | `utils/validateProject.ts`, `utils/loadChanges.ts` ([model sheet](model/load-reports.md), [decision 0008](../decisions-log/0008-loading-reports-every-change.md)) |
