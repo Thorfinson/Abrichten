@@ -1819,6 +1819,12 @@
     "renumberConfirm": "Renumber all parts? Parts already labelled will no longer match the lists.",
     "renumbered": "Parts renumbered. Undo with {{undo}}."
   },
+  "partRef": {
+    "show": "Show the parts",
+    "more_one": "{{count}} more part",
+    "more_other": "{{count}} more parts",
+    "less": "Show fewer parts"
+  },
   "fileChanged": {
     "title": "File changed outside the app",
     "question": "The file is no longer the version the app last read or saved – load it?",
