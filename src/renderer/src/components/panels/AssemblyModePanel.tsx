@@ -13,6 +13,7 @@ import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
 import { stepTitleWith } from '../../utils/assemblySteps'
 import { suggestionCounts, suggestionLine } from '../../utils/assemblyOrderState'
+import { partsAfterTheirLoad } from '../../utils/restingOn'
 import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
@@ -200,7 +201,9 @@ export function AssemblyModePanel() {
       store().applySuggestedSteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
       setAssemblyStep(keep)
       const told = suggestionCounts(asked.assemblySteps?.length ?? 0, keep, o.result, { states, insertion })
-      useUIStore.getState().setExportStatus(suggestionLine(tr, told.now, told.before))
+      // the parts installed after a part that rests on them (decision 0339), of the plan taken and of the one before
+      const lateNow = partsAfterTheirLoad(asked, steps).length, lateBefore = partsAfterTheirLoad(asked, asked.assemblySteps).length
+      useUIStore.getState().setExportStatus(suggestionLine(tr, { ...told.now, partsAfterTheirLoad: lateNow }, told.before && { ...told.before, partsAfterTheirLoad: lateBefore }))
     })
   }
   // the checked rows of the shown step, those still in it

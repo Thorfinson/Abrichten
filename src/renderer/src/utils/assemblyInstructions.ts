@@ -77,7 +77,7 @@ export type LineSeg = string | { parts: string[] }
  *  it, how its parts come in, the reach of the tool, a key dimension, a wall fixing, a line of the hold point, or a
  *  line of the optional design module */
 export type StepLineKind = CheckItem['kind'] | 'crew' | 'weightUnknown'
-  | 'needSupport' | 'pathBroken' | 'tips' | 'held' | 'notChecked' | 'stands'
+  | 'needSupport' | 'pathBroken' | 'tips' | 'restsOnMissing' | 'held' | 'notChecked' | 'stands'
   | 'blocked' | 'unknownWay' | 'order' | 'way' | 'reach' | 'keyDim' | 'wallFixing' | 'hold' | 'design'
 
 /**
@@ -253,6 +253,9 @@ export const needSupportLine = (ids: readonly string[], until: number | undefine
 /** Parts whose load does not reach the floor yet */
 export const pathBrokenLine = (ids: readonly string[], t: Translate): StepLine =>
   stepLine('pathBroken', 'warning', t('montage.lead.needSupport'), t('montage.state.pathBroken', { parts: partsMark(ids) }))
+/** Parts laid on parts that are not installed yet (decision 0339), with the step that brings the last of those: one line per set of missing parts */
+export const restsOnMissingLine = (ids: readonly string[], on: readonly string[], until: number | undefined, t: Translate): StepLine =>
+  stepLine('restsOnMissing', 'warning', t('montage.lead.restsOnMissing'), t('montage.state.restsOnMissing', { parts: partsMark(ids), on: partsMark(on) }) + (until !== undefined ? t('montage.state.until', { step: until + 1 }) : ''))
 /** A piece that tips on its own, with the directions */
 export const tipsLine = (ids: readonly string[], dirs: readonly string[], t: Translate): StepLine =>
   stepLine('tips', 'warning', t('montage.lead.tips'), t('montage.state.tips', { parts: partsMark(ids), dirs: dirs.map((d) => t(`sim.stability.dir.${d}`)).join(', ') }))
@@ -270,6 +273,9 @@ export function buildStateLines(s: BuildState, t: Translate): StepLine[] {
   for (const g of groupsOf(s.needSupport, (n) => String(n.until))) out.push(needSupportLine(g.map((n) => n.id), g[0].until, t))
   if (s.pathBroken.length) out.push(pathBrokenLine(s.pathBroken, t))
   for (const x of s.tips) out.push(tipsLine(x.ids, x.dirs, t))
+  // what rests on a part that is not there yet, those that miss the same parts in one line (a state from before the
+  // field existed has none)
+  for (const g of groupsOf(s.restsOnMissing ?? [], (r) => r.on.join('|'))) out.push(restsOnMissingLine(g.map((r) => r.id), g[0].on, g[0].until, t))
   for (const ids of s.held) out.push(heldLine(ids, t))
   if (s.notChecked.length) out.push(notCheckedLine(s.notChecked, t))
   if (!out.length) out.push(stepLine('stands', undefined, undefined, t('montage.state.stands')))

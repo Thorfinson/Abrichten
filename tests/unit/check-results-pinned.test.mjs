@@ -52,12 +52,14 @@ const PINNED = {
   'statics nudged': '2549f9527e9803ce',
   'statics loose': '12404f8e975feb38',
   'statics large, empty': '2680019982a18850',
-  'build states small': '3c12428ddf79f315',
-  'build states large': 'fd664b979fb0b189',
-  'build states nudged': 'fd664b979fb0b189',
-  // the order is the one of before; a title is counted now only where another step has the same one (decision 0337),
-  // and this model's titles differ by how a step joins its parts
-  'suggested order large': 'd0c28bc58893aa15',
+  // a build state has one field more, the parts that rest on a part not installed yet (decision 0339): empty in every
+  // state of these models, and without it the fingerprints are those of before (3c12428ddf79f315, fd664b979fb0b189)
+  'build states small': 'b6579ba551351548',
+  'build states large': '6cac276e85dfb731',
+  'build states nudged': '6cac276e85dfb731',
+  // the order changed with decision 0339: a part waits for everything it rests on, so a back panel that stands on the
+  // bottom goes in after it and a top that lies on a back panel's edge after that panel (57 steps where there were 54)
+  'suggested order large': 'a11b829b5c2f311f',
   'insertion large': 'd09f80f94b98ab23',
   'reach large': 'c49b6f9391e42f81',
   'findings large': '605de33c43d44076',
