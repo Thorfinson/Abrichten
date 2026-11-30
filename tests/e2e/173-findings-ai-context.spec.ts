@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { startWithEntries } from './design-fixture'
 import { standIn, standInLog, systemOf } from './assistant-fixture'
+import { openFinding, unfoldCheck } from './findings-helpers'
 
 /**
  * What the assistant is sent about the findings (decision 0236): the list the window shows, in the checks' own words,
@@ -42,7 +43,10 @@ test('a message to the assistant carries the list of findings; an accepted findi
   const row = page.getByTestId('findings-panel').locator('[data-testid="finding"][data-kind="collision"]')
   await light.click()
   await page.getByTestId('findings-panel').getByTestId('findings-severity-all').click()
-  const words = (await row.locator('button').first().locator('span.block').last().textContent()) ?? ''
+  // the list opens as its checks (decision 0334); a finding's whole sentence stands in its opened row
+  await unfoldCheck(page.getByTestId('findings-panel'), 'collision')
+  await openFinding(row)
+  const words = (await row.getByTestId('finding-text').textContent()) ?? ''
   expect(words).toContain('8 mm')
   expect(open).toContain(`\n- [kritisch · Kollisionen] ${words}\n`)
   expect(open).not.toContain('Angenommen (')
@@ -51,7 +55,7 @@ test('a message to the assistant carries the list of findings; an accepted findi
   expect(open.indexOf('Statik-Warnungen')).toBeLessThan(open.indexOf('## Befunde der Prüfungen'))
 
   // the person accepts it, with a reason: an entry in the entries file
-  await row.locator('button').first().click()
+  await openFinding(row)
   await row.getByTestId('finding-accept').click()
   await row.getByTestId('finding-reason-input').fill('Nut wird vor Ort gefräst')
   await row.getByTestId('finding-reason-input').press('Enter')

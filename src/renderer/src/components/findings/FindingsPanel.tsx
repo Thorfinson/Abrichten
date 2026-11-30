@@ -1,24 +1,22 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
 import { printHtml } from '../../utils/printHtml'
 import {
   ATTENTION, FINDING_KINDS, SEVERITIES, SEVERITY_STATE, filterFindings, findingCounts,
   type Finding, type FindingKind, type FindingState, type Severity
 } from '../../utils/findings'
-import { FINDING_STATES, boardsById, findingMark, needsAttention, stateCounts } from '../../utils/findingStates'
+import { FINDING_STATES, boardsById, needsAttention, stateCounts } from '../../utils/findingStates'
+import { groupFindings } from '../../utils/findingGroups'
 import { oldNotes, type OldNote } from '../../utils/findingNotes'
 import { findingsHtml } from '../../utils/findingsDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { FIELD_CLASS, CHECK_CLASS, CloseButton, segmentClass } from '../ui/Dialog'
 import { useFindings } from './useFindings'
-import { openFindingDetail, showFindingPart } from './findingJump'
-import { acceptFinding, openDesignEntry, useAcceptBlocked } from './designFindings'
-import { useSeenFindings } from './seenFindings'
+import { acceptFinding, useAcceptBlocked } from './designFindings'
+import { FindingTree, type FindingTreeHandle, type TreeGroup } from './FindingTree'
 
 type SeverityChoice = 'attention' | 'all' | Severity
 /** Which findings by where the person stands with them: any, one state, or the notes an earlier version left in the file */
@@ -26,12 +24,21 @@ type StateChoice = 'any' | FindingState | 'earlier'
 
 const NOTE_BTN = 'rounded px-1.5 py-0.5 text-meta text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text'
 
+/** A list of at most this many findings opens unfolded: it fits without its summary level */
+const SHORT_LIST = 8
+
 /**
  * The one list of findings (decision 0180), docked beside the model: every check's findings with their severity, their
- * parts, a short reason and the step they belong to, worst first. Calm by default: only what needs attention (info,
- * such as the draft mark, under "All"). Filters by check and severity, and to the selected part. A click on a finding
- * shows its part in every view (the list stays open); "Open" goes to the view of its check. ↑/↓ go from finding to
- * finding, Enter opens, Esc closes. The views of the checks stay as they are.
+ * parts, a short reason and the step they belong to. Calm by default: only what needs attention (info, such as the
+ * draft mark, under "All"). Filters by check and severity, and to the selected part.
+ *
+ * It opens as a summary (decision 0334): one row per check with how many findings of each severity it has, the worst
+ * check first, folded. A check unfolds to its findings, and to a row per part where a part has several of them
+ * (utils/findingGroups); a filter that leaves one check unfolds it, and so does a list short enough to be read at once.
+ * A check that is still being worked out says so in its row. Only what is unfolded is in the page (FindingTree). A
+ * click on a finding shows its part in every view (the list stays open); "Open" goes to the view of its check. The
+ * list is a tree for the keyboard: ↑/↓ walk, →/← unfold and fold, Enter opens, Esc closes. The views of the checks
+ * stay as they are.
  *
  * Where the person stands with a finding (decision 0233): "Seen" marks one as looked at — it still counts, and the mark
  * is the window's, kept in no file —, "Accept …" asks for the reason and writes a decision into the entries file beside
@@ -48,7 +55,6 @@ export function FindingsPanel() {
   const setShow = useUIStore((s) => s.setShowFindingsPanel)
   const selected = useUIStore((s) => s.selectedBoardIds)
   const project = useProjectStore((s) => s.project)
-  const labels = usePartLabels()
   const list = useFindings()
 
   const [severity, setSeverity] = useState<SeverityChoice>('attention')
@@ -57,9 +63,7 @@ export function FindingsPanel() {
   const [onlyPart, setOnlyPart] = useState(false)
   // only the findings whose check says they are unsure (decision 0216)
   const [onlyUnsure, setOnlyUnsure] = useState(false)
-  const [current, setCurrent] = useState<string | null>(null)
-  // the finding whose reason is being typed, and the reason so far
-  const [accepting, setAccepting] = useState<{ key: string; reason: string } | null>(null)
+  const tree = useRef<FindingTreeHandle>(null)
   // why the window cannot accept a finding now (no project file held, entries it may not write, another workspace)
   const blocked = useAcceptBlocked()
   // opened for a part (from its card): only its findings, all severities
@@ -86,19 +90,19 @@ export function FindingsPanel() {
   }, [all, kind, severity, state, partId, onlyUnsure])
   const unsureCount = useMemo(() => all.filter((f) => f.certainty === 'unsure').length, [all])
   const kindsPresent = useMemo(() => FINDING_KINDS.filter((k) => all.some((f) => f.kind === k)), [all])
+  // the list as its checks, worst first; a check not worked out yet has its row too, also without a finding
+  const groups = useMemo((): TreeGroup[] => {
+    if (!list || state === 'earlier') return []
+    const pending = list.pending.filter((k) => kind === 'all' || k === kind)
+    return groupFindings(shown, pending).map((g) => ({ ...g, id: g.kind, label: t(`findings.kind.${g.kind}`) }))
+  }, [list, shown, state, kind, t])
+  // one check left by the filters, or a list short enough to read at once: unfolded as it opens
+  const unfolded = shown.length <= SHORT_LIST || groups.filter((g) => g.findings.length > 0).length === 1
+  const groupOpen = useCallback(() => unfolded, [unfolded])
+  const present = useCallback(() => all.map((f) => f.key), [all])
 
   if (!show) return null
 
-  const names = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)]))
-  const part = (id: string): string => names.get(id) ?? id
-  const at = shown.findIndex((f) => f.key === current)
-  const go = (f: Finding | undefined): void => {
-    if (!f) return
-    setCurrent(f.key)
-    showFindingPart(f)
-    document.querySelector(`[data-finding-key="${CSS.escape(f.key)}"]`)?.scrollIntoView({ block: 'nearest' })
-  }
-  const step = (dir: 1 | -1): void => go(shown[at < 0 ? (dir > 0 ? 0 : shown.length - 1) : Math.max(0, Math.min(shown.length - 1, at + dir))])
   const print = (): void => {
     if (!list) return
     // with the project's release mark, as every workshop document (utils/findingsDocument): the export command's page
@@ -114,19 +118,9 @@ export function FindingsPanel() {
     })
     printHtml(findingsHtml(project, list, printed, { t: tr, lang, release: releaseMarkOf(project, tr, lang) }))
   }
-  // seen: the window's mark on the finding as it is now (./seenFindings), in no file; false takes it away
-  const see = (f: Finding, on: boolean): void => {
-    const marks = useSeenFindings.getState()
-    if (on) marks.mark(project.id, f.key, findingMark(f, boardsById(project)), all.map((x) => x.key))
-    else marks.unmark(project.id, f.key)
-  }
   // what an acceptance says, without a value: the finding's own words are read from the list, live
   const statement = (f: Pick<Finding, 'kind'>): string => t('findings.accept.statement', { kind: t(`findings.kind.${f.kind}`) })
-  const accept = (f: Finding): void => {
-    if (!accepting || accepting.key !== f.key || !accepting.reason.trim()) return
-    void acceptFinding(f.key, statement(f), accepting.reason).then((ok) => { if (ok) setAccepting(null) })
-  }
-  // why this finding cannot be accepted at all, or now; null: it can
+  // why a finding an earlier note was written on cannot be accepted at all, or now; null: it can
   const notAcceptable = (f: Finding): string | null => (f.kind === 'design' ? t('findings.accept.notForEntry') : f.byPlace ? t('findings.accept.byPlace') : blocked)
   // an accepted note of an earlier version becomes an entry, and then leaves the project file: one place for it
   const convert = (o: OldNote): void => {
@@ -158,20 +152,15 @@ export function FindingsPanel() {
       // it fills its pane of the right column, which gives it its width (components/layout/RightColumn, decision 0287)
       className="w-full flex-1 min-h-0 bg-chrome-bg text-chrome-text flex flex-col"
       onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        const tag = (e.target as HTMLElement).tagName
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (accepting) setAccepting(null); else setShow(false); return }
-        if (tag === 'SELECT' || tag === 'INPUT') return
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); step(e.key === 'ArrowDown' ? 1 : -1) }
-        if (e.key === 'Enter' && at >= 0 && !(e.target as HTMLElement).closest('[data-note-actions]')) { e.preventDefault(); e.stopPropagation(); openFindingDetail(shown[at]) }
-      }}
+      // Esc anywhere in the pane closes the list (a reason being typed takes its own Esc, components/findings/FindingRow)
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setShow(false) } }}
     >
       <div className="flex items-center gap-1.5 h-9 px-3 border-b border-chrome-border shrink-0">
         <h2 className="text-xs font-semibold flex-1">{t('findings.title')}</h2>
         <span className="text-meta text-chrome-muted tabular-nums" data-testid="findings-shown">{t('findings.shownOf', { shown: total, total: all.length })}</span>
-        <button type="button" onClick={() => step(-1)} disabled={!shown.length} aria-label={t('findings.prev')} title={t('findings.prev')}
+        <button type="button" onClick={() => tree.current?.step(-1)} disabled={!shown.length} aria-label={t('findings.prev')} title={t('findings.prev')}
           className="w-6 h-6 rounded text-chrome-secondary hover:bg-chrome-hover disabled:opacity-30">‹</button>
-        <button type="button" onClick={() => step(1)} disabled={!shown.length} aria-label={t('findings.next')} title={t('findings.next')}
+        <button type="button" onClick={() => tree.current?.step(1)} disabled={!shown.length} aria-label={t('findings.next')} title={t('findings.next')}
           className="w-6 h-6 rounded text-chrome-secondary hover:bg-chrome-hover disabled:opacity-30">›</button>
         <CloseButton onClose={() => setShow(false)} size="sm" />
       </div>
@@ -208,12 +197,13 @@ export function FindingsPanel() {
         </div>
       </div>
 
-      {/* The findings, worst first — or the notes an earlier version left in the project file */}
-      <ol className="flex-1 min-h-0 overflow-y-auto py-1" data-testid="findings-list">
-        {!list && <li className="px-3 py-2 text-xs text-chrome-muted">{t('findings.hudPending')}</li>}
-        {list && state !== 'earlier' && shown.length === 0 && <li className="px-3 py-2 text-xs text-chrome-muted" data-testid="findings-empty">{t('findings.empty')}</li>}
+      {/* The findings by check, worst check first — or the notes an earlier version left in the project file */}
+      <div className="flex-1 min-h-0 overflow-y-auto py-1" data-testid="findings-scroll">
+        {!list && <p className="px-3 py-2 text-xs text-chrome-muted" data-testid="findings-computing">{t('findings.hudPending')}</p>}
+        {/* nothing found is said only once every check of the list is worked out: until then its rows say what is not */}
+        {list && state !== 'earlier' && shown.length === 0 && groups.length === 0 && <p className="px-3 py-2 text-xs text-chrome-muted" data-testid="findings-empty">{t('findings.empty')}</p>}
         {state === 'earlier' && (
-          <>
+          <ul data-testid="findings-earlier">
             <li className="px-3 py-1.5 text-meta text-chrome-muted flex items-start gap-2">
               <span className="flex-1">{t('findings.earlier.intro')}</span>
               <button type="button" className={NOTE_BTN} data-testid="findings-earlier-clear"
@@ -244,79 +234,14 @@ export function FindingsPanel() {
                 </li>
               )
             })}
-          </>
+          </ul>
         )}
-        {shown.map((f) => {
-          const c = STATE_CLASSES[SEVERITY_STATE[f.severity]]
-          const on = f.key === current
-          const st = f.state ?? 'open'
-          const typing = accepting?.key === f.key
-          const why = notAcceptable(f)
-          // the entry that accepts it, or accepted it before it changed
-          const entry = (f.acceptance ?? f.changed)?.entryId
-          return (
-            <li key={f.key} data-finding-key={f.key} data-testid="finding" data-kind={f.kind} data-severity={f.severity} data-certainty={f.certainty} data-state={st}
-              className={`group px-3 py-1.5 text-[11px] border-l-2 ${on ? `bg-chrome-surface ${c.border}` : 'border-transparent hover:bg-chrome-surface/60'} ${st === 'accepted' ? 'opacity-70' : ''}`}>
-              <div className="flex items-start gap-2">
-                <button type="button" className="flex-1 min-w-0 text-left flex items-start gap-2" onClick={() => go(f)}
-                  title={f.partIds.length ? t('findings.toPart') : undefined} aria-current={on || undefined}>
-                  <span aria-hidden="true" className={`mt-1 w-2 h-2 shrink-0 rounded-full ${st === 'accepted' ? 'border border-chrome-muted' : c.dot}`} />
-                  <span className="min-w-0">
-                    <span className={`block section-label ${c.soft}`}>
-                      {t(`findings.severity.${f.severity}`)} · {t(`findings.kind.${f.kind}`)}{f.step !== undefined ? ` · ${t('findings.step', { n: f.step + 1 })}` : ''}
-                      {f.certainty === 'unsure' ? <span className="text-chrome-muted" title={t('findings.certainty.unsureTitle')} data-testid="finding-certainty"> · {t('findings.certainty.unsure')}</span> : null}
-                      {st !== 'open' ? <span className="text-chrome-muted" data-testid="finding-state"> · {t(`findings.state.${st}`)}</span> : null}
-                    </span>
-                    <span className="block text-chrome-secondary break-words">{f.text}</span>
-                  </span>
-                </button>
-                <button type="button" onClick={() => openFindingDetail(f)} data-testid="finding-open"
-                  title={t(`findings.detail.${f.detail.view}`)}
-                  className="shrink-0 rounded px-1.5 py-0.5 text-meta text-chrome-muted hover:bg-chrome-hover hover:text-chrome-text">
-                  {t('findings.toDetail')}
-                </button>
-              </div>
-              {/* the entry that accepts it with its reason, and what can be said now */}
-              {f.acceptance && (
-                <p className="pl-4 mt-0.5 text-meta text-chrome-muted break-words" data-testid="finding-reason" data-entry={f.acceptance.entryId}>
-                  <span className="font-mono">{f.acceptance.entryId}</span> · {t('findings.note.reason')}: {f.acceptance.reason}
-                </p>
-              )}
-              {f.changed && (
-                <p className={`pl-4 mt-0.5 text-meta break-words ${STATE_CLASSES.warning.soft}`} data-testid="finding-changed" data-entry={f.changed.entryId}>
-                  {t('findings.accept.changed', { entry: f.changed.entryId })} · {t('findings.note.reason')}: {f.changed.reason}
-                </p>
-              )}
-              {typing ? (
-                <div className="pl-4 mt-1 flex items-center gap-1" data-note-actions>
-                  <input
-                    type="text" autoFocus value={accepting.reason} placeholder={t('findings.note.reasonPlaceholder')} aria-label={t('findings.note.reason')}
-                    onChange={(e) => setAccepting({ key: f.key, reason: e.target.value })}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); accept(f) } }}
-                    className={`${FIELD_CLASS} flex-1 min-w-0 py-0.5! text-meta!`} data-testid="finding-reason-input" />
-                  <button type="button" className={NOTE_BTN} disabled={!accepting.reason.trim()} onClick={() => accept(f)} data-testid="finding-accept-ok">{t('findings.note.ok')}</button>
-                  <button type="button" className={NOTE_BTN} onClick={() => setAccepting(null)}>{t('findings.note.cancel')}</button>
-                </div>
-              ) : (
-                <div data-note-actions className={`pl-4 mt-0.5 gap-1 ${on ? 'flex' : 'hidden group-hover:flex group-focus-within:flex'}`}>
-                  {st === 'open' && <button type="button" className={NOTE_BTN} title={t('findings.note.seenTitle')} onClick={() => see(f, true)} data-testid="finding-seen">{t('findings.note.seen')}</button>}
-                  {st !== 'accepted' && f.kind !== 'design' && (
-                    <button type="button" className={`${NOTE_BTN} disabled:opacity-40`} disabled={!!why} title={why ?? t('findings.note.acceptTitle')}
-                      onClick={() => { setCurrent(f.key); setAccepting({ key: f.key, reason: '' }) }} data-testid="finding-accept">{t('findings.note.accept')}</button>
-                  )}
-                  {st === 'seen' && <button type="button" className={NOTE_BTN} title={t('findings.note.reopenTitle')} onClick={() => see(f, false)} data-testid="finding-reopen">{t('findings.note.reopen')}</button>}
-                  {entry && <button type="button" className={NOTE_BTN} title={t('findings.accept.entryTitle', { entry })} onClick={() => openDesignEntry(entry)} data-testid="finding-entry">{t('findings.accept.entry', { entry })}</button>}
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ol>
+        {/* always there, also while the list is worked out anew after a change: what was unfolded stays unfolded */}
+        <FindingTree ref={tree} label={t('findings.title')} groups={groups} groupOpen={groupOpen} partsOpen={unfolded} present={present}
+          testId="findings-list" groupTestId="findings-check" findingTestId="finding" onEscape={() => setShow(false)} />
+      </div>
 
       <div className="px-3 py-2 border-t border-chrome-border space-y-1 shrink-0 text-meta text-chrome-hint">
-        {list && list.pending.length > 0 && (
-          <p className={STATE_CLASSES.unknown.soft} data-testid="findings-pending">{t('findings.pending', { kinds: list.pending.map((k) => t(`findings.kind.${k}`)).join(', ') })}</p>
-        )}
         {list && list.absent.length > 0 && <p data-testid="findings-absent">{t('findings.absent', { kinds: list.absent.map((k) => t(`findings.kind.${k}`)).join(', ') })}</p>}
         {waiting.length > 0 && <p className={STATE_CLASSES.unknown.soft} data-testid="findings-waiting">{t('findings.accept.waiting', { count: waiting.length })}</p>}
         <p>{t('findings.limits')}</p>
