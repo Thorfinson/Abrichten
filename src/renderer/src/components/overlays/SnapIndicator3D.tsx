@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { CANVAS } from '../canvasTheme'
 import { useFrame } from '@react-three/fiber'
 import { useUIStore } from '../../store/useUIStore'
 import * as THREE from 'three'
@@ -30,17 +31,17 @@ export function SnapIndicator3D() {
       {/* Horizontal arm */}
       <mesh>
         <boxGeometry args={[R * 2, T, T]} />
-        <meshBasicMaterial ref={matRef} color="#f59e0b" transparent opacity={0.9} depthTest={false} />
+        <meshBasicMaterial ref={matRef} color={CANVAS.accent} transparent opacity={0.9} depthTest={false} />
       </mesh>
       {/* Vertical arm */}
       <mesh>
         <boxGeometry args={[T, R * 2, T]} />
-        <meshBasicMaterial color="#f59e0b" transparent opacity={0.9} depthTest={false} />
+        <meshBasicMaterial color={CANVAS.accent} transparent opacity={0.9} depthTest={false} />
       </mesh>
       {/* Center dot */}
       <mesh>
         <sphereGeometry args={[T * 1.5, 8, 8]} />
-        <meshBasicMaterial color="#f59e0b" transparent opacity={0.9} depthTest={false} />
+        <meshBasicMaterial color={CANVAS.accent} transparent opacity={0.9} depthTest={false} />
       </mesh>
     </group>
   )

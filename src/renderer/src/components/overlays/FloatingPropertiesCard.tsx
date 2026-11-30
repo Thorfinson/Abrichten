@@ -153,7 +153,7 @@ function EdgeBandingPicker({ board, show, onChange }: { board: Board; show: Show
               title={t('func.edgeTitle', { edge: k.toUpperCase(), len: len(k) })}
               onClick={() => onChange({ ...eb, [k]: !on })}
               className={`absolute ${SIDE_PLACE[sideOf[k]]} flex items-center justify-center rounded-sm text-meta font-mono leading-none transition-colors outline-none focus-visible:ring-1 focus-visible:ring-action ${
-                on ? 'bg-accent text-chrome-deep font-bold' : 'bg-white/8 text-chrome-hint hover:bg-white/15 hover:text-white/80'
+                on ? 'bg-action text-action-text font-bold' : 'bg-white/8 text-chrome-hint hover:bg-white/15 hover:text-white/80'
               }`}
             >
               {label}

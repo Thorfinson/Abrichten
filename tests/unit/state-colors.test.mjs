@@ -98,19 +98,12 @@ function rawColours(text) {
 
 /** Views that still keep colours of their own, and why. Migrate one and take it off this list. */
 const KNOWN_LEFT = {
-  'components/canvasTheme.ts': 'axis, measuring tool and dimension colours of the viewport, not states',
+  'components/canvasTheme.ts': 'axis and dimension colours of the viewport, not states (the measuring tools left the state hexes, decision 0298)',
   'components/overlays/TranslateHandles3D.tsx': 'axis colours of the handles (x red, y green, z blue), not states',
   'components/overlays/RotationHandle3D.tsx': 'axis colours of the handles (x red, y green, z blue), not states',
   'components/overlays/ResizeHandles3D.tsx': 'axis colours of the handles (x red, y green, z blue), not states',
-  'components/overlays/jointColors.ts': 'one colour per joint type (decision of E29), not states',
-  'components/overlays/SnapIndicator3D.tsx': 'the craft accent of snapping, not a state',
   'services/static-calc.ts': 'the utilisation scale of the heat map (green to red), a scale, not states',
-  'utils/drillingDiagram.ts': 'one colour per drilling source, not states',
-  'components/views3d/RoomFindings3D.tsx': 'room findings in 3D: not yet migrated (room area)',
-  'components/views3d/RoomGap3D.tsx': 'gaps to the wall in 3D: not yet migrated (room area)',
-  'components/views3d/Board3D.tsx': 'the board body: not yet migrated (editing area)',
-  'components/views3d/Machining3D.tsx': 'machining inlays: not yet migrated (editing area)',
-  'components/ai/ChatPanel.tsx': 'not yet migrated'
+  'utils/drillingDiagram.ts': 'one colour per drilling source, not states'
 }
 
 test('no view writes a state colour of its own outside the palette; the list of those left only shrinks', async () => {
@@ -126,7 +119,7 @@ test('no view writes a state colour of its own outside the palette; the list of 
   const clean = Object.keys(KNOWN_LEFT).filter((f) => !(f in offenders))
   assert.deepEqual(clean, [], 'these no longer keep colours of their own: take them off KNOWN_LEFT')
   // the scan is not blind: the files it knows to keep colours of their own are found
-  assert.ok(Object.keys(offenders).length >= 10, `only ${Object.keys(offenders).length} files found`)
+  assert.ok(Object.keys(offenders).length >= 5, `only ${Object.keys(offenders).length} files found`)
 })
 
 test('the HUD, the 3D overlays, the layout, the findings, the workspaces and the release mark take their state colours from the palette', async () => {

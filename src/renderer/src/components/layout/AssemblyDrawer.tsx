@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore, type AssemblyDrop } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
@@ -432,7 +433,7 @@ export function AssemblyDrawer() {
                 data-suggested={suggested}
                 onClick={(e) => { e.stopPropagation(); setEditingShortId(assembly.id) }}
                 className={`shrink-0 truncate rounded px-1 text-label font-mono font-normal border ${suggested ? 'max-w-[3.5rem]' : 'max-w-[5.5rem]'} ${
-                  twice ? 'border-transparent bg-accent-dim/70 text-accent-text'
+                  twice ? `border-transparent ${STATE_CLASSES.warning.bg} ${STATE_CLASSES.warning.soft}`
                     : suggested ? 'border-dashed border-chrome-divider italic text-chrome-hint hover:text-chrome-text'
                     : 'border-transparent bg-chrome-surface text-chrome-muted hover:text-chrome-text'
                 }`}

@@ -20,13 +20,19 @@ export const CANVAS = {
   dimExtension: '#71717a',
   /** Assembly / large-selection overall dimension */
   dimAssembly: '#fb923c',
-  measureDistance: '#f87171',
-  measureAngle: '#c4b5fd',
-  measureArea: '#6ee7b7',
+  /** The measuring tools: hues no state uses (decision 0298) — they were the critical red, the unknown violet and the
+   *  released green */
+  measureDistance: '#f0abfc',
+  measureAngle: '#93c5fd',
+  measureArea: '#bef264',
   collision: '#f87171',
   /** The room's elements (spec 07): one desaturated cool tone, no state and no workspace's hue (decision 0289);
    *  mirrors --color-room in index.css */
-  room: '#7fa29a'
+  room: '#7fa29a',
+  /** The craft accent (snapping, the grain): mirrors --color-accent in index.css (decision 0298) */
+  accent: '#c8a27c',
+  /** The assembly workspace's hue (its current step's parts): mirrors --color-ws-assembly in index.css */
+  wsAssembly: '#f472b6'
 } as const
 
 /**

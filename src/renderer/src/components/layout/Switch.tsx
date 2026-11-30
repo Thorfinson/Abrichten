@@ -1,5 +1,5 @@
 /** Track + knob of an on/off switch. Purely visual: put it inside the element carrying role="switch". */
-export function SwitchTrack({ on, tone = 'accent' }: { on: boolean; tone?: 'accent' | 'action' }) {
+export function SwitchTrack({ on, tone = 'action' }: { on: boolean; tone?: 'accent' | 'action' }) {
   // a switch is no state: on is the action blue (or the craft accent), never a state colour (utils/stateColors)
   const onColour = tone === 'action' ? 'bg-action' : 'bg-accent'
   return (

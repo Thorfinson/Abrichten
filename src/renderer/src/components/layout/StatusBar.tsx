@@ -49,7 +49,7 @@ function StatusSwitch({ on, onClick, label, title, icon }: {
         on ? 'text-chrome-text' : 'text-chrome-muted hover:text-chrome-secondary'
       }`}
     >
-      <Icon name={icon} className={`w-3.5 h-3.5 ${on ? 'text-accent' : ''}`} />
+      <Icon name={icon} className={`w-3.5 h-3.5 ${on ? 'text-action-hover' : ''}`} />
       <span className="text-[11px] font-medium">{label}</span>
       <SwitchTrack on={on} />
     </button>

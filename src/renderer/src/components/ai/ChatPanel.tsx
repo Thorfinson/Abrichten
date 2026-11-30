@@ -476,7 +476,7 @@ function MessageBubble({
           <Button
             size="sm"
             onClick={() => onApply(message.actions!, msgIdx)}
-            className={`mt-2 w-full ${message.actionsApplied ? 'text-success' : 'ring-1 ring-ai/50'}`}
+            className={`mt-2 w-full ${message.actionsApplied ? 'text-chrome-muted' : 'ring-1 ring-ai/50'}`}
           >
             {message.actionsApplied
               ? `↻ ${t('ai.chat.apply')} (${message.actions.boards.length} Boards)`
