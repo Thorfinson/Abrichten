@@ -127,5 +127,6 @@ test('one word leaves the assembly and the manufacturing workspace', async ({ pa
   const word = (await band.getByRole('button').textContent())!.trim()
   expect(word).toMatch(/^(Verlassen|Exit)$/)
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('manufacturing'))
-  await expect(page.getByTestId('manufacturing-band').getByRole('button')).toHaveText(word)
+  // (the manufacturing band also holds the way to the release gate, decision 0329: its leave button by its name)
+  await expect(page.getByTestId('manufacturing-band').getByRole('button', { name: word, exact: true })).toBeVisible()
 })
