@@ -101,7 +101,7 @@ test('the key is kept by the system\'s key store: no file holds it in plain text
     // kept through the operating system's key store, and said so
     await expect(key.getByTestId('assistant-key-state')).toHaveText(/^Ein Schlüssel ist gesetzt \(er endet auf WXYZ\)\. Er liegt im Schlüsselspeicher dieses Rechners, nie als Klartext, und das Fenster hält ihn nie\./)
     // the desktop app has the endpoint of one's own, which a browser has not
-    await expect(section.getByRole('group', { name: 'Anbieter' }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter', 'Eigener Endpunkt (OpenAI-kompatibel)', 'Stand-in'])
+    await expect(section.getByRole('group', { name: 'Anbieter' }).getByRole('button')).toHaveText(['Anthropic', 'OpenRouter', 'Google', 'OpenAI', 'Eigener Endpunkt (OpenAI-kompatibel)', 'Stand-in'])
     await expect(section.getByTestId('assistant-desktop-only')).toHaveCount(0)
 
     // no file under the profile folder holds the key in plain text; the app's own file holds what the key store made of it

@@ -1,6 +1,6 @@
 # 0183. The assembly workspace has three levels; a step that cannot be undone gets a hold point
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0324](0324-a-step-is-read-first-planning-is-one-click-away-and-the-overview-is-a-filter.md) (the overview is a filter with the steps it matches, not the list of all steps; the breadcrumbs) and [0325](0325-a-hand-move-draws-its-pictures-without-asking.md) (a hand move draws its pictures without asking).
 - **Code:** `utils/assemblyLevels.ts` (`stepMarksOf`, `stepTraits`, `cannotBeUndone`, `jointsOfLine`, `partsOfLine`), `components/panels/AssemblyLevels.tsx` (`LevelCrumbs`, `AssemblyOverview`, `HoldPoint`, `AssemblyHandgrip`), `components/panels/AssemblyModePanel.tsx`, `store/useUIStore.ts` (`assemblyLevel`, `assemblyFocus`, `setAssemblyLevel`)
 - **Guard:** `tests/unit/assembly-levels.test.mjs`, `tests/e2e/137-assembly-levels.spec.ts`
 

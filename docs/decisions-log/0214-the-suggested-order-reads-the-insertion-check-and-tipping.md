@@ -1,6 +1,6 @@
 # 0214. The suggested order reads the insertion check and tipping; a suggested step says how it joins its parts
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0336](0336-the-suggested-order-keeps-a-kind-of-work-together-and-does-not-depend-on-what-the-statics-can-rate.md) and [0337](0337-a-suggestion-is-measured-by-the-apps-own-checks-and-names-its-steps-by-what-they-install.md): the orders are measured as a whole by the checks of their steps instead of a change being taken one criterion at a time; a part that would make what stands tip is held back, which replaces the choice between two groups; a split group's steps say which instead of counting.
 - **Code:** `utils/assemblySteps.ts` (`suggestSteps`, `insertionOrder`, `builtStatics`, `joiningOf`, `SuggestOptions.insertion`, `.tipping`), `utils/insertionWays.ts` (`insertionOf`: the insertion check's geometry without the steps), `utils/insertionPaths.ts` (asks it for the planned steps), `utils/buildStates.ts` (`buildState` reads `builtStatics`), `components/panels/AssemblyModePanel.tsx` (`stepTitle`), words under `montage.join`
 - **Guard:** `tests/unit/assembly-order-insertion.test.mjs`; the earlier orders unchanged in `tests/unit/assembly-order.test.mjs`, `assembly-order-reach.test.mjs`, `assembly-sequence.test.mjs`
 

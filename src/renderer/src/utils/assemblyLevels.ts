@@ -40,6 +40,52 @@ export function stepTraits(checks: StepChecks, fasteners: readonly FastenerLine[
   return [...out]
 }
 
+// ── The overview (level 1): what the step list does not answer (decision 0324) ─────────────────────────────────────
+
+/**
+ * What the overview shows of the plan: the steps a filter matches, each with what the filter is about. The step list
+ * on the left already lists every step; the overview answers which steps ask for something.
+ *  attention  a part that cannot be put in (or may not), a fastener the tool cannot reach: does not work as planned
+ *  support    a temporary support or a prop is needed
+ *  twoPeople  two people are needed, by weight or size
+ *  holdPoint  it cannot be undone: it glues, sets a slab of stone or glass, or installs a part cut to measure
+ *  all        every step
+ */
+export const OVERVIEW_FILTERS = ['attention', 'support', 'twoPeople', 'holdPoint', 'all'] as const
+export type OverviewFilter = (typeof OVERVIEW_FILTERS)[number]
+
+/** What the overview knows of a step without a run: who does it, whether it can be undone, how much goes in */
+export interface StepFacts { twoPeople: boolean; holdPoint: boolean; parts: number; fasteners: number }
+
+/** The facts of a step from its check list and its fastener lines */
+export function stepFacts(checks: StepChecks, fasteners: readonly FastenerLine[], parts: number): StepFacts {
+  return {
+    twoPeople: !!checks.twoPeople, holdPoint: cannotBeUndone(stepTraits(checks, fasteners)), parts,
+    fasteners: fasteners.reduce((n, l) => n + (l.kind === 'fastener' ? l.qty : 0), 0)
+  }
+}
+
+/**
+ * The steps (by index) a filter of the overview matches. `marks`: the marks of every step from the checks worked out
+ * in the background (stepMarksOf), or null while they are — then a filter that reads them answers null: not known
+ * yet, never "no step" (never a false OK).
+ */
+export function overviewSteps(filter: OverviewFilter, facts: readonly StepFacts[], marks: readonly (readonly StepMarkLevel[])[] | null): number[] | null {
+  const all = facts.map((_, i) => i)
+  switch (filter) {
+    case 'attention': return marks ? all.filter((i) => (marks[i] ?? []).some((m) => m.kind !== 'support')) : null
+    case 'support': return marks ? all.filter((i) => (marks[i] ?? []).some((m) => m.kind === 'support')) : null
+    case 'twoPeople': return all.filter((i) => facts[i].twoPeople)
+    case 'holdPoint': return all.filter((i) => facts[i].holdPoint)
+    case 'all': return all
+  }
+}
+
+/** How many steps each filter matches; null: being worked out */
+export function overviewCounts(facts: readonly StepFacts[], marks: readonly (readonly StepMarkLevel[])[] | null): Record<OverviewFilter, number | null> {
+  return Object.fromEntries(OVERVIEW_FILTERS.map((f) => [f, overviewSteps(f, facts, marks)?.length ?? null])) as Record<OverviewFilter, number | null>
+}
+
 /** What a step does that cannot be undone (decision 0215): it glues, it sets a slab of stone or glass, it installs a
  *  part that is cut to measure on site. Such a step gets a hold point with more help. */
 export const IRREVERSIBLE = ['glue', 'brittle', 'toMeasure'] as const satisfies readonly StepTrait[]
@@ -54,6 +100,29 @@ export function jointsOfLine(joints: readonly Joint[], line: FastenerLine, withN
     if (line.kind === 'joint') return fasteners.length === 0 && j.type === line.jointType
     return fasteners.some((f) => f.type === line.type && f.diameter === line.diameter && f.length === line.length && f.headType === line.headType)
   })
+}
+
+/** A step lists its fastener lines one by one up to this many; more are grouped by what they are */
+export const FASTENER_LINES_SHOWN = 6
+
+/** Fastener lines of one kind and size (their label), with their pieces summed; each line keeps its place in the
+ *  step's list (the hand move of a line is asked for by it) */
+export interface FastenerGroup { label: string; qty: number; lines: { line: FastenerLine; index: number }[] }
+
+/**
+ * The fastener lines of a step as the step panel lists them: one by one while they are few, else those of the same
+ * kind and size as one group with its count — "12 × Glued", its lines (they differ by the joints' notes) a click
+ * away. A kind with one line stays that line. The order is the lines' own.
+ */
+export function fastenerGroups(lines: readonly FastenerLine[], labelOf: (l: FastenerLine) => string, max = FASTENER_LINES_SHOWN): FastenerGroup[] {
+  const each = lines.map((line, index) => ({ line, index, label: labelOf(line) }))
+  if (lines.length <= max) return each.map((x) => ({ label: x.label, qty: x.line.qty, lines: [{ line: x.line, index: x.index }] }))
+  const out: FastenerGroup[] = []
+  for (const x of each) {
+    const group = out.find((g) => g.label === x.label)
+    if (group) { group.qty += x.line.qty; group.lines.push({ line: x.line, index: x.index }) } else out.push({ label: x.label, qty: x.line.qty, lines: [{ line: x.line, index: x.index }] })
+  }
+  return out
 }
 
 /** The parts a fastener line joins, each once, in the order of the step's parts */

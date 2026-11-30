@@ -157,6 +157,8 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'utils/findings.ts': 'names a finding about a cutout by the cutout\'s id, which stays when another cutout goes (decision 0233); places none',
     // the modelling tools (decisions 0150, 0151, 0158): they change the stored list, and place through faceCutout / cutoutPlace
     'store/useProjectStore.ts': 'adds a notch to a part, changes one cutout of the list (notchAround, updateCutout)',
+    // the door a script and the assistant change the design through (spec 11): the rule came out of scripts/edit-project.mjs
+    'store/projectActions.ts': 'the ids a request names for new cutouts of a part, checked against those the part has; places none',
     'utils/bulkEdit.ts': 'says which cutouts of a stretched part keep their place, each read through faceCutout',
     'utils/notchAround.ts': 'checks the new notch with the part\'s others through cutoutProblems',
     'utils/splitPart.ts': 'shares them out over the two pieces, each read through faceCutout and stored through storedFromFace',

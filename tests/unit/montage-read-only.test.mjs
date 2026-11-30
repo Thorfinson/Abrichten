@@ -153,6 +153,9 @@ const PLAN_ACTIONS = {
   removeAssemblyStep: ['s1'],
   moveAssemblyStep: ['s2', 0],
   assignBoardsToStep: [['a2'], 's1'],
+  // a suggested order, and whether the order is a suggestion or confirmed (decision 0338): part of the plan
+  applySuggestedSteps: [[{ id: 's9', title: 'Neu', boardIds: ['a2'] }]],
+  setAssemblyOrderState: ['confirmed'],
   setProjectName: ['Neu'],
   setDisplayUnit: ['cm'],
   setLanguage: ['en'],

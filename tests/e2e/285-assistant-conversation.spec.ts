@@ -45,14 +45,14 @@ test('an answer is written as it comes, a tool it names is answered, and every a
   await expect(answers.nth(1).getByTestId('chat-text')).toHaveText('Der Wandschrank hat sechs Teile.')
   await expect(chat.getByRole('textbox')).toBeEnabled()
 
-  // the tool the answer named: in this build the assistant has no such tool, so the call is answered as an error —
-  // answered, not dropped — and the conversation went on
+  // the tool the answer named: the assistant has no such tool, so the call is answered as an error, with the tools
+  // there are (the door's, assistant/tools.ts) — answered, not dropped — and the conversation went on
   await expect(answers.nth(0).getByTestId('chat-tools').locator('li')).toHaveAttribute('data-state', 'failed')
   await expect(answers.nth(0).getByTestId('chat-tools')).toContainText('count_parts')
   const asked = await standInLog(page)
   expect(asked).toHaveLength(2)
   expect(asked[1].messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool'])
-  expect(asked[1].messages[2].answers).toEqual([{ callId: expect.any(String), name: 'count_parts', ok: false, text: 'There is no tool "count_parts". The tools are: none.' }])
+  expect(asked[1].messages[2].answers).toEqual([{ callId: expect.any(String), name: 'count_parts', ok: false, text: expect.stringMatching(/^There is no tool "count_parts"\. The tools are: project_outline, find_parts, .*propose_changes, propose_entries\.$/) }])
   // every request of the run had the same start
   expect(asked[1].system).toEqual(asked[0].system)
 
@@ -230,7 +230,8 @@ test('describing a piece still creates boards in one undo step; a stopped answer
   const [asked] = await standInLog(page)
   expect(asked.system.stable).toMatch(/Moebelplanungs-Assistent|furniture planning assistant/)
   expect(asked.system.changing).toMatch(/Aktuelles Projekt|Current project/)
-  expect(asked.tools).toEqual([])
+  // and the tools of the door, which the old way of making boards stands beside until the conversation is told to propose
+  expect(asked.tools.map((t) => t.name)).toEqual(expect.arrayContaining(['project_outline', 'propose_changes']))
 
   // an answer the person stops: what came stays, and the stop is said
   await say(page, 'Und ein Sockel?')

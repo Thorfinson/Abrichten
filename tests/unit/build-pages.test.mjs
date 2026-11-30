@@ -64,7 +64,7 @@ test('the page\'s index.html: marked, and its policy connects to its own origin 
   assert.match(policyOf(source), /; connect-src 'self'; /)
   const page = webPageHtml(source, ['example-kitchen'])
   assert.deepEqual(markOf(page), { examples: ['example-kitchen'] })
-  assert.equal(policyOf(page), "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai; object-src 'none'; base-uri 'none'")
+  assert.equal(policyOf(page), "default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.openai.com; object-src 'none'; base-uri 'none'")
   // the providers' hosts and no other: no scheme alone, no wildcard, no local address, and scripts from its own folder only
   const connect = /connect-src ([^;]*);/.exec(policyOf(page))[1].split(' ')
   assert.deepEqual(connect, ["'self'", ...PROVIDER_HOSTS])
@@ -85,12 +85,13 @@ test('the page\'s index.html: marked, and its policy connects to its own origin 
 test('the script holds the list of the providers\' hosts, and refuses any other', async () => {
   const source = await readFile(join(ROOT, 'src', 'renderer', 'index.html'), 'utf8')
   // the list is the script's, and the app's providers offered on the web page name exactly these hosts
-  assert.deepEqual([...PROVIDER_HOSTS], ['https://api.anthropic.com', 'https://openrouter.ai'])
+  assert.deepEqual([...PROVIDER_HOSTS], ['https://api.anthropic.com', 'https://openrouter.ai', 'https://generativelanguage.googleapis.com', 'https://api.openai.com'])
   assert.deepEqual(webPageHosts(), [...PROVIDER_HOSTS].sort())
   // a provider with another host: nothing is published until its host is added to the script's list on purpose
   assert.throws(() => webPageHtml(source, [], [...PROVIDER_HOSTS, 'https://api.example.org']), (err) => err.code === 'hosts' && err.details.join() === 'https://api.example.org')
   // a host of the list that no provider uses any more: the policy names the providers' hosts and no other
-  assert.throws(() => webPageHtml(source, [], ['https://api.anthropic.com']), (err) => err.code === 'hosts' && err.details.join() === 'https://openrouter.ai')
+  assert.throws(() => webPageHtml(source, [], ['https://api.anthropic.com']), (err) => err.code === 'hosts' && err.details.join() === 'https://openrouter.ai,https://generativelanguage.googleapis.com,https://api.openai.com')
+  assert.throws(() => webPageHtml(source, [], PROVIDER_HOSTS.filter((h) => h !== 'https://api.openai.com')), (err) => err.code === 'hosts' && err.details.join() === 'https://api.openai.com')
   // a provider that is not offered on the web page (a custom endpoint: the person's own address) has no host in the policy
   assert.deepEqual(PROVIDERS.filter((p) => p.listed && !p.web).map((p) => [p.id, [...p.hosts]]), [['custom', []]])
   // the folder is not written either: the refusal is said as every other
@@ -99,7 +100,7 @@ test('the script holds the list of the providers\' hosts, and refuses any other'
     const renderer = await built(dir)
     const ok = await buildPages({ root: dir, renderer, out: join(dir, 'out', 'pages'), projects: join(dir, 'keine'), stamp: false })
     assert.equal(ok.ok, true, JSON.stringify(ok.error))
-    assert.match(policyOf(await readFile(join(dir, 'out', 'pages', 'index.html'), 'utf8')), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai;/)
+    assert.match(policyOf(await readFile(join(dir, 'out', 'pages', 'index.html'), 'utf8')), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai https:\/\/generativelanguage\.googleapis\.com https:\/\/api\.openai\.com;/)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
@@ -123,7 +124,7 @@ test('the folder to publish: the built page, marked, and the example\'s four fil
   assert.deepEqual(r.examples, ['example-kitchen'])
   const page = await readFile(join(out, 'index.html'), 'utf8')
   assert.deepEqual(markOf(page), { examples: ['example-kitchen'] })
-  assert.match(policyOf(page), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai;/)
+  assert.match(policyOf(page), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai https:\/\/generativelanguage\.googleapis\.com https:\/\/api\.openai\.com;/)
   assert.match(page, /src="\.\/assets\/index-abc\.js"/, 'relative paths: the folder may lie under any path of a host')
   for (const f of Object.values(NAMES)) assert.ok((await readFile(join(out, 'examples', EXAMPLE, f))).equals(await readFile(join(target, f))), f)
   assert.match(policyOf(await readFile(join(renderer, 'index.html'), 'utf8')), /; connect-src 'self'; /, 'the build itself is not changed')

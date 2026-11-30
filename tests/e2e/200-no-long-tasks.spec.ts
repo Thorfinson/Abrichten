@@ -103,8 +103,9 @@ test('the assembly workspace works the checks of every step out in the backgroun
     const ms = await page.evaluate(([b, t]) => new Promise<number>((done) => {
       const look = (): void => {
         const shown = window.__uiStore.getState().assemblyStep
-        const label = document.querySelector('[data-testid="assembly-levels"]')?.textContent ?? ''
-        if (shown !== b && label.includes(String(shown + 1))) requestAnimationFrame(() => done(performance.now() - t))
+        // the step's number stands in its heading (decision 0324), no longer in the breadcrumbs
+        const label = document.querySelector('[data-testid="assembly-step-label"]')?.textContent ?? ''
+        if (shown !== b && label.startsWith(`${shown + 1} /`)) requestAnimationFrame(() => done(performance.now() - t))
         else requestAnimationFrame(look)
       }
       look()

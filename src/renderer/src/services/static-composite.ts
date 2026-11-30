@@ -172,18 +172,24 @@ const quantityOf = (f: object): number => {
 
 const WORLD: Record<SectionMember['face']['thicknessAxis'], WorldAxis> = { width: 'x', height: 'y', depth: 'z' }
 
+/** The sections of a model as planned (planSections): their parts, and what they were read from */
+export interface SectionPlan {
+  /** Per section the indices of its parts, the part it is computed with first (sections) */
+  groups: number[][]
+  candidates: SectionCandidate[]
+  links: SectionLink[]
+}
+
 /**
- * Binds the sections of a model for one run of the statics (decision 0305): the part each is computed with takes the
- * supports and the layers of all its parts (those between them dropped: they are inside the section), and every other part
- * of it rests on that part alone, to hand on what reaches it. `pairs`: the pairs whose joints hold, with whether one is
- * glued (services/static-sim PairJoints); `joints`: the joints, for their fasteners; `free`: a part may be in a section
- * (see the head of this file). Returns what undoes it, so that what follows the run (what carries a part, its gaps, the
- * stability) reads each part's own supports again.
+ * The sections of a model (decision 0305), read once per run before who carries whom is decided, so that the parts of a
+ * section stand and are held as one body (services/static-bodies, decision 0316) and are then bound as the same sections
+ * (bindSections). `pairs`: the pairs whose joints hold, with whether one is glued (services/static-sim PairJoints);
+ * `joints`: the joints, for their fasteners; `free`: a part may be in a section (see the head of this file).
  */
-export function bindSections(
+export function planSections(
   members: SectionMember[], pairs: Iterable<{ a: string; b: string; holds: boolean; glued: boolean }>,
   joints: { boardA: string; boardB: string; fasteners?: object[] }[], free: (index: number) => boolean
-): () => void {
+): SectionPlan {
   // a lying part that is a layer of the board under it bends with that board (static-fe layers), never in a section
   const layered = new Set(members.flatMap((m) => m.layers.map((l) => l.index)))
   const key = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`)
@@ -194,8 +200,18 @@ export function bindSections(
     index: m.index, id: m.raw.id, box: m.box, lying: m.lying, thickness: WORLD[m.face.thicknessAxis], material: m.material?.id ?? '',
     grain: m.grain, grainUse: m.grainUse, free: !layered.has(m.index) && free(m.index)
   }))
+  return { groups: sections(candidates, links), candidates, links }
+}
+
+/**
+ * Binds the sections of a model for one run of the statics (decision 0305): the part each is computed with takes the
+ * supports and the layers of all its parts (those between them dropped: they are inside the section), and every other part
+ * of it rests on that part alone, to hand on what reaches it. `plan`: the sections (planSections). Returns what undoes it,
+ * so that what follows the run (what carries a part, its gaps, the stability) reads each part's own supports again.
+ */
+export function bindSections(members: SectionMember[], { groups, candidates, links }: SectionPlan): () => void {
   const saved: { m: SectionMember; supports: SectionMember['supports']; layers: SectionMember['layers']; braces: StaticBox[] }[] = []
-  for (const g of sections(candidates, links)) {
+  for (const g of groups) {
     const inside = new Set(g)
     const parts = g.map((i) => members[i])
     for (const m of parts) saved.push({ m, supports: m.supports, layers: m.layers, braces: m.braces })

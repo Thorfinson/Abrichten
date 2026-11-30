@@ -68,7 +68,8 @@ test('the suggestion builds bottom-up; split, merge and suggest from here, the c
   await page.waitForTimeout(800)
   await expect(list.getByTestId('assembly-step-mark')).toHaveCount(0)
 
-  // split the plinth step: two rails into a step of their own, right after it
+  // split the plinth step: two rails into a step of their own, right after it (the planning tools are behind "Edit")
+  await panel.getByTestId('assembly-edit').click()
   await page.evaluate(() => { const ui = window.__uiStore.getState(); ui.selectBoard('a', 'sockel1'); window.__uiStore.getState().toggleBoardSelection('a', 'sockel2') })
   await panel.getByTestId('assembly-split').click()
   let now = await steps(page)
@@ -110,9 +111,12 @@ test('a drawer box put in after the fronts can no longer be put in: said at its 
   const drawer = all.findIndex((s) => s.boardIds.includes('kasten'))
   expect(all[drawer + 1].boardIds).toContain('front0')
   await page.evaluate((i) => window.__uiStore.getState().setAssemblyStep(i), drawer)
+  await panel.getByTestId('assembly-edit').click()
   await panel.getByRole('button', { name: /^(Schritt später|Move later)$/ }).click()
   const insert = panel.getByTestId('assembly-step-insert')
-  await expect(insert).toContainText(/Schubkasten lässt sich nicht mehr einsetzen.*vor Schritt 10 einbauen|Schubkasten can no longer be put in.*before step 10/)
+  // the line names its part by a chip (its name is the chip's), with the lead in the state's colour
+  await expect(insert.locator('[data-kind="blocked"]')).toContainText(/Lässt sich nicht mehr einsetzen: .*vor Schritt 10 einbauen|Can no longer be put in: .*before step 10/)
+  await expect(insert.locator('[data-kind="blocked"]').getByRole('button', { name: /Schubkasten$/ })).toBeVisible()
   await expect(insert.locator('[data-warn]')).toHaveCount(1)
   const list = page.getByTestId('assembly-step-list')
   await expect.poll(() => list.getByTestId('assembly-step-mark').count()).toBe(1)
