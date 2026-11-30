@@ -29,7 +29,7 @@ const kindsOf = (p, steps) => steps.map((s) => stepWorkKind(s.boardIds.map((id) 
 const at = (steps, id) => steps.findIndex((s) => s.boardIds.includes(id))
 const graphOf = (p) => [...supportGraph(p).carriers].map(([id, on]) => [id, [...on].sort()])
 /** What the suggested order of the frame measures, by the checks of its steps */
-const MEASURED = { steps: 14, kindChanges: 9, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0, partsShutOut: 0, fastenersOutOfReach: 14, fastenersLeftToStep: 0 }
+const MEASURED = { steps: 16, kindChanges: 10, withSupport: 0, outOfReach: 3, cannotPutIn: 0, wayUnknown: 0, partsShutOut: 0, partsAfterTheirLoad: 0, fastenersOutOfReach: 14, fastenersLeftToStep: 0 }
 
 // ── What carries what is geometry and joints ────────────────────────────────────
 
@@ -40,10 +40,11 @@ test('the support graph is the same whatever the statics can rate: graded, ungra
   assert.deepEqual(graphOf(graded), graphOf(ungraded))
   assert.deepEqual(graphOf(plain), graphOf(ungraded))
   const { carriers } = supportGraph(graded)
-  // a sill lies on its pads and is screwed between its posts: fastened to what carries it, it needs the posts (its
-  // pads only share the load). Rated, its stiffness sends its load to the pads alone, which used to make them its
-  // carriers once the timber had a class
-  assert.deepEqual([...carriers.get('schwelle0')].sort(), ['pfosten0h', 'pfosten0v'])
+  // a sill lies on its pads and is screwed between its posts: it needs the posts it is fastened to, and the pads it
+  // lies on (decision 0339: a part is never installed after a part that rests on it; before, a part fastened to some
+  // of what carries it needed only those, and a sill was suggested before the pad under it). Rated, its stiffness
+  // sends its load to the pads alone; the graph is the same either way
+  assert.deepEqual([...carriers.get('schwelle0')].sort(), ['fuss0h', 'fuss0m', 'fuss0v', 'pfosten0h', 'pfosten0v'])
   assert.deepEqual([...carriers.get('pfosten0h')], ['fuss0h'], 'a post stands on its pad')
   assert.deepEqual([...carriers.get('fuss0h')], [], 'a pad stands on the floor')
   // the inner batten of the doubled beam hangs on the outer one, which lies on the front posts
@@ -71,18 +72,19 @@ test('the suggested order of the frame keeps a kind of work together and comes b
   const steps = suggested(p)
   assert.deepEqual(measurePlan({ ...p, assemblySteps: steps }), MEASURED)
   assert.deepEqual(kindsOf(p, steps), ['plinth', 'substructure', 'substructure', 'substructure', 'plinth', 'back', 'carcass', 'carcass', 'carcass',
-    'plinth', 'substructure', 'worktop', 'drawer', 'fronts'])
+    'plinth', 'substructure', 'substructure', 'plinth', 'worktop', 'drawer', 'fronts'])
   // the frame goes up in one go: no plinth cover between two of its bays, though the left one could go in after the first
   assert.ok(at(steps, 'blendeL') > at(steps, 'traegerA'))
-  assert.equal(at(steps, 'blendeL'), at(steps, 'blendeR'), 'both covers in one step, once the frame stands')
-  assert.deepEqual(steps[at(steps, 'blendeL')].boardIds, ['blendeL', 'blendeR'])
+  assert.deepEqual(steps[4].boardIds, ['blendeR'], 'the right cover once the frame stands')
   // the three bottoms one after the other: the batten that lies on the first bottom waits until the carcasses are done
   assert.ok(at(steps, 'anschlag') > at(steps, 'boden2'))
-  // the three returns, each for a part that could not go in before: the covers hang on the frame, a pad lies in the
-  // path of the tool until a side is screwed on from below, the batten lies on a bottom
+  // the returns, each for a part that could not go in before: the covers hang on the frame, a pad lies in the path of
+  // the tool until a side is screwed on from below, the batten lies on a bottom — and, since decision 0339, the first
+  // sill lies on that pad, so it waits for it (before, it was suggested with its bay, eight steps before the pad under
+  // it), and the left cover, which hides the sill's screws, waits for the sill
   assert.deepEqual(steps[9].boardIds, ['fuss0m'])
   assert.ok(at(steps, 'fuss0m') > at(steps, 'seiteL'))
-  assert.deepEqual(steps[10].boardIds, ['anschlag'])
+  assert.deepEqual(steps.slice(10, 13).map((s) => s.boardIds), [['schwelle0'], ['anschlag'], ['blendeL']])
   // and what carries a part still comes before it
   const { carriers } = supportGraph(p)
   for (const [id, on] of carriers) for (const c of on) assert.ok(at(steps, c) <= at(steps, id), `${c} carries ${id}`)
@@ -131,7 +133,8 @@ test('parts that carry each other in a loop go in together with their kind of wo
     board('tafel', [640, 500, 18], [0, 0, 700], { role: 'visible', materialId: 'multiplex-birke' })
   ], joints: [joint('riegelA', 'riegelB'), joint('riegelB', 'riegelC'), joint('riegelC', 'riegelD'), joint('riegelD', 'riegelA')] }] }
   const { carriers } = supportGraph(p)
-  assert.deepEqual(['riegelA', 'riegelB', 'riegelC', 'riegelD'].map((id) => [...carriers.get(id)]), [['riegelB'], ['riegelC'], ['riegelD'], ['riegelA']])
+  // each rail needs the rail its end rests on, and the post it lies on (decision 0339; before, only the rail it is dowelled to)
+  assert.deepEqual(['riegelA', 'riegelB', 'riegelC', 'riegelD'].map((id) => [...carriers.get(id)].sort()), [['pfostenA', 'riegelB'], ['pfostenB', 'riegelC'], ['pfostenC', 'riegelD'], ['pfostenD', 'riegelA']])
   const steps = suggested(p)
   // the rails of the frame take the two of the carcass with them (listed after them); the panel, which waits for
   // nothing, comes after. Before, the loop was taken up only when nothing else could go in: after the panel
@@ -168,7 +171,7 @@ test('the suggestion works out its orders, counts each as the checks count it, a
   // one order keeps every part within its kind of work, the other lets every part in the path of a tool wait
   assert.deepEqual(variants.map((v) => [v.wishes, v.held, v.order.length, v.shutOut, v.reach, v.withSupport, v.kindChanges, v.chosen]), [
     ['kind', false, 13, 0, 15, 0, 8, false],
-    ['all', false, 14, 0, 14, 0, 9, true]
+    ['all', false, 16, 0, 14, 0, 10, true]
   ])
   for (const v of variants) {
     const m = measurePlan({ ...p, assemblySteps: asSteps(v.order) })
@@ -179,7 +182,8 @@ test('the suggestion works out its orders, counts each as the checks count it, a
   assert.ok(variants.every((v) => !betterVariant(v, chosen)), 'none is better than the one taken')
   assert.deepEqual(suggested(p).map((s) => s.boardIds), chosen.order.map((d) => d.boardIds), 'and that one is what is suggested')
   // here the two differ by one pad: left with the other pads, it lies in the path of the tool when a side is screwed
-  // on from below (one fastener more out of reach); waiting for that joint, it costs one more change of kind
+  // on from below (one fastener more out of reach); waiting for that joint, it takes the sill that lies on it and the
+  // cover that hides the sill's screws with it: three steps and two changes of kind more
   const [kind, all] = variants
   const padAt = (v) => v.order.findIndex((d) => d.boardIds.includes('fuss0m'))
   assert.equal(padAt(kind), 0)

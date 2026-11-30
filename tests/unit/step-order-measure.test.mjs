@@ -74,9 +74,12 @@ test('the measure counts the steps as the step list marks them, from the checks 
   assert.equal(m.fastenersOutOfReach, reach.filter((r) => !r.sameStep).reduce((n, r) => n + r.count, 0))
   assert.equal(m.fastenersLeftToStep, reach.filter((r) => r.sameStep).reduce((n, r) => n + r.count, 0))
   assert.ok(m.fastenersOutOfReach >= m.outOfReach && m.fastenersLeftToStep > 0, `a part of the same step in the path is left to the order within the step: ${JSON.stringify(m)}`)
+  // the parts installed after a part that rests on them (decision 0339): every pad comes after what stands on it, and
+  // the frame after the top
+  assert.ok(m.partsAfterTheirLoad >= pads.length + 1, JSON.stringify(m))
   // the empty step is passed over: plinth (the covers lead the first step), substructure, plinth
   assert.deepEqual(kindsOf(p, steps), ['plinth', undefined, 'substructure', 'plinth'])
   assert.equal(m.kindChanges, 2)
   // without steps there is nothing to count
-  assert.deepEqual(measurePlan(p), { steps: 0, kindChanges: 0, withSupport: 0, outOfReach: 0, cannotPutIn: 0, wayUnknown: 0, partsShutOut: 0, fastenersOutOfReach: 0, fastenersLeftToStep: 0 })
+  assert.deepEqual(measurePlan(p), { steps: 0, kindChanges: 0, withSupport: 0, outOfReach: 0, cannotPutIn: 0, wayUnknown: 0, partsShutOut: 0, partsAfterTheirLoad: 0, fastenersOutOfReach: 0, fastenersLeftToStep: 0 })
 })

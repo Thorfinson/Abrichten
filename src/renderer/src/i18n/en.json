@@ -340,6 +340,8 @@
       "withSupport": "{{count}} with a support",
       "shutOut_one": "{{count}} part cannot be put in",
       "shutOut_other": "{{count}} parts cannot be put in",
+      "afterLoad_one": "{{count}} part after what rests on it",
+      "afterLoad_other": "{{count}} parts after what rests on them",
       "and": " · "
     },
     "order": {
@@ -446,6 +448,7 @@
       "needSupport": "{{parts}} – without support now, carried in the finished piece",
       "until": " (until step {{step}})",
       "pathBroken": "the load of {{parts}} does not reach the floor yet",
+      "restsOnMissing": "{{parts}} – rests on {{on}}, not installed yet",
       "tips": "{{parts}} (towards {{dirs}})",
       "computing": "Being worked out: what stands after this step …",
       "limits": "The structural check of the parts installed up to this step, without payload; the stability as for the finished piece. Not checked: forces of putting a part in, a tool, someone leaning on it."
@@ -474,6 +477,8 @@
     },
     "lead": {
       "needSupport": "Needs a temporary support",
+      "restsOnMissing": "Rests on what is not there yet",
+      "afterLoad": "Comes after what rests on it",
       "tips": "Tips on its own, prop it",
       "held": "Held only by a wall fixing of unknown capacity",
       "notChecked": "Not checked at this step",

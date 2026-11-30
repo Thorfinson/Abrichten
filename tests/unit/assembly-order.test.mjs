@@ -107,8 +107,10 @@ test('a part waits for what carries it, whatever its role: a top unit on the wor
   assert.deepEqual(states.flatMap((s) => s.needSupport.map((x) => x.id)), [])
 })
 
-test('a part fastened to what carries it needs only those: a top screwed to its sides goes in before the back it rests on', () => {
-  // a wall cabinet: the top rests on the sides (screwed) and on the edge of the back panel, which stands on the bottom
+test('a part waits for everything it rests on, also what it is not fastened to: a top screwed to its sides goes in after the back it lies on', () => {
+  // a wall cabinet: the top rests on the sides (screwed) and on the edge of the back panel, which stands on the bottom.
+  // Decision 0339: a part is never installed after a part that rests on it. Before (decision 0140) a part fastened to
+  // some of what carries it needed only those, and the top went in with the sides, before the back panel under it
   const M = { materialId: 'multiplex-birke', role: 'carcass' }
   const p = {
     id: 'w', name: 'Musterschrank', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
@@ -119,11 +121,12 @@ test('a part fastened to what carries it needs only those: a top screwed to its 
     ], joints: [joint('boden', 'links'), joint('boden', 'rechts'), joint('deckel', 'links'), joint('deckel', 'rechts')] }]
   }
   const { carriers } = supportGraph(p)
-  assert.deepEqual([...carriers.get('deckel')].sort(), ['links', 'rechts'])
+  assert.deepEqual([...carriers.get('deckel')].sort(), ['links', 'rechts', 'rueck'])
   assert.deepEqual([...carriers.get('rueck')], ['boden'])
   assert.deepEqual(suggestSteps(p, title, id).map((s) => [s.title, s.boardIds]), [
-    ['carcass Schrank', ['links', 'rechts', 'boden', 'deckel']],
-    ['back', ['rueck']]
+    ['carcass Schrank', ['links', 'rechts', 'boden']],
+    ['back', ['rueck']],
+    ['carcass Schrank (2)', ['deckel']]
   ])
 })
 

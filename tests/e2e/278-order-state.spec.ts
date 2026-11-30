@@ -49,7 +49,7 @@ test('the overview says whether the order is a suggestion, the button confirms i
 
   // a suggestion: said once in the overview, with the button, and in two words in the band
   await page.getByTestId('assembly-suggest').click()
-  await expect.poll(() => stepCount(page), { timeout: 20_000 }).toBe(14)
+  await expect.poll(() => stepCount(page), { timeout: 20_000 }).toBe(16)
   await overview(page)
   await expect(line).toHaveCount(1)
   await expect(line).toHaveText(SUGGESTED)
@@ -81,7 +81,7 @@ test('the overview says whether the order is a suggestion, the button confirms i
   // one undo takes the confirmation back, and only that
   await page.evaluate(() => window.__projectStore.temporal.getState().undo())
   expect(await state(page)).toBe('suggested')
-  expect(await stepCount(page)).toBe(14)
+  expect(await stepCount(page)).toBe(16)
   await expect(line).toHaveText(SUGGESTED)
   await expect(inBand).toHaveCount(1)
 })
@@ -89,7 +89,7 @@ test('the overview says whether the order is a suggestion, the button confirms i
 test('a script that changes the order of a confirmed plan makes it a suggestion again, and the window says so', async ({ page }) => {
   await load(page)
   await page.getByTestId('assembly-panel').getByRole('button', { name: /^(Reihenfolge vorschlagen|Suggest an order)$/ }).click()
-  await expect.poll(() => stepCount(page), { timeout: 20_000 }).toBe(14)
+  await expect.poll(() => stepCount(page), { timeout: 20_000 }).toBe(16)
   await overview(page)
   await page.getByTestId('assembly-order-confirm').click()
   expect(await state(page)).toBe('confirmed')
