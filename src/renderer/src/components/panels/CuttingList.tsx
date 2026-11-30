@@ -351,7 +351,8 @@ export function CuttingList() {
                         {/* the name on one line, its end always in view, as wide as the pane leaves it (nameWidth) */}
                         <td className={ROW_TD} data-testid="cut-name"><OneLine text={r.name} width={nameWidth} /></td>
                         <td className={`${ROW_TD} max-w-[7.5rem] truncate text-chrome-secondary`} title={r.material}>{r.material}</td>
-                        <td className={ROW_NUM}>{dim(r.length)}</td>
+                        {/* the length over the long points of a part with cut ends: said on the number, listed in the machining column */}
+                        <td className={ROW_NUM} title={r.lengthNote} data-length-note={r.lengthNote ? '' : undefined}>{dim(r.length)}</td>
                         <td className={ROW_NUM}>{dim(r.width)}</td>
                         <td className={`${ROW_NUM} text-chrome-secondary`}>{dim(r.thickness)}</td>
                         <td className={`${ROW_TD} text-center`} data-testid="cut-grain" data-required={r.grainRequired || undefined}>

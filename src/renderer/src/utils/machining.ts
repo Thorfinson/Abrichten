@@ -5,6 +5,8 @@ import { boardBox } from './snap'
 import { boxToFace, faceRoomName, fromFace, roomAxisOfDim, squareToRoom } from './machiningFace'
 import { edgeRoomNames, type EdgeKey } from './faceDrawing'
 import type { RoomAxis } from './cutoutPlace'
+import { describeEndCuts, endCutRef, type EndCutNames } from './endCutText'
+import { endCutStates } from './endCuts'
 
 /**
  * Machining on a part that does not go through (spec 08), from one place for 3D, cut list, shop drawing and DXF:
@@ -353,14 +355,25 @@ function edgeNames(board: Board, t: T): Record<EdgeKey, string> {
 // the room's names of the four face edges, as the outputs write them next to "E1" (utils/faceDrawing)
 const edgeRoomOf = (board: Board) => edgeRoomNames(board.rotation ? board : { ...board, rotation: { x: 0, y: 0, z: 0 } })
 
+/** How the words of a part's end cuts name its edges and faces: as every other machining line does */
+export function endCutNames(board: Board, t: T): EndCutNames {
+  return { edge: edgeNames(board, t), face: (face) => t('machining.onFace', { face: t(`cutout.edge.${faceRoomName(board, face)}`) }) }
+}
+
+/** A line of describeMachining; `endCut`: it says the cuts of one end of the part (Board.endCuts, decision 0378) */
+export interface MachiningLine { n: number; text: string; warn: boolean; endCut?: true }
+
 /** All machining of a part in words, numbered: its steps (own, then from joints), then its miters, then the
- *  miter joints whose marks cannot be told. One list for cut list, shop drawing and DXF. */
-export function describeMachining(board: Board, joints: JointMachining, t: T, label?: (id: string) => string): { n: number; text: string; warn: boolean }[] {
+ *  miter joints whose marks cannot be told, then the ends it states as sawn at an angle (utils/endCutText). One list
+ *  for cut list, shop drawing and DXF. A part without end cuts gets the list it got before. */
+export function describeMachining(board: Board, joints: JointMachining, t: T, label?: (id: string) => string): MachiningLine[] {
   const steps = partMachining(board, joints).map((s) => ({ n: s.n, text: describeStep(board, s, t, label), warn: s.problems.length > 0 }))
   let k = steps.length
   const miters = (joints.miters.get(board.id) ?? []).map((m) => ({ n: ++k, text: describeMiter(board, m, t, label), warn: m.longPoint - m.modelLength > EPS }))
   const problems = (joints.miterProblems.get(board.id) ?? []).map((p) => ({ n: ++k, text: t(`machining.miterProblem.${p.problem}`, { part: label?.(p.partnerId) ?? '' }), warn: true }))
-  return [...steps, ...miters, ...problems]
+  if (endCutStates(board).length === 0) return [...steps, ...miters, ...problems]
+  const ends = describeEndCuts(board, endCutNames(board, t), t).map((e): MachiningLine => ({ n: ++k, text: e.text, warn: e.warn, endCut: true }))
+  return [...steps, ...miters, ...problems, ...ends]
 }
 
 /**
@@ -372,6 +385,7 @@ export function machiningRefs(board: Board, joints: JointMachining): string[] {
   return [
     ...partMachining(board, joints).map((s) => s.step.id),
     ...(joints.miters.get(board.id) ?? []).map((m) => `miter:${m.jointId}`),
-    ...(joints.miterProblems.get(board.id) ?? []).map((p) => `miter?:${p.jointId}`)
+    ...(joints.miterProblems.get(board.id) ?? []).map((p) => `miter?:${p.jointId}`),
+    ...[...endCutStates(board)].sort((a, b) => (a.statement.end === b.statement.end ? 0 : a.statement.end === 'min' ? -1 : 1)).map((s) => endCutRef(s.statement.end))
   ]
 }

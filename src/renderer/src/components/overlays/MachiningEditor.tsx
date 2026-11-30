@@ -42,7 +42,8 @@ export function MachiningEditor({ board, joints, label, onChange }: {
   const put = (id: string, next: MachiningStep): void => onChange(steps.map((s) => (s.id === id ? next : s)))
   const num = (text: string, min = 0): number | null => { const n = numberFieldValue(text); return n !== null && n >= min ? n : null }
   const edgeWord = (k: EdgeKey): string => `${k.toUpperCase()} ${t(`cutout.edge.${rooms[k]}`)}`
-  const derived = describeMachining(board, joints, t, label).slice(steps.length)
+  // what its joints ask for; the cuts of its ends have a section of their own (EndCutEditor)
+  const derived = describeMachining(board, joints, t, label).slice(steps.length).filter((d) => !d.endCut)
 
   const numberField = (s: MachiningStep, key: 'offset' | 'width' | 'depth' | 'size' | 'length' | 'start', min = 0.1) => (
     <label className="flex items-center gap-1">

@@ -42,6 +42,9 @@ export interface BarPart {
   /** Its role and origin (Board.role, Board.origin): a part bought ready, cut by the supplier or after a survey is no bar part */
   role?: BoardRole
   origin?: PartOrigin
+  /** What its length is when it is not the length between two square ends: "Spitzmaß" for a part whose ends are sawn
+   *  at an angle (decision 0378), said with its name in the plan. The piece takes its whole length of the bar. */
+  lengthNote?: string
 }
 
 export interface Bar {
