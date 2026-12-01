@@ -11,7 +11,6 @@ import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from 
 import { describeCutouts, faceSideNames } from './cutoutText'
 import { cutoutPurposeText } from './roomText'
 import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDrawing } from './faceDrawing'
-import { formatNumber } from './units'
 import { hardwareById, hingeEdgeOf } from '../data/hardware'
 import type { Drilling } from './drillings'
 import { drillingColor, drillingMarks } from './drillingDiagram'
@@ -25,10 +24,12 @@ import { markFileName, markSvgText, withReleaseMark, type ReleaseMark } from './
 import { finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 import { STATE_COLORS } from './stateColors'
+import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, cutListOfPart } from './cutListDocument'
 
 /**
  * The part drawings of the shop drawings and the workshop binder (utils/binder), from one place: a drawing per sawn
- * part with its outline, cutouts, drillings, machining, grain, edges, label and key dimensions, and the parts list.
+ * part with its outline, cutouts, drillings, machining, grain, edges, label and key dimensions, and the parts list,
+ * which is the cut list's (partsListSection).
  * Moved here from components/panels/ShopDrawingsPanel.tsx so both documents draw a part the same way.
  */
 
@@ -380,43 +381,21 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
   }).join('')
 }
 
-/** The parts list of the shop drawings in the display unit (as the cut list), with edges, cutouts and machining;
- *  one row per sawn part, grouped by assembly, and the parts not sawn named below. */
+/**
+ * The parts list of the shop drawings, the key to the drawings: the cut list itself (decision 0390). Its rows come from
+ * the cut list's builder (utils/cutListDocument cutList) in the view the cut list opens with — every sawn part that
+ * counts, by its number — and are laid out by the one function the cut list's own print uses (cutListBodyHtml): the same
+ * columns, sizes as cut, a part with end cuts by its long point, grain, edges, the check list of the design module, the
+ * edge banding total, and the parts not sawn with their sizes. Nothing is put together here.
+ * `only`: that one part's row of the list (cutListOfPart), without the parts not sawn.
+ */
 export function partsListSection(project: Project, ctx: DrawingContext, only?: string): string {
-  const { lang, workshop } = ctx
-  const t = ctx.t as TFunction
-  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
-  const grainText = (b: Board): string =>
-    grainWords(cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)), (key, params) => t(key, params ?? {}))
-  const labels = partLabels(project.assemblies)
-  // `only`: that one part's row (and no items)
-  const items = only === undefined ? activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b))) : []
-  const listed = (b: Board): boolean => isSawn(b) && (only === undefined || b.id === only)
-
-  // the parts list in the display unit (as the cut list), with edges and cutouts; one row per part
-  const unit = project.displayUnit
-  const dim = (mm: number): string => formatNumber(mm, unit, lang)
-  // the design column only when the optional design module names a part listed (utils/partNotes)
-  const designUsed = activeAssemblies(project).some((a) => a.boards.some((b) => listed(b) && noteLines(ctx, b.id).lines.length > 0))
-  const head = [t('partLabel.nr'), t('board.name'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`, t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column'), t('machining.column'), ...(designUsed ? [t('design.list.column')] : [])]
-  const assemblyGroups = activeAssemblies(project).filter((a) => a.boards.some(listed)).map((a) => {
-    const boards = a.boards.filter(listed).map((b) => {
-      const design = designUsed ? noteLines(ctx, b.id) : null
-      const designCell = design ? `<td${design.warn ? ` style="color:${STATE_COLORS.warning.print}"` : ''} data-design-notes>${design.lines.map(escapeHtml).join('<br>')}</td>` : ''
-      const d = cuttingDims(b)
-      const matName = escapeHtml(materialName(b, lang, project.customMaterials))
-      const edges = bandedEdges(b).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' + ')
-      const cutoutText = describeCutouts(b, t, purposeOf).map((c) => `${c.n} ${c.text}`).join('; ')
-      const machiningText = workshop.machiningText(b.id).map((m) => `M${m.n} ${m.text}`).join('; ')
-      return `<tr><td style="white-space:nowrap;font-weight:bold">${escapeHtml(labels.get(b.id) ?? '')}</td><td>${escapeHtml(b.name)}</td><td>${matName}</td><td class="n">${dim(d.length)}</td><td class="n">${dim(d.width)}</td><td class="n">${dim(d.thickness)}</td><td>${escapeHtml(grainText(b))}</td><td>${escapeHtml(edges)}</td><td>${escapeHtml(cutoutText)}</td><td>${escapeHtml(machiningText)}</td>${designCell}</tr>`
-    }).join('')
-    return `<h3>${escapeHtml(assemblyPath(project.assemblies, a.id))}</h3><table><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${boards}</table>`
-  }).join('')
-  return `${assemblyGroups}
-${items.length ? `<h3>${escapeHtml(t('cutting.items'))}</h3><p>${escapeHtml(items.map((b) => partTitle(labels.get(b.id), b.name)).join(', '))}</p>` : ''}`
+  const t = ctx.t as T
+  const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, ctx.lang, ctx.notes)
+  return `<div data-parts-list>${cutListBodyHtml(project, only === undefined ? list : cutListOfPart(list, only), { t, lang: ctx.lang })}</div>`
 }
 
-/** The styles the part drawings and the parts list need, for the shop drawings and the binder alike. */
+/** The styles the part drawings need, for the shop drawings and the binder alike; they set the tables of the parts list too. */
 export const DRAWING_STYLE = `
   h3{font-size:11px;margin:12px 0 4px}
   table{border-collapse:collapse;width:100%;margin-bottom:12px}
@@ -436,8 +415,8 @@ export const HOLE_TABLE_STYLE = `
   table.h th.n{text-align:right}`
 
 /**
- * The printable shop drawings: one drawing per part, then the cutting list
- * (length × width × thickness, utils/cuttingDims), with the release mark on top, at the foot of every printed page
+ * The printable shop drawings: one drawing per part, then the cut list as the cut list's own print holds it
+ * (partsListSection), with the release mark on top, at the foot of every printed page
  * and in each drawing's title block (utils/releaseText). Every user string is escaped;
  * the page needs no scripts or external resources (printHtml, preview iframe).
  * `only`: a part's id — the shop drawing of that one part, with its row of the list (the panel's choice of a part, and
@@ -460,6 +439,7 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
   body{font-family:Arial,sans-serif;font-size:10px;margin:20px;color:#222;background:#fff}
   h1{font-size:16px;margin-bottom:4px}
   h2{font-size:13px;margin-top:20px;border-bottom:2px solid #333;padding-bottom:4px}${DRAWING_STYLE}${ctx.sheets ?? only !== undefined ? HOLE_TABLE_STYLE : ''}
+  ${cutListBodyStyle('[data-parts-list]')}
   @media print{@page{size:A4;margin:15mm}}
 </style>
 </head>
