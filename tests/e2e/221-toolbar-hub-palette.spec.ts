@@ -6,7 +6,8 @@ import { bootWithSample } from './helpers'
  *  - the toolbar: the project name takes the free space before it is cut; at 1024 px the workspace switcher keeps
  *    its names and keeps off "Speichern" — the brand, the search and the panel button give way first;
  *  - the panel hub: every panel named as its dialog names itself, the release gate with its state at the top of
- *    "Production" and on screen without scrolling, descriptions readable in full, the key dimensions with the checks,
+ *    the workshop outputs and on screen without scrolling, descriptions readable in full, the key dimensions with
+ *    the outputs as the manufacturing workspace's column has them (decision 0388; the group itself: spec 316),
  *    a heading in the dialogs' style;
  *  - the command palette: with an empty query panels and tools first and the board presets last, a preset's size
  *    with its thickness named, the category labels in the section-label style.
@@ -45,7 +46,7 @@ test('at 1024 px the workspaces keep their names and keep off "Speichern"; at 16
   await expect(page.getByRole('button', { name: /^(KI-Assistent|AI Assistant)$/ })).toBeVisible()
 })
 
-test('the hub names each panel as its dialog does, shows the release first under Production, and reads in full', async ({ page }) => {
+test('the hub names each panel as its dialog does, shows the release first among the workshop outputs, and reads in full', async ({ page }) => {
   await bootWithSample(page)
   await page.getByRole('button', { name: /^Panels$/ }).click()
   const hub = page.getByRole('dialog', { name: /Werkzeuge & Panels|Tools & Panels/ })
@@ -54,26 +55,26 @@ test('the hub names each panel as its dialog does, shows the release first under
   const heading = hub.getByRole('heading', { level: 2 })
   expect(await heading.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).textTransform])).toEqual(['14px', 'none'])
 
-  // the release gate: first under Production, with its state, on screen without scrolling
-  const production = hub.getByTestId('hub-group-production')
-  await expect(production.locator('button').first()).toHaveAttribute('data-testid', 'hub-release')
+  // the release gate: first among the workshop outputs, with its state, on screen without scrolling
+  const outputs = hub.getByTestId('hub-group-outputs')
+  await expect(outputs.locator('button').first()).toHaveAttribute('data-testid', 'hub-release')
   await expect(hub.getByTestId('hub-release-state')).toHaveAttribute('data-state', 'draft')
   await expect(hub.getByTestId('hub-release-state')).toHaveText(/^(Entwurf – nicht freigegeben|Draft – not released)$/)
   const release = (await hub.getByTestId('hub-release').boundingBox())!
   // (the window of these tests is 1280 × 720; the status bar takes the last 28 px)
   expect(release.y + release.height, 'the release gate without scrolling').toBeLessThanOrEqual(page.viewportSize()!.height - 28)
   expect(await hub.evaluate((el) => el.scrollTop)).toBe(0)
-  // the key dimensions, an editable list of checks, stand with the checks
-  await expect(hub.getByTestId('hub-group-analysis').getByTestId('hub-keyDims')).toHaveCount(1)
-  await expect(hub.getByTestId('hub-group-export').getByTestId('hub-keyDims')).toHaveCount(0)
+  // the key dimensions are one of the workshop outputs, as in the manufacturing workspace's column
+  await expect(outputs.getByTestId('hub-keyDims')).toHaveCount(1)
+  await expect(hub.getByTestId('hub-group-analysis').getByTestId('hub-keyDims')).toHaveCount(0)
   // a description is never cut without the whole of it in reach
-  const cutting = hub.getByTestId('hub-cutting')
+  const cutting = hub.getByTestId('hub-cutList')
   const desc = await cutting.getByTestId('hub-desc').innerText()
   expect(await cutting.getAttribute('title')).toContain(desc)
   expect(await cutting.getByTestId('hub-desc').evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px')
 
   // each item opens the dialog that has its name
-  for (const id of ['korpus', 'tolerance', 'parameters', 'keyDims', 'room', 'measurements', 'release', 'cutting', 'nesting', 'boring', 'hardware', 'cost', 'order', 'shopDrawings', 'planSet', 'binder']) {
+  for (const id of ['korpus', 'tolerance', 'parameters', 'keyDims', 'room', 'measurements', 'release', 'cutList', 'barPlan', 'nesting', 'drilling', 'hardware', 'cost', 'order', 'drawings', 'planSet', 'binder']) {
     if (!(await hub.isVisible())) await page.getByRole('button', { name: /^Panels$/ }).click()
     const label = (await hub.getByTestId(`hub-${id}`).getByTestId('hub-label').innerText()).trim()
     await hub.getByTestId(`hub-${id}`).click()

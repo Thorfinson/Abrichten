@@ -1,12 +1,23 @@
 import type { IconName } from './Icon'
+import { PANEL_OUTPUTS, WORKSHOP_OUTPUTS_TITLE_KEY, type PanelOutput } from '../manufacturing/workshopOutputs'
 
 /*
  * What the panel hub lists (components/layout/PanelHub.tsx, decision 0281), as data. Each item that opens a panel is
  * named by that panel's own title key — the key its dialog shows as its title (`titleIn` names the file) — so the
  * hub and the dialog never call one document by two names, and a document renamed in one place is renamed in both.
- * One icon per item. The release gate stands at the top of "Production" with its state, the group right after the
- * design tools; the key dimensions, an editable list of checks, stand with the checks under "Analysis".
- * Guard: tests/unit/panel-hub.test.mjs.
+ * One icon per item.
+ *
+ * The workshop outputs stand in one group, under the name and in the order the manufacturing workspace's column has,
+ * each with the column's name, description and icon: the group reads the one list of the outputs
+ * (components/manufacturing/workshopOutputs, decision 0388) and keeps none of its own. They were split across
+ * "Production" and "Export & Reports". What is in the group and is no output of the list:
+ *  - the release gate, first and with its state — the state every output carries, as the column has it above its
+ *    outputs. The group comes right after the design tools, so the gate is on screen without scrolling at 1280 × 720;
+ *  - the assembly workspace, last: the way to the one workshop document that is made in a workspace, not in a panel,
+ *    the assembly instruction.
+ * The hardware catalogue and the cost estimate are read, not handed to the workshop: they stand under "Analysis", where
+ * the command palette has had them.
+ * Guard: tests/unit/panel-hub.test.mjs, tests/unit/workshop-outputs.test.mjs.
  */
 
 /** A panel opened by its store switch (store/useUIStore), an overlay turned on or off, or one of a few own actions */
@@ -31,7 +42,9 @@ export interface HubItem {
 }
 
 export interface HubGroup {
-  id: 'design' | 'analysis' | 'production' | 'export'
+  id: 'design' | 'outputs' | 'analysis'
+  /** The group's heading */
+  labelKey: string
   /** Tools that change the design: greyed in the assembly workspace (store/designLock.ts) */
   design?: true
   items: HubItem[]
@@ -39,9 +52,13 @@ export interface HubGroup {
 
 const panel = (setter: string): HubAction => ({ kind: 'panel', setter })
 
+/** A workshop output's item: everything of it is the list's */
+const output = (o: PanelOutput): HubItem => ({ id: o.id, icon: o.icon, labelKey: o.nameKey, descKey: o.descKey, action: panel(o.panel.setter), titleIn: o.panel.titleIn })
+
 export const HUB_GROUPS: HubGroup[] = [
   {
     id: 'design',
+    labelKey: 'hub.group.design',
     design: true,
     items: [
       { id: 'korpus', icon: 'cabinet', labelKey: 'korpus.title', descKey: 'hub.desc.korpus', action: panel('setShowKorpusPanel'), titleIn: 'components/panels/KorpusPanel.tsx' },
@@ -57,20 +74,20 @@ export const HUB_GROUPS: HubGroup[] = [
   },
   // right after the design tools: the release gate is on screen without scrolling, also at 1280 × 720
   {
-    id: 'production',
+    id: 'outputs',
+    labelKey: WORKSHOP_OUTPUTS_TITLE_KEY,
     items: [
       // the release gate of the workshop outputs (decision 0080), first and with its state: never a false OK
       { id: 'release', icon: 'release', labelKey: 'release.title', descKey: 'release.hubDesc', action: panel('setShowReleasePanel'), titleIn: 'components/release/ReleasePanel.tsx', releaseState: true },
-      { id: 'cutting', icon: 'cutList', labelKey: 'cutting.title', descKey: 'hub.desc.cutting', action: panel('setShowCuttingList'), titleIn: 'components/panels/CuttingList.tsx' },
-      // an output of its own, right after the cut list (decision 0383)
-      { id: 'barPlan', icon: 'bars', labelKey: 'cutting.barPlan', descKey: 'hub.desc.barPlan', action: panel('setShowBarPlanPanel'), titleIn: 'components/panels/BarPlanPanel.tsx' },
-      { id: 'nesting', icon: 'nesting', labelKey: 'nesting.title', descKey: 'hub.desc.nesting', action: panel('setShowNestingPanel'), titleIn: 'components/panels/NestingPanel.tsx' },
-      { id: 'boring', icon: 'boring', labelKey: 'boring.title', descKey: 'hub.desc.boring', action: panel('setShowBoringPanel'), titleIn: 'components/panels/BoringPanel.tsx' },
-      { id: 'hardware', icon: 'hardware', labelKey: 'hardware.title', descKey: 'hub.desc.hardware', action: panel('setShowHardwarePanel'), titleIn: 'components/panels/HardwarePanel.tsx' }
+      // the outputs that have a panel, as the one list has them: the DXF has none, the column exports it at once
+      ...PANEL_OUTPUTS.map(output),
+      // the assembly instruction is made in its workspace
+      { id: 'assembly', icon: 'assembly', labelKey: 'montage.modeTitle', descKey: 'montage.modeDesc', action: { kind: 'assembly' } }
     ]
   },
   {
     id: 'analysis',
+    labelKey: 'hub.group.analysis',
     items: [
       // every check in one list, docked beside the model (decision 0180)
       { id: 'findings', icon: 'findings', labelKey: 'findings.title', descKey: 'findings.desc', action: panel('setShowFindingsPanel') },
@@ -78,22 +95,12 @@ export const HUB_GROUPS: HubGroup[] = [
       { id: 'staticOverlay', icon: 'statics', labelKey: 'hub.staticOverlay', descKey: 'hub.desc.staticOverlay', action: { kind: 'switch', flag: 'showStaticOverlay', toggle: 'toggleStaticOverlay' } },
       { id: 'collisionOverlay', icon: 'collision', labelKey: 'hub.collisionOverlay', descKey: 'hub.desc.collisionOverlay', action: { kind: 'switch', flag: 'showCollisionOverlay', toggle: 'toggleCollisionOverlay' } },
       { id: 'assemblyDims', icon: 'dimension', labelKey: 'layout.hud.assemblyDims', descKey: 'layout.hud.assemblyDimsDesc', action: { kind: 'switch', flag: 'showAssemblyDims', toggle: 'toggleAssemblyDims' } },
-      // an editable list of checks: with the checks, not with the exports
-      { id: 'keyDims', icon: 'keyDims', labelKey: 'keyDims.title', descKey: 'keyDims.desc', action: panel('setShowKeyDimensionsPanel'), titleIn: 'components/panels/KeyDimensionsPanel.tsx' },
       // the room (spec 07): its list, and in the design workspace its editing and import
       { id: 'room', icon: 'room', labelKey: 'room.panel.title', descKey: 'room.hubDesc', action: panel('setShowRoomPanel'), titleIn: 'components/panels/RoomPanel.tsx' },
-      { id: 'measurements', icon: 'measure', labelKey: 'measurements.title', descKey: 'hub.desc.measurements', action: panel('setShowMeasurementPanel'), titleIn: 'components/panels/MeasurementPanel.tsx' }
-    ]
-  },
-  {
-    id: 'export',
-    items: [
-      { id: 'cost', icon: 'cost', labelKey: 'cost.title', descKey: 'hub.desc.cost', action: panel('setShowCostPanel'), titleIn: 'components/panels/CostPanel.tsx' },
-      { id: 'order', icon: 'cart', labelKey: 'order.title', descKey: 'hub.desc.order', action: panel('setShowOrderListPanel'), titleIn: 'components/panels/OrderListPanel.tsx' },
-      { id: 'shopDrawings', icon: 'drawings', labelKey: 'shopDrawings.title', descKey: 'hub.desc.shopDrawings', action: panel('setShowShopDrawingsPanel'), titleIn: 'components/panels/ShopDrawingsPanel.tsx' },
-      { id: 'planSet', icon: 'planSet', labelKey: 'planSet.title', descKey: 'planSet.desc', action: panel('setShowPlanSetPanel'), titleIn: 'components/panels/PlanSetPanel.tsx' },
-      { id: 'binder', icon: 'binder', labelKey: 'binder.title', descKey: 'binder.desc', action: panel('setShowBinderPanel'), titleIn: 'components/panels/BinderPanel.tsx' },
-      { id: 'assembly', icon: 'assembly', labelKey: 'montage.modeTitle', descKey: 'montage.modeDesc', action: { kind: 'assembly' } }
+      { id: 'measurements', icon: 'measure', labelKey: 'measurements.title', descKey: 'hub.desc.measurements', action: panel('setShowMeasurementPanel'), titleIn: 'components/panels/MeasurementPanel.tsx' },
+      // read, not handed to the workshop: the catalogue with what is put on the parts, and what the piece costs
+      { id: 'hardware', icon: 'hardware', labelKey: 'hardware.title', descKey: 'hub.desc.hardware', action: panel('setShowHardwarePanel'), titleIn: 'components/panels/HardwarePanel.tsx' },
+      { id: 'cost', icon: 'cost', labelKey: 'cost.title', descKey: 'hub.desc.cost', action: panel('setShowCostPanel'), titleIn: 'components/panels/CostPanel.tsx' }
     ]
   }
 ]

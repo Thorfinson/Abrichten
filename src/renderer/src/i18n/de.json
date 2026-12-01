@@ -1265,7 +1265,6 @@
   },
   "planSet": {
     "title": "Plansatz",
-    "desc": "Ansichten von vorn, von der Seite und von oben, Schnitte, Maßketten; Druck mit Revisionszeile",
     "preview": "Vorschau des Plansatzes",
     "print": "Plansatz drucken",
     "empty": "Keine Teile, die zählen.",
@@ -1331,7 +1330,6 @@
   },
   "keyDims": {
     "title": "Schlüsselmaße",
-    "desc": "Maße zwischen zwei Teilen mit Grenzen, Quelle, Ausgleich und Prüfschritt",
     "hint": "Ein Schlüsselmaß ändert kein Teil: es wird am Modell geprüft, an den Teilen, in der Werkstattzeichnung und im Montageschritt gezeigt.",
     "none": "Noch keine Schlüsselmaße. Zwei Teile wählen und „+ Schlüsselmaß“.",
     "add": "+ Schlüsselmaß",
@@ -1993,18 +1991,14 @@
       "analyse": "Analyse",
       "calc": "Rechner",
       "create": "Erstellen",
-      "export": "Exportieren",
       "view": "Ansicht",
       "file": "Datei",
       "preset": "Einzelnes Teil hinzufügen"
     },
     "desc": {
       "korpus": "Korpusschrank aus Außenmaßen erzeugen",
-      "boring": "Bohrliste: Beschläge und 32-mm-Lochreihen je Teil; Export",
       "hardware": "Beschlagskatalog und Mengen",
       "parameters": "Maßparameter für Formeln definieren",
-      "cutting": "Zuschnittliste aller Teile",
-      "drawings": "Werkstattzeichnungen (DXF/PDF)",
       "open": "Projekt öffnen",
       "save": "Projekt speichern",
       "ai": "KI-Assistent öffnen",
@@ -2526,9 +2520,7 @@
     "title": "Werkzeuge & Panels",
     "group": {
       "design": "Entwurf",
-      "analysis": "Analyse",
-      "production": "Produktion",
-      "export": "Export & Berichte"
+      "analysis": "Analyse"
     },
     "staticOverlay": "Statik-Overlay",
     "collisionOverlay": "Kollisions-Overlay",
@@ -2543,14 +2535,8 @@
       "staticOverlay": "Die Farben der Statik im Modell ein/aus",
       "collisionOverlay": "Überlappungen in 3D anzeigen",
       "measurements": "Die Messungen dieser Sitzung; sie werden nicht mit dem Projekt gespeichert",
-      "cutting": "Alle Teile mit Nummer, Maßen, Faser und Kanten; Druck, CSV, DXF",
-      "barPlan": "Latten, Leisten und Kanthölzer auf Stangen verteilt, mit Rest; Druck, CSV",
-      "nesting": "Teile auf Platten verteilt, mit Verschnitt; SVG-Export",
-      "boring": "Beschläge und 32-mm-Lochreihen je Teil",
       "hardware": "Scharniere, Auszüge, Griffe; an ein Teil hängen",
       "cost": "Material- und Beschlagskosten",
-      "order": "Beschläge nach Artikelnummer mit Zubehör, Platten und Stangen; Druck, CSV",
-      "shopDrawings": "Druckfertige Zeichnungen der Teile",
       "ai": "Einen Entwurf aus einer Skizze oder Beschreibung beginnen"
     }
   },

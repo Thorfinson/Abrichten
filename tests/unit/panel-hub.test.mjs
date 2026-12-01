@@ -1,7 +1,8 @@
 // The panel hub (components/layout/panelHubItems.ts, decision 0281): each item that opens a panel is named by that
 // panel's own title key, the one its dialog shows, so hub and dialog never call one document by two names; one icon
-// per item; the release gate first under "Production"; the key dimensions with the checks; every action reaches a
-// switch of the store.
+// per item; the release gate first among the workshop outputs, the group right after the design tools; the key
+// dimensions with the outputs, as the manufacturing workspace's column has them (decision 0388; the group itself:
+// workshop-outputs.test.mjs); every action reaches a switch of the store.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -43,7 +44,7 @@ test('every name and description of the hub is a text key in German and in Engli
       for (const [lang, dict] of [['de', de], ['en', en]]) assert.equal(typeof lookup(dict, key), 'string', `${lang}: ${key} (${item.id})`)
     }
   }
-  for (const g of HUB_GROUPS) for (const [lang, dict] of [['de', de], ['en', en]]) assert.equal(typeof lookup(dict, `hub.group.${g.id}`), 'string', `${lang}: hub.group.${g.id}`)
+  for (const g of HUB_GROUPS) for (const [lang, dict] of [['de', de], ['en', en]]) assert.equal(typeof lookup(dict, g.labelKey), 'string', `${lang}: ${g.labelKey} (group ${g.id})`)
 })
 
 test('an item that opens a panel has the name its dialog shows: the dialog\'s own title key', async () => {
@@ -64,14 +65,15 @@ test('one icon per item, so no two things look alike', () => {
   }
 })
 
-test('the release gate is first under Production, the key dimensions stand with the checks', () => {
+test('the release gate is first among the workshop outputs, the key dimensions stand with them', () => {
   const group = (id) => HUB_GROUPS.find((g) => g.id === id)
   // right after the design tools, so the release gate is on screen without scrolling at 1280 × 720
-  assert.deepEqual(HUB_GROUPS.map((g) => g.id), ['design', 'production', 'analysis', 'export'])
-  assert.equal(group('production').items[0].id, 'release')
-  assert.equal(group('production').items[0].releaseState, true)
-  assert.ok(group('analysis').items.some((i) => i.id === 'keyDims'))
-  assert.ok(!group('export').items.some((i) => i.id === 'keyDims'))
+  assert.deepEqual(HUB_GROUPS.map((g) => g.id), ['design', 'outputs', 'analysis'])
+  assert.equal(group('outputs').items[0].id, 'release')
+  assert.equal(group('outputs').items[0].releaseState, true)
+  // the key dimensions are one of the column's outputs: with them, no longer with the checks (decision 0388)
+  assert.ok(group('outputs').items.some((i) => i.id === 'keyDims'))
+  assert.ok(!group('analysis').items.some((i) => i.id === 'keyDims'))
 })
 
 test('every action of the hub reaches a switch of the store', () => {
