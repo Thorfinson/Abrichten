@@ -103,7 +103,7 @@ test('in the manufacturing workspace an output docks between the column and the 
   await expect(column.getByTestId('manufacturing-out-cutList')).not.toHaveAttribute('aria-current', 'true')
   // … the Panels menu …
   await page.getByRole('button', { name: /^Panels$/ }).click()
-  await page.getByTestId('hub-boring').click()
+  await page.getByTestId('hub-drilling').click()
   await expect(page.getByRole('region', { name: 'Bohrliste' })).toBeVisible()
   expect(await outputsOpen(page)).toEqual(['showBoringPanel'])
   // … a "change" link of an output (the binder's workshop settings open the sheet layout) …

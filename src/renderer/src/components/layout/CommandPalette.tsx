@@ -23,6 +23,7 @@ import { orderByCategory, presetSides, type PaletteCategory } from '../../utils/
 import { formatNumber } from '../../utils/units'
 import { SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { shortcutKeys } from '../../utils/shortcuts'
+import { PANEL_OUTPUTS, WORKSHOP_OUTPUTS_TITLE_KEY } from '../manufacturing/workshopOutputs'
 
 // ── Command definition ────────────────────────────────────────────────────────
 
@@ -41,7 +42,9 @@ interface Command {
 }
 
 // The categories' names are text keys (palette.category.<category>), drawn in the one section-label style;
-// their order is utils/paletteOrder CATEGORY_ORDER: the board presets come after every panel and tool
+// their order is utils/paletteOrder CATEGORY_ORDER: the board presets come after every panel and tool. The category
+// of the workshop outputs has the name the manufacturing workspace's column and the Panels menu give that list
+const categoryNameKey = (category: Category): string => (category === 'outputs' ? WORKSHOP_OUTPUTS_TITLE_KEY : `palette.category.${category}`)
 
 // ── Palette ──────────────────────────────────────────────────────────────────
 
@@ -179,16 +182,6 @@ export function CommandPalette() {
       description: t('hub.desc.cost'),
       keywords: ['kosten', 'cost', 'preis', 'price', 'kalkulation', 'budget'],
       action: () => { setShow(false); ui().setShowCostPanel(true) } },
-    { id: 'order', category: 'analyse',
-      label: t('order.title'),
-      description: t('hub.desc.order'),
-      keywords: ['bestellung', 'bestellliste', 'order', 'einkauf', 'purchase', 'artikelnummer', 'article', 'zubehör', 'accessories'],
-      action: () => { setShow(false); ui().setShowOrderListPanel(true) } },
-    { id: 'boring', category: 'analyse',
-      label: t('boring.title'),
-      description: t('palette.desc.boring'),
-      keywords: ['bohren', 'boring', 'drilling', '32mm', 'export', 'cnc'],
-      action: () => { setShow(false); ui().setShowBoringPanel(true) } },
     { id: 'hardware', category: 'analyse',
       label: t('hardware.title'),
       description: t('palette.desc.hardware'),
@@ -206,28 +199,31 @@ export function CommandPalette() {
       keywords: ['parameter', 'parametric', 'formel', 'formula', 'variable'],
       action: () => { setShow(false); ui().setShowParametersPanel(true) } },
 
-    // Export
-    { id: 'cutting', category: 'export',
-      label: t('cutting.title'),
-      description: t('palette.desc.cutting'),
-      keywords: ['zuschnitt', 'cutting', 'list', 'liste', 'teile', 'parts'],
-      action: () => { setShow(false); ui().setShowCuttingList(true) } },
-    { id: 'bar-plan', category: 'export',
-      label: t('cutting.barPlan'),
-      description: t('hub.desc.barPlan'),
-      keywords: ['stangenplan', 'stange', 'stangen', 'stangenware', 'leiste', 'latte', 'kantholz', 'bar', 'bars', 'plan', 'batten', 'rail', 'stock'],
-      action: () => { setShow(false); ui().setShowBarPlanPanel(true) } },
-    { id: 'nesting', category: 'export',
-      label: t('nesting.title'),
-      description: t('hub.desc.nesting'),
-      // the names it has had are search words, so someone who types one still finds it (decision 0386)
-      keywords: ['nesting', 'platte', 'plattenbelegung', 'plattenzuschnitt', 'plattenaufteilung', 'zuschnittoptimierung', 'sheet', 'layout', 'verschnitt', 'optimize'],
-      action: () => { setShow(false); ui().setShowNestingPanel(true) } },
-    { id: 'assembly', category: 'export',
+    // The workshop outputs, grouped as the Panels menu groups them (decision 0388): the release gate first, then the
+    // outputs with a panel as the one list has them (components/manufacturing/workshopOutputs) — its order, names,
+    // descriptions and search words; the palette keeps none of its own —, then the way to the assembly instruction.
+    // The release gate (decision 0080) opens in every workspace, releasing waits for Design
+    { id: 'release', category: 'outputs',
+      label: t('release.title'),
+      description: t('release.hubDesc'),
+      keywords: ['freigabe', 'freigeben', 'release', 'entwurf', 'draft', 'werkstatt', 'workshop'],
+      action: () => { setShow(false); ui().setShowReleasePanel(true) } },
+    ...PANEL_OUTPUTS.map((o): Command => ({ id: o.id, category: 'outputs',
+      label: t(o.nameKey),
+      description: t(o.descKey),
+      keywords: [...o.keywords],
+      action: () => { setShow(false); ui()[o.panel.setter](true) } })),
+    { id: 'assembly', category: 'outputs',
       label: t('montage.modeTitle'),
       description: t('montage.modeDesc'),
       keywords: ['montage', 'assembly', 'anleitung', 'instructions', 'schritte', 'steps', 'aufbau', 'ikea'],
       action: () => { setShow(false); ui().setWorkspace('assembly') } },
+    // the palette's own, after the group's list: the numbers every output names its parts by
+    { id: 'renumber-parts', category: 'outputs', design: true,
+      label: t('partLabel.renumber'),
+      description: t('partLabel.renumberHint'),
+      keywords: ['nummer', 'nummern', 'teilenummer', 'number', 'renumber', 'kurzwort', 'werkstatt', 'etikett', 'label'],
+      action: () => { setShow(false); renumberPartsAsked() } },
     { id: 'workspace-design', category: 'view',
       label: `${t('workspace.label')}: ${t('workspace.design')}`,
       description: t('workspace.designDesc'),
@@ -245,37 +241,6 @@ export function CommandPalette() {
       description: t('findings.desc'),
       keywords: ['befund', 'befunde', 'finding', 'findings', 'prüfung', 'check', 'fehler', 'problem', 'warnung', 'warning', 'liste', 'list'],
       action: () => { setShow(false); ui().setShowFindingsPanel(true) } },
-    { id: 'drawings', category: 'export',
-      label: t('shopDrawings.title'),
-      description: t('palette.desc.drawings'),
-      keywords: ['zeichnung', 'drawing', 'plan', 'werkstatt', 'shop', 'dxf', 'pdf'],
-      action: () => { setShow(false); ui().setShowShopDrawingsPanel(true) } },
-    // the release gate of the workshop outputs (decision 0080): opens in both workspaces, releasing waits for Design
-    { id: 'release', category: 'export',
-      label: t('release.title'),
-      description: t('release.hubDesc'),
-      keywords: ['freigabe', 'freigeben', 'release', 'entwurf', 'draft', 'werkstatt', 'workshop'],
-      action: () => { setShow(false); ui().setShowReleasePanel(true) } },
-    { id: 'key-dimensions', category: 'export',
-      label: t('keyDims.title'),
-      description: t('keyDims.desc'),
-      keywords: ['schlüsselmaß', 'maß', 'toleranz', 'key', 'dimension', 'tolerance', 'prüfmaß', 'check', 'anzeichnen', 'mark'],
-      action: () => { setShow(false); ui().setShowKeyDimensionsPanel(true) } },
-    { id: 'plan-set', category: 'export',
-      label: t('planSet.title'),
-      description: t('planSet.desc'),
-      keywords: ['plansatz', 'plan', 'ansicht', 'schnitt', 'maßkette', 'grundriss', 'elevation', 'section', 'view', 'dimension', 'chain', 'revision'],
-      action: () => { setShow(false); ui().setShowPlanSetPanel(true) } },
-    { id: 'binder', category: 'export',
-      label: t('binder.title'),
-      description: t('binder.desc'),
-      keywords: ['werkstattmappe', 'mappe', 'werkstatt', 'binder', 'workshop', 'druck', 'print', 'pdf', 'etikett', 'label', 'deckblatt', 'cover'],
-      action: () => { setShow(false); ui().setShowBinderPanel(true) } },
-    { id: 'renumber-parts', category: 'export', design: true,
-      label: t('partLabel.renumber'),
-      description: t('partLabel.renumberHint'),
-      keywords: ['nummer', 'nummern', 'teilenummer', 'number', 'renumber', 'kurzwort', 'werkstatt', 'etikett', 'label'],
-      action: () => { setShow(false); renumberPartsAsked() } },
 
     // View
     { id: 'toggle-static', category: 'view',
@@ -534,7 +499,7 @@ export function CommandPalette() {
             </div>
           ) : (
             Object.entries(grouped).map(([cat, cmds]) => {
-              const name = t(`palette.category.${cat}`)
+              const name = t(categoryNameKey(cat as Category))
               return (
                 <div key={cat} role="group" aria-label={name} data-testid="palette-group" data-category={cat}>
                   <div aria-hidden="true" className={`px-4 pt-2 pb-0.5 ${SECTION_LABEL_CLASS}`}>
