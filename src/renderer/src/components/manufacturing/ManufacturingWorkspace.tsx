@@ -16,6 +16,7 @@ import { useCrossCheckRun } from './crossCheckRun'
 import { useFileChecks } from '../onboarding/FileChecksDialog'
 import { WorkshopFindings } from './WorkshopFindings'
 import { outputKinds, workshopFindings } from './workshopKinds'
+import { outputNameKey, type WorkshopOutputId } from './workshopOutputs'
 import { Icon, type IconName } from '../layout/Icon'
 
 /*
@@ -64,8 +65,9 @@ export function ManufacturingBand() {
   )
 }
 
-/** An output of the column: `flag` is its panel's show-flag (the DXF has none: it is exported at once) */
-interface Output { id: string; icon: IconName; open: () => void; flag?: OutputFlag; kinds?: readonly FindingKind[] }
+/** An output of the column, one of the list's (workshopOutputs): `flag` is its panel's show-flag (the DXF has none: it
+ *  is exported at once) */
+interface Output { id: WorkshopOutputId; icon: IconName; open: () => void; flag?: OutputFlag; kinds?: readonly FindingKind[] }
 
 /** Left column of the manufacturing workspace: the release, the outputs, the cross-checks, the workshop's findings */
 export function ManufacturingColumn() {
@@ -145,7 +147,7 @@ export function ManufacturingColumn() {
                   className={`w-full flex items-center gap-2 px-1.5 py-1 rounded text-left outline-none focus-visible:ring-2 focus-visible:ring-action ${current ? 'bg-chrome-surface shadow-[inset_2px_0_0_var(--color-ws-manufacturing)]' : 'hover:bg-chrome-surface'}`}>
                   <Icon name={o.icon} className={`w-3.5 h-3.5 shrink-0 ${current ? 'text-chrome-text' : 'text-chrome-muted'}`} />
                   <span className="flex-1 min-w-0">
-                    <span className="block truncate">{t(`manufacturing.out.${o.id}`)}{o.id === 'dxf' ? ` – ${t('manufacturing.export')}` : ''}</span>
+                    <span className="block truncate">{t(outputNameKey(o.id))}{o.id === 'dxf' ? ` – ${t('manufacturing.export')}` : ''}</span>
                     <span className="block truncate text-meta text-chrome-hint">{t(`manufacturing.out.${o.id}Desc`)}</span>
                   </span>
                   {/* how many findings concern it: a number with the dot of the worst of them, quiet; the words on hover */}
