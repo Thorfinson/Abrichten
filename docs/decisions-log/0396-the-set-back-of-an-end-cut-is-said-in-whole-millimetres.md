@@ -8,7 +8,7 @@
 
 A part's end cuts are written in the workshop's words in one place, for the cut list, the shop drawing and the DXF ([decisions 0379](0379-a-part-states-the-ends-it-is-sawn-at-an-angle-on-in-its-own-terms-and-its-box-stays-the-stock-piece.md), [0380](0380-what-follows-the-body-of-a-part-with-cut-ends-and-what-still-reads-its-box.md)). A line names the angle, the long point, the length over the long point, the ridge of two cuts, and how far the short side lies back: "… short side 46.2 back …".
 
-The first four are stated on the part. The set-back is not: it is the section times the tangent of the angle, said so that the cut can be found on the workpiece without a protractor. It was written with one decimal like the stated values, and the repository's owner read "46.2" as a size he was asked to hold. Nobody saws or marks a tenth of a millimetre.
+The first four are stated on the part. The set-back is not: it is the section times the tangent of the angle, said so that the cut can be found on the workpiece without a protractor. It was written with one decimal like the stated values, and the repository's owner read "46.2" as a size to be held. Nobody saws or marks a tenth of a millimetre.
 
 ## Decision
 
