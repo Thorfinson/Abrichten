@@ -121,6 +121,8 @@ test.describe('Assembly mode', () => {
     const { html, sandbox } = (await page.evaluate(() => (window as any).__printed[0])) as { html: string; sandbox: string }
     expect(sandbox).toBe('allow-modals allow-same-origin')
     expect(html.match(/<section class="cover">/g)).toHaveLength(1)
+    // the cover counts the fasteners as the order list does: with their material (decision 0392)
+    expect(html).toMatch(/<li data-fastener(="")?><b>12 ×<\/b> Confirmat (Senkkopf|countersunk) 7 × 50 (Stahl|steel)<\/li>/)
     expect(html.match(/<section class="step">/g)).toHaveLength(2)
     expect(html.match(/<img src="data:image\/png;base64,/g)).toHaveLength(3)   // the model + one per step
     expect(html).toContain('Korpus &lt;verleimen&gt;')

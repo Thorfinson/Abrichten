@@ -1,6 +1,6 @@
 import { PART_ORIGINS, type PartOrigin, type Project } from '../types/furniture'
 import { ORDER_GROUPS, orderCsvRows, orderPrintParts, orderTotalIncomplete, orderTotalText, type OrderGroup, type OrderList, type OrderText } from './orderList'
-import type { FastenerRow } from './usage'
+import { fastenerRowText, roundedText } from './usage'
 import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
@@ -35,9 +35,6 @@ export const orderFieldsOf = (list: Pick<OrderList, 'settings'>): OrderFields =>
 export function orderText(t: T, lang: 'de' | 'en'): OrderText {
   const money = (v: number): string => formatMoney(v, lang)
   const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })
-  const fastener = (f: FastenerRow): string => [
-    t(`joints.f_${f.type}`), f.headType ? t(`montage.head_${f.headType}`) : '', `${mm(f.diameter)} × ${mm(f.length)}`, f.material ? t(`cutting.fmat_${f.material}`) : ''
-  ].filter(Boolean).join(' ')
   return {
     group: Object.fromEntries(ORDER_GROUPS.map((g) => [g, t(`order.group.${g}`)])) as Record<OrderGroup, string>,
     unit: (u) => u.kind === 'piece' ? t('order.unit.piece')
@@ -82,8 +79,9 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     forItems: (names) => t('order.forItems', { names }),
     alsoNames: (names) => t('order.alsoNames', { names }),
     notCounted: (n) => t('order.notCounted', { count: n }),
-    rounded: (exact) => t('order.rounded', { exact: exact.toLocaleString(lang) }),
-    fastener,
+    rounded: (exact) => roundedText(exact, t, lang),
+    // a fastener in the words the instruction's cover says it with too (utils/usage, decision 0392)
+    fastener: (f) => fastenerRowText(f, t, lang),
     notes: {
       noPrice: t('order.note.noPrice'), missing: t('order.note.missing'), mixedPrice: t('order.note.mixedPrice'), guidePrice: t('dlg.guidePriceNote'),
       sheetPrice: t('order.note.sheetPrice'), barNoPrice: t('order.note.barNoPrice'), unplaced: t('order.note.unplaced'), tooLong: t('order.note.tooLong'),
