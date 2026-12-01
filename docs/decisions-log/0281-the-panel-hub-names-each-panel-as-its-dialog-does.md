@@ -1,6 +1,6 @@
 # 0281. The panel hub names each panel as its dialog does, shows the release gate first with its state, and gives each item its own icon
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0388](0388-the-workshop-outputs-are-one-list-read-by-the-column-the-panels-menu-and-the-command-palette.md): the workshop outputs are one group of the menu, with the key dimensions among them; the groups "Production" and "Export & Reports" are gone.
 - **Code:** `components/layout/panelHubItems.ts` (`HUB_GROUPS`, `HUB_AI`), `components/layout/PanelHub.tsx`, `components/layout/Icon.tsx`
 - **Guard:** `tests/unit/panel-hub.test.mjs`, `tests/e2e/221-toolbar-hub-palette.spec.ts`
 

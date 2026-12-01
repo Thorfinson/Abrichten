@@ -31,5 +31,5 @@ test('the outputs agree on the sample; a wider part changes the outputs that lis
   await expect(lines).toContainText('Zuschnittliste ändert sich')
   // and back to the outputs against each other from the same dialog
   await page.getByTestId('file-checks').getByRole('button', { name: 'Ausgaben gegeneinander' }).click()
-  await expect(table.locator('[data-check="parts"] td')).toHaveText(['Zuschnittliste', 'Plattenzuschnitt', 'jedes gesägte Teil einmal, im Zuschnittmaß', /^[1-9]\d*$/, 'gleich'])
+  await expect(table.locator('[data-check="parts"] td')).toHaveText(['Zuschnittliste', 'Plattenbelegung', 'jedes gesägte Teil einmal, im Zuschnittmaß', /^[1-9]\d*$/, 'gleich'])
 })

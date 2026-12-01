@@ -87,7 +87,7 @@ test('a new joint between two battens gets its angle as an L in an inner corner,
   await page.evaluate(() => { const ui = window.__uiStore.getState(); ui.selectBoard('a', 'riegel'); ui.toggleBoardSelection('a', 'pfosten') })
   await page.evaluate(() => window.__uiStore.getState().setShowJointDialog(true))
   const dialog = page.getByRole('dialog', { name: 'Verbindung hinzufügen' })
-  await dialog.getByRole('button', { name: /Befestiger/ }).click()
+  await dialog.getByRole('button', { name: '+ Verbindungsmittel', exact: true }).click()
   await dialog.getByRole('combobox', { name: 'Art 1' }).selectOption('angle_bracket')
   await dialog.getByRole('spinbutton', { name: 'Anzahl 1' }).fill('1')
   const seat = dialog.getByTestId('joint-seats').getByRole('combobox')

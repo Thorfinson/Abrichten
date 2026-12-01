@@ -77,7 +77,7 @@ test.describe('Joint editing and fasteners', () => {
 
     const steps = await undoSteps(page)
     await dialog.getByRole('combobox', { name: /Verbindungstyp|Joint type/ }).selectOption('dowel')
-    await dialog.getByRole('button', { name: /^\+ (Befestiger|Fastener)$/ }).click()
+    await dialog.getByRole('button', { name: /^\+ (Verbindungsmittel|Fastener)$/ }).click()
     await dialog.getByRole('combobox', { name: /Art 2|Type 2/ }).selectOption('dowel_pin')
     await dialog.getByRole('spinbutton', { name: /Anzahl 2|Quantity 2/ }).fill('6')
     await dialog.getByRole('textbox').fill('verleimt')
@@ -122,7 +122,7 @@ test.describe('Joint editing and fasteners', () => {
     await page.evaluate(() => window.__uiStore.setState({ selectedAssemblyId: 'asm-1', selectedBoardIds: ['b-einlegeboden', 'b-links'] }))
     await page.keyboard.press('j')
     const dialog = page.getByRole('dialog', { name: /Verbindung hinzufügen|Add Joint/ })
-    await dialog.getByRole('button', { name: /^\+ (Befestiger|Fastener)$/ }).click()
+    await dialog.getByRole('button', { name: /^\+ (Verbindungsmittel|Fastener)$/ }).click()
     await dialog.getByRole('combobox', { name: /Art 1|Type 1/ }).selectOption('wood_screw')
     await dialog.getByRole('spinbutton', { name: /Länge 1|Length 1/ }).fill('50')
     await dialog.getByRole('button', { name: /Verbindung erstellen|Create Joint/ }).click()

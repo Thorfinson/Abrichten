@@ -47,7 +47,7 @@ test.describe('Manufacturing workspace', () => {
     await expect(cross).toHaveAttribute('data-unknown', '0')
     await expect(cross).toContainText(/^[1-9]\d* stimmen überein/)
     await column.getByTestId('manufacturing-cross-open').click()
-    await expect(page.getByTestId('file-checks-table').locator('[data-check="parts"]')).toContainText('Plattenzuschnitt')
+    await expect(page.getByTestId('file-checks-table').locator('[data-check="parts"]')).toContainText('Plattenbelegung')
     await page.getByTestId('file-checks').getByRole('button', { name: 'Schließen', exact: true }).last().click()
     await expect(page.getByTestId('file-checks')).toHaveCount(0)
 
