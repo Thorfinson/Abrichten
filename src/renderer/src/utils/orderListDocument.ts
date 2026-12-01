@@ -111,21 +111,45 @@ export function orderListCsv(list: OrderList, fields: OrderFields, ctx: OrderCon
   return markCsv([...rows, [orderSettingsLine(t, fields)], [orderModelLine(t, list)]].map((r) => r.map(csvCell).join(ctx.csvDelimiter)).join('\n'), ctx.release)
 }
 
-/** The printed order list (utils/printHtml), with the release mark on top and at the foot of every page */
-export function orderListPrintHtml(project: Pick<Project, 'name'>, list: OrderList, fields: OrderFields, ctx: OrderContext): string {
+/**
+ * What the printed order list holds below its title, as a fragment: the sizes it was made for, the model state it holds
+ * for, the table of the lines under their headings with the sum, and the notes. The one place this is put together
+ * (decisions 0110, 0391): the order list's own print (orderListPrintHtml) and the workshop binder's order list section
+ * (utils/binder) are this fragment, so a line — a fastener with its head, size and material, its pieces and its box —
+ * reads the same in both. Every text escaped. A document that is not the order list's own print styles the cells with
+ * orderListBodyStyle.
+ */
+export function orderListBodyHtml(list: OrderList, fields: OrderFields, ctx: Pick<OrderContext, 't' | 'lang'>): string {
   const { t } = ctx
   const text = orderText(t, ctx.lang)
   const { body, notes } = orderPrintParts(list, text)
+  return `<p>${escapeHtml(orderSettingsLine(t, fields))}</p><p data-order-model>${escapeHtml(orderModelLine(t, list))}</p>
+<table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
+<th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th><th>${escapeHtml(t('order.col.state'))}</th></tr></thead>
+<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td${orderTotalIncomplete(list) ? ' class="u" data-incomplete' : ''}>${escapeHtml(orderTotalText(list, text))}</td><td></td></tr></tfoot></table>${notes}`
+}
+
+/**
+ * How the cells of orderListBodyHtml are set inside another document — the workshop binder — whose own style sets the
+ * tables, the type and the headings: numbers to the right, a state that is not "ready" in bold, a sum that is only a
+ * lower bound in the colour of "not known", the heading row of a group, the sum's row, and the lines around the table
+ * in grey. `scope`: the selector of the box the fragment stands in there, so no other table of that document is touched.
+ */
+export const orderListBodyStyle = (scope: string): string => [
+  'td{vertical-align:top}', 'td.r{text-align:right;white-space:nowrap}', 'td.o{font-weight:bold}', `tfoot td.u{color:${STATE_COLORS.unknown.print}}`,
+  'tr.g td{font-weight:bold;background:#f7f7f7}', 'tfoot td{font-weight:bold;background:#e8f0fe}', 'p{color:#666}'
+].map((rule) => `${scope} ${rule}`).join('')
+
+/** The printed order list (utils/printHtml), with the release mark on top and at the foot of every page */
+export function orderListPrintHtml(project: Pick<Project, 'name'>, list: OrderList, fields: OrderFields, ctx: OrderContext): string {
+  const { t } = ctx
   return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
 th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}td.o{font-weight:bold}tfoot td.u{color:${STATE_COLORS.unknown.print}}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
 @media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1><p>${escapeHtml(orderSettingsLine(t, fields))}</p><p data-order-model>${escapeHtml(orderModelLine(t, list))}</p>
-<table><thead><tr><th>${escapeHtml(t('hardware.articleNo'))}</th><th>${escapeHtml(t('hardware.name'))}</th><th>${escapeHtml(t('order.col.qty'))}</th>
-<th>${escapeHtml(t('order.col.unit'))}</th><th>${escapeHtml(t('order.col.unitPrice'))}</th><th>${escapeHtml(t('cost.total'))}</th><th>${escapeHtml(t('order.col.state'))}</th></tr></thead>
-<tbody>${body}</tbody><tfoot><tr><td colspan="5">${escapeHtml(t('order.totalKnown'))}</td><td${orderTotalIncomplete(list) ? ' class="u" data-incomplete' : ''}>${escapeHtml(orderTotalText(list, text))}</td><td></td></tr></tfoot></table>${notes}</body></html>`, ctx.release)
+<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1>${orderListBodyHtml(list, fields, ctx)}</body></html>`, ctx.release)
 }
 
 /** "Regal_order_Entwurf.csv", as the window suggests it */
