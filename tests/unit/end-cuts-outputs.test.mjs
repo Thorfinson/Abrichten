@@ -111,7 +111,7 @@ test('the set-back is said in whole millimetres, and one that rounds to 0 as "un
   assert.deepEqual(text(point), ['Spitze an E4 rechts: zwei Schrägschnitte über die Breite · First 12.5 von E1 unten · 1° zu E1 unten hin (unter 1 zurück) · 33.3° zu E2 oben hin (31 zurück) · Länge 1000 = Spitzmaß'])
   assert.deepEqual(text(point, en), ['Point at E4 right: two end cuts across the width · ridge 12.5 from E1 bottom · 1° toward E1 bottom (under 1 back) · 33.3° toward E2 top (31 back) · length 1000 is over the long point'])
   // no line of any part states a set-back with a decimal
-  for (const p of [flat, point, frame(STRUT_CUTS)]) for (const b of p.assemblies[0].boards) for (const l of lines(p, b.id, de)) assert.doesNotMatch(l.text, /d[.,]d+ zurück/, l.text)
+  for (const p of [flat, point, frame(STRUT_CUTS)]) for (const b of p.assemblies[0].boards) for (const l of lines(p, b.id, de)) assert.doesNotMatch(l.text, /\d[.,]\d+ zurück/, l.text)
 })
 
 test('the cut list names the cuts, marks the length as the long point, and the bar plan names the piece so', () => {
