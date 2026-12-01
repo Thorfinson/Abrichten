@@ -502,11 +502,12 @@ ${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escap
 /**
  * How the cells of cutListBodyHtml are set inside another document — the shop drawings, the workshop binder — whose own
  * style sets the tables, the type and the headings: the part's number in one bold line, a heading row of a part role,
- * the check list of the design module one line each, in the warning's colour where it asks for attention.
+ * the check list of the design module one line each, in the warning's colour where it asks for attention; the notes
+ * under the table in grey at the document's own size (those documents are set in 10 px, a smaller note would not read).
  * `scope`: the selector of the box the fragment stands in there, so no other table of that document is touched.
  */
 export const cutListBodyStyle = (scope: string): string => [
-  'td:first-child{white-space:nowrap;font-weight:bold}', 'tr.g td{background:#f7f7f7;font-weight:bold}', 'small{color:#666}',
+  'td:first-child{white-space:nowrap;font-weight:bold}', 'tr.g td{background:#f7f7f7;font-weight:bold}', 'small{color:#666;font-size:inherit}',
   'td.d{white-space:pre-line}', `td.d.w{color:${STATE_COLORS.warning.print}}`
 ].map((rule) => `${scope} ${rule}`).join('')
 
