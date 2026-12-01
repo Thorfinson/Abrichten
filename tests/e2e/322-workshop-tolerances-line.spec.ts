@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { bootWithSample } from './helpers'
 
 /**
@@ -28,6 +28,12 @@ async function loadShelf(page: Page): Promise<void> {
 }
 const ui = (page: Page, fn: string, on = true) => page.evaluate(([f, v]) => (window.__uiStore.getState() as any)[f](v), [fn, on] as const)
 const tolerances = (page: Page) => page.evaluate(() => window.__projectStore.getState().project.tolerances)
+/** The block of the tolerances is in view: every one of its fields whole, and the block itself but for the half pixel
+ *  a scroll position is rounded by (a box scrolled to its nearest edge measured 0.994 of itself in view) */
+async function inView(block: Locator): Promise<void> {
+  for (const kind of ['cutMm', 'thicknessMm', 'positionMm']) await expect(block.getByTestId(`tolerance-${kind}`)).toBeInViewport({ ratio: 1 })
+  await expect(block).toBeInViewport({ ratio: 0.98 })
+}
 
 test('the sheet layout and the bar plan state the tolerances in one line, and "change" opens the key dimensions at their block', async ({ page }) => {
   await bootWithSample(page)
@@ -50,7 +56,7 @@ test('the sheet layout and the bar plan state the tolerances in one line, and "c
   const keyDims = page.getByRole('dialog', { name: 'Schlüsselmaße' })
   await expect(keyDims.getByTestId('key-dimension-table').locator('tbody tr')).toHaveCount(40)
   const block = keyDims.getByTestId('workshop-tolerances')
-  await expect(block).toBeInViewport({ ratio: 1 })
+  await inView(block)
   const cut = block.getByTestId('tolerance-cutMm')
   await expect(cut).toBeFocused()
   // typed where they are kept: the one place that edits them
@@ -72,7 +78,7 @@ test('the sheet layout and the bar plan state the tolerances in one line, and "c
   // its "change" leads to the same block; opened without it, the key dimensions start at their top
   await barLine.getByTestId('workshop-change-tolerances').click()
   await expect(bars).toHaveCount(0)
-  await expect(block).toBeInViewport({ ratio: 1 })
+  await inView(block)
   await expect(cut).toHaveValue('0,5')
   await keyDims.getByRole('button', { name: /^Schließen$/ }).last().click()
   await ui(page, 'setShowKeyDimensionsPanel')
@@ -106,7 +112,7 @@ test('in the manufacturing workspace the bars change and the tolerances do not: 
   await expect(bars).toHaveCount(0)
   const keyDims = page.getByRole('region', { name: 'Schlüsselmaße' })
   const block = keyDims.getByTestId('workshop-tolerances')
-  await expect(block).toBeInViewport({ ratio: 1 })
+  await inView(block)
   await expect(block).toHaveAttribute('title', /In der Fertigung nur zum Lesen – ändern im Entwurf/)
   for (const kind of ['cutMm', 'thicknessMm', 'positionMm']) await expect(block.getByTestId(`tolerance-${kind}`)).toBeDisabled()
   // the store refuses the change there as before

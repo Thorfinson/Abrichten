@@ -302,8 +302,6 @@ export function chainText(c: ToleranceChain, t: T, lang: string, label: (id: str
 
 // ── The tolerances in one line ────────────────────────────────────────────────
 
-type LineT = (key: string, options?: Record<string, unknown>) => string
-
 /** The kinds of a workshop tolerance, in the order they are edited and said */
 export const TOLERANCE_KINDS = ['cutMm', 'thicknessMm', 'positionMm'] as const satisfies readonly (keyof WorkshopTolerances)[]
 
@@ -313,7 +311,7 @@ export const TOLERANCE_KINDS = ['cutMm', 'thicknessMm', 'positionMm'] as const s
  * such, never as 0 (decision 0226); with none stated the line is "keine angegeben". The numbers read as the fields of
  * the key dimensions panel show them (utils/keyDims mmText), where they are edited.
  */
-export function tolerancesLine(tolerances: WorkshopTolerances | null | undefined, t: LineT, lang: string): string {
+export function tolerancesLine(tolerances: WorkshopTolerances | null | undefined, t: T, lang: string): string {
   const stated = TOLERANCE_KINDS.filter((kind) => typeof tolerances?.[kind] === 'number')
   if (stated.length === 0) return t('keyDims.tolerances.line.none')
   return TOLERANCE_KINDS.map((kind) => {
