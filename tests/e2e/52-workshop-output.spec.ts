@@ -306,7 +306,10 @@ test.describe('Workshop output', () => {
     // in cm, as the cut list: 72 where it used to say 720
     // the row of the side panel itself (the back's row names it too: its rabbet joint with it)
     const row = frame.locator('tr').filter({ has: frame.locator('td:nth-child(2)', { hasText: /^Seitenwand Links$/ }) })
-    await expect(row.locator('td').nth(3)).toHaveText('72')
+    // the list is the cut list's (decision 0390), with the cut list's columns: the assembly stands before the material
+    await expect(frame.locator('[data-parts-list] thead th')).toHaveText(['Nr.', 'Name', 'Baugruppe', 'Material', 'Länge (cm)', 'Breite (cm)', 'Dicke (cm)', 'Faser', 'Kantenband', 'Bearbeitung'])
+    await expect(row.locator('td').nth(2)).toHaveText('Wandschrank')
+    await expect(row.locator('td').nth(4)).toHaveText('72')
     await expect(row).toContainText('E1 hinten')
     await expect(frame.locator('th', { hasText: 'Länge (cm)' })).toBeVisible()
   })

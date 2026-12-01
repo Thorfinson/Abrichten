@@ -23,7 +23,8 @@ test('the order list groups the runner by article number with its couplings, lis
   })
   // from the panels menu
   await page.evaluate(() => window.__uiStore.getState().setShowPanelHub(true))
-  await page.getByRole('dialog', { name: /Werkzeuge|Tools/ }).getByRole('button', { name: /Bestellliste/ }).click()
+  // by its own name at the start: the workshop binder's description names the order list too, as one of its sections
+  await page.getByRole('dialog', { name: /Werkzeuge|Tools/ }).getByRole('button', { name: /^Bestellliste/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Bestellliste' })
   await expect(dialog).toBeVisible()
   const hw = dialog.getByTestId('order-line-hardware')
