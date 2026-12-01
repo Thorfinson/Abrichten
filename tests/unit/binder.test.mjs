@@ -1,6 +1,6 @@
 // The workshop binder (utils/binder, decision 0104): one printable document with a cover, the cut list, every sheet
-// of the sheet layout, the bar plan, the part drawings, the drilling list, the assembly instruction with its checks,
-// the plan set and part labels; each section on pages of its own and printable alone; every page with the project's
+// of the sheet layout, the bar plan, the part drawings, the drilling list, the order list (decision 0391), the assembly
+// instruction with its checks, the plan set and part labels; each section on pages of its own and printable alone; every page with the project's
 // name, its number and the release mark of the project (CSS page margins, utils/releaseText); every text escaped, no scripts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -60,8 +60,8 @@ test('every section in its order, each on pages of its own, with what it is', ()
   // it is, so the hub, the document's dialog and the binder say one name (decision 0269)
   assert.equal(count(html, /<div class="head"><h1>/g), BINDER_SECTIONS.length - 1)
   for (const s of BINDER_SECTIONS.filter((x) => x !== 'cover')) assert.ok(html.includes(`<div class="head"><h1>${BINDER_SECTION_TITLE[s]}</h1>`), s)
-  assert.deepEqual([BINDER_SECTION_TITLE.cutList, BINDER_SECTION_TITLE.nesting, BINDER_SECTION_TITLE.bars, BINDER_SECTION_TITLE.drawings, BINDER_SECTION_TITLE.drillings, BINDER_SECTION_TITLE.planSet],
-    ['cutting.title', 'nesting.title', 'cutting.barPlan', 'shopDrawings.title', 'boring.title', 'planSet.title'])
+  assert.deepEqual([BINDER_SECTION_TITLE.cutList, BINDER_SECTION_TITLE.nesting, BINDER_SECTION_TITLE.bars, BINDER_SECTION_TITLE.drawings, BINDER_SECTION_TITLE.drillings, BINDER_SECTION_TITLE.orderList, BINDER_SECTION_TITLE.planSet],
+    ['cutting.title', 'nesting.title', 'cutting.barPlan', 'shopDrawings.title', 'boring.title', 'order.title', 'planSet.title'])
   assert.doesNotMatch(html, /<script/i)
   assert.doesNotMatch(html, /<1>/, 'the project name is escaped')
   // the title starts with the mark while the outputs are not released (utils/releaseText withReleaseMark)
@@ -102,13 +102,17 @@ test('the cover: project, date, part count, release state, contents', () => {
   for (const s of BINDER_SECTIONS.filter((x) => x !== 'cover')) assert.ok(html.includes(`<li>${BINDER_SECTION_TITLE[s]}</li>`), s)
 })
 
-test('the workshop sections: cut list, sheets, bars, drawings, drillings, with the same part labels', () => {
+test('the workshop sections: cut list, sheets, bars, drawings, drillings, order list, with the same part labels', () => {
   const p = project()
   const html = binderHtml(p, options(p), { t, lang: 'de', release: releaseState(p) })
   const cut = html.slice(html.indexOf('data-section="cutList"'), html.indexOf('data-section="nesting"'))
-  assert.equal(count(cut, /<td class="nr">Regal \d<\/td>/g), 5, 'the sawn parts, the appliance named below')
-  assert.match(cut, /cutting\.items/)
-  assert.match(cut, /joints\.f_wood_screw/)
+  // the cut list as its own print holds it (decision 0391): the sawn parts, and below them what is not sawn, with its size
+  assert.equal(count(cut, /<tr><td>Regal \d<\/td>/g), 6, 'the five sawn parts in the table, the appliance in the table below')
+  assert.match(cut, /<h2>cutting\.items<\/h2>.*<td>Regal 6<\/td><td>fridge<\/td><td>Regal<\/td><td>600 × 820 × 560<\/td>/)
+  // the fasteners stand in the order list, a section of its own after the drilling list, each with its material
+  assert.doesNotMatch(cut, /joints\.f_wood_screw/)
+  const order = html.slice(html.indexOf('data-section="orderList"'), html.indexOf('data-section="assembly"'))
+  assert.match(order, /<tr class="g"><td colspan="7">order\.group\.fastener<\/td><\/tr><tr><td><\/td><td>joints\.f_wood_screw montage\.head_countersunk 4 × 40 cutting\.fmat_steel[^<]*<\/td><td class="r">3<\/td>/)
   assert.ok(count(html, /data-nesting-sheet/g) >= 1)
   assert.match(html, /Regal 3/, 'the sheet shows the labels')
   assert.equal(count(html, /data-bar-group/g), 1, 'the spruce batten on a bar')

@@ -976,8 +976,6 @@
     "filterNote": "Gefiltert nach {{filter}}: nicht alle Teile stehen in dieser Liste.",
     "hiddenExcluded_one": "{{count}} ausgeblendete Baugruppe nicht enthalten",
     "hiddenExcluded_other": "{{count}} ausgeblendete Baugruppen nicht enthalten",
-    "fasteners": "Verbindungsmittel",
-    "fastenerSize": "Größe (mm)",
     "fmat_steel": "Stahl",
     "fmat_stainless": "Edelstahl",
     "fmat_brass": "Messing",
@@ -1220,7 +1218,7 @@
   },
   "binder": {
     "title": "Werkstattmappe",
-    "desc": "Deckblatt, Zuschnittliste, Plattenbelegung, Stangenplan, Werkstattzeichnungen, Bohrliste, Montageanleitung, Plansatz, Etiketten – ein Druck",
+    "desc": "Deckblatt, Zuschnittliste, Plattenbelegung, Stangenplan, Werkstattzeichnungen, Bohrliste, Bestellliste, Montageanleitung, Plansatz, Etiketten – ein Druck",
     "page": "Seite",
     "of": "von",
     "section": {
@@ -1259,7 +1257,7 @@
     "sheetH": "Plattenhöhe (mm)",
     "kerf": "Schnittfuge (mm)",
     "barStockLen": "Stangenlänge (mm)",
-    "fieldBad": "Ein Maß ist keine Zahl: Plattenbelegung bzw. Stangenplan bleiben leer und sagen es.",
+    "fieldBad": "Ein Maß ist keine Zahl: Plattenbelegung, Stangenplan bzw. Bestellliste bleiben leer und sagen es.",
     "picturesNote": "Die Bilder der Montageanleitung werden beim Drucken gezeichnet. Mit dem Plansatz wird eine neue Revision vermerkt.",
     "pages": "Jede Seite trägt den Projektnamen, die Seitenzahl und bis zur Freigabe „Entwurf – nicht freigegeben“."
   },

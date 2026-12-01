@@ -1,23 +1,20 @@
-import type { Board, Project } from '../types/furniture'
-import { activeAssemblies, activeJoints } from './activeParts'
+import type { Project } from '../types/furniture'
+import { activeAssemblies } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import { STATE_COLORS } from './stateColors'
 import { escapeHtml } from './textSafety'
 import { getMaterialById } from '../data/materials'
-import { edgeBandingLengthMm } from './boardFace'
 import { cuttingDims, grainText, isSawn } from './cuttingDims'
 import { doubledWords, joinLabels, partLabels, partTitle } from './partLabel'
-import { describeCutouts } from './cutoutText'
-import { cutoutPurposeText } from './roomText'
-import { cutoutProblemKey, cutoutWarnings } from './geometry'
-import { bandedEdges } from './faceDrawing'
 import { formatNumber } from './units'
-import { fastenerSummary } from './usage'
 import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
 import { sheetGroupNotes } from './nestingDocument'
 import type { BarSettings } from './barCutting'
 import { barGroupSummary, barGroupTitle, barLengths, barNames, barPlan, barSettingsLine, barTooLongText } from './barPlanDocument'
-import { lengthFormat } from './cutListDocument'
+import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, lengthFormat } from './cutListDocument'
+import { orderList } from './orderList'
+import { orderFieldsOf, orderListBodyHtml, orderListBodyStyle } from './orderListDocument'
+import type { PartNotesInput } from './partNotes'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
 import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
@@ -31,25 +28,29 @@ import { releaseColor, withReleaseMark, type ReleaseMark } from './releaseText'
 /**
  * The workshop binder (Werkstattmappe, decision 0104): one printable document for the workshop, with the same part
  * labels throughout (utils/partLabel): a cover, the cut list, every sheet of the sheet layout, the bar cut plan, a
- * drawing per part, the drilling list, the assembly instruction with its pictures and its checks, the plan set, and
- * labels to stick on the parts. Every section starts on a page of its own and says what it is, so each can be printed
- * alone. Every printed page carries the project's name, its page number and the release mark (CSS page margins, and the
- * line at the foot of every page that utils/releaseText withReleaseMark adds): "Entwurf – nicht freigegeben" until the
- * outputs are released, the release with its time and fingerprint once they are (decisions 0080, 0104). Read from the
- * outputs' own functions; nothing here is stored. Every text is escaped, and the document needs no scripts and nothing
- * from outside (utils/printHtml).
+ * drawing per part, the drilling list, the order list, the assembly instruction with its pictures and its checks, the
+ * plan set, and labels to stick on the parts. Every section starts on a page of its own and says what it is, so each
+ * can be printed alone. The cut list and the order list are what their own prints hold, from their own builders
+ * (decision 0391): the binder puts no list together itself. Every printed page carries the project's name, its page
+ * number and the release mark (CSS page margins, and the line at the foot of every page that utils/releaseText
+ * withReleaseMark adds): "Entwurf – nicht freigegeben" until the outputs are released, the release with its time and
+ * fingerprint once they are (decisions 0080, 0104). Read from the outputs' own functions; nothing here is stored. Every
+ * text is escaped, and the document needs no scripts and nothing from outside (utils/printHtml).
  */
 
-export const BINDER_SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'assembly', 'planSet', 'labels'] as const
+/** The sections in the binder's order: what is sawn, drawn and drilled, then what is bought — the order list after the
+ *  drilling list, where the manufacturing workspace's column and the exported set have it —, then the assembly */
+export const BINDER_SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'orderList', 'assembly', 'planSet', 'labels'] as const
 export type BinderSection = (typeof BINDER_SECTIONS)[number]
 /**
  * The title of each section: the title key of the document it is (decision 0269), so the panel hub, the document's
  * dialog and the binder say one name — "Zuschnittliste", "Plattenbelegung", "Stangenplan", "Werkstattzeichnungen",
- * "Bohrliste", "Plansatz". The cover, the assembly instruction and the labels are sections of the binder only.
+ * "Bohrliste", "Bestellliste", "Plansatz". The cover, the assembly instruction and the labels are sections of the
+ * binder only.
  */
 export const BINDER_SECTION_TITLE: Readonly<Record<BinderSection, string>> = Object.freeze({
   cover: 'binder.section.cover', cutList: 'cutting.title', nesting: 'nesting.title', bars: 'cutting.barPlan', drawings: 'shopDrawings.title',
-  drillings: 'boring.title', assembly: 'binder.section.assembly', planSet: 'planSet.title', labels: 'binder.section.labels'
+  drillings: 'boring.title', orderList: 'order.title', assembly: 'binder.section.assembly', planSet: 'planSet.title', labels: 'binder.section.labels'
 })
 
 /** What a new binder holds: everything but the labels, which are printed on their own when wanted */
@@ -64,7 +65,7 @@ export interface BinderOptions {
   /** the sheet layout: sheet size and kerf (mm), whether parts may turn, which sheet size carries the grain — the project's
    *  workshop settings (utils/workshopSettings workshopOf, decision 0265) unless a script names others */
   sheet: { widthMm: number; heightMm: number; kerfMm: number; allowRotation?: boolean; grain?: SheetGrain }
-  /** the bar cut plan */
+  /** the bar cut plan; with the sheet, what the order list counts its sheets and bars for */
   bars: BarSettings
   /** the drillings and machining from the one list (utils/machiningOutput workshopOutput) */
   workshop: WorkshopOutput
@@ -76,6 +77,10 @@ export interface BinderOptions {
   /** the build state, check list and key dimensions of every assembly step (utils/assemblyInstructions instructionChecks),
    *  as the step panel prints them; missing: computed here when the assembly section is wanted */
   checks?: InstructionChecks
+  /** What the optional design module says per part (utils/partNotes): the check lists in the cut list section and the
+   *  state of the order list's lines, as the cut list's and the order list's own prints have them; missing without an
+   *  entries file beside the project, and then no line waits for an entry */
+  notes?: PartNotesInput
 }
 
 export interface BinderContext {
@@ -176,29 +181,12 @@ ${doubled.length ? `<p class="warn">${e(t('partLabel.doubledList', { words: doub
 </div>`
     },
 
+    // the cut list as its own print holds it (utils/cutListDocument cutListBodyHtml, decision 0391), in the view the cut
+    // list opens with: what it leaves out, the sawn parts, the edge banding, and below them the parts not sawn. No
+    // fasteners: they stand in the order list (decision 0384), which is a section of its own
     cutList: () => {
-      const purposeOf = (c: Parameters<typeof cutoutPurposeText>[0]): string | undefined => cutoutPurposeText(c, project.room, t)
-      const warn = (b: Board): string[] => cutoutWarnings(b).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
-      const rows = sawn.map(({ board: b, assemblyId }) => {
-        const d = cuttingDims(b, getMaterialById(b.materialId, project.customMaterials))
-        const edges = bandedEdges(b).map((x) => `${x.key.toUpperCase()} ${t(`cutout.edge.${x.room}`)}`).join(' + ')
-        const cuts = [...describeCutouts(b, t, purposeOf).map((c) => `${c.n} ${c.text}`), ...warn(b)].join('; ')
-        const mach = opts.workshop.machiningText(b.id).map((m) => `M${m.n} ${m.text}`).join('; ')
-        const cells = [labels.get(b.id) ?? '', b.name, assemblyPath(project.assemblies, assemblyId), materialName(b.materialId), dim(d.length), dim(d.width), dim(d.thickness),
-          grainText(d, (key, params) => t(key, params ?? {})), edges, cuts, mach]
-        return `<tr>${cells.map((c, i) => `<td${i === 0 ? ' class="nr"' : i >= 4 && i <= 6 ? ' class="n"' : ''}>${e(c)}</td>`).join('')}</tr>`
-      }).join('')
-      const headers = [t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('board.material'), `${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`,
-        t('cutting.grain'), t('cutting.edgeBanding'), t('cutout.column'), t('machining.column')]
-      const items = counting.filter((p) => !isSawn(p.board))
-      const band = sawn.reduce((s, p) => s + edgeBandingLengthMm(p.board), 0)
-      const fasteners = fastenerSummary(activeJoints(project).map((a) => a.joint))
-      return `<table data-cut-list><thead><tr>${headers.map((h, i) => `<th${i >= 4 && i <= 6 ? ' class="n"' : ''}>${e(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-${sawn.length === 0 ? `<p class="muted">${e(t('cutting.noBoards'))}</p>` : ''}
-${band > 0 ? `<p>${e(`${t('cutting.edgeBandingTotal')}: ${(band / 1000).toFixed(2)} m`)}</p>` : ''}
-${items.length ? `<h2>${e(t('cutting.items'))}</h2><p>${e(items.map((p) => partTitle(labels.get(p.board.id), p.board.name)).join(', '))}</p>` : ''}
-${fasteners.length ? `<h2>${e(t('cutting.fasteners'))}</h2><table><thead><tr><th>${e(t('joints.fastener'))}</th><th>${e(t('cutting.fastenerSize'))}</th><th class="n">${e(t('cutting.qty'))}</th></tr></thead><tbody>${
-        fasteners.map((f) => `<tr><td>${e(t(`joints.f_${f.type}`))}${f.headType ? ` ${e(t(`montage.head_${f.headType}`))}` : ''}</td><td>${e(`${f.diameter} × ${f.length}`)}</td><td class="n">${f.qty}</td></tr>`).join('')}</tbody></table>` : ''}`
+      const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, lang, opts.notes)
+      return `<div data-cut-list>${cutListBodyHtml(project, list, { t, lang })}</div>${list.rawRows.length === 0 ? `<p class="muted">${e(t('cutting.noBoards'))}</p>` : ''}`
     },
 
     nesting: () => {
@@ -245,6 +233,16 @@ ${g.tooLong.length ? `<p class="warn">${e(barTooLongText(g, f, t))}</p>` : ''}`)
       const notes = plan.notes.map((n) => `<li>${e(`${name(n.boardId)}: ${drillingNoteText(n, t, lang, name)}`)}</li>`).join('')
       return `<p class="muted">${e(t('binder.drillingAxes'))} · ${e(t('drilling.sourceGuide'))}</p>${parts || `<p class="muted">${e(t('binder.noDrillings'))}</p>`}
 ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-notes>${notes}</ul>` : ''}`
+    },
+
+    // the order list as its own print holds it (utils/orderListDocument orderListBodyHtml, decision 0391), for the sheet
+    // and the bars the sheet layout and the bar plan of this binder are made for, under the headings of what the lines
+    // are: here the fasteners stand, each with its head, size and material, its pieces and its box
+    orderList: () => {
+      const s = opts.sheet
+      if (!(s.widthMm > 0 && s.heightMm > 0 && s.kerfMm >= 0 && opts.bars.stockMm > 0 && opts.bars.kerfMm >= 0 && opts.bars.trimMm >= 0)) return `<p class="muted">${e(t('binder.fieldBad'))}</p>`
+      const list = orderList(project, { sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation ?? false, sheetGrain: s.grain, bars: opts.bars }, lang, opts.notes)
+      return `<div data-order-list>${orderListBodyHtml(list, orderFieldsOf(list), { t, lang })}</div>`
     },
 
     assembly: () => {
@@ -298,6 +296,6 @@ ${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.la
   // the mark on top (with what changed since a release that no longer holds), in the title, and at the foot of every page
   return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${e(project.name)} – ${e(t('binder.title'))}</title>
-<style>${pageStyle(project, ctx, date)}${STYLE}</style></head>
+<style>${pageStyle(project, ctx, date)}${STYLE}${wanted.includes('cutList') ? cutListBodyStyle('[data-cut-list]') : ''}${wanted.includes('orderList') ? orderListBodyStyle('[data-order-list]') : ''}</style></head>
 <body>${body || `<p class="muted">${e(t('binder.nothing'))}</p>`}</body></html>`, mark)
 }

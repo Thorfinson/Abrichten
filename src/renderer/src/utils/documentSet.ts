@@ -240,6 +240,8 @@ export interface BinderFields {
   planSections: PlanSheetSpec[]
   revision: string
   images?: InstructionImages
+  /** What the optional design module says per part, for the binder's cut list and order list sections (decision 0391) */
+  notes?: PartNotesInput
 }
 
 /** The binder's options as its panel gives them */
@@ -249,9 +251,21 @@ export function binderOptions(project: Project, f: BinderFields, t: T, lang: 'de
     workshop: workshopOutput(project, t, lang, f.rows),
     planSheets: planSetSpecs(f.planSections),
     planRevision: f.revision,
-    ...(f.images ? { images: f.images } : {})
+    ...(f.images ? { images: f.images } : {}),
+    ...(f.notes ? { notes: f.notes } : {})
   }
 }
+
+/**
+ * What a choice of the binder's sections says about itself in the set's notes (decision 0391). The fasteners stood under
+ * the binder's cut list until the binder got the order list as a section. A choice that names the cut list and no order
+ * list — every settings file written before that — gets exactly the sections it names, as ever, and so a binder
+ * without the fasteners: said here, never silently.
+ */
+export const binderSectionsNote = (sections: readonly BinderSection[]): string | undefined =>
+  sections.includes('cutList') && !sections.includes('orderList')
+    ? 'binder: the sections named hold the cut list and not the order list ("orderList"); the fasteners, which stood under the binder\'s cut list before, stand in the order list only, so this binder holds none'
+    : undefined
 
 // ── The sheet layout as one print ────────────────────────────────────────────
 
@@ -304,7 +318,8 @@ export interface DocumentSetContext {
   /** the 3D pictures (utils/assemblySnapshots), when the settings ask for them ("render") */
   images?: InstructionImages
   /** What the optional design module says per part (utils/partNotes): the check lists in the cut list and the shop
-   *  drawings (a sheet per part too), as the window's panels show them with an entries file beside the project */
+   *  drawings (a sheet per part too), the binder's cut list section and the state of the order list's lines, there and
+   *  in the binder, as the window's panels show them with an entries file beside the project */
   notes?: PartNotesInput
   /** What it says at an assembly step (by its id), on that step's page of the instruction, as the step panel prints it */
   designSteps?: (stepId: string) => StepLine[]
@@ -351,7 +366,8 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const revision = planSetRevision(project, date, t, lang)
   const binderFields = (sections: BinderSection[], images?: InstructionImages): BinderFields => ({
     sections, date, sheet: { widthMm: settings.sheet.widthMm, heightMm: settings.sheet.heightMm, kerfMm: settings.sheet.kerfMm, allowRotation: settings.sheet.allowRotation, grain: settings.sheet.grain },
-    bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images
+    bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images,
+    ...(ctx.notes ? { notes: ctx.notes } : {})
   })
   if (want('barPlan')) {
     // the bar plan as its panel exports and prints it (decision 0383): the CSV, and the binder's section printed alone
@@ -414,6 +430,8 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   if (want('binder')) {
     const images = settings.binderSections.includes('assembly') ? pictures() : undefined
     add({ file: markFileName(`${project.name}_binder.html`, release, t), document: 'binder', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(settings.binderSections, images), t, lang), base) })
+    const said = binderSectionsNote(settings.binderSections)
+    if (said) notes.push(said)
   }
   if (want('instruction') || (want('binder') && settings.binderSections.includes('assembly'))) {
     if (drawn) notes.push(ctx.images ? 'pictures: the window\'s 3D pictures, drawn with WebGL in a hidden window; they can differ on other graphics hardware' : 'pictures: none (the 3D pictures were not drawn)')
