@@ -1,6 +1,6 @@
 # 0142. The design module writes entries in the window, marks the outputs that list a part, and checks an entry at the step it names
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0391](0391-the-workshop-binder-takes-its-cut-list-and-its-order-list-from-those-lists-own-builders.md): the workshop binder's panel is a mount point too, and the binder's cut list and order list sections read the module's notes.
 - **Code:** `design/DesignEntryForm.tsx`, `design/DesignPanel.tsx` (writing), `design/designOutputs.ts` (`partNotes`, `stepNoteLines`), `design/DesignMarks.tsx` (`usePartNotes`, `useDesignStepLines`, `DesignStepSection`), `utils/partNotes.ts` (the outputs' own type), `design/designChecks.ts` (`evaluateCheck` with `CheckAt`, `byStep`), `design/designRefs.ts` (the step link), `design/designModel.ts` (`LINK_KINDS` `step`, `CHECK_KINDS` `stands`); read by `components/panels/CuttingList.tsx`, `utils/binderDrawings.ts` (`DrawingContext.notes`) through `components/panels/ShopDrawingsPanel.tsx`, and `components/panels/AssemblyModePanel.tsx`
 - **Guard:** `tests/unit/design-outputs.test.mjs`, `tests/unit/design-module-guard.test.mjs`, `tests/e2e/117-design-window-edit.spec.ts`, `tests/e2e/118-design-outputs.spec.ts`
 
