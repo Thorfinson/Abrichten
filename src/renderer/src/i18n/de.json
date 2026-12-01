@@ -1423,7 +1423,14 @@
       "cutMm": "Zuschnitt",
       "thicknessMm": "Dicke",
       "positionMm": "Lage",
-      "hint": "Womit jedes Glied einer Maßkette angesetzt wird. Leer: nicht angegeben, dann gibt es keinen Worst Case."
+      "hint": "Womit jedes Glied einer Maßkette angesetzt wird. Leer: nicht angegeben, dann gibt es keinen Worst Case.",
+      "line": {
+        "label": "Toleranzen der Werkstatt",
+        "value": "{{what}} ± {{mm}} mm",
+        "notStated": "{{what}} nicht angegeben",
+        "none": "keine angegeben",
+        "changeTitle": "Die Toleranzen der Werkstatt stehen bei den Schlüsselmaßen und werden dort geändert"
+      }
     },
     "limit": {
       "label": "Grenzen",

@@ -300,6 +300,28 @@ export function chainText(c: ToleranceChain, t: T, lang: string, label: (id: str
   return [`${t('keyDims.chain.label')}: ${links}`, chainStateText(c, t, lang, label), ...late].filter(Boolean).join(' — ')
 }
 
+// ── The tolerances in one line ────────────────────────────────────────────────
+
+type LineT = (key: string, options?: Record<string, unknown>) => string
+
+/** The kinds of a workshop tolerance, in the order they are edited and said */
+export const TOLERANCE_KINDS = ['cutMm', 'thicknessMm', 'positionMm'] as const satisfies readonly (keyof WorkshopTolerances)[]
+
+/**
+ * The workshop's tolerances in one line, for the places that only state them (the sheet layout and the bar plan,
+ * decision 0395): "Zuschnitt ± 0,5 mm · Dicke nicht angegeben · Lage ± 1 mm". A kind that is not stated is named as
+ * such, never as 0 (decision 0226); with none stated the line is "keine angegeben". The numbers read as the fields of
+ * the key dimensions panel show them (utils/keyDims mmText), where they are edited.
+ */
+export function tolerancesLine(tolerances: WorkshopTolerances | null | undefined, t: LineT, lang: string): string {
+  const stated = TOLERANCE_KINDS.filter((kind) => typeof tolerances?.[kind] === 'number')
+  if (stated.length === 0) return t('keyDims.tolerances.line.none')
+  return TOLERANCE_KINDS.map((kind) => {
+    const what = t(`keyDims.tolerances.${kind}`), mm = tolerances?.[kind]
+    return typeof mm === 'number' ? t('keyDims.tolerances.line.value', { what, mm: mmText(mm, lang) }) : t('keyDims.tolerances.line.notStated', { what })
+  }).join(' · ')
+}
+
 // ── Reading a file ────────────────────────────────────────────────────────────
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)

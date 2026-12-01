@@ -1423,7 +1423,14 @@
       "cutMm": "cut size",
       "thicknessMm": "thickness",
       "positionMm": "position",
-      "hint": "What each link of a chain is taken with. Empty: not stated, and no worst case is given."
+      "hint": "What each link of a chain is taken with. Empty: not stated, and no worst case is given.",
+      "line": {
+        "label": "Workshop tolerances",
+        "value": "{{what}} ± {{mm}} mm",
+        "notStated": "{{what}} not stated",
+        "none": "none stated",
+        "changeTitle": "The workshop tolerances are kept with the key dimensions and are changed there"
+      }
     },
     "limit": {
       "label": "Limits",
