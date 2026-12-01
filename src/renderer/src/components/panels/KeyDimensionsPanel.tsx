@@ -95,7 +95,8 @@ function WorkshopTolerances({ locked }: { locked: boolean }) {
     // after the frame's own focus: a dialog takes it when it opens, and hands it back to where it was when it closes
     const frame = requestAnimationFrame(() => {
       useAskedFor.setState({ tolerances: 0 })
-      block.current?.scrollIntoView({ block: 'nearest' })
+      // to the middle of the list's box, not to its edge: the block is read with what stands above and below it
+      block.current?.scrollIntoView({ block: 'center' })
       block.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
