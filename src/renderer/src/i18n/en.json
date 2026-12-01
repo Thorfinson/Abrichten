@@ -1485,7 +1485,7 @@
     "efficiency": "Efficiency",
     "sheets": "Sheets",
     "sheet": "Sheet",
-    "noBoards": "No boards available for nesting.",
+    "noBoards": "No boards to lay out on sheets.",
     "fieldEmpty": "Sheet size or kerf missing: no layout until they are filled in.",
     "sheetGrain": "Sheet grain along",
     "sheetGrainWidth": "the sheet width (1st size)",
@@ -2236,7 +2236,7 @@
   },
   "partLabel": {
     "nr": "No.",
-    "nrTitle": "Part number: the assembly’s short word and the number within it, e.g. “Regal 2”. The same everywhere: parts column, cutting list, nesting, shop drawings, assembly instruction.",
+    "nrTitle": "Part number: the assembly’s short word and the number within it, e.g. “Regal 2”. The same everywhere: parts column, cutting list, sheet layout, shop drawings, assembly instruction.",
     "shortName": "Short word",
     "shortNameTitle": "Short word for this assembly’s part numbers ({{example}} …). Click to change; empty = first word of the name.",
     "shortNameSuggested": "Suggested from the name: “{{word}}” ({{example}} …). Click to set a short word of your own.",

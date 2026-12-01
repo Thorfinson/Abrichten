@@ -60,7 +60,7 @@ test('the sample project and Musterregal: every output agrees with the others', 
   assert.equal(compared.dxfParts, 6)
   assert.ok(compared.drillings >= 1)
   assert.equal(compared.fasteners, 1)
-  assert.equal(crossCheckLines(r, t)[0], 'Zuschnittliste und Plattenzuschnitt, jedes gesägte Teil einmal, im Zuschnittmaß: gleich (6 geprüft)')
+  assert.equal(crossCheckLines(r, t)[0], 'Zuschnittliste und Plattenbelegung, jedes gesägte Teil einmal, im Zuschnittmaß: gleich (6 geprüft)')
 })
 
 test('an output that drifts is named, with the part and both values', () => {
@@ -86,7 +86,7 @@ test('an output that drifts is named, with the part and both values', () => {
   }
   r = crossCheckOutputs(p, t, 'de', undefined, { orderList: order, nestingLayout: layout })
   const lines = crossCheckLines(r, t)
-  assert.ok(lines.some((l) => /^Plattenzuschnitt und Bestellliste, Platten je Werkstoff und Dicke: 1 Unterschied/.test(l)), lines.join('\n'))
+  assert.ok(lines.some((l) => /^Plattenbelegung und Bestellliste, Platten je Werkstoff und Dicke: 1 Unterschied/.test(l)), lines.join('\n'))
   const side = r.checks.find((c) => c.id === 'parts').differences
   assert.deepEqual(side.map((d) => [d.what, d.part, d.expected]), [['size', 'Regal 1 Seite links', '720 × 400 × 19']])
 })

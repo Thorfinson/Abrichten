@@ -162,7 +162,7 @@ test('the cross-checks are made with the project\'s workshop settings, named in 
   const rows = table.getByTestId('file-check')
   await expect(rows).toHaveCount(10)
   await expect(rows.first()).toHaveAttribute('data-check', 'parts')
-  await expect(rows.first().locator('td')).toHaveText(['Zuschnittliste', 'Plattenzuschnitt', 'jedes gesägte Teil einmal, im Zuschnittmaß', '4', 'gleich'])
+  await expect(rows.first().locator('td')).toHaveText(['Zuschnittliste', 'Plattenbelegung', 'jedes gesägte Teil einmal, im Zuschnittmaß', '4', 'gleich'])
   expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-state')))).toEqual(Array(10).fill('same'))
   await expect(table.getByTestId('file-check-difference')).toHaveCount(0)
   // "the same" is nothing found, no proof: the ok grey, never a green
@@ -174,7 +174,7 @@ test('the cross-checks are made with the project\'s workshop settings, named in 
   const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied)
   expect(copied).toContain('Platte 2500 × 1250 mm')
   expect(copied).toContain('Alle Ausgaben stimmen überein')
-  expect(copied).toContain('Zuschnittliste und Plattenzuschnitt, jedes gesägte Teil einmal, im Zuschnittmaß: gleich (4 geprüft)')
+  expect(copied).toContain('Zuschnittliste und Plattenbelegung, jedes gesägte Teil einmal, im Zuschnittmaß: gleich (4 geprüft)')
   expect(copied.split('\n')).toHaveLength(13)
 })
 

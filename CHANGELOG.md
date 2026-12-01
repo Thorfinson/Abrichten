@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### One name per workshop output, one group in the Panels menu (tidy/names)
+From a survey of the workshop outputs: one output had several names, and the same outputs stood in different groups in the Panels menu, the command palette and the manufacturing workspace.
+- **One name in German for the sheet layout: "Plattenbelegung".** The cross-checks, the impact report, the order list's notes and three hints said "Plattenzuschnitt", the dialog that saves a bundle "Plattenaufteilung". English says "sheet layout" where two texts said "nesting". Typing an old name in the command palette still finds the output ([decision 0386](docs/decisions-log/0386-the-sheet-layout-is-the-plattenbelegung-everywhere.md)).
+- **Documents that change:** German, by their words only — the order list's print and CSV in three foot notes ("siehe Plattenbelegung", "in der Plattenbelegung"), the lines of the cross-checks and the impact report, and a finding about a difference between two outputs wherever it is listed. English: "No boards to lay out on sheets." in the binder's sheet layout section of a project without sheet parts. No file name changes.
+
 ### Each workshop output holds one thing (fix/workshop-outputs)
 From the question where the bar plan is: it stood at the foot of the cut list, the fourth list of one panel, below every part.
 - **The bar plan is a workshop output of its own.** It has its entry in the manufacturing workspace's column right after the cut list, its own panel (docked beside the model there, a dialog elsewhere), and its place in the Panels menu and the command palette. "Export as CSV" and "Print PDF" hold the plan the screen shows. Docked, a bar's row shows the parts of its pieces in the model ([decision 0383](docs/decisions-log/0383-the-bar-plan-is-a-workshop-output-of-its-own-with-its-bars-edited-in-it.md)).

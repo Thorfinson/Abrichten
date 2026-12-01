@@ -220,7 +220,8 @@ export function CommandPalette() {
     { id: 'nesting', category: 'export',
       label: t('nesting.title'),
       description: t('hub.desc.nesting'),
-      keywords: ['nesting', 'platte', 'plattenbelegung', 'zuschnittoptimierung', 'sheet', 'layout', 'verschnitt', 'optimize'],
+      // the names it has had are search words, so someone who types one still finds it (decision 0386)
+      keywords: ['nesting', 'platte', 'plattenbelegung', 'plattenzuschnitt', 'plattenaufteilung', 'zuschnittoptimierung', 'sheet', 'layout', 'verschnitt', 'optimize'],
       action: () => { setShow(false); ui().setShowNestingPanel(true) } },
     { id: 'assembly', category: 'export',
       label: t('montage.modeTitle'),

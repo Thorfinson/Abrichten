@@ -95,7 +95,7 @@ test('a difference that names no single part (a group, a label two parts share) 
   ] }
   const items = crossCheckFindings(report, p, t)
   assert.deepEqual(items.map((i) => [i.state, i.partIds]), [['differs', []], ['differs', ['sl']]])
-  assert.match(items[0].text, /^Spanplatte 19 mm: Plattenzuschnitt 2, Bestellliste 1$/)
+  assert.match(items[0].text, /^Spanplatte 19 mm: Plattenbelegung 2, Bestellliste 1$/)
 })
 
 test('a check that fails is not known, never "they agree"; not handed over it is pending, not made it is absent', () => {
