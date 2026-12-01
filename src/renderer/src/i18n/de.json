@@ -1483,7 +1483,7 @@
     "efficiency": "Effizienz",
     "sheets": "Platten",
     "sheet": "Platte",
-    "noBoards": "Keine Bretter f\u00fcr Optimierung vorhanden.",
+    "noBoards": "Keine Bretter f\u00fcr die Plattenbelegung vorhanden.",
     "fieldEmpty": "Plattengröße oder Schnittfuge fehlt: keine Belegung, bis sie ausgefüllt sind.",
     "sheetGrain": "Faser der Platte entlang",
     "sheetGrainWidth": "der Plattenbreite (1. Maß)",
