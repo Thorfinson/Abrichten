@@ -4314,6 +4314,7 @@
       "notBuilt": "Schrägschnitt an {{end}}: {{why}} – nicht ausgeführt, das Ende ist gerade"
     },
     "longPoint": "Spitzmaß",
+    "backUnderOne": "unter 1",
     "refused": "Nicht übernommen: {{why}}",
     "problem": {
       "end": "das Ende eines Schrägschnitts ist „min“ oder „max“",
