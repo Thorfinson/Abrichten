@@ -75,7 +75,7 @@ test('the critical heading and what the checks do not cover are 11 px, the secti
   // the section labels: the type scale's label, 10 px in capitals, readable
   const labels = [
     panel.getByRole('heading', { name: /^(Teile|Parts)$/ }),
-    panel.getByRole('heading', { name: /^(Befestigung|Fixings)$/ }),
+    panel.getByRole('heading', { name: /^(Verbindungsmittel|Fixings)$/ }),
     panel.getByTestId('assembly-step-view').getByRole('heading')
   ]
   for (const label of labels) {
