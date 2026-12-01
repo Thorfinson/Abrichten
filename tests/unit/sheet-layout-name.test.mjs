@@ -61,6 +61,10 @@ test('wherever a text names the output it is this name, in both languages', () =
   assert.match(lookup(de, 'order.note.supplierCut'), /liegt in der Plattenbelegung\.$/)
   assert.match(lookup(de, 'order.note.roughSheet'), /in der Plattenbelegung, die die Rohteile auslegt\.$/)
   assert.match(lookup(de, 'dlg.grainRequiredTitle'), /Die Plattenbelegung dreht es nie\.$/)
+  // the line of the panel and of the binder's section for a project without sheet parts: it said "für Optimierung",
+  // what was left of the name the panel had before, and "for nesting"
+  assert.equal(lookup(de, 'nesting.noBoards'), 'Keine Bretter für die Plattenbelegung vorhanden.')
+  assert.equal(lookup(en, 'nesting.noBoards'), 'No boards to lay out on sheets.')
 })
 
 test('English has no second name: no text says "nesting"', () => {
