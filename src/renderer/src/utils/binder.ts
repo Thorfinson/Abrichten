@@ -8,7 +8,7 @@ import { cuttingDims, grainText, isSawn } from './cuttingDims'
 import { doubledWords, joinLabels, partLabels, partTitle } from './partLabel'
 import { formatNumber } from './units'
 import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
-import { sheetGroupNotes } from './nestingDocument'
+import { notOnSheetsLines, sheetGroupNotes } from './nestingDocument'
 import type { BarSettings } from './barCutting'
 import { barGroupSummary, barGroupTitle, barLengths, barNames, barPlan, barSettingsLine, barTooLongText } from './barPlanDocument'
 import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, lengthFormat } from './cutListDocument'
@@ -202,9 +202,10 @@ ${sheetGroupNotes(g, t).map((n) => `<p class="warn">${e(n)}</p>`).join('')}
 ${nestingToSvg(sheet, scale, labels, i === g.sheets.length - 1 ? notes : []).replace(/^<\?xml[^>]*\?>\s*/, '')}
 </div>`).join('') + (g.sheets.length === 0 && notes.length ? `<p class="warn">${e(notes[0])}</p>` : '')
       }).join('')
-      const leftOut = result.leftOut.filter((l) => l.reason === 'barStock')
+      // what is not on sheets: each reason with its count and the output its parts stand in, no names (decision 0394)
+      const notOnSheets = notOnSheetsLines(result, t)
       return `<p>${e(t('binder.sheetSize', { w: s.widthMm, h: s.heightMm, kerf: s.kerfMm }))}</p>${groups || `<p class="muted">${e(t('nesting.noBoards'))}</p>`}
-${leftOut.length ? `<p class="muted">${e(t('binder.barStockElsewhere', { parts: leftOut.map((l) => name(l.boardId)).join(', ') }))}</p>` : ''}`
+${notOnSheets.length ? `<p class="muted" data-not-on-sheets>${notOnSheets.map(e).join('<br>')}</p>` : ''}`
     },
 
     bars: () => {

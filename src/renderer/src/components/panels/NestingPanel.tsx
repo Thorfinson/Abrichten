@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
 import { exportFile } from '../../services/exportFile'
-import { LEFT_OUT_REASONS, type NestingResult, type NestingGroup } from '../../utils/nesting'
+import type { LeftOutReason, NestingResult, NestingGroup } from '../../utils/nesting'
 import { Button } from '../ui/Dialog'
+import { FoldButton, ROW_TD } from './ListParts'
 import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { useLinkedPart } from '../manufacturing/partRowLink'
 import { sheetOfPart } from '../manufacturing/partRows'
@@ -17,7 +17,7 @@ import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { useReleaseMark } from '../release/ReleaseMark'
-import { groupWaste, nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, sheetWaste, totalWaste, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
+import { groupWaste, leftOutGroups, leftOutLine, leftOutWhere, nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, sheetWaste, totalWaste, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 import { nestingPrintHtml } from '../../utils/documentSet'
 import { printHtml } from '../../utils/printHtml'
 import { currentRowSettings } from '../../utils/drillingRows'
@@ -41,6 +41,9 @@ export function NestingPanel() {
   const [pending, setPending] = useState(false)
   const [activeGroup, setActiveGroup] = useState(0)
   const [activeSheet, setActiveSheet] = useState(0)
+  // what is not on sheets is one folded line per reason, opened by the person (decision 0394): the reasons that are
+  // open, kept while the app runs
+  const [openLeftOut, setOpenLeftOut] = useState<ReadonlySet<LeftOutReason>>(new Set())
 
   const allBoards = useMemo(() => activeAssemblies(project).flatMap((a) => a.boards), [project])
   // parts whose grain the structural check relies on keep it also with rotation allowed (utils/nesting sheetRect)
@@ -72,6 +75,11 @@ export function NestingPanel() {
     const at = sheetOfPart(result, linked)
     if (at) { setActiveGroup(at.group); setActiveSheet(at.sheet) }
   }, [linked, result])
+  // and a part chosen there that is on no sheet has its row behind a fold: the fold of its reason opens for it
+  const linkedReason = linked ? result?.leftOut.find((p) => p.boardId === linked)?.reason : undefined
+  useEffect(() => {
+    if (linkedReason) setOpenLeftOut((open) => (open.has(linkedReason) ? open : new Set(open).add(linkedReason)))
+  }, [linked, linkedReason])
 
   if (!showNestingPanel) return null
 
@@ -86,6 +94,9 @@ export function NestingPanel() {
   const svgContent = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, t, release) : null
   // on the screen the release mark stands once, in the dialog's bar; the file and the print carry it on the sheet
   const preview = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, t, release, false) : null
+  // the parts that are not laid out on sheets, per reason (utils/nestingDocument): never left out silently
+  const notOnSheets = result ? leftOutGroups(result, labels) : []
+  const toggleLeftOut = (reason: LeftOutReason): void => setOpenLeftOut((open) => { const next = new Set(open); if (!next.delete(reason)) next.add(reason); return next })
 
   const handleExportSvg = () => {
     if (!svgContent || !group) return
@@ -119,64 +130,97 @@ export function NestingPanel() {
       <WorkshopSettingsFields show="sheet" rotationDisablesGrain={allowRotation && !anyRequired} />
 
       <div className="flex min-h-0 flex-1">
-        {/* Left nav: groups + sheets */}
-        <nav aria-label={t('nesting.result')} className="w-60 shrink-0 overflow-y-auto border-r border-chrome-border p-3">
-          {!result ? (
-            <p className="text-xs italic text-chrome-hint">
-              {allBoards.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
-            </p>
-          ) : result.groups.map((g, gi) => (
-            <div key={gi} className="mb-3">
-              <button
-                type="button"
-                aria-pressed={groupIdx === gi}
-                onClick={() => { setActiveGroup(gi); setActiveSheet(0) }}
-                className={`w-full rounded px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${groupIdx === gi ? 'bg-chrome-surface text-chrome-text' : 'text-chrome-secondary hover:bg-chrome-hover/50'}`}
-              >
-                <div className="truncate font-medium">
-                  {g.materialName}
-                  {!g.materialKnown && <span className={STATE_CLASSES.unknown.soft}> ⚠ {t('calc.unknownMaterial')}</span>}
-                </div>
-                <div className="flex items-center gap-1 text-chrome-muted">
-                  <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}{g.ownSize ? ` · ${g.sheetWidth} × ${g.sheetHeight}` : ''}{g.fromStock ? ` · ${t('origin.stock')}` : ''}</span>
-                  <span className="font-semibold text-chrome-secondary" data-testid="nesting-group-waste">· {t('nesting.waste')} {percentText(groupWaste(g), lang, 0)}</span>
-                </div>
-                {/* the bar is the waste too: as much of it is filled as of the sheets is left over */}
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep" title={`${t('nesting.waste')} ${percentText(groupWaste(g), lang, 0)}`}>
-                  <div className="h-full rounded-full bg-chrome-muted" style={{ width: `${Math.min(100, groupWaste(g) * 100)}%` }} />
-                </div>
-                {g.oneOff && <div className="mt-0.5" data-testid="nesting-one-off">{t('nesting.oneOff')}</div>}
-                {(g.allowanceMm > 0 || g.trimMm > 0) && (
-                  <div className="mt-0.5" data-testid="nesting-rough">{sheetGroupNotes({ ...g, oneOff: false }, t).join(' ')}</div>
-                )}
-                {g.unplacedCount > 0 && (
-                  <div className={`mt-0.5 ${STATE_CLASSES.critical.soft}`} data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
-                )}
-              </button>
-              {groupIdx === gi && g.sheets.map((sh, si) => (
-                <button
-                  key={si}
-                  type="button"
-                  aria-current={sheetIdx === si ? 'true' : undefined}
-                  onClick={() => setActiveSheet(si)}
-                  className={`w-full rounded px-3 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${sheetIdx === si ? 'bg-chrome-surface/60 font-medium text-chrome-text' : 'text-chrome-muted hover:text-chrome-text'}`}
-                >
-                  {t('nesting.sheet')} {si + 1} <span className="text-chrome-hint">({sh.placed.length} {t('cutting.pieces')}) · {t('nesting.waste')} {percentText(sheetWaste(sh), lang, 0)}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-          {/* what is not laid out on sheets, and why (utils/nesting leftOut): never left out silently */}
-          {result && LEFT_OUT_REASONS.map((reason) => {
-            const parts = result.leftOut.filter((p) => p.reason === reason)
-            if (parts.length === 0) return null
-            return (
-              <p key={reason} className="mb-2 text-[11px] text-chrome-muted" data-testid={`nesting-left-out-${reason}`}>
-                {t(`nesting.leftOut.${reason}`, { count: parts.length })}: {parts.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')}
+        {/* Left column: the list of materials and their sheets, which scrolls, and under it what is not on sheets */}
+        <div className="flex w-60 shrink-0 flex-col border-r border-chrome-border">
+          <nav aria-label={t('nesting.result')} className="min-h-0 flex-1 overflow-y-auto p-3">
+            {!result ? (
+              <p className="text-xs italic text-chrome-hint">
+                {allBoards.length === 0 ? t('nesting.noBoards') : !fieldsOk ? t('nesting.fieldEmpty') : t('dlg.computing')}
               </p>
-            )
-          })}
-        </nav>
+            ) : result.groups.map((g, gi) => (
+              <div key={gi} className="mb-3">
+                <button
+                  type="button"
+                  aria-pressed={groupIdx === gi}
+                  onClick={() => { setActiveGroup(gi); setActiveSheet(0) }}
+                  className={`w-full rounded px-2 py-1.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${groupIdx === gi ? 'bg-chrome-surface text-chrome-text' : 'text-chrome-secondary hover:bg-chrome-hover/50'}`}
+                >
+                  <div className="truncate font-medium">
+                    {g.materialName}
+                    {!g.materialKnown && <span className={STATE_CLASSES.unknown.soft}> ⚠ {t('calc.unknownMaterial')}</span>}
+                  </div>
+                  <div className="flex items-center gap-1 text-chrome-muted">
+                    <span>{g.thickness} mm · {g.sheets.length} {t(g.sheets.length === 1 ? 'nesting.sheet' : 'nesting.sheets')}{g.ownSize ? ` · ${g.sheetWidth} × ${g.sheetHeight}` : ''}{g.fromStock ? ` · ${t('origin.stock')}` : ''}</span>
+                    <span className="font-semibold text-chrome-secondary" data-testid="nesting-group-waste">· {t('nesting.waste')} {percentText(groupWaste(g), lang, 0)}</span>
+                  </div>
+                  {/* the bar is the waste too: as much of it is filled as of the sheets is left over */}
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-chrome-deep" title={`${t('nesting.waste')} ${percentText(groupWaste(g), lang, 0)}`}>
+                    <div className="h-full rounded-full bg-chrome-muted" style={{ width: `${Math.min(100, groupWaste(g) * 100)}%` }} />
+                  </div>
+                  {g.oneOff && <div className="mt-0.5" data-testid="nesting-one-off">{t('nesting.oneOff')}</div>}
+                  {(g.allowanceMm > 0 || g.trimMm > 0) && (
+                    <div className="mt-0.5" data-testid="nesting-rough">{sheetGroupNotes({ ...g, oneOff: false }, t).join(' ')}</div>
+                  )}
+                  {g.unplacedCount > 0 && (
+                    <div className={`mt-0.5 ${STATE_CLASSES.critical.soft}`} data-testid="nesting-unplaced">⚠ {t('dlg.unplaced', { count: g.unplacedCount })}: {unplacedNames(g)}</div>
+                  )}
+                </button>
+                {groupIdx === gi && g.sheets.map((sh, si) => (
+                  <button
+                    key={si}
+                    type="button"
+                    aria-current={sheetIdx === si ? 'true' : undefined}
+                    onClick={() => setActiveSheet(si)}
+                    className={`w-full rounded px-3 py-0.5 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-action ${sheetIdx === si ? 'bg-chrome-surface/60 font-medium text-chrome-text' : 'text-chrome-muted hover:text-chrome-text'}`}
+                  >
+                    {t('nesting.sheet')} {si + 1} <span className="text-chrome-hint">({sh.placed.length} {t('cutting.pieces')}) · {t('nesting.waste')} {percentText(sheetWaste(sh), lang, 0)}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+          {/* What is not on sheets — parts not sawn, bar stock, a supplier's cut, pieces, m², parts after a survey — is no
+              sheet's business and is not left out silently either: one line per reason says how many there are, below the
+              list's own scroll box and so always in view, and opens to its parts (decision 0394, the pattern of the cut
+              list's "Not sawn", decision 0384). The parts of an open reason scroll in a box of their own, which gives way
+              so that the lines of the other reasons stay in view. Its rows name their part: docked beside the model they
+              are linked to it. The print, which cannot unfold, says each reason with its count and where its parts stand. */}
+          {notOnSheets.length > 0 && (
+            <section className="flex max-h-[60%] shrink-0 flex-col overflow-y-auto border-t border-chrome-border px-3 py-1.5 text-xs" aria-label={t('nesting.notOnSheets')}
+              data-testid="nesting-left-out" data-count={notOnSheets.reduce((n, g) => n + g.parts.length, 0)}>
+              <h3 className="shrink-0 px-1 text-meta text-chrome-muted">{t('nesting.notOnSheets')}</h3>
+              {notOnSheets.map((g) => {
+                const open = openLeftOut.has(g.reason)
+                return (
+                  // the reason in full, with the output its parts stand in, is the line's tooltip; of several open
+                  // reasons the long list gives way first, so a short one beside it keeps its rows
+                  <div key={g.reason} className={open ? 'flex min-h-[3.75rem] flex-col' : 'shrink-0'} style={open ? { flexShrink: g.parts.length } : undefined}
+                    title={open ? undefined : leftOutLine(g, t)} data-testid={`nesting-left-out-${g.reason}`} data-count={g.parts.length} data-open={open || undefined}>
+                    <div className="shrink-0">
+                      <FoldButton open={open} onToggle={() => toggleLeftOut(g.reason)} testId={`nesting-left-out-${g.reason}-toggle`}>{t(`nesting.leftOutShort.${g.reason}`)}: {g.parts.length}</FoldButton>
+                    </div>
+                    {open && (
+                      <div className="min-h-11 overflow-y-auto pb-1" data-testid="nesting-left-out-list">
+                        <p className="px-1 pb-0.5 text-meta text-chrome-muted" data-testid="nesting-left-out-where">{t('nesting.leftOutHint', { where: leftOutWhere(g.reason, t) })}</p>
+                        <table className="w-full border-collapse text-xs">
+                          <tbody>
+                            {g.parts.map((p) => (
+                              <tr key={p.boardId} data-part-id={p.boardId} data-testid="nesting-left-out-part" className="hover:bg-chrome-surface/40">
+                                <td className={`${ROW_TD} w-px font-mono text-chrome-text`}>{p.label}</td>
+                                {/* part-name-ok: the label has the first column */}
+                                <td className={`${ROW_TD} w-full max-w-0 truncate text-chrome-secondary`} title={p.name}>{p.name}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </section>
+          )}
+        </div>
 
         {/* Sheet preview: the SVG scales to the free space (labels with it) */}
         <div className="flex min-w-0 flex-1 flex-col bg-chrome-deep p-4">

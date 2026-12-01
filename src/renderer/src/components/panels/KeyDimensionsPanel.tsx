@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { create } from 'zustand'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
@@ -13,7 +14,7 @@ import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
 import { endText, keyDimensionCheck, keyDimensionChecks, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
 import { gapReport, oddGaps, type Gap } from '../../utils/gapReport'
-import { chainText, toleranceChains, type ChainState } from '../../utils/toleranceChains'
+import { chainText, toleranceChains, TOLERANCE_KINDS, type ChainState } from '../../utils/toleranceChains'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { CommitInput } from '../ui/CommitInput'
 import { PART_FACES, type Board, type KeyDimension, type PartFace } from '../../types/furniture'
@@ -63,6 +64,58 @@ function facingFaces(a: Board, b: Board): [PartFace, PartFace] {
     if (A.min[k] - B.max[k] > gap) { gap = A.min[k] - B.max[k]; best = [`-${k}`, `+${k}`] }
   }
   return best
+}
+
+// The key dimensions opened at the workshop tolerances (decision 0395): asked for by the one line that states them
+// beside the workshop settings (WorkshopTolerancesLine). Kept here, not in the UI store, as the joint dialog keeps its
+// target: the panel itself still shows via showKeyDimensionsPanel, as a dialog or docked like every output.
+const useAskedFor = create<{ tolerances: number }>(() => ({ tolerances: 0 }))
+
+/** Opens the key dimensions at the workshop tolerances: their block is brought into view, and its first field takes
+ *  the focus where they can be changed (the design workspace) */
+export function openWorkshopTolerances(): void {
+  useAskedFor.setState((s) => ({ tolerances: s.tolerances + 1 }))
+  useUIStore.getState().setShowKeyDimensionsPanel(true)
+}
+
+/**
+ * How exactly the workshop holds a size (Project.tolerances, decision 0226): what the chains are taken with. This block
+ * is the one place they are edited; the sheet layout and the bar plan state them in a line whose "change" leads here
+ * (decision 0395). They are design: read only in the assembly and in the manufacturing workspace (decision 0320).
+ */
+function WorkshopTolerances({ locked }: { locked: boolean }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const tolerances = useProjectStore((s) => s.project.tolerances)
+  const { readOnly } = useDesignHint()
+  const asked = useAskedFor((s) => s.tolerances)
+  const block = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!asked) return
+    // after the frame's own focus: a dialog takes it when it opens, and hands it back to where it was when it closes
+    const frame = requestAnimationFrame(() => {
+      useAskedFor.setState({ tolerances: 0 })
+      // to the middle of the list's box, not to its edge: the block is read with what stands above and below it
+      block.current?.scrollIntoView({ block: 'center' })
+      block.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [asked])
+  return (
+    <div ref={block} className="mt-4 flex flex-wrap items-center gap-3 border-t border-chrome-border pt-3 text-xs" title={locked ? readOnly : undefined} data-testid="workshop-tolerances">
+      <span>{t('keyDims.tolerances.label')}</span>
+      {TOLERANCE_KINDS.map((field) => (
+        <label key={field} className="flex items-center gap-1.5">
+          <span className="text-chrome-muted">{t(`keyDims.tolerances.${field}`)}</span>
+          <CommitInput key={`${field}-${tolerances?.[field]}`} inputMode="decimal" disabled={locked} value={mmField(tolerances?.[field], lang)}
+            aria-label={`${t('keyDims.tolerances.label')}: ${t(`keyDims.tolerances.${field}`)}`} className={`${FIELD_CLASS} w-20`} data-testid={`tolerance-${field}`}
+            // design-lock-ok: disabled while the design is read only, and the store refuses the change there
+            onCommit={(text) => { const n = parseNumber(text); useProjectStore.getState().setTolerances({ ...tolerances, [field]: n !== null && n >= 0 ? n : undefined }) }} />
+        </label>
+      ))}
+      <span className="text-chrome-muted">{t('keyDims.tolerances.hint')}</span>
+    </div>
+  )
 }
 
 /**
@@ -279,20 +332,9 @@ export function KeyDimensionsPanel() {
         </div>
       )}
 
-      {/* how exactly the workshop holds a size (Project.tolerances, decision 0226): what the chains are taken with */}
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-chrome-border pt-3 text-xs" data-testid="workshop-tolerances">
-        <span>{t('keyDims.tolerances.label')}</span>
-        {(['cutMm', 'thicknessMm', 'positionMm'] as const).map((field) => (
-          <label key={field} className="flex items-center gap-1.5">
-            <span className="text-chrome-muted">{t(`keyDims.tolerances.${field}`)}</span>
-            <CommitInput key={`${field}-${project.tolerances?.[field]}`} inputMode="decimal" disabled={locked} value={mmField(project.tolerances?.[field], lang)}
-              aria-label={`${t('keyDims.tolerances.label')}: ${t(`keyDims.tolerances.${field}`)}`} className={`${FIELD_CLASS} w-20`} data-testid={`tolerance-${field}`}
-              // design-lock-ok: disabled while the design is read only, and the store refuses the change there
-              onCommit={(text) => { const n = parseNumber(text); useProjectStore.getState().setTolerances({ ...project.tolerances, [field]: n !== null && n >= 0 ? n : undefined }) }} />
-          </label>
-        ))}
-        <span className="text-chrome-muted">{t('keyDims.tolerances.hint')}</span>
-      </div>
+      {/* how exactly the workshop holds a size (Project.tolerances, decision 0226): what the chains are taken with; a
+          block of its own, which the one line of the sheet layout and the bar plan opens the panel at (decision 0395) */}
+      <WorkshopTolerances locked={locked} />
 
       {/* the gaps there are between parts that face each other (decision 0225): a report, from which key dimensions are taken */}
       <div className="mt-4 border-t border-chrome-border pt-3" data-testid="gap-report">
