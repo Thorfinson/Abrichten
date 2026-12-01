@@ -91,6 +91,7 @@ When a guard test builds a path to a source file, it uses `srcPath` and `relativ
 | `workshop-release.test.mjs` | release words or a release module of their own in a workshop document | none |
 | `i18n-keys.test.mjs` | a key used in the code but missing in one language | none |
 | `bar-plan-name.test.mjs` | a German text, or a word of the load report, that names a bar "Stab" ("Stabplan", "Stablänge", "Stäbe") instead of "Stange" | none |
+| `sheet-layout-name.test.mjs` | a German text, or a word in the code, that names the sheet layout "Plattenzuschnitt", "Plattenaufteilung" or "Zuschnittoptimierung" instead of "Plattenbelegung"; an English text that says "nesting" | none; the command palette's search words are lower case and are not found |
 
 A new guard that asks which code reads or calls a declared field, type or module should use `ts-scan.mjs`.
 
