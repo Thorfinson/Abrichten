@@ -1,8 +1,9 @@
 // What the workshop reads of a part's end cuts (Board.endCuts, decision 0379), and that a project without them reads
 // as it did. Known answers, on an invented frame "Mustergestell" (two posts, two rails, a strut) and a batten:
 //  - the words, from the one place that words machining (utils/machining describeMachining): which end, the angle from
-//    square, across the width or the thickness, where the long point is, how far the short side lies back, where the
-//    ridge of two cuts sits, and that the length is the long point — German and English;
+//    square, across the width or the thickness, where the long point is, how far the short side lies back (in whole
+//    millimetres, decision 0396), where the ridge of two cuts sits, and that the length is the long point — German and
+//    English;
 //  - the cut list names them in its machining column, marks the length as the long point, and the bar plan names the
 //    piece so; an end cut that does not fit is said, marked, and a finding;
 //  - the shop drawing draws the cut outline, the DXF cuts it into OUTLINE (across the thickness: a line on MITER);
@@ -69,15 +70,15 @@ test('the words of an end cut: which end, the angle, across what, the long point
   assert.equal(lines(one, 'latte', en)[0].text, 'End cut 45° at E4 right · across the width · long point: E2 top · short side 60 back · length 1000 is over the long point')
   // across the thickness the long point lies on a face, named in the room
   const bevel = batten([{ end: 'min', across: 'thickness', cuts: [{ angle: 22.5, long: 'min' }] }])
-  assert.equal(lines(bevel, 'latte', de)[0].text, 'Schrägschnitt 22.5° an E3 links · über die Dicke · lange Spitze: Fläche hinten · kurze Seite 16.6 zurück · Länge 1000 = Spitzmaß')
+  assert.equal(lines(bevel, 'latte', de)[0].text, 'Schrägschnitt 22.5° an E3 links · über die Dicke · lange Spitze: Fläche hinten · kurze Seite 17 zurück · Länge 1000 = Spitzmaß')
   // two cuts: the ridge from the "min" side, each angle with the side it falls toward
   const point = batten([{ end: 'max', across: 'width', cuts: [{ angle: 40, long: 'min' }, { angle: 30, long: 'max' }], ridge: 20 }, { end: 'min', across: 'width', cuts: [{ angle: 10, long: 'min' }] }])
   assert.deepEqual(lines(point, 'latte', de).map((l) => l.text), [
-    'Schrägschnitt 10° an E3 links · über die Breite · lange Spitze: E1 unten · kurze Seite 10.6 zurück · Länge 1000 = Spitzmaß',
-    'Spitze an E4 rechts: zwei Schrägschnitte über die Breite · First 20 von E1 unten · 30° zu E1 unten hin (11.5 zurück) · 40° zu E2 oben hin (33.6 zurück) · Länge 1000 = Spitzmaß'
+    'Schrägschnitt 10° an E3 links · über die Breite · lange Spitze: E1 unten · kurze Seite 11 zurück · Länge 1000 = Spitzmaß',
+    'Spitze an E4 rechts: zwei Schrägschnitte über die Breite · First 20 von E1 unten · 30° zu E1 unten hin (12 zurück) · 40° zu E2 oben hin (34 zurück) · Länge 1000 = Spitzmaß'
   ])
   assert.equal(lines(point, 'latte', en)[1].text,
-    'Point at E4 right: two end cuts across the width · ridge 20 from E1 bottom · 30° toward E1 bottom (11.5 back) · 40° toward E2 top (33.6 back) · length 1000 is over the long point')
+    'Point at E4 right: two end cuts across the width · ridge 20 from E1 bottom · 30° toward E1 bottom (12 back) · 40° toward E2 top (34 back) · length 1000 is over the long point')
   assert.deepEqual(machiningRefs(part(point, 'latte'), jointMachining(point)), ['endCut:min', 'endCut:max'])
   // after the part's own steps: numbered on
   const withStep = project([board('latte', 'Latte', 1000, 60, 40, [0, 0, 0], { machining: [{ id: 'f', kind: 'chamfer', edge: 'e1', face: 'max', size: 2 }], endCuts: one.assemblies[0].boards[0].endCuts })])
@@ -90,6 +91,29 @@ test('the words of an end cut: which end, the angle, across what, the long point
   assert.deepEqual(lines(batten(undefined), 'latte', de), [])
 })
 
+test('the set-back is said in whole millimetres, and one that rounds to 0 as "under 1"; the stated values stay as typed (decision 0396)', () => {
+  const batten = (endCuts, length = 1000) => project([board('latte', 'Latte', length, 60, 40, [0, 0, 0], { endCuts })])
+  const text = (p, t = de) => lines(p, 'latte', t).map((l) => l.text)
+  // 60 × tan 37.6° = 46.21: said as "46.2" it read as a size to hold. The angle and the length are stated and stay as
+  // typed (37.6°, 851.1)
+  assert.deepEqual(text(batten([{ end: 'max', across: 'width', cuts: [{ angle: 37.6, long: 'max' }] }], 851.1)),
+    ['Schrägschnitt 37.6° an E4 rechts · über die Breite · lange Spitze: E2 oben · kurze Seite 46 zurück · Länge 851.1 = Spitzmaß'])
+  // rounded to the nearest: 40 × tan 21° = 15.35 down, 40 × tan 22.5° = 16.57 up, 40 × tan 0.75° = 0.52 up to 1
+  const back = (angle) => text(batten([{ end: 'min', across: 'thickness', cuts: [{ angle, long: 'min' }] }]))[0].match(/kurze Seite (.+?) zurück/)[1]
+  assert.deepEqual([21, 22.5, 0.75].map(back), ['15', '17', '1'])
+  // a flat cut on a thin section sets the end back by less than half a millimetre: it is a cut all the same, so the
+  // line never says 0 (40 × tan 0.5° = 0.35)
+  const flat = batten([{ end: 'max', across: 'thickness', cuts: [{ angle: 0.5, long: 'max' }] }])
+  assert.deepEqual(text(flat), ['Schrägschnitt 0.5° an E4 rechts · über die Dicke · lange Spitze: Fläche vorn · kurze Seite unter 1 zurück · Länge 1000 = Spitzmaß'])
+  assert.deepEqual(text(flat, en), ['End cut 0.5° at E4 right · across the thickness · long point: front face · short side under 1 back · length 1000 is over the long point'])
+  // two cuts: each set-back whole, the ridge as typed (12.5); the cut toward the near edge is 12.5 × tan 1° = 0.22
+  const point = batten([{ end: 'max', across: 'width', cuts: [{ angle: 1, long: 'max' }, { angle: 33.3, long: 'min' }], ridge: 12.5 }])
+  assert.deepEqual(text(point), ['Spitze an E4 rechts: zwei Schrägschnitte über die Breite · First 12.5 von E1 unten · 1° zu E1 unten hin (unter 1 zurück) · 33.3° zu E2 oben hin (31 zurück) · Länge 1000 = Spitzmaß'])
+  assert.deepEqual(text(point, en), ['Point at E4 right: two end cuts across the width · ridge 12.5 from E1 bottom · 1° toward E1 bottom (under 1 back) · 33.3° toward E2 top (31 back) · length 1000 is over the long point'])
+  // no line of any part states a set-back with a decimal
+  for (const p of [flat, point, frame(STRUT_CUTS)]) for (const b of p.assemblies[0].boards) for (const l of lines(p, b.id, de)) assert.doesNotMatch(l.text, /d[.,]d+ zurück/, l.text)
+})
+
 test('the cut list names the cuts, marks the length as the long point, and the bar plan names the piece so', () => {
   const p = frame(STRUT_CUTS)
   const list = cutList(p, DEFAULT_CUT_LIST_VIEW, de, 'de')
@@ -99,7 +123,7 @@ test('the cut list names the cuts, marks the length as the long point, and the b
   assert.equal(row.lengthNote, 'Spitzmaß')
   assert.equal(row.machWarn, false)
   assert.ok(row.machLabel.includes('Schrägschnitt 35° an E3 unten · über die Breite · lange Spitze: E2 links · kurze Seite 42 zurück · Länge 851.1 = Spitzmaß'), row.machLabel)
-  assert.ok(row.machLabel.includes('Spitze an E4 oben: zwei Schrägschnitte über die Breite · First 30 von E1 rechts · 55° zu E1 rechts hin (42.8 zurück) · 35° zu E2 links hin (21 zurück) · Länge 851.1 = Spitzmaß'), row.machLabel)
+  assert.ok(row.machLabel.includes('Spitze an E4 oben: zwei Schrägschnitte über die Breite · First 30 von E1 rechts · 55° zu E1 rechts hin (43 zurück) · 35° zu E2 links hin (21 zurück) · Länge 851.1 = Spitzmaß'), row.machLabel)
   for (const r of list.rawRows.filter((x) => x.name !== 'Strebe')) assert.equal(r.lengthNote, undefined, r.name)
   const ctx = { t: de, lang: 'de', release: releaseMarkOf(p, de, 'de'), csvDelimiter: ';' }
   const csv = cutListCsv(p, list, ctx)

@@ -4316,6 +4316,7 @@
       "notBuilt": "End cut at {{end}}: {{why}} – not cut, the end is square"
     },
     "longPoint": "long point",
+    "backUnderOne": "under 1",
     "refused": "Not taken: {{why}}",
     "problem": {
       "end": "the end of an end cut is \"min\" or \"max\"",

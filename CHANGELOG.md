@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### The sheet layout shows sheets, and a set-back is a whole millimetre (tidy/sheets)
+Three small things from a survey of the workshop outputs, each approved by the repository's owner.
+- **The set-back of an end cut is said in whole millimetres.** "… short side 46.2 back …" read as a size to hold; it is not one. It follows from the angle and the part's section, and nobody saws or marks a tenth of a millimetre: "short side 46 back". The angle, the ridge and the length over the long point are stated and stay as typed. A set-back that rounds to 0 says "under 1" ("unter 1"), never 0, which would read as a square end ([decision 0396](docs/decisions-log/0396-the-set-back-of-an-end-cut-is-said-in-whole-millimetres.md)).
+- **Documents that change:** the machining column of the cut list (screen, print and CSV), the workshop binder's cut list section, the shop drawings and the lines below a part in the DXF say an end cut's set-back without a decimal. A project without end cuts gives every document byte for byte as before.
+
 ### Each workshop output holds one thing (fix/workshop-outputs)
 From the question where the bar plan is: it stood at the foot of the cut list, the fourth list of one panel, below every part.
 - **The bar plan is a workshop output of its own.** It has its entry in the manufacturing workspace's column right after the cut list, its own panel (docked beside the model there, a dialog elsewhere), and its place in the Panels menu and the command palette. "Export as CSV" and "Print PDF" hold the plan the screen shows. Docked, a bar's row shows the parts of its pieces in the model ([decision 0383](docs/decisions-log/0383-the-bar-plan-is-a-workshop-output-of-its-own-with-its-bars-edited-in-it.md)).
