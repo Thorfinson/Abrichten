@@ -24,5 +24,5 @@ The repository's owner approved the point as this record states it: the cover's 
 ## Consequences
 
 - **Documents that changed:** the assembly instruction, on its cover only. A line of a metal fastener names its material ("… Stahl"); two materials of one size are two lines; a count that is no whole number is a whole one with its need. The steps' pages, the workshop binder's assembly section (which has no such list) and the order list are what they were.
-- A row of no pieces counts as 0, never as −0.
+- A fastener that a joint states with no pieces is a line of 0 pieces in the order list, and so on the cover ("0 × …"), which left it out before; its joint still counts among the joints without a fastener. A row of no pieces counts as 0, never as −0.
 - **Not changed, and written down:** a step's list and the step panel do not say a fastener's material, so at a step steel and stainless screws of one size are one line ([known defect](../known-defects.md) W47). The order list sorts its fastener lines as text, so 4 × 100 stands before 4 × 40 there; the cover follows the rule's order by size.
