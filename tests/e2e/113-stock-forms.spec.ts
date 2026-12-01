@@ -42,7 +42,11 @@ test('stone is a supplier cut; chipboard on its own sheet size; stock on hand ap
   // the sheet layout: the chipboard on its 2500 × 1250 sheet, the stone top named as the supplier's
   await page.evaluate(() => window.__uiStore.getState().setShowNestingPanel(true))
   const nesting = page.getByRole('dialog', { name: 'Plattenbelegung' })
-  await expect(nesting.getByTestId('nesting-left-out-supplierCut')).toContainText('Arbeitsplatte')
+  // one folded line with its count, which opens to the part (decision 0394; it was a paragraph of names)
+  await expect(nesting.getByTestId('nesting-left-out-supplierCut-toggle')).toHaveText(/^Zuschnitt beim Lieferanten: 1\s*›$/)
+  await expect(nesting.getByTestId('nesting-left-out-supplierCut')).toHaveAttribute('title', '1 Teil vom Lieferanten zugeschnitten, in der Bestellliste')
+  await nesting.getByTestId('nesting-left-out-supplierCut-toggle').click()
+  await expect(nesting.getByTestId('nesting-left-out-supplierCut').getByTestId('nesting-left-out-part')).toContainText('Arbeitsplatte')
   await expect(nesting).toContainText('2500 × 1250')
   await page.keyboard.press('Escape')
 

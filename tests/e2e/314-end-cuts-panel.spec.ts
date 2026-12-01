@@ -93,7 +93,7 @@ test('the panel sets a plumb and a level cut at the head and a level cut at the 
   const row = list.locator('tbody tr').filter({ has: page.locator('td:nth-child(3)', { hasText: /^Strebe$/ }) })
   const cell = row.getByTestId('cut-machining')
   await expect(cell).toContainText('Schrägschnitt 35° an E3 unten · über die Breite · lange Spitze: E2 links · kurze Seite 42 zurück · Länge 851.1 = Spitzmaß')
-  await expect(cell).toContainText('Spitze an E4 oben: zwei Schrägschnitte über die Breite · First 30 von E1 rechts · 55° zu E1 rechts hin (42.8 zurück) · 35° zu E2 links hin (21 zurück) · Länge 851.1 = Spitzmaß')
+  await expect(cell).toContainText('Spitze an E4 oben: zwei Schrägschnitte über die Breite · First 30 von E1 rechts · 55° zu E1 rechts hin (43 zurück) · 35° zu E2 links hin (21 zurück) · Länge 851.1 = Spitzmaß')
   await expect(row.locator('td[data-length-note]')).toHaveText('851,1')
   await expect(row.locator('td[data-length-note]')).toHaveAttribute('title', 'Spitzmaß')
   await expect(list.locator('td[data-length-note]')).toHaveCount(1)

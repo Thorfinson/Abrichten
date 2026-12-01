@@ -176,9 +176,16 @@ test.describe('Workshop output', () => {
 
     await open(page, 'setShowNestingPanel')
     const nesting = page.getByRole('dialog', { name: /Plattenbelegung|Sheet layout/ })
-    // the steel placeholder used to be nested as a steel sheet, the batten laid on a sheet and planned on bars
-    await expect(nesting.getByTestId('nesting-left-out-notSawn')).toContainText('Wandschrank 7 Backofen')
-    await expect(nesting.getByTestId('nesting-left-out-barStock')).toContainText('Wandschrank 8 Latte')
+    // the steel placeholder used to be nested as a steel sheet, the batten laid on a sheet and planned on bars. What is
+    // not on sheets is one folded line per reason with its count, opened by the person (decision 0394; it was a
+    // paragraph of names per reason)
+    await expect(nesting.getByTestId('nesting-left-out-notSawn-toggle')).toHaveText(/^(Nicht gesägt|Not sawn): 1\s*›$/)
+    await expect(nesting.getByTestId('nesting-left-out-barStock-toggle')).toHaveText(/^(Stangenware|Bar stock): 1\s*›$/)
+    await expect(nesting.getByTestId('nesting-left-out')).not.toContainText('Backofen')
+    await nesting.getByTestId('nesting-left-out-notSawn-toggle').click()
+    await expect(nesting.getByTestId('nesting-left-out-notSawn').getByTestId('nesting-left-out-part').locator('td')).toHaveText(['Wandschrank 7', 'Backofen'])
+    await nesting.getByTestId('nesting-left-out-barStock-toggle').click()
+    await expect(nesting.getByTestId('nesting-left-out-barStock').getByTestId('nesting-left-out-part').locator('td')).toHaveText(['Wandschrank 8', 'Latte'])
     await expect(nesting.getByRole('navigation').getByRole('button', { name: /Stahl|Steel/ })).toHaveCount(0)
     await page.keyboard.press('Escape')
 

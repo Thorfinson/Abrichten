@@ -7,6 +7,7 @@ import { FIELD_CLASS, LABEL_CLASS, CHECK_CLASS, segmentClass } from '../ui/Dialo
 import { numberFieldValue } from '../../utils/units'
 import { barSummary, resolvedWorkshop, sheetSummary, workshopNumberOk, type WorkshopNumber } from '../../utils/workshopSettings'
 import type { WorkshopSettings } from '../../types/furniture'
+import { WorkshopTolerancesLine } from './WorkshopTolerancesLine'
 
 /*
  * The workshop's settings (decision 0265, utils/workshopSettings): one set, kept in the project. Each half is edited
@@ -14,6 +15,9 @@ import type { WorkshopSettings } from '../../types/furniture'
  * length, kerf, trim — in the bar plan (WorkshopSettingsFields). Every other output that lays out sheets or bars shows
  * them in one line, each half with the way to its place (WorkshopSettingsLine). They change in the design and the
  * manufacturing workspace, and are read only in the assembly workspace (decision 0320).
+ *
+ * How exactly the workshop holds a size is no setting of this set (Project.tolerances, decision 0226) and is edited with
+ * the key dimensions. Both editors state it in one line with the way there (WorkshopTolerancesLine, decision 0395).
  */
 
 const SHEET_PRESETS = [
@@ -99,6 +103,8 @@ export function WorkshopSettingsFields({ show, rotationDisablesGrain = false }: 
         {numberField('barTrimMm', t('workshop.barTrim'), 'w-16')}
       </fieldset>}
       <p className="basis-full text-meta text-chrome-muted" data-testid="workshop-saved">{locked ? readOnly : t(show === 'sheet' ? 'workshop.savedSheet' : 'workshop.savedBars')}</p>
+      {/* the workshop's tolerances, looked for here: stated in one line, changed with the key dimensions (decision 0395) */}
+      <WorkshopTolerancesLine className="basis-full" onLeave={() => (show === 'sheet' ? useUIStore.getState().setShowNestingPanel(false) : useUIStore.getState().setShowBarPlanPanel(false))} />
     </section>
   )
 }

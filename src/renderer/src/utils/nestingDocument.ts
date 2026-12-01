@@ -1,6 +1,6 @@
 import type { Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
-import { nestBoards, nestingToSvg, type NestingGroup, type NestingResult, type NestingSheet, type SheetGrain } from './nesting'
+import { LEFT_OUT_REASONS, nestBoards, nestingToSvg, type LeftOutReason, type NestingGroup, type NestingResult, type NestingSheet, type SheetGrain } from './nesting'
 import { partLabels, partTitle } from './partLabel'
 import { markFileName, markSvg, type ReleaseMark } from './releaseText'
 import type { T } from './cutListDocument'
@@ -37,6 +37,49 @@ export function nestingLayout(project: Project, s: NestingSettings): NestingResu
 
 /** The parts of a group that fit on no sheet, by label */
 export const unplacedNames = (g: NestingGroup, labels: Map<string, string>): string => g.unplaced.map((p) => partTitle(labels.get(p.boardId), p.name)).join(', ')
+
+// ── What is not on sheets (decision 0394) ───────────────────────────────────────────────────────────────────────────
+// The layout leaves a part out for one of six reasons (utils/nesting LEFT_OUT_REASONS): it is not sawn, it is cut from
+// bar stock, the supplier cuts it, it is bought by the piece or by the m², or it is made after a survey. None is left
+// out silently, and none is a sheet's business: the screen says each reason in one folded line with its count, which
+// opens to its parts (components/panels/NestingPanel.tsx); the print, which cannot unfold, says each reason with its
+// count and the output its parts stand in.
+
+/** The parts the layout leaves out for one reason, in the order of the parts, each with its label */
+export interface LeftOutGroup {
+  reason: LeftOutReason
+  parts: { boardId: string; label: string; name: string }[]
+}
+
+/** The parts that are not laid out on sheets, per reason in the order the reasons are said; a reason without parts is
+ *  no group */
+export function leftOutGroups(result: Pick<NestingResult, 'leftOut'>, labels: Map<string, string>): LeftOutGroup[] {
+  return LEFT_OUT_REASONS
+    // part-name-ok: the label stands beside it
+    .map((reason) => ({ reason, parts: result.leftOut.filter((p) => p.reason === reason).map((p) => ({ boardId: p.boardId, label: labels.get(p.boardId) ?? '', name: p.name })) }))
+    .filter((g) => g.parts.length > 0)
+}
+
+/** The output the parts left out for a reason stand in: the cut list lists what is not sawn under its table (decision
+ *  0384), the bar plan the bar stock (decision 0383), the order list a supplier's cut, the pieces, the m² and the
+ *  parts made after a survey. The cross-checks hold each against the layout (utils/outputCrossCheck). */
+export const LEFT_OUT_STANDS_IN: Record<LeftOutReason, 'cutList' | 'barPlan' | 'orderList'> = {
+  notSawn: 'cutList', barStock: 'barPlan', supplierCut: 'orderList', piece: 'orderList', area: 'orderList', survey: 'orderList'
+}
+
+/** "in the bar plan": where the parts left out for a reason stand */
+export const leftOutWhere = (reason: LeftOutReason, t: T): string => t(`nesting.standsIn.${LEFT_OUT_STANDS_IN[reason]}`)
+
+/** "3 parts from bar stock, in the bar plan": a reason with its count and where its parts stand */
+export const leftOutLine = (g: Pick<LeftOutGroup, 'reason' | 'parts'>, t: T): string =>
+  t('nesting.leftOutLine', { what: t(`nesting.leftOut.${g.reason}`, { count: g.parts.length }), where: leftOutWhere(g.reason, t) })
+
+/** What the print says of them, as lines: "Not on sheets:", then each reason with its count and the output its parts
+ *  stand in. No part is named: the bar plan, the cut list and the order list name them. Nothing left out: no line. */
+export function notOnSheetsLines(result: Pick<NestingResult, 'leftOut'>, t: T): string[] {
+  const groups = leftOutGroups(result, new Map())
+  return groups.length ? [`${t('nesting.notOnSheets')}:`, ...groups.map((g) => leftOutLine(g, t))] : []
+}
 
 /** What a group of sheets says about its material, on every sheet of it and in the binder: that it cannot be bought
  *  again (StockForm.oneOff, decision 0204), and that it is cut rough (a glued sheet planed to thickness, each part cut
