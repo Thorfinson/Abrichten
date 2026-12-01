@@ -8,6 +8,7 @@ import { escapeHtml } from './textSafety'
 import { STATE_COLORS } from './stateColors'
 import { assemblyOrderLine, assemblyOrderStateOf } from './assemblyOrderState'
 import { formatNumber } from './units'
+import { fastenerPieces, fastenerRowText, fastenerSummary, roundedText } from './usage'
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
 import { compensationText } from './compensation'
@@ -644,6 +645,21 @@ export function assemblyInstructionHtml(
     ? `<p class="muted">${e(empty)}</p>`
     : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `<span class="note">, ${e(l.note)}</span>` : ''}</li>`).join('')}</ul>`
 
+  // every fastener of the plan, counted as the order list counts it (decision 0392): summed by the one rule (utils/usage
+  // fastenerSummary) per kind, head, size and material, so steel and stainless screws of one size are two lines, as
+  // they are bought; in whole pieces, the exact need said where it was no whole number; without the box they are
+  // bought in. Below them the joints without a fastener (glued, a groove) by their kind, as the steps' lists count them
+  const allJoints = [...plan.steps.flatMap((s) => s.joints), ...plan.unplannedJoints]
+  const allFasteners = (): string => {
+    const bought = fastenerSummary(allJoints).map((f) => {
+      const pieces = fastenerPieces(f)
+      return `<li data-fastener><b>${pieces.qty} ×</b> ${e(fastenerRowText(f, t, lang))}${pieces.exactQty !== undefined ? ` (${e(roundedText(pieces.exactQty, t, lang))})` : ''}</li>`
+    })
+    const unfastened = fastenerLines(allJoints, false).flatMap((l) => (l.kind === 'joint' ? [`<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}</li>`] : []))
+    const lines = [...bought, ...unfastened]
+    return lines.length === 0 ? `<p class="muted">${e(t('montage.noFasteners'))}</p>` : `<ul class="fx" data-fasteners-all>${lines.join('')}</ul>`
+  }
+
   // the hardware on the parts, with what is bought with it (utils/assemblySteps hardwareLines)
   const hardwareList = (lines: HardwareLine[], empty: string): string => lines.length === 0
     ? (empty ? `<p class="muted">${e(empty)}</p>` : '')
@@ -672,7 +688,7 @@ ${picture(images.overview, project.name)}
 <h3>${e(t('montage.partsAll'))}</h3>
 ${partsTable(allParts, true)}
 <h3>${e(t('montage.fastenersAll'))}</h3>
-${fastenerList(fastenerLines([...plan.steps.flatMap((s) => s.joints), ...plan.unplannedJoints], false), t('montage.noFasteners'))}
+${allFasteners()}
 <h3>${e(t('montage.hardwareAll'))}</h3>
 ${hardwareList(hardwareLines([...plan.steps.flatMap((s) => boardsOf(s.boards)), ...boardsOf(plan.unplanned)], project.customHardware), t('montage.noHardwareAll'))}
 ${plan.unplanned.length ? `<p class="warn">${e(t('montage.unplannedCount', { count: plan.unplanned.length }))}</p>` : ''}

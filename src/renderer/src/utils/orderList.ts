@@ -8,7 +8,7 @@ import { nestBoards, type SheetGrain } from './nesting'
 import { planBars, rawSection, type BarPart, type BarSettings } from './barCutting'
 import { workshopOf } from './workshopSettings'
 import { cuttingDims, isSawn } from './cuttingDims'
-import { fastenerSummary, type FastenerRow } from './usage'
+import { fastenerPieces, fastenerSummary, type FastenerRow } from './usage'
 import { partLabels, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
 import { boxesOf, consumableQty, consumables, gluedOtherwise, type Consumable, type ConsumableUnit } from './consumables'
@@ -42,7 +42,7 @@ import { gradeApplies } from './materialGrades'
  *    are set against what the plan needs. The parts marked as from stock take from it first; what is left is set
  *    against the bought line, which then orders the rest and says its need and what is on hand. More parts marked as
  *    from stock than is on hand is said on the stock line (`short`), never ordered silently.
- *  - Fasteners from the joints, as the cut list sums them (utils/usage fastenerSummary), and parts that are not sawn
+ *  - Fasteners from the joints, summed by the one rule (utils/usage fastenerSummary), and parts that are not sawn
  *    (appliances, bought parts, parts bought ready) as items; neither has a price.
  * With `groupBy: 'origin'` the lines stand under where they come from (Board.origin) instead of what they are.
  * A price the app does not have is never 0: the line reads "no price" and the total says it is too low. Print and
@@ -410,10 +410,13 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     joined.set(fastenerKey(f), ids)
   }
   for (const f of fastenerSummary(activeJoints(project).map((j) => j.joint))) {
-    // screws and nails by the box as well (decision 0155): the pieces stay what the plan uses
-    const box = boxesOf(f.type, Math.ceil(f.qty - EPS), project)
+    // whole pieces, the exact need kept where it was no whole number: the one count the instruction's cover reads too
+    // (utils/usage fastenerPieces, decision 0392); screws and nails by the box as well (decision 0155): the pieces stay
+    // what the plan uses
+    const pieces = fastenerPieces(f)
+    const box = boxesOf(f.type, pieces.qty, project)
     lines.push({ group: 'fastener', key: fastenerKey(f), name: f.type, unit: { kind: 'piece' },
-      qty: Math.ceil(f.qty - EPS), ...(Math.abs(f.qty - Math.ceil(f.qty - EPS)) > EPS ? { exactQty: f.qty } : {}), fastener: f, ...(box ? { box } : {}), origin: 'ready',
+      ...pieces, fastener: f, ...(box ? { box } : {}), origin: 'ready',
       partIds: [...(joined.get(fastenerKey(f)) ?? [])] })
   }
   // consumables estimated from the model (utils/consumables, decision 0155): no price, said as an estimate

@@ -8,7 +8,8 @@
 //    missing silently — on the screen as one folded line with their number, on paper listed as before;
 //  - the cross-check of the fasteners holds the order list against the joints of the model, since no second output
 //    lists them: an order list that lost a line, has a wrong count or a line too many is named;
-//  - the workshop binder, which has no order list, still lists them with its cut list.
+//  - the workshop binder has the order list as a section (decision 0391), so its cut list section holds no fastener
+//    either: binder-lists.test.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -182,11 +183,11 @@ test('the window: the cut list\'s panel draws the sawn parts and one folded line
   assert.doesNotMatch(panel, /SECTION_LABEL_CLASS/)
 })
 
-test('the workshop binder has no order list, so its cut list section still lists the fasteners', () => {
+test('the workshop binder\'s cut list section holds no fastener either: they stand in its order list section', () => {
   const p = musterschrank()
   const w = workshopOf(p)
   const release = releaseMarkOf(p, de, 'de')
-  const html = binderHtml(p, binderOptions(p, { sections: ['cutList'], date: dayDate('2026-01-02'), sheet: w.sheet, bars: w.bars, rows: DEFAULT_ROWS, planSections: [], revision: '' }, de, 'de'), { t: de, lang: 'de', release })
-  assert.match(html, /<h2>Verbindungsmittel<\/h2>/)
-  assert.match(html, /<td>Holzschraube Senkkopf<\/td><td>4 × 40<\/td><td class="n">6<\/td>/)
+  const binder = (sections) => binderHtml(p, binderOptions(p, { sections, date: dayDate('2026-01-02'), sheet: w.sheet, bars: w.bars, rows: DEFAULT_ROWS, planSections: [], revision: '' }, de, 'de'), { t: de, lang: 'de', release })
+  assert.doesNotMatch(binder(['cutList']), /Verbindungsmittel|Holzschraube|Confirmat|Lamello|Senkkopf|Edelstahl/)
+  assert.match(binder(['orderList']), /<td>Holzschraube Senkkopf 4 × 40 Edelstahl[^<]*<\/td><td class="r">2<\/td>/)
 })

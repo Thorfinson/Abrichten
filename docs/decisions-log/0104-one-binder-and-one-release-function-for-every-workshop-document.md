@@ -1,6 +1,6 @@
 # 0104. One workshop binder from the outputs' own functions, and one release function for every workshop document
 
-- **Status:** Accepted, 2026-11-29. Superseded in part by [0265](0265-one-set-of-workshop-settings-kept-in-the-project.md): the binder lays out with the project's workshop settings and has no sheet or bar fields of its own.
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0265](0265-one-set-of-workshop-settings-kept-in-the-project.md): the binder lays out with the project's workshop settings and has no sheet or bar fields of its own. Superseded in part by [0391](0391-the-workshop-binder-takes-its-cut-list-and-its-order-list-from-those-lists-own-builders.md): the cut list section is the body of the cut list's own print, and the order list is a section of the binder.
 - **Code:** `utils/binder.ts` (`binderHtml`), `utils/binderDrawings.ts` (`partDrawingsSection`, `shopDrawingsHtml`), `utils/releaseText.ts` (`releaseMarkOf`, `withReleaseMark`, `markSvgText`), `components/panels/BinderPanel.tsx`
 - **Guard:** `tests/unit/binder.test.mjs`, `tests/e2e/95-binder.spec.ts`
 
