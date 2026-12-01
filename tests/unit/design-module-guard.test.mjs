@@ -35,6 +35,9 @@ const MOUNTS = {
   'components/panels/CuttingList.tsx': 'the check list per part and the "not OK yet" marks, handed to the list as utils/partNotes',
   'components/panels/ShopDrawingsPanel.tsx': 'the same notes, handed to the drawings\' builder (utils/binderDrawings DrawingContext.notes)',
   'components/panels/OrderListPanel.tsx': 'the same notes, handed to the order list: a line whose part has an entry not OK yet is not ready to order (decision 0204)',
+  // the binder's cut list and order list sections are what those lists' own prints hold (decision 0391), so they read the
+  // notes those lists' panels read
+  'components/panels/BinderPanel.tsx': 'the same notes, handed to the builder of the binder for its cut list and order list sections (utils/binder BinderOptions.notes)',
   'components/panels/AssemblyModePanel.tsx': 'the entries that name the shown step, checked as built after it, in the panel and its print',
   // the documents of a bundle (decision 0357): the set the export command writes, with what the entries say, read as the
   // command reads them
@@ -55,7 +58,7 @@ const MOUNTS = {
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
   // the document builders the window and the export command share (decision 0110) read the same type
-  for (const file of ['utils/binderDrawings.ts', 'utils/partNotes.ts', 'utils/assemblyInstructions.ts', 'utils/cutListDocument.ts', 'utils/documentSet.ts', 'utils/instructionDocument.ts', 'utils/orderList.ts', 'utils/orderListDocument.ts',
+  for (const file of ['utils/binderDrawings.ts', 'utils/binder.ts', 'utils/partNotes.ts', 'utils/assemblyInstructions.ts', 'utils/cutListDocument.ts', 'utils/documentSet.ts', 'utils/instructionDocument.ts', 'utils/orderList.ts', 'utils/orderListDocument.ts',
     // the list of findings and its document take the entries not OK yet as their own type (utils/findings DesignFinding),
     // and where a person stands with a finding is laid over the list from the list's own type of an acceptance
     'utils/findings.ts', 'utils/findingsDocument.ts', 'utils/findingStates.ts', 'utils/findingNotes.ts']) {

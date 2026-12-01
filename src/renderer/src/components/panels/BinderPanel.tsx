@@ -16,15 +16,17 @@ import { workshopOf } from '../../utils/workshopSettings'
 import { WorkshopSettingsLine } from './WorkshopSettingsFields'
 import { planAssembly } from '../../utils/assemblySteps'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
+import { usePartNotes } from '../../design/DesignMarks'
 import type { Project } from '../../types/furniture'
 
 /**
  * The workshop binder (utils/binder, decision 0104): the workshop's documents in one print, each section on pages of
  * its own so it can be printed alone, every page with the project's name, its number and the release mark of the
- * project (utils/releaseText, the same words as every workshop output). The sheet layout and the bar plan take the
- * project's workshop settings (decision 0265), shown in one line and edited in the sheet layout; the drilling rows and
- * the plan set's sections are those of their panels. Printing draws the assembly pictures and, with the plan set, records its
- * revision (store recordPlanSet). A reading panel otherwise: open in both workspaces, it changes no part.
+ * project (utils/releaseText, the same words as every workshop output). The sheet layout, the bar plan and the order
+ * list take the project's workshop settings (decision 0265), shown in one line and edited in the sheet layout and the
+ * bar plan; the drilling rows and the plan set's sections are those of their panels. Printing draws the assembly
+ * pictures and, with the plan set, records its revision (store recordPlanSet). A reading panel otherwise: open in both
+ * workspaces, it changes no part.
  */
 export function BinderPanel() {
   const { t, i18n } = useTranslation()
@@ -38,18 +40,22 @@ export function BinderPanel() {
   const [sections, setSections] = useState<BinderSection[]>(DEFAULT_SECTIONS)
   // draft or released (decision 0080): in the dialog's bar and on every page, one reading for both
   const release = useReleaseMark(show)
+  // the check list per part of the optional design module, as the cut list's and the order list's own panels read it:
+  // the binder's cut list section carries it, and a line of its order list waits for an entry (decision 0391); null
+  // without an entries file
+  const notes = usePartNotes()
 
   // the binder's options from the fields, as a script makes them from its settings (utils/documentSet binderOptions)
   const options = (p: Project, revision: string): BinderOptions => binderOptions(p, {
     sections, date: new Date(),
     // the project's workshop settings, as the sheet layout, the bar plan and the order list use them (decision 0265)
     ...workshopOf(p),
-    rows: rowSettings(rowFields), planSections, revision
+    rows: rowSettings(rowFields), planSections, revision, ...(notes ? { notes } : {})
   }, t, lang)
   const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, t, lang)
   const html = useMemo(
     () => (show ? binderHtml(project, options(project, pendingLine(project)), { t, lang, release }) : ''),
-    [show, project, sections, rowFields, planSections, lang, release] // eslint-disable-line react-hooks/exhaustive-deps
+    [show, project, sections, rowFields, planSections, lang, release, notes] // eslint-disable-line react-hooks/exhaustive-deps
   )
   if (!show) return null
 

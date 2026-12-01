@@ -53,6 +53,35 @@ export function fastenerSummary(joints: Pick<Joint, 'fasteners'>[]): FastenerRow
     (p.headType ?? '').localeCompare(q.headType ?? '') || (p.material ?? '').localeCompare(q.material ?? ''))
 }
 
+type T = (key: string, options?: Record<string, unknown>) => string
+const EPS = 1e-9
+/** A size in mm as the lists write it: at most one decimal, in the reader's numbers */
+const mm = (v: number, lang: string): string => v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })
+
+/**
+ * A row of fastenerSummary in words, as it is bought: its kind, its head (screws), its size and its material (metal
+ * ones) — "Holzschraube Senkkopf 4 × 40 Edelstahl". The one place a summed fastener is worded: the order list's line
+ * (utils/orderListDocument orderText) and the cover of the assembly instruction (utils/assemblyInstructions) say it so
+ * (decisions 0384, 0392).
+ */
+export const fastenerRowText = (f: FastenerRow, t: T, lang: string): string => [
+  t(`joints.f_${f.type}`), f.headType ? t(`montage.head_${f.headType}`) : '', `${mm(f.diameter, lang)} × ${mm(f.length, lang)}`, f.material ? t(`cutting.fmat_${f.material}`) : ''
+].filter(Boolean).join(' ')
+
+/**
+ * The pieces of a summed row as they are counted out and ordered: whole pieces. A need that is no whole number (a count
+ * a script wrote, shares summed over joints) is the next whole piece, and the exact need is kept beside it so the line
+ * can say it (roundedText). The order list's line and the instruction's cover count by this (decision 0392); the box
+ * the pieces are bought in is the order list's alone (utils/consumables boxesOf).
+ */
+export function fastenerPieces(f: Pick<FastenerRow, 'qty'>): { qty: number; exactQty?: number } {
+  const qty = Math.ceil(f.qty - EPS) || 0   // never -0 for a row of no pieces
+  return Math.abs(f.qty - qty) > EPS ? { qty, exactQty: f.qty } : { qty }
+}
+
+/** "aufgerundet von 1,5": the exact need, said beside a count that was rounded up to whole units */
+export const roundedText = (exact: number, t: T, lang: string): string => t('order.rounded', { exact: exact.toLocaleString(lang) })
+
 export interface HardwareCostRow {
   hardwareId: string
   role?: BoardRole

@@ -1,6 +1,6 @@
 # 0384. The cut list lists what is sawn; what is not sawn is one folded line under it, and the fasteners stand in the order list
 
-- **Status:** Accepted, 2026-11-30. Supersedes in part [0172](0172-the-outputs-are-checked-against-each-other.md) (the check of the fasteners: the cut list and the order list) and [0110](0110-every-workshop-document-has-one-builder-for-window-and-script.md) (what the cut list's builder holds).
+- **Status:** Accepted, 2026-11-30. Supersedes in part [0172](0172-the-outputs-are-checked-against-each-other.md) (the check of the fasteners: the cut list and the order list) and [0110](0110-every-workshop-document-has-one-builder-for-window-and-script.md) (what the cut list's builder holds). Superseded in part by [0391](0391-the-workshop-binder-takes-its-cut-list-and-its-order-list-from-those-lists-own-builders.md): what this record left open is settled — the binder's cut list section holds no fasteners, and the binder has the order list as a section.
 - **Code:** `utils/cutListDocument.ts` (`cutList`: `rawRows`, `itemRows`; `cutListCsv`, `cutListPrintHtml`), `components/panels/CuttingList.tsx` (the fold `cut-items`), `utils/orderList.ts` (the fastener lines), `utils/usage.ts` (`fastenerSummary`), `utils/outputCrossCheck.ts` (`CROSS_CHECKS`: `fasteners` compares `joints` with `orderList`; `OutputName`)
 - **Guard:** `tests/unit/cut-list-sawn-only.test.mjs`, `tests/unit/output-cross-check.test.mjs`, `tests/e2e/315-bar-plan-output.spec.ts`, `tests/e2e/52-workshop-output.spec.ts`, `tests/e2e/19-panels-open.spec.ts`
 

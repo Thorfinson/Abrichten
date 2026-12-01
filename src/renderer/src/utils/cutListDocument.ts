@@ -62,6 +62,9 @@ export interface CutRow {
   nr: number
   /** Part label(s), "Regal 2"; several when identical parts are grouped */
   labels: string[]
+  /** The part(s) of the row by id, in the order of `labels`: what a document reads to find a part's own row
+   *  (cutListOfPart). Two parts can share a label (`doubled`); an id is one part */
+  ids: string[]
   assemblyName: string
   name: string
   materialId: string
@@ -234,6 +237,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
       rawRows.push({
         nr: order.get(board.id) ?? 0,
         labels: [labels.get(board.id) ?? ''],
+        ids: [board.id],
         assemblyName: assemblyPath(project.assemblies, assembly.id),
         name: board.name, // part-name-ok: the label has its own column (labels)
         materialId: board.materialId,
@@ -302,7 +306,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
       const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.designLines.join('|')}|${r.role ?? ''}`
       const prev = map.get(key)
       map.set(key, prev
-        ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels] }
+        ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels], ids: [...prev.ids, ...r.ids] }
         : { ...r, qty: 1 })
     }
     grouped = Array.from(map.values())
@@ -432,8 +436,33 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
   return markCsv(csvRows.join('\n'), ctx.release)
 }
 
-/** The printed cut list (utils/printHtml), with the release mark on top and at the foot of every page; every text escaped */
-export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListContext): string {
+/**
+ * The list of one part: its row as the whole list has it — the same cells under the whole list's columns — with the edge
+ * banding of that row alone. No items and no scope notes: they are the whole list's. For a part's own sheet of the shop
+ * drawings (utils/binderDrawings partsListSection, decision 0390). A part the list does not hold (not sawn, or filtered
+ * out of the view) gives no row.
+ */
+export function cutListOfPart(list: CutList, partId: string): CutList {
+  const own = (rows: CutRow[]): CutRow[] => rows.filter((r) => r.ids.includes(partId))
+  const shown = own(list.shown)
+  return {
+    ...list, itemRows: [], scopeNotes: [], filtered: own(list.filtered), sorted: own(list.sorted), shown,
+    roleGroups: list.roleGroups.map((g) => ({ ...g, items: own(g.items) })).filter((g) => g.items.length > 0),
+    totalEdgeBandingMm: shown.reduce((sum, r) => sum + r.ebMm, 0),
+    bandMissing: shown.filter((r) => r.bandMissing).reduce((s, r) => s + (r.qty ?? 1), 0),
+    totalPieces: shown.reduce((s, r) => s + (r.qty ?? 1), 0)
+  }
+}
+
+/**
+ * What the printed cut list holds below its title, as a fragment: what the list leaves out (scope notes), the table of
+ * the sawn parts as listed, the edge banding total, the parts banded without a band thickness, and the parts not sawn
+ * with their sizes. The one place this is put together (decisions 0110, 0390, 0391): the cut list's own print
+ * (cutListPrintHtml), the parts list of the shop drawings (utils/binderDrawings) and the workshop binder's cut list
+ * section (utils/binder) are this fragment, so a part reads the same in all three. Every text escaped. A document that
+ * is not the cut list's own print styles the cells with cutListBodyStyle.
+ */
+export function cutListBodyHtml(project: Project, list: CutList, ctx: Pick<CutListContext, 't' | 'lang'>): string {
   const { t, lang } = ctx
   const f = lengthFormat(project, lang)
   const unit = project.displayUnit
@@ -460,9 +489,32 @@ export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListCo
       return `<tr>${cols.map((c, ci) => `<td${numeric.has(ci) ? ' class="n"' : ci === design ? ` class="d${r.designWarn ? ' w' : ''}" data-design-notes` : ''}>${escapeHtml(String(c))}</td>`).join('')}</tr>`
     })
   ])
-  const title = t('cutting.title')
   const edgeTotalText = list.totalEdgeBandingMm > 0 ? `${t('cutting.edgeBandingTotal')}: ${edgeBandingMetres(list.totalEdgeBandingMm, lang)} m` : ''
   const { itemRows, bandMissing, scopeNotes } = list
+  return `${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}
+<table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+<tbody>${rows.join('')}</tbody></table>
+${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
+${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
+${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSizeOf(r, f), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}`
+}
+
+/**
+ * How the cells of cutListBodyHtml are set inside another document — the shop drawings, the workshop binder — whose own
+ * style sets the tables, the type and the headings: the part's number in one bold line, a heading row of a part role,
+ * the check list of the design module one line each, in the warning's colour where it asks for attention; the notes
+ * under the table in grey at the document's own size (those documents are set in 10 px, a smaller note would not read).
+ * `scope`: the selector of the box the fragment stands in there, so no other table of that document is touched.
+ */
+export const cutListBodyStyle = (scope: string): string => [
+  'td:first-child{white-space:nowrap;font-weight:bold}', 'tr.g td{background:#f7f7f7;font-weight:bold}', 'small{color:#666;font-size:inherit}',
+  'td.d{white-space:pre-line}', `td.d.w{color:${STATE_COLORS.warning.print}}`
+].map((rule) => `${scope} ${rule}`).join('')
+
+/** The printed cut list (utils/printHtml), with the release mark on top and at the foot of every page; every text escaped */
+export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListContext): string {
+  const { t } = ctx
+  const title = t('cutting.title')
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
@@ -470,12 +522,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4p
 td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}td.d{white-space:pre-line;font-size:11px}td.d.w{color:${STATE_COLORS.warning.print}}
 @media print{@page{size:A4;margin:15mm}}</style></head>
 <body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
-${scopeNotes.map((n) => `<p class="scope"><b>${escapeHtml(n)}</b></p>`).join('')}
-<table><thead><tr>${colHeaders.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-<tbody>${rows.join('')}</tbody></table>
-${edgeTotalText ? `<p>${escapeHtml(edgeTotalText)}</p>` : ''}
-${bandMissing > 0 ? `<p><small>${escapeHtml(t('cutting.bandMissing', { count: bandMissing }))}</small></p>` : ''}
-${itemRows.length ? `<h2>${escapeHtml(t('cutting.items'))}</h2><p><small>${escapeHtml(t('cutting.itemsHint'))}</small></p><table><thead><tr>${[t('partLabel.nr'), t('board.name'), t('cutting.assembly'), t('cutting.itemSize', { unit }), t('role.label')].map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${itemRows.map((r) => `<tr>${[r.label, r.name, r.assemblyName, itemSizeOf(r, f), roleLabel(r.role)].map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+${cutListBodyHtml(project, list, ctx)}
 </body></html>`
   return withReleaseMark(html, ctx.release)
 }

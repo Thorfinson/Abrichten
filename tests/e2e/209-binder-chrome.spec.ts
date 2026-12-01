@@ -16,13 +16,14 @@ test('the release mark in the bar, one name per section, real buttons', async ({
 
   // the sections say the documents' own names, the same as their dialogs
   const options = binder.getByTestId('binder-options')
-  for (const name of ['Zuschnittliste', 'Plattenbelegung', 'Stangenplan', 'Werkstattzeichnungen', 'Bohrliste', 'Plansatz']) {
+  for (const name of ['Zuschnittliste', 'Plattenbelegung', 'Stangenplan', 'Werkstattzeichnungen', 'Bohrliste', 'Bestellliste', 'Plansatz']) {
     await expect(options.getByRole('checkbox', { name })).toBeVisible()
   }
   await expect(options).not.toContainText('Teilzeichnungen')
   const preview = page.frameLocator('iframe[title="Vorschau der Werkstattmappe"]')
   await expect(preview.locator('[data-section="drawings"] h1')).toHaveText('Werkstattzeichnungen')
   await expect(preview.locator('[data-section="drillings"] h1')).toHaveText('Bohrliste')
+  await expect(preview.locator('[data-section="orderList"] h1')).toHaveText('Bestellliste')
 
   // real buttons: one section alone, none, all
   await options.getByRole('button', { name: 'Werkstattzeichnungen: nur dieser' }).click()

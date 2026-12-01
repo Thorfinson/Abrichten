@@ -25,7 +25,7 @@ async function catchPrints(page: Page): Promise<() => Promise<string[]>> {
   return () => page.evaluate(() => (window as any).__printed as string[])
 }
 
-const SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'assembly', 'planSet', 'labels']
+const SECTIONS = ['cover', 'cutList', 'nesting', 'bars', 'drawings', 'drillings', 'orderList', 'assembly', 'planSet', 'labels']
 
 test.describe('Workshop binder', () => {
   test('all sections in one print, each usable alone, every page marked', async ({ page }) => {
@@ -45,6 +45,16 @@ test.describe('Workshop binder', () => {
     await expect.poll(shown).toEqual(SECTIONS.filter((s) => s !== 'labels'))
     await expect(preview.locator('[data-section="cover"] [data-draft]')).toHaveText('Entwurf – nicht freigegeben')
     await expect(preview.locator('[data-part-count]')).toHaveText(/^\d+ Teile/)
+    // the cut list and the order list as their own prints hold them (decision 0391): the cut list lists parts and no
+    // fastener; the order list, after the drilling list, has the fasteners with their material and their box
+    const cut = preview.locator('[data-section="cutList"] [data-cut-list]')
+    await expect(cut.locator('tbody tr').first().locator('td').first()).toHaveText('Wandschrank 1')
+    await expect(cut).not.toContainText(/Verbindungsmittel|Confirmat/)
+    const order = preview.locator('[data-section="orderList"]')
+    await expect(order.locator('h1')).toHaveText('Bestellliste')
+    await expect(order.locator('[data-order-list] tr.g', { hasText: 'Verbindungsmittel' })).toHaveCount(1)
+    await expect(order.locator('[data-order-list] tr', { hasText: 'Confirmat Senkkopf 7 × 50 Stahl' }).locator('td.r').first()).toHaveText('12')
+    await expect(preview.locator('[data-section="cover"] ol li')).toHaveText(['Zuschnittliste', 'Plattenbelegung', 'Stangenplan', 'Werkstattzeichnungen', 'Bohrliste', 'Bestellliste', 'Montageanleitung', 'Plansatz'])
 
     // one section alone
     await panel.getByRole('button', { name: 'Bohrliste: nur dieser' }).click()

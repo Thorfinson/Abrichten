@@ -976,8 +976,6 @@
     "filterNote": "Filtered by {{filter}}: not every part is in this list.",
     "hiddenExcluded_one": "{{count}} hidden assembly not included",
     "hiddenExcluded_other": "{{count}} hidden assemblies not included",
-    "fasteners": "Fasteners",
-    "fastenerSize": "Size (mm)",
     "fmat_steel": "steel",
     "fmat_stainless": "stainless steel",
     "fmat_brass": "brass",
@@ -1220,7 +1218,7 @@
   },
   "binder": {
     "title": "Workshop binder",
-    "desc": "Cover, cutting list, sheet layout, bar plan, shop drawings, drilling list, assembly instruction, plan set, labels – one print",
+    "desc": "Cover, cutting list, sheet layout, bar plan, shop drawings, drilling list, order list, assembly instruction, plan set, labels – one print",
     "page": "Page",
     "of": "of",
     "section": {
@@ -1259,7 +1257,7 @@
     "sheetH": "Sheet height (mm)",
     "kerf": "Saw kerf (mm)",
     "barStockLen": "Stock length (mm)",
-    "fieldBad": "A size is no number: the sheet layout or the bar plan stays empty and says so.",
+    "fieldBad": "A size is no number: the sheet layout, the bar plan or the order list stays empty and says so.",
     "picturesNote": "The pictures of the assembly instruction are drawn when printing. With the plan set a new revision is recorded.",
     "pages": "Every page carries the project's name, its page number and, until released, \"Draft – not released\"."
   },
