@@ -46,7 +46,7 @@ test('the workshop\'s findings stand under the output they concern, with their c
   // an output's group says what the output's row in the index counts
   const drilling = said.find((g) => g.id === 'out:drilling')
   expect(drilling, 'the invented row has drilling notes').toBeTruthy()
-  expect(drilling!.label).toBe('Bohrliste und Bohrbilder')
+  expect(drilling!.label).toBe('Bohrliste')
   await expect(column.getByTestId('manufacturing-out-drilling').getByTestId('manufacturing-out-count')).toContainText(String(drilling!.count))
 
   // the total stays, "and N more" is gone: the groups say how many there are
