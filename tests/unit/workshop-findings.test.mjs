@@ -17,6 +17,7 @@ import { app } from '../../scripts/lib/app.mjs'
 import { srcPath } from './src-paths.mjs'
 
 const { WORKSHOP_KINDS, OUTPUT_KINDS, GROUP_OPEN_MAX, outputKinds, workshopFindings, workshopGroups, openGroupAt } = await app('renderer/src/components/manufacturing/workshopKinds.ts')
+const { WORKSHOP_OUTPUTS } = await app('renderer/src/components/manufacturing/workshopOutputs.ts')
 
 const ROOT = srcPath('../../src/renderer/src/', import.meta.url)
 const read = (rel) => readFile(join(ROOT, rel), 'utf8')
@@ -93,10 +94,13 @@ test('the section is its own component; the column only places it, and counts pe
   const column = await read('components/manufacturing/ManufacturingWorkspace.tsx')
   assert.match(column, /<WorkshopFindings findings=\{workshop\} pending=\{!findings\} pendingKinds=\{findings\?\.pending\} \/>/)
   assert.match(column, /workshopFindings\(findings\?\.findings\)/, 'the same findings are listed and counted per output')
-  for (const id of ['cutList', 'drilling', 'drawings', 'keyDims']) assert.match(column, new RegExp(`id: '${id}',[^\\n]*kinds: outputKinds\\('${id}'\\)`), `${id} counts what the table says`)
+  // the column's outputs are the one list's (decision 0388), and each counts what the table says
+  assert.match(column, /const outputs = WORKSHOP_OUTPUTS\.map\(/)
+  assert.match(column, /kinds: outputKinds\(o\.id\)/, 'every output counts what the table says')
   assert.doesNotMatch(column, /kinds: \[/, 'no output keeps a list of kinds of its own')
-  // the groups follow the column's outputs: the same order
-  const order = [...column.matchAll(/\{ id: '(\w+)', icon:/g)].map((m) => m[1])
+  // the groups follow the column's outputs: the same order, and no output the list does not have
+  const order = WORKSHOP_OUTPUTS.map((o) => o.id)
+  for (const o of OUTPUT_KINDS) assert.ok(order.includes(o.id), `${o.id} is an output of the list`)
   assert.deepEqual(order.filter((id) => OUTPUT_KINDS.some((o) => o.id === id)), OUTPUT_KINDS.map((o) => o.id))
   for (const own of ['data-testid="manufacturing-finding"', 'openFindingDetail', 'showFindingPart', 'manufacturing.findingsNone', 'manufacturing.allFindings', 'manufacturing.more'])
     assert.equal(column.includes(own), false, `the column no longer holds ${own}`)

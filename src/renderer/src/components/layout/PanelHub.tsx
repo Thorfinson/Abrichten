@@ -12,7 +12,8 @@ import { Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 /**
  * The panel hub: every tool, check, output and document, grouped (components/layout/panelHubItems.ts,
  * decision 0281). Each item has the name its panel's dialog has, its own icon and a one-line description that is
- * never cut without the whole of it in the row's tooltip. The release gate stands first under "Production", with its state.
+ * never cut without the whole of it in the row's tooltip. The release gate stands first among the workshop outputs,
+ * with its state.
  */
 export function PanelHub() {
   const { t } = useTranslation()
@@ -84,7 +85,7 @@ export function PanelHub() {
           {HUB_GROUPS.map((group) => (
             <div key={group.id} className="mb-2" role="group" aria-labelledby={`hub-group-${group.id}`} data-testid={`hub-group-${group.id}`}>
               <div id={`hub-group-${group.id}`} className={`px-4 pt-1.5 pb-1 ${SECTION_LABEL_CLASS}`}>
-                {t(`hub.group.${group.id}`)}
+                {t(group.labelKey)}
                 {locked && group.design && <span className="ml-1.5 normal-case tracking-normal font-normal">· {inDesign}</span>}
               </div>
               {group.items.map((item) => row(item, locked && !!group.design, readOnly))}

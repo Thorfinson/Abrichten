@@ -55,7 +55,8 @@ test('every output that carries the release state shows its band through the fra
 
 test('the workspace\'s band says the state and leads to the release gate', async () => {
   const text = await read('components/manufacturing/ManufacturingWorkspace.tsx')
-  const band = text.slice(text.indexOf('export function ManufacturingBand'), text.indexOf('interface Output'))
+  const band = text.slice(text.indexOf('export function ManufacturingBand'), text.indexOf('export function ManufacturingColumn'))
+  assert.ok(band.length > 200, 'the band\'s source is found')
   assert.match(band, /data-testid="manufacturing-release" data-state=\{mark\.state\}>\{mark\.title\}/)
   assert.match(band, /onClick=\{\(\) => openRelease\(true\)\}/)
   assert.match(band, /t\('release\.manage'\) : t\('release\.toGate'\)/, 'in the words of an output\'s own band')

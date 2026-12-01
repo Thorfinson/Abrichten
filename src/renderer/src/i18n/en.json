@@ -1265,7 +1265,6 @@
   },
   "planSet": {
     "title": "Plan set",
-    "desc": "Views from the front, the side and above, sections, dimension chains; print with a revision line",
     "preview": "Preview of the plan set",
     "print": "Print plan set",
     "empty": "No parts that count.",
@@ -1331,7 +1330,6 @@
   },
   "keyDims": {
     "title": "Key dimensions",
-    "desc": "Dimensions between two parts with limits, source, compensation and check step",
     "hint": "A key dimension changes no part: it is checked against the model and shown on the parts, in the shop drawing and at its assembly step.",
     "none": "No key dimensions yet. Select two parts and \"+ Key dimension\".",
     "add": "+ Key dimension",
@@ -1485,7 +1483,7 @@
     "efficiency": "Efficiency",
     "sheets": "Sheets",
     "sheet": "Sheet",
-    "noBoards": "No boards available for nesting.",
+    "noBoards": "No boards to lay out on sheets.",
     "fieldEmpty": "Sheet size or kerf missing: no layout until they are filled in.",
     "sheetGrain": "Sheet grain along",
     "sheetGrainWidth": "the sheet width (1st size)",
@@ -1993,18 +1991,14 @@
       "analyse": "Analyse",
       "calc": "Calc",
       "create": "Create",
-      "export": "Export",
       "view": "View",
       "file": "File",
       "preset": "Add a single part"
     },
     "desc": {
       "korpus": "Generate a carcass from outer dimensions",
-      "boring": "Drilling list: hardware and 32 mm rows per part; export",
       "hardware": "Hardware catalogue and quantities",
       "parameters": "Define dimension parameters for formulas",
-      "cutting": "Cutting list for all parts",
-      "drawings": "Shop drawings export (DXF/PDF)",
       "open": "Open project",
       "save": "Save project",
       "ai": "Open the AI assistant",
@@ -2236,7 +2230,7 @@
   },
   "partLabel": {
     "nr": "No.",
-    "nrTitle": "Part number: the assembly’s short word and the number within it, e.g. “Regal 2”. The same everywhere: parts column, cutting list, nesting, shop drawings, assembly instruction.",
+    "nrTitle": "Part number: the assembly’s short word and the number within it, e.g. “Regal 2”. The same everywhere: parts column, cutting list, sheet layout, shop drawings, assembly instruction.",
     "shortName": "Short word",
     "shortNameTitle": "Short word for this assembly’s part numbers ({{example}} …). Click to change; empty = first word of the name.",
     "shortNameSuggested": "Suggested from the name: “{{word}}” ({{example}} …). Click to set a short word of your own.",
@@ -2526,9 +2520,7 @@
     "title": "Tools & Panels",
     "group": {
       "design": "Design tools",
-      "analysis": "Analysis",
-      "production": "Production",
-      "export": "Export & Reports"
+      "analysis": "Analysis"
     },
     "staticOverlay": "Static Overlay",
     "collisionOverlay": "Collision Overlay",
@@ -2543,14 +2535,8 @@
       "staticOverlay": "The statics’ colours in the model on/off",
       "collisionOverlay": "Show overlaps in 3D",
       "measurements": "This session’s measurements; they are not saved with the project",
-      "cutting": "Every part with number, sizes, grain and edges; print, CSV, DXF",
-      "barPlan": "Battens, rails and square timber laid out on stock bars, with what is left; print, CSV",
-      "nesting": "Parts laid out on sheets, with waste; SVG export",
-      "boring": "Hardware and 32 mm rows per part",
       "hardware": "Hinges, runners, handles; put on a part",
       "cost": "Material and hardware costs",
-      "order": "Hardware by article number with accessories, sheets and bars; print, CSV",
-      "shopDrawings": "Print-ready part drawings",
       "ai": "Start a design from a sketch or a description"
     }
   },
@@ -3296,25 +3282,16 @@
     "notes_one": "{{count}} to look at",
     "notes_other": "{{count}} to look at",
     "out": {
-      "cutList": "Cut list",
       "cutListDesc": "Every part with its number, sizes, grain and edges; print, CSV",
-      "barPlan": "Bar plan",
       "barPlanDesc": "Battens, rails and square timber on stock bars, with what is left; print, CSV",
-      "nesting": "Sheet layout",
       "nestingDesc": "Parts on sheets, with waste; SVG",
-      "drilling": "Drilling list and diagrams",
       "drillingDesc": "Every drilling per part, numbered; CSV, SVG",
-      "drawings": "Shop drawings",
       "drawingsDesc": "A drawing per part with drillings, machining, key dimensions; print, DXF",
       "dxf": "DXF",
       "dxfDesc": "One outline per sawn part with drillings and machining",
-      "order": "Order list",
       "orderDesc": "Hardware, sheets, bars, fasteners; print, CSV",
-      "binder": "Workshop binder",
       "binderDesc": "Everything for the workshop in one print",
-      "planSet": "Plan set",
       "planSetDesc": "Views and sections with dimension chains",
-      "keyDims": "Key dimensions",
       "keyDimsDesc": "What the plan must hold, and whether the model does"
     }
   },

@@ -260,7 +260,7 @@
     "trimOf": "Zugabe je Teil von Bezugsform {{n}}",
     "trimShort": "je Teil + {{mm}} mm in Länge und Breite",
     "oneOff": "Einzelstück",
-    "oneOffTitle": "Nicht nachkaufbar: Bestellliste, Plattenzuschnitt und Stangenplan sagen es",
+    "oneOffTitle": "Nicht nachkaufbar: Bestellliste, Plattenbelegung und Stangenplan sagen es",
     "oneOffOf": "Einzelstück, Bezugsform {{n}}",
     "badAllowance": "Eine Hobelzugabe ist eine Zahl über 0 bis {{max}} mm, eine Längenzugabe bis {{maxLength}} mm, oder leer.",
     "supplierOf": "Lieferant von Bezugsform {{n}}",
@@ -269,7 +269,7 @@
     "reset": "nach Kategorie",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "hint": "Platten werden in ihrer Größe zugeschnitten (Länge in Faserrichtung), Stangen in ihrer Länge geplant; Stückware wird gezählt, Ware nach m² summiert, Lieferantenzuschnitt mit Fertigmaßen bestellt. Leer: das Maß aus dem Plattenzuschnitt oder dem Stangenplan.",
+    "hint": "Platten werden in ihrer Größe zugeschnitten (Länge in Faserrichtung), Stangen in ihrer Länge geplant; Stückware wird gezählt, Ware nach m² summiert, Lieferantenzuschnitt mit Fertigmaßen bestellt. Leer: das Maß aus der Plattenbelegung oder dem Stangenplan.",
     "badSize": "Ein Maß ist eine Zahl über 0 bis {{max}} mm, oder leer."
   },
   "origin": {
@@ -373,8 +373,8 @@
     "parts": "Teile",
     "partsAll": "Alle Teile",
     "noParts": "Keine Teile in diesem Schritt.",
-    "fasteners": "Befestigung",
-    "fastenersAll": "Alle Befestigungsmittel",
+    "fasteners": "Verbindungsmittel",
+    "fastenersAll": "Alle Verbindungsmittel",
     "reachTitle": "Nicht erreichbar",
     "reachBlocked": "{{fastener}} durch {{part}}: {{blocker}} (Schritt {{step}}) ist im Weg ({{count}} Stück)",
     "reachSameStep": "{{fastener}} durch {{part}}: {{blocker}} aus demselben Schritt ist im Weg, wenn es zuerst eingebaut wird ({{count}} Stück)",
@@ -819,7 +819,7 @@
     "partB": "Bauteil B",
     "choosePart": "— Bauteil wählen —",
     "typeField": "Verbindungstyp",
-    "fastener": "Befestigungsmittel",
+    "fastener": "Verbindungsmittel",
     "diameter": "Durchmesser",
     "length": "L\u00e4nge",
     "quantity": "Anzahl",
@@ -1265,7 +1265,6 @@
   },
   "planSet": {
     "title": "Plansatz",
-    "desc": "Ansichten von vorn, von der Seite und von oben, Schnitte, Maßketten; Druck mit Revisionszeile",
     "preview": "Vorschau des Plansatzes",
     "print": "Plansatz drucken",
     "empty": "Keine Teile, die zählen.",
@@ -1331,7 +1330,6 @@
   },
   "keyDims": {
     "title": "Schlüsselmaße",
-    "desc": "Maße zwischen zwei Teilen mit Grenzen, Quelle, Ausgleich und Prüfschritt",
     "hint": "Ein Schlüsselmaß ändert kein Teil: es wird am Modell geprüft, an den Teilen, in der Werkstattzeichnung und im Montageschritt gezeigt.",
     "none": "Noch keine Schlüsselmaße. Zwei Teile wählen und „+ Schlüsselmaß“.",
     "add": "+ Schlüsselmaß",
@@ -1485,7 +1483,7 @@
     "efficiency": "Effizienz",
     "sheets": "Platten",
     "sheet": "Platte",
-    "noBoards": "Keine Bretter f\u00fcr Optimierung vorhanden.",
+    "noBoards": "Keine Bretter f\u00fcr die Plattenbelegung vorhanden.",
     "fieldEmpty": "Plattengröße oder Schnittfuge fehlt: keine Belegung, bis sie ausgefüllt sind.",
     "sheetGrain": "Faser der Platte entlang",
     "sheetGrainWidth": "der Plattenbreite (1. Maß)",
@@ -1644,7 +1642,7 @@
       "close": "zuklappen"
     },
     "empty": "Nichts zu bestellen: keine Teile, Beschläge oder Verbindungen in den gezählten Baugruppen.",
-    "note": {"noPrice": "Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig.", "missing": "Ein Beschlag fehlt (gelöscht oder aus einer älteren Datei): er steht unter seiner Kennung, ohne Preis.", "mixedPrice": "Unter einer Artikelnummer stehen verschiedene Preise: die Zeile hat keinen Preis.", "sheetPrice": "Plattenpreis = Preis je m² × Fläche des Formats; der Verschnitt steckt in den ganzen Platten.", "barNoPrice": "Stangenware hat keinen Preis: die App kennt Preise nur je m² Fläche.", "unplaced": "Teile, die auf kein Plattenformat passen, sind nicht gezählt (siehe Plattenzuschnitt).", "tooLong": "Teile länger als eine Stange sind nicht gezählt (siehe Stangenplan).", "rounded": "Zubehör, das je Stück als Anteil zählt, ist auf ganze Stück aufgerundet.", "notListed": "Nicht in der Liste: Kantenband, Leim, Oberflächen, Bohrbilder.", "supplierCut": "Zuschnitt beim Lieferanten: je Teil das Fertigmaß, ohne Preis; nichts davon liegt im Plattenzuschnitt.", "survey": "Nach Aufmaß: die Maße sind geplant, nicht bestellreif – erst vor Ort messen.", "stock": "Aus dem Lager: zugeschnitten, aber nicht bestellt und nicht in der Summe.", "rough": "Stangenware mit Hobelzugabe: bestellt wird der rohe Querschnitt, das Fertigmaß steht dabei; die Längenzugabe je Stück ist im Stangenplan eingerechnet.", "stockCut": "Aus dem Lager, sonst Zuschnitt beim Lieferanten (Stein, Glas, Metall): der Werkstoff wird nicht bestellt; der Zuschnitt auf das Fertigmaß steht in keiner Bestellung und bleibt zu erledigen.", "areaPrice": "Ware nach m² = Preis je m² × Fläche der Teile, auf 0,01 m² aufgerundet, ohne Verschnitt.", "onHand": "Der Lagerbestand ist gegen den Bedarf gerechnet: die Menge ist der Rest, der zu bestellen bleibt; eine Zeile mit 0 deckt das Lager.", "stockShort": "Als aus Lager gefertigt ist mehr markiert, als auf Lager liegt: was fehlt, steht in keiner Bestellung. Nachkaufen oder die Herkunft der Teile ändern.", "state": "Stand: „bestellreif“ heißt, dass die Liste an der Zeile nichts Offenes kennt: kein Teil wartet auf ein Aufmaß, jedes Teil ist gezählt, der Artikel ist bekannt, der Lagerbestand reicht, und kein Eintrag des Entwurfsmoduls zu einem ihrer Teile ist offen. Es ist keine Prüfung des Entwurfs: Kollisionen, Statik und Montage stehen in der Liste der Befunde, und die ganze Liste ist ein Entwurf, bis sie freigegeben ist.", "oneOff": "Einzelstück: Der Werkstoff ist nicht nachkaufbar, bei einem Fehlschnitt gibt es kein zweites Stück. Erst bestellen und zuschneiden, wenn die Zeile bestellreif ist, und jeden Schnitt vor dem Sägen prüfen.", "roughSheet": "Platten mit Hobelzugabe: bestellt wird die Rohdicke, die Fertigdicke steht daneben; die Zugabe je Teil steckt im Plattenzuschnitt, der die Rohteile auslegt."}
+    "note": {"noPrice": "Zeilen ohne Preis fehlen in der Summe: sie ist darum zu niedrig.", "missing": "Ein Beschlag fehlt (gelöscht oder aus einer älteren Datei): er steht unter seiner Kennung, ohne Preis.", "mixedPrice": "Unter einer Artikelnummer stehen verschiedene Preise: die Zeile hat keinen Preis.", "sheetPrice": "Plattenpreis = Preis je m² × Fläche des Formats; der Verschnitt steckt in den ganzen Platten.", "barNoPrice": "Stangenware hat keinen Preis: die App kennt Preise nur je m² Fläche.", "unplaced": "Teile, die auf kein Plattenformat passen, sind nicht gezählt (siehe Plattenbelegung).", "tooLong": "Teile länger als eine Stange sind nicht gezählt (siehe Stangenplan).", "rounded": "Zubehör, das je Stück als Anteil zählt, ist auf ganze Stück aufgerundet.", "notListed": "Nicht in der Liste: Kantenband, Leim, Oberflächen, Bohrbilder.", "supplierCut": "Zuschnitt beim Lieferanten: je Teil das Fertigmaß, ohne Preis; nichts davon liegt in der Plattenbelegung.", "survey": "Nach Aufmaß: die Maße sind geplant, nicht bestellreif – erst vor Ort messen.", "stock": "Aus dem Lager: zugeschnitten, aber nicht bestellt und nicht in der Summe.", "rough": "Stangenware mit Hobelzugabe: bestellt wird der rohe Querschnitt, das Fertigmaß steht dabei; die Längenzugabe je Stück ist im Stangenplan eingerechnet.", "stockCut": "Aus dem Lager, sonst Zuschnitt beim Lieferanten (Stein, Glas, Metall): der Werkstoff wird nicht bestellt; der Zuschnitt auf das Fertigmaß steht in keiner Bestellung und bleibt zu erledigen.", "areaPrice": "Ware nach m² = Preis je m² × Fläche der Teile, auf 0,01 m² aufgerundet, ohne Verschnitt.", "onHand": "Der Lagerbestand ist gegen den Bedarf gerechnet: die Menge ist der Rest, der zu bestellen bleibt; eine Zeile mit 0 deckt das Lager.", "stockShort": "Als aus Lager gefertigt ist mehr markiert, als auf Lager liegt: was fehlt, steht in keiner Bestellung. Nachkaufen oder die Herkunft der Teile ändern.", "state": "Stand: „bestellreif“ heißt, dass die Liste an der Zeile nichts Offenes kennt: kein Teil wartet auf ein Aufmaß, jedes Teil ist gezählt, der Artikel ist bekannt, der Lagerbestand reicht, und kein Eintrag des Entwurfsmoduls zu einem ihrer Teile ist offen. Es ist keine Prüfung des Entwurfs: Kollisionen, Statik und Montage stehen in der Liste der Befunde, und die ganze Liste ist ein Entwurf, bis sie freigegeben ist.", "oneOff": "Einzelstück: Der Werkstoff ist nicht nachkaufbar, bei einem Fehlschnitt gibt es kein zweites Stück. Erst bestellen und zuschneiden, wenn die Zeile bestellreif ist, und jeden Schnitt vor dem Sägen prüfen.", "roughSheet": "Platten mit Hobelzugabe: bestellt wird die Rohdicke, die Fertigdicke steht daneben; die Zugabe je Teil steckt in der Plattenbelegung, die die Rohteile auslegt."}
   },
   "ai": {
     "title": "KI-Assistent",
@@ -1993,18 +1991,14 @@
       "analyse": "Analyse",
       "calc": "Rechner",
       "create": "Erstellen",
-      "export": "Exportieren",
       "view": "Ansicht",
       "file": "Datei",
       "preset": "Einzelnes Teil hinzufügen"
     },
     "desc": {
       "korpus": "Korpusschrank aus Außenmaßen erzeugen",
-      "boring": "Bohrliste: Beschläge und 32-mm-Lochreihen je Teil; Export",
       "hardware": "Beschlagskatalog und Mengen",
       "parameters": "Maßparameter für Formeln definieren",
-      "cutting": "Zuschnittliste aller Teile",
-      "drawings": "Werkstattzeichnungen (DXF/PDF)",
       "open": "Projekt öffnen",
       "save": "Projekt speichern",
       "ai": "KI-Assistent öffnen",
@@ -2294,7 +2288,7 @@
     "title": "Ausgaben prüfen",
     "crossTab": "Ausgaben gegeneinander",
     "impactTab": "Auswirkung der Änderungen",
-    "crossIntro": "Zuschnittliste, Plattenzuschnitt, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen. Die Verbindungsmittel stehen nur in der Bestellliste; sie wird gegen die Verbindungen des Modells geprüft.",
+    "crossIntro": "Zuschnittliste, Plattenbelegung, Stangenplan, Bestellliste, DXF und Bohrliste, jede aus ihrem eigenen Baustein, gegeneinander geprüft: dieselben Teile, dieselben Maße, dieselben Mengen. Die Verbindungsmittel stehen nur in der Bestellliste; sie wird gegen die Verbindungen des Modells geprüft.",
     "crossAt": "Erstellt mit den Werkstatt-Einstellungen des Projekts: {{settings}}",
     "impactIntro": "Was sich seit dem zuletzt geöffneten oder gespeicherten Stand an den Ausgaben und Prüfungen ändert (Freigabevermerk ausgenommen; Statik mit {{kg}} kg je Fach).",
     "noSaved": "Kein gespeicherter Stand zum Vergleichen.",
@@ -2327,7 +2321,7 @@
     "entriesNotWritten": "das veröffentlichte Beispiel wird gezeigt und nicht geändert; in einem eigenen Projekt schreibst du hier Einträge, und sie bleiben in diesem Tab, bis du speicherst"
   },
   "crossCheck": {
-    "output": { "cutList": "Zuschnittliste", "nesting": "Plattenzuschnitt", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste", "joints": "Verbindungen des Modells" },
+    "output": { "cutList": "Zuschnittliste", "nesting": "Plattenbelegung", "barPlan": "Stangenplan", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste", "joints": "Verbindungen des Modells" },
     "check": {
       "parts": "jedes gesägte Teil einmal, im Zuschnittmaß",
       "sheets": "Platten je Werkstoff und Dicke",
@@ -2370,7 +2364,7 @@
   "impact": {
     "design": "Am Entwurf ändert sich {{count}} Angabe(n):",
     "noDesign": "Am Entwurf ändert sich nichts.",
-    "output": { "cutList": "Zuschnittliste", "barPlan": "Stangenplan", "nesting": "Plattenzuschnitt", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste", "assembly": "Montageschritte" },
+    "output": { "cutList": "Zuschnittliste", "barPlan": "Stangenplan", "nesting": "Plattenbelegung", "orderList": "Bestellliste", "dxf": "DXF", "drillings": "Bohrliste", "assembly": "Montageschritte" },
     "check": { "statics": "Statik", "collisions": "Kollisionen", "keyDimensions": "Schlüsselmaße", "release": "Freigabe", "crossChecks": "Abgleich der Ausgaben" },
     "outputChanged": "{{output}} ändert sich ({{count}}):",
     "outputSame": "{{output}}: unverändert",
@@ -2426,10 +2420,10 @@
     "fewerFieldsTitle": "Felder, die nicht gesetzt sind oder auf ihrem Standard stehen: ausblenden (gemerkt)",
     "jointEdit": "Verbindung bearbeiten",
     "jointEditTitle": "Verbindung bearbeiten",
-    "addFastener": "Befestiger",
-    "noFasteners": "Keine Befestiger – z. B. Schrauben oder Dübel hinzufügen.",
+    "addFastener": "Verbindungsmittel",
+    "noFasteners": "Keine Verbindungsmittel – z. B. Schrauben oder Dübel hinzufügen.",
     "fastenerType": "Art",
-    "removeFastener": "Befestiger entfernen",
+    "removeFastener": "Verbindungsmittel entfernen",
     "notePlaceholder": "z. B. vorgebohrt, verleimt",
     "save": "Speichern",
     "hingeDoorFrom": "Maße aus dem gewählten Bauteil „{{board}}“.",
@@ -2461,7 +2455,7 @@
     "grainThickness": "Dicke?",
     "grainThicknessTitle": "Die Faserrichtung ist entlang der Dicke eingetragen. Für ein gesägtes Teil bedeutet das nichts: Richtung im Eigenschaften-Fenster prüfen.",
     "grainRequired": "{{grain}} – Pflicht (Statik)",
-    "grainRequiredTitle": "Die Statik rechnet dieses Teil mit der Faser in dieser Richtung: so zuschneiden. Der Plattenzuschnitt dreht es nie.",
+    "grainRequiredTitle": "Die Statik rechnet dieses Teil mit der Faser in dieser Richtung: so zuschneiden. Die Plattenbelegung dreht es nie.",
     "grainRequiredNote": "Faserrichtung Pflicht (Statik)",
     "grainTitle": "Faserrichtung bezogen auf die Länge",
     "cutHint": "Länge × Breite × Dicke wie gesägt · Faser bezogen auf die Länge",
@@ -2526,9 +2520,7 @@
     "title": "Werkzeuge & Panels",
     "group": {
       "design": "Entwurf",
-      "analysis": "Analyse",
-      "production": "Produktion",
-      "export": "Export & Berichte"
+      "analysis": "Analyse"
     },
     "staticOverlay": "Statik-Overlay",
     "collisionOverlay": "Kollisions-Overlay",
@@ -2543,14 +2535,8 @@
       "staticOverlay": "Die Farben der Statik im Modell ein/aus",
       "collisionOverlay": "Überlappungen in 3D anzeigen",
       "measurements": "Die Messungen dieser Sitzung; sie werden nicht mit dem Projekt gespeichert",
-      "cutting": "Alle Teile mit Nummer, Maßen, Faser und Kanten; Druck, CSV, DXF",
-      "barPlan": "Latten, Leisten und Kanthölzer auf Stangen verteilt, mit Rest; Druck, CSV",
-      "nesting": "Teile auf Platten verteilt, mit Verschnitt; SVG-Export",
-      "boring": "Beschläge und 32-mm-Lochreihen je Teil",
       "hardware": "Scharniere, Auszüge, Griffe; an ein Teil hängen",
       "cost": "Material- und Beschlagskosten",
-      "order": "Beschläge nach Artikelnummer mit Zubehör, Platten und Stangen; Druck, CSV",
-      "shopDrawings": "Druckfertige Zeichnungen der Teile",
       "ai": "Einen Entwurf aus einer Skizze oder Beschreibung beginnen"
     }
   },
@@ -3294,25 +3280,16 @@
     "notes_one": "{{count}} zu prüfen",
     "notes_other": "{{count}} zu prüfen",
     "out": {
-      "cutList": "Zuschnittliste",
       "cutListDesc": "Alle Teile mit Nummer, Maßen, Faser und Kanten; Druck, CSV",
-      "barPlan": "Stangenplan",
       "barPlanDesc": "Latten, Leisten und Kanthölzer auf Stangen, mit Rest; Druck, CSV",
-      "nesting": "Plattenbelegung",
       "nestingDesc": "Teile auf Platten, mit Verschnitt; SVG",
-      "drilling": "Bohrliste und Bohrbilder",
       "drillingDesc": "Jede Bohrung je Teil, nummeriert; CSV, SVG",
-      "drawings": "Werkstattzeichnungen",
       "drawingsDesc": "Eine Zeichnung je Teil mit Bohrungen, Bearbeitung, Schlüsselmaßen; Druck, DXF",
       "dxf": "DXF",
       "dxfDesc": "Ein Umriss je gesägtem Teil mit Bohrungen und Bearbeitung",
-      "order": "Bestellliste",
       "orderDesc": "Beschläge, Platten, Stangen, Verbindungsmittel; Druck, CSV",
-      "binder": "Werkstattmappe",
       "binderDesc": "Alles für die Werkstatt in einem Druck",
-      "planSet": "Plansatz",
       "planSetDesc": "Ansichten und Schnitte mit Maßketten",
-      "keyDims": "Schlüsselmaße",
       "keyDimsDesc": "Was der Plan halten muss, und ob das Modell es tut"
     }
   },
@@ -4166,7 +4143,7 @@
       "intro": "Ein Bündel ist der Ordner des Projekts als eine Zip-Datei: die Projektdatei, wie sie auf der Festplatte liegt, ihre Einträge und die Dateien, die an ihnen hängen. Die Webseite öffnet es, und die Desktop-App entpackt es in einen Ordner.",
       "holds": "{{bundle}} enthält dann {{project}}, {{entries}} (wenn es Einträge gibt) und die Dateien aus attachments/.",
       "documents": "Auch die Werkstattunterlagen, jetzt erzeugt (documents/)",
-      "documentsTitle": "Zuschnittliste, Bohrliste, Plattenaufteilung, Zeichnungen, Bestellliste, Anleitung, Plansatz, Mappe, die Befundliste und das Entscheidungsprotokoll, wie der Export sie schreibt. Das dauert einen Moment. Aus einem Bündel werden sie später nicht zurückgelesen.",
+      "documentsTitle": "Zuschnittliste, Bohrliste, Plattenbelegung, Zeichnungen, Bestellliste, Anleitung, Plansatz, Mappe, die Befundliste und das Entscheidungsprotokoll, wie der Export sie schreibt. Das dauert einen Moment. Aus einem Bündel werden sie später nicht zurückgelesen.",
       "never": "Nie in einem Bündel: ein Schlüssel, die Einstellungen, die eigenen Marken des Fensters.",
       "needsFile": "Speichere oder öffne das Projekt zuerst als Datei: ein Bündel ist der Ordner einer Projektdatei.",
       "unsaved": "Speichere das Projekt zuerst: ein Bündel enthält die Projektdatei, wie sie auf der Festplatte liegt.",

@@ -4,12 +4,14 @@ import { useUIStore } from '../../store/useUIStore'
 import type { Finding, FindingKind } from '../../utils/findings'
 import { FindingTree, type TreeGroup } from '../findings/FindingTree'
 import { openGroupAt, workshopGroups } from './workshopKinds'
+import { outputNameKey } from './workshopOutputs'
 
 /*
  * The findings the workshop acts on, as the manufacturing workspace's column shows them (decisions 0180, 0182, 0335):
  * of the one list of findings those of the workshop's kinds that need attention (workshopKinds workshopFindings), by
- * the output they concern, in the order of the column's outputs — each group with how many findings of each severity
- * it has, folded, but for the worst one while it is short. A finding is one line, the same row as in the list of
+ * the output they concern, in the order of the column's outputs and under the output's one name (workshopOutputs) —
+ * each group with how many findings of each severity it has, folded, but for the worst one while it is short. A
+ * finding is one line, the same row as in the list of
  * findings (components/findings/FindingRow): its dot, its parts as chips, its sentence cut at the end; a click shows
  * its part and opens the row, "Open" goes to the view of its check. The groups say how many there are, so nothing is
  * left out as "and N more"; the total stands in the heading, and the whole list is one click away. A section of its
@@ -26,7 +28,7 @@ export function WorkshopFindings({ findings, pending, pendingKinds }: { findings
   const { t } = useTranslation()
   const showAll = useUIStore((s) => s.setShowFindingsPanel)
   const groups = useMemo((): TreeGroup[] => workshopGroups(findings, pendingKinds).map((g) => ({
-    ...g, label: g.output ? t(`manufacturing.out.${g.output}`) : t(`findings.kind.${g.kind!}`)
+    ...g, label: g.output ? t(outputNameKey(g.output)) : t(`findings.kind.${g.kind!}`)
   })), [findings, pendingKinds, t])
   // folded except the worst group, and that one only while it is short: the column stays an index
   const openAt = useMemo(() => openGroupAt(groups), [groups])
