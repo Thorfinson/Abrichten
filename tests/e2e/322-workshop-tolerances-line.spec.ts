@@ -28,11 +28,11 @@ async function loadShelf(page: Page): Promise<void> {
 }
 const ui = (page: Page, fn: string, on = true) => page.evaluate(([f, v]) => (window.__uiStore.getState() as any)[f](v), [fn, on] as const)
 const tolerances = (page: Page) => page.evaluate(() => window.__projectStore.getState().project.tolerances)
-/** The block of the tolerances is in view: every one of its fields whole, and the block itself but for the half pixel
- *  a scroll position is rounded by (a box scrolled to its nearest edge measured 0.994 of itself in view) */
+/** The block of the tolerances is in view, whole, with every one of its fields: it is brought toward the middle of the
+ *  list's box, so it does not stand at the box's edge, where the half pixel a scroll position is rounded by would cut it */
 async function inView(block: Locator): Promise<void> {
+  await expect(block).toBeInViewport({ ratio: 1 })
   for (const kind of ['cutMm', 'thicknessMm', 'positionMm']) await expect(block.getByTestId(`tolerance-${kind}`)).toBeInViewport({ ratio: 1 })
-  await expect(block).toBeInViewport({ ratio: 0.98 })
 }
 
 test('the sheet layout and the bar plan state the tolerances in one line, and "change" opens the key dimensions at their block', async ({ page }) => {
