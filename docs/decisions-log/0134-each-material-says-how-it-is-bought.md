@@ -1,6 +1,6 @@
 # 0134. Each material says how it is bought; only sheet material is nested
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0394](0394-what-is-not-on-sheets-is-one-folded-line-per-reason-in-the-sheet-layout-and-a-count-per-reason-on-paper.md): how the sheet layout says what is left off the sheets (a folded line per reason on the screen, a count per reason with where the parts stand on paper).
 - **Code:** `utils/stockForms.ts` (`partSupply`, `stockFormsOf`, `cleanMaterialStock`), `data/materials.ts` (`DEFAULT_STOCK`), `utils/nesting.ts` (`nestBoards`), `utils/barCutting.ts` (`planBars`), `utils/orderList.ts`, `components/panels/StockFormFields.tsx`
 - **Guard:** `tests/unit/stock-forms.test.mjs`, `tests/e2e/113-stock-forms.spec.ts`
 
