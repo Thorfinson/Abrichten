@@ -127,6 +127,12 @@ test('two materials of one screw are two lines, a count that is no whole number 
   assert.deepEqual([fastenerPieces({ qty: 1.5 }), fastenerPieces({ qty: 3 }), fastenerPieces({ qty: 0 }), fastenerPieces({ qty: 2 + 1e-12 })], [{ qty: 2, exactQty: 1.5 }, { qty: 3 }, { qty: 0 }, { qty: 2 }])
   assert.equal(roundedText(1.5, de, 'de'), 'aufgerundet von 1,5')
   assert.equal(fastenerRowText(fastenerSummary([{ fasteners: [f('x', 'wood_screw', 4.5, 40, 1, 'pan', 'stainless')] }])[0], de, 'de'), 'Holzschraube Linsenkopf 4,5 × 40 Edelstahl')
+  // a fastener a joint states with no pieces: a line of 0 pieces in the order list, and so on the cover, which left it
+  // out before; its joint still counts among the joints without a fastener
+  const none = musterschrank()
+  none.assemblies[0].joints = [{ ...none.assemblies[0].joints[0], fasteners: [f('n', 'wood_screw', 4, 40, 0)] }]
+  assert.deepEqual(orderLines(none, de, 'de'), [[0, 'Holzschraube Senkkopf 4 × 40 Stahl']])
+  assert.deepEqual([coverList(instruction(none, de, 'de')).fasteners, coverList(instruction(none, de, 'de')).joints], [[[0, 'Holzschraube Senkkopf 4 × 40 Stahl']], [[1, 'Schraubenverbindung']]])
 })
 
 test('the joints without a fastener and the lists of the steps are what they were', () => {
