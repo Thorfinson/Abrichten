@@ -148,7 +148,7 @@ An OK part that says nothing is grey, its rating too: an "OK" is no proof, so it
 
 **Level 3.** "Why here and what to do?", or a click on a part of the chain: the part's numbers (load, own weight, payload, span, utilisation, deflection, the deflection limit it is checked against with its case, "span/400 (shelf under load for years, set on the part)", thickness), where it hands its load and how each of those supports is known (see [How each support is known](#how-each-support-is-known)), its **Wall fixing** (**Wandbefestigung**: the fixings as entered, with pieces, side and capacity, and what they carry against what they hold), everything said about it (the same sentences as in the table), and **What to do** (**Was tun**): give it a support, make it thicker (or shorten the span), give the load a way to the floor where it ends, close the gap of a joint across air, more or stronger shelf pins, more or stronger wall fixings where they carry more than they hold, the capacity of a wall fixing where none is entered, enter what is missing for the check, and each contact's own advice. Nothing here is a proof; the limits are said below it.
 
-Appliance placeholders are not in the table (see [Parts without a rating](#parts-without-a-rating)). Parts without a known material are, as not checked.
+Appliance placeholders have a row of their own, with no utilisation, place or minimum thickness: they are not rated themselves, and their notes say so (see [Parts without a rating](#parts-without-a-rating)). Parts without a known material have one too, as not checked.
 
 ### What the AI assistant is told
 
