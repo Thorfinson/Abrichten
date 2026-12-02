@@ -269,3 +269,44 @@ test('the reference names every action only a person may do as a person\'s', () 
   assert.match(entriesText, /translateEntry\(entry \| \{ bundle: id \}, lang/)
   assert.match(design, /setTexts\(target, lang/)
 })
+
+test('a key dimension\'s own line is told in the window\'s language: its readings, its finding explained, a proposal\'s effect', async () => {
+  // E80: a stated key dimension named and sourced in English with German beside, out of its limits (562 inside, 600 asked)
+  const kd = { id: 'k1', name: 'Clear width', a: { boardId: 'sl', face: '+x' }, b: { boardId: 'sr', face: '-x' }, target: 600, minus: 0, plus: 1, source: 'Data sheet',
+    translations: { de: { name: { text: 'Lichte Breite', of: of('Clear width') }, source: { text: 'Datenblatt', of: of('Data sheet') } } } }
+  useProjectStore.getState().loadProject(sampleShelf({ keyDimensions: [kd] }))
+  const listed = await READERS.key_dimensions()
+  assert.match(listed.text, /- K1 Lichte Breite: 600 /, listed.text)
+  assert.match(listed.text, /Datenblatt/)
+  assert.doesNotMatch(listed.text, /Clear width|Data sheet/, 'the stored English is not told as German')
+  const details = await READERS.part_details({ ids: ['sl'] })
+  assert.match(details.text, /key dimensions that name it:\n {2}- K1 Lichte Breite: /)
+  const explained = await runAssistantTool('explain_finding', { key: 'keyDimension:k1' })
+  assert.equal(explained.ok, true, explained.text)
+  assert.match(explained.text, /key dimension K1 \[id k1\]: K1 Lichte Breite: /)
+  const { checkEffect } = await import('../../src/renderer/src/assistant/propose.ts')
+  const before = project()
+  const after = { ...before, assemblies: before.assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => (b.id === 'sr' ? { ...b, position: { ...b.position, x: 600 } } : b)) })) }
+  const effect = await checkEffect(before, after, words())
+  const [line] = effect.keyDimensions
+  assert.equal(line.name, 'Lichte Breite')
+  assert.match(line.before, /^K1 Lichte Breite: /)
+  assert.match(line.after, /^K1 Lichte Breite: .*Datenblatt/)
+  // in the English window, the English
+  await i18n.changeLanguage('en')
+  assert.match((await READERS.key_dimensions()).text, /- K1 Clear width: 600 /)
+})
+
+test('the impact report names a key dimension by the print rule, as it names the parts: an older side never as current', async () => {
+  // E80: the German name was made to an English name that has changed since
+  const { impactReport } = await import('../../src/renderer/src/utils/impactReport.ts')
+  const kd = { id: 'k1', name: 'Clear width', a: { boardId: 'sl', face: '+x' }, b: { boardId: 'sr', face: '-x' }, target: 600, minus: 0, plus: 1,
+    translations: { de: { name: { text: 'Lichte Breite alt', of: of('Width') } } } }
+  useProjectStore.getState().loadProject(sampleShelf({ keyDimensions: [kd] }))
+  const before = project()
+  const after = { ...before, assemblies: before.assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => (b.id === 'sr' ? { ...b, position: { ...b.position, x: 600 } } : b)) })) }
+  const report = impactReport(before, after, de, 'de')
+  const keys = report.checks.find((c) => c.check === 'keyDimensions')
+  assert.deepEqual(keys.items.map((i) => i.name), ['K1 Clear width [EN]'])
+  assert.doesNotMatch(JSON.stringify(report), /Lichte Breite alt|Rückwand alt/, 'an older translation is never said as current')
+})

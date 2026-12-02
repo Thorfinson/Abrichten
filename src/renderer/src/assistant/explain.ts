@@ -224,7 +224,7 @@ async function numbers(f: Finding, project: Project, w: Words): Promise<string[]
       const id = f.key.replace(/#\d+$/, '').split(':')[1]
       for (const c of keyDimensionChecks(project)) {
         if (c.dim.id !== id) continue
-        out.push(`key dimension K${c.n} [id ${c.dim.id}]: ${keyDimensionLine(c, t, w.lang, title)}`)
+        out.push(`key dimension K${c.n} [id ${c.dim.id}]: ${keyDimensionLine(c, t, tx, title)}`)
         out.push(`in numbers: in the model ${c.actual === null ? 'not measurable' : `${round(c.actual)} mm`} · target ${c.dim.target} mm · limits −${c.dim.minus ?? 0} / +${c.dim.plus ?? 0} mm${c.deviation !== null ? ` · deviation ${round(c.deviation)} mm` : ''} · state ${c.state}${c.reason ? ` (${c.reason})` : ''}`)
         if (c.from) out.push(`It is a niche size the appliance ${title(c.from.boardId)} states in its installation requirements: changed there, with its source.`)
       }
