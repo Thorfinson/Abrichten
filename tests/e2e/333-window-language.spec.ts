@@ -112,16 +112,23 @@ test('an appliance\'s niche sizes are named in the window\'s language, whatever 
   await page.evaluate((p) => { const s = window.__projectStore.getState(); s.loadProject(p); s.markSaved() }, musterschrank('en'))
   await markProject(page)
   const before = await projectOf(page)
-  await page.evaluate(() => window.__uiStore.getState().setShowKeyDimensionsPanel(true))
-  const rows = page.getByTestId('key-dimension-table').locator('tbody tr')
+  // the key dimension list is a dialog over the window: it is closed to reach the settings, and opened again
+  const list = (show: boolean) => page.evaluate((s) => window.__uiStore.getState().setShowKeyDimensionsPanel(s), show)
+  const table = page.getByTestId('key-dimension-table')
+  const rows = table.locator('tbody tr')
+  await list(true)
   await expect(rows).toHaveCount(3)
   await expect(rows).toContainText(['Nische Breite', 'Nische Höhe', 'Nische Tiefe'])
-  await expect(page.getByTestId('key-dimension-table')).not.toContainText('Niche')
+  await expect(table).not.toContainText('Niche')
 
+  await list(false)
   await switchTo(page, 'English')
+  await list(true)
   await expect(rows).toContainText(['Niche width', 'Niche height', 'Niche depth'])
-  await expect(page.getByTestId('key-dimension-table')).not.toContainText('Nische')
+  await expect(table).not.toContainText('Nische')
+  await list(false)
   await switchTo(page, 'Deutsch')
+  await list(true)
   await expect(rows).toContainText(['Nische Breite', 'Nische Höhe', 'Nische Tiefe'])
 
   // the names are no text of the project: it is as it was, its language still "en"
