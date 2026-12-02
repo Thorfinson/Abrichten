@@ -1,6 +1,6 @@
 # 0305. Parts joined along their length are one section: glued beside or on each other, or screwed beside each other
 
-- **Status:** Accepted, 2026-11-30. Narrows [0166](0166-the-whole-structure-is-not-solved-at-once-yet.md) (every part solved alone) for parts joined along their length.
+- **Status:** Accepted, 2026-11-30. Narrows [0166](0166-the-whole-structure-is-not-solved-at-once-yet.md) (every part solved alone) for parts joined along their length. Superseded in part by [0436](0436-a-lying-section-sags-as-one-its-parts-read-its-sag-where-they-are-joined.md): a part of a lying section whose parts are beams across reads the section's sag, the mean over its width at each line along it, not its own cells' sag.
 - **Code:** `services/static-composite.ts` (`sectionJoin`, `sections`, `bindSections`, `sectionShape`, `partField`, `partReactions`, `partResult`, `COMPOSITE_COVER`, `COMPOSITE_FASTENER_SPACING_MM`); `services/static-sim.ts` (`Member.section`, `sectionFree`, `sectionHandOn`, `sectionResults`, `BoardStatic.section`, the strictest limit in `deflectionLimits`); `services/static-fe.ts` (`StandingInput.parts`, `LyingInput.partsAcross`); `utils/fe/planeStress.ts` (`PlaneInput.cellT`); the words `services/contactText.ts` `sectionText`
 - **Guard:** `tests/unit/sim-sections.test.mjs`, `tests/unit/sim-spec10.test.mjs` (S47)
 
