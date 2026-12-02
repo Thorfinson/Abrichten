@@ -7,6 +7,7 @@ import { Icon } from '../layout/Icon'
 import { ReleaseMark } from '../release/ReleaseMark'
 import type { ReleaseMark as Mark } from '../../utils/releaseText'
 import { useOutputModelShown, useOutputSlot } from './OutputDock'
+import { OutputLanguageSwitch } from './OutputLanguageSwitch'
 import { PART_ROW_CLASSES, usePartRowLink } from './partRowLink'
 
 /*
@@ -26,16 +27,22 @@ import { PART_ROW_CLASSES, usePartRowLink } from './partRowLink'
 /** An output's panel shows docked (the manufacturing workspace), not as a dialog */
 export const useOutputIsDocked = (): boolean => useUIStore((s) => s.workspace === 'manufacturing')
 
-export type OutputFrameProps = Pick<DialogProps, 'title' | 'titleId' | 'onClose' | 'children' | 'footer' | 'headerExtra' | 'size' | 'tall' | 'bodyClassName'>
-
-export function OutputFrame({ footer, ...props }: OutputFrameProps) {
-  const { t } = useTranslation()
-  const docked = useOutputIsDocked()
-  if (docked) return <DockedOutput footer={footer} {...props} />
-  return <Dialog {...props} footer={<>{footer}<Button onClick={props.onClose}>{t('ui.close')}</Button></>} />
+export type OutputFrameProps = Pick<DialogProps, 'title' | 'titleId' | 'onClose' | 'children' | 'footer' | 'headerExtra' | 'size' | 'tall' | 'bodyClassName'> & {
+  /** The output is in the output language (outputWords): its words and the project's texts, on screen and on paper.
+   *  The frame then shows the language switch in its header. An output turns it on as it prints its texts through the
+   *  resolver (spec 13); the last step of spec 13 makes the switch the frame's own, on every output. */
+  languageSwitch?: boolean
 }
 
-function DockedOutput({ title, titleId, onClose, children, footer, headerExtra, bodyClassName = 'overflow-y-auto p-4' }: OutputFrameProps) {
+export function OutputFrame({ footer, languageSwitch = false, ...props }: OutputFrameProps) {
+  const { t } = useTranslation()
+  const docked = useOutputIsDocked()
+  const headerExtra = languageSwitch ? <><OutputLanguageSwitch />{props.headerExtra}</> : props.headerExtra
+  if (docked) return <DockedOutput footer={footer} {...props} headerExtra={headerExtra} />
+  return <Dialog {...props} headerExtra={headerExtra} footer={<>{footer}<Button onClick={props.onClose}>{t('ui.close')}</Button></>} />
+}
+
+function DockedOutput({ title, titleId, onClose, children, footer, headerExtra, bodyClassName = 'overflow-y-auto p-4' }: Omit<OutputFrameProps, 'languageSwitch'>) {
   const { t } = useTranslation()
   const slot = useOutputSlot((s) => s.slot)
   const generatedId = useId()

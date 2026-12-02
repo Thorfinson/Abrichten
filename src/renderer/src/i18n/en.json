@@ -4765,12 +4765,50 @@
     "confirmText": "From now on every workshop output carries “Released for cutting” – until a part changes. Then the release no longer holds, and the outputs say what changed."
   },
   "texts": {
-    "mark": {},
-    "print": {},
+    "mark": {
+      "key": "Texts:",
+      "otherKey": "{{tag}} not translated",
+      "otherTitle": "Not translated: the text in the other language ({{tag}}) stands here.",
+      "older": "older than {{tag}}",
+      "olderTitle": "The {{tag}} text was changed after this one was written: this one is the older.",
+      "changed": "both changed",
+      "changedTitle": "Both languages were changed since they last said the same – to check which one holds.",
+      "unread": "not read by a person",
+      "unread_script": "Entered by a script, not read by a person.",
+      "unread_assistant": "Entered by the assistant, not read by a person.",
+      "quote": "translation of a quote",
+      "quoteTitle": "The quote stays as it was said; this is its translation.",
+      "confirm": "Read, says the same",
+      "confirmTitle": "You read both languages, and they say the same: the mark goes. Only a person can do this."
+    },
+    "print": {
+      "language": "Language",
+      "languageTitle": "The language this and every other workshop output shows and prints its words and the project's texts in",
+      "de": "Deutsch",
+      "en": "English",
+      "head": "Texts in {{language}}",
+      "in_de": "German",
+      "in_en": "English",
+      "tagged_one": "{{count}} in the other language {{tag}}",
+      "tagged_other": "{{count}} in the other language {{tag}}",
+      "unread_one": "{{count}} not read by a person ({{mark}})",
+      "unread_other": "{{count}} not read by a person ({{mark}})",
+      "foot": "{{mark}} Entered by a script or the assistant and not read by a person."
+    },
     "door": {},
     "panel": {},
     "entries": {},
-    "field": {},
+    "field": {
+      "notTranslated": "{{tag}} · not translated",
+      "showOther": "Show the {{tag}} text",
+      "hideOther": "Hide the {{tag}} text",
+      "otherLabel": "{{label}} ({{tag}})",
+      "inStep": "says the same as {{tag}}",
+      "same": "the same in both languages",
+      "askLanguage": "Which language are this project's texts written in?",
+      "askLanguageHint": "Once it is stated, the other language can stand beside every text.",
+      "stateLanguage": "State it"
+    },
     "load": {
       "gone": "the text this translation belongs to is gone – it is kept as it is and not shown",
       "path": "no text this app knows – kept as it is and not shown",
