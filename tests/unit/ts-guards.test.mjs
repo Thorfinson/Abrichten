@@ -32,7 +32,10 @@ test('guard: Assembly.joints is read only where it is stored and changed; which 
     'utils/variantCopy.ts': 'copies the joints of an assembly for its variant, where they are stored',
     // their dialogs name a joint the plan lists by its id, wherever it is stored
     'components/modelling/PlaneEditDialog.tsx': 'names a joint of the plan by its id',
-    'components/modelling/SplitPartDialog.tsx': 'names a joint of the plan by its id'
+    'components/modelling/SplitPartDialog.tsx': 'names a joint of the plan by its id',
+    // a joint's note and its translation (decision 0418): every joint holds them wherever it is stored; none is counted
+    'utils/texts.ts': 'lists every joint among the objects that hold texts, where it is stored',
+    'utils/validateProject.ts': 'reads each loaded joint\'s translations where it is stored'
   }
   assert.deepEqual(readers.filter((f) => !Object.hasOwn(allowed, f)), [], 'a new reader of Assembly.joints: count joints through utils/activeParts.ts')
 })

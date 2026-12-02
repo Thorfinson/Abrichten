@@ -1,4 +1,46 @@
 export type Unit = 'mm' | 'cm' | 'm'
+
+/**
+ * The two languages a text of a project is written in (decision 0418): every text a person reads stands in German and
+ * in English. A text keeps the language it was written in in its own field; the other language stands beside it, in
+ * the `translations` of the object that holds the text. The one rule for reading them is utils/texts.
+ */
+export const TEXT_LANGS = ['de', 'en'] as const
+export type Lang = (typeof TEXT_LANGS)[number]
+/** Who wrote a translation without a person reading it in the window: a script (scripts/edit-project.mjs,
+ *  scripts/edit-design.mjs) or the assistant. Taken off only by a person in the window. */
+export const TEXT_DOORS = ['script', 'assistant'] as const
+export type TextDoor = (typeof TEXT_DOORS)[number]
+
+/**
+ * A text in the other language than its field's (decision 0418). `of` is the hash of the field's text it was last made
+ * to match (utils/texts textHash; '' when it was written while the field was empty); which side is older is computed
+ * from it and never stored (utils/texts textState). An older build keeps the whole field as an unknown field.
+ */
+export interface TranslatedText {
+  /** The text in this language; missing only with `same` */
+  text?: string
+  /** utils/texts textHash of the field's text this one was made to match; '' when written without one */
+  of: string
+  /** Changed by a person after both languages were in step: the field's text is the older one */
+  ahead?: true
+  /** Reads the same in both languages (a name, a size): no text of its own */
+  same?: true
+  /** Written by a script or the assistant and not read by a person in the window since */
+  unread?: TextDoor
+}
+
+/**
+ * The translations of the texts an object holds (decision 0418), by language and by the text's path in the object
+ * (utils/texts TEXT_PATHS: "name", "cutouts[id:c1].purpose", "installation.gaps[0].note", "width.history[2].reason").
+ * `base`: the language the object's own fields are written in, where it is not the project's (Project.textLanguage).
+ */
+export interface Translations {
+  base?: Lang
+  de?: Record<string, TranslatedText>
+  en?: Record<string, TranslatedText>
+}
+
 export type MaterialCategory = 'solid_wood' | 'panel' | 'stone' | 'glass' | 'metal'
 export type GrainDirection = 'width' | 'height' | 'depth'
 /**
@@ -321,6 +363,9 @@ export interface Board {
   widthFormula?: string
   heightFormula?: string
   depthFormula?: string
+  /** Its texts in the other language (Translations, decision 0418): name, materialReason, the notes of its finish, its
+   *  compensation, its wall fixings and its installation, its cut-outs' purposes (utils/texts TEXT_PATHS.board) */
+  translations?: Translations
 }
 
 export interface Assembly {
@@ -340,6 +385,8 @@ export interface Assembly {
   front?: PartFront
   boards: Board[]
   joints: Joint[]
+  /** Its name and its short word in the other language (Translations, decision 0418) */
+  translations?: Translations
 }
 
 export interface Joint {
@@ -355,6 +402,8 @@ export interface Joint {
    *  from the parts, the one whose face touches the other's edge (utils/drillings); where that cannot be
    *  told (face to face), a driven fastener is not drilled and the drilling list says so. */
   fastenFrom?: 'a' | 'b'
+  /** Its note in the other language (Translations, decision 0418) */
+  translations?: Translations
 }
 
 export interface Fastener {
@@ -575,6 +624,8 @@ export interface AssemblyStep {
   /** The step's own picture view in the instruction and the binder (utils/stepView, decision 0184); missing: the fixed
    *  view (from the front right, a little from above, the whole model) */
   view?: StepView
+  /** Its title and note in the other language (Translations, decision 0418) */
+  translations?: Translations
 }
 
 /** Where a step's picture looks from, and what it frames (utils/stepView cleanStepView) */
@@ -661,6 +712,9 @@ export interface CustomHardwareItem {
   accessories?: HardwareAccessory[]
   /** A runner's rules for the drawer box (utils/drawerBox) */
   drawerBox?: DrawerBoxRules
+  /** Its accessories' names and its data's source in the other language (Translations, decision 0418). Its own name is
+   *  the pair `name` (German) and `nameEn` (English), as a material's (utils/texts TEXT_PAIRS) */
+  translations?: Translations
 }
 
 /**
@@ -770,6 +824,8 @@ export interface RoomElement {
   keepFreeZones?: RoomKeepFreeZone[]
   /** A note, one line or more */
   note?: string
+  /** Its name, note, zones' names and its values' sources and reasons in the other language (Translations, decision 0418) */
+  translations?: Translations
 }
 
 /** The room the furniture stands in, as reference geometry (spec 07). */
@@ -878,6 +934,8 @@ export interface KeyDimension {
   /** Not final: measured and marked on the workpiece (at the step, or on site) rather than taken from the model.
    *  The check then shows the model's value as provisional, never as ok. */
   mark?: boolean
+  /** Its name and source in the other language (Translations, decision 0418) */
+  translations?: Translations
 }
 
 /**
@@ -985,6 +1043,10 @@ export interface Project {
   assemblies: Assembly[]
   displayUnit: Unit
   language: 'de' | 'en'
+  /** The language the project's texts are written in, in their own fields (decision 0418): the other language stands
+   *  beside each text in `translations`. Not `language` (the window's language when the file was last written).
+   *  Missing: not stated — every text shows as written and no translation is read until it is stated. */
+  textLanguage?: Lang
   createdAt: string
   updatedAt: string
   parameters?: Record<string, number>
@@ -1043,6 +1105,9 @@ export interface Project {
    *  mark of the window (decision 0233). A file that has them keeps them until the person takes them away or turns an
    *  accepted one into an entry (decision 0234). Missing: none. */
   findingNotes?: FindingNote[]
+  /** The project's own texts in the other language (Translations, decision 0418): its name, the notes of the finishes
+   *  per role, the sources of the material grades */
+  translations?: Translations
 }
 
 /**

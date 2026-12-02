@@ -1,6 +1,8 @@
 import { FIELD_KINDS, KNOWN_FIELDS, MAP_KINDS, type FileObjectKind } from './validateProject'
 import { FORMAT_VERSION, formatState } from '../../../shared/projectFile'
 import { endCutShape } from './endCuts'
+import { keptTexts } from './texts'
+import type { Project } from '../types/furniture'
 import wordsDe from '../i18n/de.json' with { type: 'json' }
 import wordsEn from '../i18n/en.json' with { type: 'json' }
 
@@ -31,6 +33,10 @@ export interface LoadChange {
   after?: unknown
   /** A size that follows its formula: the formula, so the line can say why the size changed */
   formula?: string
+  /** Of an 'unknown' translation kept as it is and not read (utils/texts keptTexts, decision 0418): its text is gone
+   *  ('gone'), its path is no text this build knows ('path'), or the project states no language for its texts
+   *  ('unstated', `before` the number of objects that hold translations) */
+  why?: 'gone' | 'path' | 'unstated'
 }
 
 /** Fields the app itself retired on purpose: dropping them is no change to report. */
@@ -143,6 +149,7 @@ function describe(raw: unknown, cleaned: unknown, load: boolean): LoadChange[] {
   if (load) partIds(raw, cleaned, out)
   if (load) roomIds(raw, cleaned, out)
   if (load) retiredNotes(cleaned, out)
+  if (load) keptTranslations(cleaned, out)
   // a file of a newer or an unreadable format: said first, it is why the project is read only
   if (load && isRecord(raw)) {
     const f = formatState(raw.formatVersion)
@@ -178,6 +185,33 @@ function retiredNotes(cleaned: unknown, out: LoadChange[]): void {
   if (!notes.length) return
   const accepted = notes.filter((n) => n.state === 'accepted').length
   out.push({ kind: 'retired', where: 'Projekt', field: 'findingNotes', before: { accepted, seen: notes.length - accepted } })
+}
+
+/**
+ * The translations loading keeps as they are and does not read (decision 0418, utils/texts keptTexts): one whose text is
+ * gone (a cut-out that is no longer on the part), one whose path is no text this build knows, and translations in a
+ * project that states no language for its texts. Named once, as an unknown field is (decision 0017): they change
+ * nothing. A language this build does not know is an unknown field of the translations and named by the walk itself.
+ */
+function keptTranslations(cleaned: unknown, out: LoadChange[]): void {
+  if (!isRecord(cleaned) || !Array.isArray(cleaned.assemblies)) return
+  const project = cleaned as unknown as Project
+  const { owners, unstated } = keptTexts(project)
+  for (const { at, kept } of owners) {
+    const owner = at.owner as { name?: unknown }
+    // where the walk would say it: a named object by its name, a joint in its assembly, a step in the project
+    const assembly = at.kind === 'joint' ? project.assemblies[Number(/^assemblies\[(\d+)\]/.exec(at.at)?.[1])] : undefined
+    const where = at.kind === 'project' ? 'Projekt' : named(owner) ? (owner.name as string) : assembly ? label(assembly, 'Projekt') : 'Projekt'
+    const prefix = at.kind === 'project' || named(owner) ? '' : assembly ? `${at.at.replace(/^assemblies\[\d+\]\./, '')}.` : `${at.at}.`
+    for (const k of kept) {
+      const record = (at.owner.translations as Record<string, Record<string, unknown>> | undefined)?.[k.lang]?.[k.path]
+      const field = `${prefix}translations.${k.lang}.${k.path}`
+      // the walk read what it holds as a translation's record: what it did not know of it is said by this line already
+      for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === 'unknown' && out[i].where === where && out[i].field.startsWith(`${field}.`)) out.splice(i, 1)
+      out.push({ kind: 'unknown', where, field, before: isRecord(record) && typeof record.text === 'string' ? record.text : record, why: k.why })
+    }
+  }
+  if (unstated) out.push({ kind: 'unknown', where: 'Projekt', field: 'textLanguage', before: unstated, why: 'unstated' })
 }
 
 /**
@@ -341,7 +375,10 @@ const WORDS_DE: Record<string, string> = {
   wallFixings: 'Wandbefestigung', side: 'Seite zur Wand', wallId: 'Wand der Wandbefestigung', capacityKg: 'Tragkraft je Stück',
   heightMm: 'Höhe über der Unterkante', note: 'Notiz',
   // a step's own picture view (decision 0184)
-  assemblySteps: 'Montageschritt', view: 'Bildansicht', from: 'Blickrichtung', frame: 'Bildausschnitt'
+  assemblySteps: 'Montageschritt', view: 'Bildansicht', from: 'Blickrichtung', frame: 'Bildausschnitt',
+  // every text in German and English (decision 0418); text: 'Wortlaut' above
+  textLanguage: 'Sprache der Texte', translations: 'Übersetzung', base: 'Sprache der eigenen Texte', de: 'Deutsch', en: 'Englisch',
+  of: 'Prüfwert des Texts, zu dem sie passt', ahead: 'danach geändert', same: 'in beiden Sprachen gleich', unread: 'von keiner Person gelesen'
 }
 const WORDS_EN: Record<string, string> = {
   // the file's format (decision 0170)
@@ -407,7 +444,10 @@ const WORDS_EN: Record<string, string> = {
   wallFixings: 'wall fixing', side: 'side toward the wall', wallId: 'wall of the wall fixing', capacityKg: 'capacity per piece',
   heightMm: 'height above the bottom edge', note: 'note',
   // a step's own picture view (decision 0184)
-  assemblySteps: 'assembly step', view: 'picture view', from: 'direction of view', frame: 'framing'
+  assemblySteps: 'assembly step', view: 'picture view', from: 'direction of view', frame: 'framing',
+  // every text in German and English (decision 0418); text: 'wording' above
+  textLanguage: 'language of the texts', translations: 'translation', base: 'language of its own texts', de: 'German', en: 'English',
+  of: 'check value of the text it matches', ahead: 'changed after', same: 'the same in both languages', unread: 'read by no person'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */
@@ -459,6 +499,12 @@ export function formatLoadChange(c: LoadChange, lang: string): string {
   const field = c.field ? fieldWords(c.field, lang) : (de ? 'Eintrag' : 'entry')
   if (c.kind === 'duplicate') return de ? `${c.where}: zwei Einträge in „${field}“ haben dieselbe Kennung ${valueWords(c.before)}` : `${c.where}: two entries in "${field}" share the id ${valueWords(c.before)}`
   if (c.kind === 'removed') return `${c.where}: ${field} ${de ? 'entfernt' : 'removed'} (${valueWords(c.before)}${endCutWhy(c.before, lang)})`
+  if (c.kind === 'unknown' && c.why) {
+    // a translation kept as it is and not read (decision 0418); the words are the app's texts, texts.load
+    const words = (de ? wordsDe : wordsEn).texts.load
+    if (c.why === 'unstated') return `${c.where}: ${(c.before === 1 ? words.unstated_one : words.unstated_other).replace('{{count}}', String(c.before))}`
+    return `${c.where}: ${field} – ${words[c.why]} (${valueWords(c.before)})`
+  }
   if (c.kind === 'unknown') return `${c.where}: ${field} – ${de ? 'unbekanntes Feld, bleibt unverändert erhalten' : 'unknown field, kept as it is'} (${valueWords(c.before)})`
   if (c.kind === 'added') return `${c.where}: ${field} ${de ? 'ergänzt' : 'added'} (${valueWords(c.after)})`
   if (c.kind === 'retired') {
