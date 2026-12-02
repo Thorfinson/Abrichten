@@ -5,7 +5,9 @@ import { isSawn } from './cuttingDims'
 import { getMaterialById } from '../data/materials'
 import { resolvePrice } from '../data/defaultPrices'
 import { hardwareCostRows } from './usage'
-import { partLabels } from './partLabel'
+import { partLabelsIn } from './partLabel'
+import { plainShown } from './textMarks'
+import { textsOf } from './texts'
 import { boardWeightKg, simulateStatics } from '../services/static-sim'
 import { projectCollisions } from './collision'
 import { keyDimensionChecks } from './keyDims'
@@ -22,7 +24,9 @@ import { sameMaterialFindings, openFindings } from './sameMaterial'
  * variant is the store's setCountingAssemblies (one undo step).
  */
 
-export interface VariantPart { id: string; label: string; name: string; size: string; materialId: string }
+/** A part of a variant: its label and its name in the summary's language (spec 13) — `name` the text that stands there,
+ *  by which the parts of two variants are matched; `shown` the same with its tag and "†", as a person reads it */
+export interface VariantPart { id: string; label: string; name: string; shown: string; size: string; materialId: string }
 
 export interface VariantSummary {
   parts: VariantPart[]
@@ -52,9 +56,14 @@ const cents = (v: number): number => Math.round(v * 100) / 100
 export function summarizeVariant(project: Project, payloadKg: number, lang: 'de' | 'en'): VariantSummary {
   const active = activeAssemblies(project)
   const boards = active.flatMap((a) => a.boards)
-  const labels = partLabels(project.assemblies)
+  // labels and names in the language of the summary (a file compared is read in it too)
+  const tx = textsOf(project, lang)
+  const labels = partLabelsIn(project.assemblies, tx)
   const mats = gradedMaterials(project)
-  const parts = boards.map((b) => ({ id: b.id, label: labels.get(b.id) ?? '', name: b.name, size: `${b.width} × ${b.height} × ${b.depth}`, materialId: b.materialId })) // part-name-ok: the label goes with it
+  const parts = boards.map((b) => {
+    const s = tx.shown('board', b, 'name')
+    return { id: b.id, label: labels.get(b.id) ?? '', name: s.text, shown: plainShown(s), size: `${b.width} × ${b.height} × ${b.depth}`, materialId: b.materialId }
+  })
   const byMat = new Map<string, VariantSummary['materials'][number]>()
   let material = 0, noPrice = false
   for (const b of boards) {

@@ -90,6 +90,7 @@ export function splitPlan(project: Pick<Project, 'assemblies' | 'keyDimensions'>
   const formulaKey = FORMULA_FIELDS.find(([d]) => d === dim)![1]
   const { [formulaKey]: dropped, id: _id, partNo: _no, ...rest } = b
   const firstBase: Board = { ...b, [dim]: s0, position: resizeFromFace(b, dim, 1, s0), [formulaKey]: undefined }
+  // text-ok: the new piece's name is the field's with " (2)"; its translation takes the same (store/textActions copiedTexts)
   const secondBase: Omit<Board, 'id' | 'partNo'> = { ...rest, name: `${b.name} (2)`, [dim]: round(L - s1), position: resizeFromFace(b, dim, -1, round(L - s1)) } // part-name-ok: the name of the new piece; lists add its own label
 
   // edge bands: the edges across the cut belong to the piece that keeps them; the cut edges are not banded

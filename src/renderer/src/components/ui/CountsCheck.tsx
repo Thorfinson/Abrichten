@@ -3,6 +3,8 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { subtreeIds } from '../../utils/assemblyTree'
 import type { Assembly } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 
 /** Ticked, not ticked, or some of the subgroups ticked. */
 export type CountsState = 'on' | 'off' | 'some'
@@ -24,6 +26,7 @@ export function CountsCheck({ assembly }: { assembly: Assembly }) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const toggle = useProjectStore((s) => s.toggleAssemblyVisibility)
+  const tx = useTexts()
   const state = countsStateOf(assemblies, assembly.id)
   const title = t(state === 'on' ? 'counts.on' : state === 'off' ? 'counts.off' : 'counts.some')
   return (
@@ -37,7 +40,7 @@ export function CountsCheck({ assembly }: { assembly: Assembly }) {
         state === 'off' ? 'text-chrome-hint' : 'text-chrome-secondary'
       }`}
       title={title}
-      aria-label={`${title}: ${assembly.name}`}
+      aria-label={`${title}: ${plainShown(tx.shown('assembly', assembly, 'name'))}`}
       role="checkbox"
       aria-checked={state === 'on' ? true : state === 'off' ? false : 'mixed'}
     >

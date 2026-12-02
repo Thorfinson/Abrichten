@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { PART_FRONTS, type Assembly, type Board, type PartFront } from '../../types/furniture'
 import { useProjectStore } from '../../store/useProjectStore'
 import { boardWithFront, partFront } from '../../utils/partFront'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 import { CardField, type ShowField } from './CardField'
 import { FIELD_SM_CLASS } from '../ui/Dialog'
 
@@ -21,6 +23,9 @@ export function PartFrontFields({ assembly, board, assemblies, show }: { assembl
   // what the part's front is when it states none: its assembly's, up the tree
   const inherited = partFront(boardWithFront(assemblies, { ...board, front: undefined }))
   const name = (f: PartFront): string => t(`front.dir.${f}`)
+  // the assembly's name in the window's language, with its tag where it has none there (spec 13)
+  const tx = useTexts()
+  const assemblyName = plainShown(tx.shown('assembly', assembly, 'name'))
   // each field shows when it is set, the rest wait under "+ N more" (utils/cardFields)
   if (!show('front') && !show('assemblyFront')) return null
   return (
@@ -39,12 +44,12 @@ export function PartFrontFields({ assembly, board, assemblies, show }: { assembl
       </select>
       </CardField>
       <CardField id="assemblyFront" show={show}>
-      <div className="text-meta text-chrome-hint mt-2 mb-1">{t('front.assembly', { name: assembly.name })}</div>
+      <div className="text-meta text-chrome-hint mt-2 mb-1">{t('front.assembly', { name: assemblyName })}</div>
       <select
         value={assembly.front ?? ''}
         onChange={(e) => setAssemblyFront(assembly.id, (e.target.value || undefined) as PartFront | undefined)}
         className={SELECT}
-        aria-label={t('front.assembly', { name: assembly.name })}
+        aria-label={t('front.assembly', { name: assemblyName })}
       >
         <option value="" className={OPTION_DARK}>{t('front.asParent')}</option>
         {PART_FRONTS.map((f) => <option key={f} value={f} className={OPTION_DARK}>{name(f)}</option>)}

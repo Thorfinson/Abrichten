@@ -11,6 +11,10 @@ import { IS_MAC } from '../../utils/canvasInput'
 import { keyCombo } from '../../utils/shortcutKeys'
 import { undo, redo } from '../../services/history'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
+import { ShownText } from '../ui/ShownText'
+import { InlineTextField } from './InlineTextField'
 
 function Sep() {
   return <div className="w-px h-4 bg-chrome-divider shrink-0" />
@@ -51,6 +55,7 @@ export function Toolbar() {
   const setShowPanelHub      = useUIStore((s) => s.setShowPanelHub)
 
   const [editingName, setEditingName] = useState(false)
+  const tx = useTexts()
 
   const temporalStore = useProjectStore.temporal
   const undoCount = useStore(temporalStore, (s) => s.pastStates.length)
@@ -109,27 +114,27 @@ export function Toolbar() {
       </Btn>
 
       {editingName ? (
-        <input
-          autoFocus
-          type="text"
-          defaultValue={project.name}
-          aria-label={t('layout.toolbar.projectName')}
-          className="h-7 text-xs bg-chrome-surface text-chrome-text border border-action rounded px-2 w-60 min-w-0 shrink outline-none"
-          onBlur={(e) => { const v = e.target.value.trim(); if (v) setProjectName(v); setEditingName(false) }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-            if (e.key === 'Escape') { e.preventDefault(); setEditingName(false) }
-          }}
-        />
+        // in the window's language, the other behind its chip (spec 13); what opens below floats over the canvas
+        <div className="relative h-7 w-60 min-w-0 shrink">
+          <InlineTextField
+            target={{ project: true }} owner={project} path="name" required
+            onPlain={(v) => setProjectName(v.trim())}
+            onDone={() => setEditingName(false)}
+            label={t('layout.toolbar.projectName')} testId="toolbar-project-name-field"
+            boxClassName="absolute left-0 top-0 z-50 w-60 rounded bg-chrome-bg"
+            className="h-7 w-full text-xs bg-chrome-surface text-chrome-text border border-action rounded px-2 min-w-0 outline-none focus-visible:ring-1 focus-visible:ring-action"
+          />
+        </div>
       ) : (
-        // the name takes the free space of the toolbar and is the first thing cut when there is none (review 6.1)
+        // the name takes the free space of the toolbar and is the first thing cut when there is none (review 6.1); in
+        // the window's language with its marks
         <span
           data-testid="toolbar-project-name"
           className="text-chrome-secondary cursor-pointer hover:text-chrome-text text-xs min-w-16 shrink truncate px-1 py-0.5 rounded hover:bg-chrome-surface"
-          title={`${project.name} · ${t('layout.toolbar.renameHint')}`}
+          title={`${plainShown(tx.shown('project', project, 'name'))} · ${t('layout.toolbar.renameHint')}`}
           onDoubleClick={() => setEditingName(true)}
         >
-          {project.name}
+          <ShownText kind="project" owner={project} path="name" tx={tx} />
         </span>
       )}
 

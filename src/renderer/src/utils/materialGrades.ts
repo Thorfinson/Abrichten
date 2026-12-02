@@ -85,9 +85,15 @@ export function gradableMaterials(customMaterials?: Material[]): Material[] {
 
 type T = (key: string, values?: Record<string, unknown>) => string
 
-/** A grade in words: "C16 (visuell sortiert, Händler)", "Festigkeitsklasse unbekannt" */
-export function gradeText(g: MaterialGrade | undefined, t: T): string {
+/**
+ * A grade in words: "C16 (visuell sortiert, Händler)", "Festigkeitsklasse unbekannt". `source`: who graded it, as the
+ * reader's language says it (spec 13: the project's text `materialGrades.<id>.source` through the resolver — the
+ * window's, or a print's); without it the source as the file holds it.
+ */
+export function gradeText(g: MaterialGrade | undefined, t: T, source?: string): string {
   if (!g) return ''
   const cls = g.strengthClass === UNKNOWN_GRADE ? t('modelling.grade.unknown') : g.strengthClass
-  return g.source ? `${cls} (${g.source})` : cls
+  // text-ok: the field as written, for a caller that names no language (the order list passes its print's)
+  const said = source ?? g.source
+  return said ? `${cls} (${said})` : cls
 }

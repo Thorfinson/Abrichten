@@ -5,6 +5,8 @@ import { useProjectStore, isProjectDirty } from '../../store/useProjectStore'
 import { answerChangedFile, postponeChangedFile } from '../../services/projectFile'
 import { compareProjects, fileNameOf, folderOf } from '../../utils/changedFile'
 import { Dialog, Button } from '../ui/Dialog'
+import { plainShown } from '../../utils/textMarks'
+import { textsOf } from '../../utils/texts'
 
 /**
  * The held file differs from the version the app last read or wrote (services/projectFile.ts): asked
@@ -55,7 +57,7 @@ export function ChangedFileDialog() {
           <p className="break-all text-xs text-chrome-hint" title={file.path}>{folder}</p>
         )}
         {file.project.id !== project.id && (
-          <p className="text-chrome-secondary">{t('fileChanged.otherProject', { name: file.project.name })}</p>
+          <p className="text-chrome-secondary">{t('fileChanged.otherProject', { name: plainShown(textsOf(file.project, lang).shown('project', file.project, 'name')) })}</p>
         )}
         {unsaved && (
           <p className="rounded border border-accent/40 bg-accent-dim/40 px-3 py-2 text-accent-text">

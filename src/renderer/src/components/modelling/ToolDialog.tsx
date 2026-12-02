@@ -2,9 +2,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, FIELD_CLASS, LABEL_CLASS, type DialogSize } from '../ui/Dialog'
 import { useModellingStore } from '../../store/useModellingStore'
-import { useProjectStore } from '../../store/useProjectStore'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
 import type { NumberField } from '../../hooks/useNumberField'
 
 /**
@@ -35,15 +32,9 @@ export function NumField({ label, field, unit = 'mm', testId, className = 'w-24'
   )
 }
 
-/** A part as every list names it: its label and its name ("Regal 2 Boden"), by id; the id when it is gone */
-export function usePartTitle(): (id: string) => string {
-  const labels = usePartLabels()
-  const assemblies = useProjectStore((s) => s.project.assemblies)
-  return (id) => {
-    const b = assemblies.flatMap((a) => a.boards).find((x) => x.id === id)
-    return b ? partTitle(labels.get(id), b.name) : id
-  }
-}
+/** A part as every list names it: its label and its name ("Regal 2 Boden"), by id, in the window's language; the id
+ *  when it is gone (hooks/usePartTitle) */
+export { usePartTitle } from '../../hooks/usePartTitle'
 
 /** The room axes as the tools offer them: height, left to right, depth */
 export function useAxisWords(): Record<'x' | 'y' | 'z', string> {

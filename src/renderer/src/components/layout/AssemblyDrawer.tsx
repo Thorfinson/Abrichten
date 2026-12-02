@@ -7,16 +7,21 @@ import { boardPresets, presetToBoard } from '../../data/board-presets'
 import { getMaterialById } from '../../data/materials'
 import { boardWeightKg } from '../../services/static-sim'
 import type { Assembly, Board, JointType, Material } from '../../types/furniture'
-import { subtreeIds, ancestorIds, assemblyPath } from '../../utils/assemblyTree'
+import { subtreeIds, ancestorIds, assemblyPathIn } from '../../utils/assemblyTree'
 import { computeJointPosition } from '../../utils/geometry'
 import { Button, Dialog } from '../ui/Dialog'
 import { PopupMenu, type MenuEntry } from '../ui/ContextMenu'
 import { treeStep } from '../../utils/treeKeys'
 import { groupBoards } from '../../utils/boardGroups'
-import { cleanShortName, doubledShortNames, partTitle, shortNameOf, MAX_SHORT_NAME } from '../../utils/partLabel'
+import { cleanShortName, doubledWordsIn, shortNameIn } from '../../utils/partLabel'
 import { usePartLabels } from '../../hooks/usePartLabels'
-import { PartName } from '../ui/PartName'
-import { setShortNameTold } from '../../services/partNumbers'
+import { usePartRefs } from '../../hooks/usePartTitle'
+import { storeTextActions, useTexts, type TextActions } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
+import { PartTitle } from '../ui/PartTitle'
+import { ShownText } from '../ui/ShownText'
+import { InlineTextField } from './InlineTextField'
+import { setShortNameTold, setShortWordTold } from '../../services/partNumbers'
 import type { DrawerGroupBy } from '../../store/useUIStore'
 import { Icon } from './Icon'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
@@ -96,9 +101,20 @@ export function AssemblyDrawer() {
   const [assemblyMenu, setAssemblyMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [renamingAssemblyId, setRenamingAssemblyId] = useState<string | null>(null)
   const [editingShortId, setEditingShortId] = useState<string | null>(null)
-  // part labels ("Regal 2") and short words two assemblies share (their labels would repeat)
+  // part labels ("Regal 2" / "Shelf 2": the word follows the window's language, the number stays; spec 13) and short
+  // words two assemblies share in this language (their labels would repeat)
   const labels = usePartLabels()
-  const doubled = useMemo(() => doubledShortNames(project.assemblies), [project.assemblies])
+  const tx = useTexts()
+  const refs = usePartRefs()
+  const doubled = useMemo(() => new Set(doubledWordsIn(project.assemblies, tx).map((w) => w.toLocaleLowerCase('de'))), [project.assemblies, tx])
+  // the short word is written in the window's language once the project states the language of its texts; a word another
+  // assembly has there is refused with a message (services/partNumbers)
+  const shortWordActions = useMemo((): TextActions | null => {
+    const store = storeTextActions()
+    return store && { ...store, setTexts: (target, l, texts) => { if ('assembly' in target) setShortWordTold(target.assembly, l, texts.shortName ?? null) } }
+  }, [])
+  // a name as plain text, in the window's language with its tag where it has none (a tooltip, an accessible name)
+  const nameOf = (a: Assembly): string => plainShown(tx.shown('assembly', a, 'name'))
   const [customFormAssemblyId, setCustomFormAssemblyId] = useState<string | null>(null)
   const [customW, setCustomW] = useState('600')
   const [customH, setCustomH] = useState('18')
@@ -174,6 +190,7 @@ export function AssemblyDrawer() {
     const preset = boardPresets.find((p) => p.id === presetId)
     if (!preset) return
     const boardData = presetToBoard(preset)
+    // text-ok: the name a new part is given, the app's word in the window's language (the store records that language)
     boardData.name = t(preset.labelKey)
     const id = addBoard(assemblyId, boardData)
     selectBoard(assemblyId, id)
@@ -196,17 +213,6 @@ export function AssemblyDrawer() {
   const handleStartRename = (id: string) => {
     setRenamingAssemblyId(id)
     setAssemblyMenu(null)
-  }
-
-  const handleRenameCommit = (id: string, value: string) => {
-    const trimmed = value.trim()
-    if (trimmed) renameAssembly(id, trimmed)
-    setRenamingAssemblyId(null)
-  }
-
-  const handleShortNameCommit = (id: string, value: string) => {
-    setShortNameTold(id, value)
-    setEditingShortId(null)
   }
 
   const handleAddCustomBoard = (assemblyId: string) => {
@@ -419,47 +425,36 @@ export function AssemblyDrawer() {
           >⠿</span>
           {/* the tick (counts, a variant) leads; the eye and X-ray (only the view) close the row */}
           <CountsCheck assembly={assembly} />
+          {/* the name in the window's language with its marks; renamed in that language, the other behind the chip */}
           {renamingAssemblyId === assembly.id ? (
-            <input
-              autoFocus
-              type="text"
-              defaultValue={assembly.name}
-              className="flex-1 min-w-0 text-xs bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none"
-              onClick={(e) => e.stopPropagation()}
-              onBlur={(e) => handleRenameCommit(assembly.id, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-                if (e.key === 'Escape') { e.preventDefault(); setRenamingAssemblyId(null) }
-                e.stopPropagation()
-              }}
+            <InlineTextField
+              target={{ assembly: assembly.id }} owner={assembly} path="name" required
+              onPlain={(text) => renameAssembly(assembly.id, text.trim())}
+              onDone={() => setRenamingAssemblyId(null)}
+              label={t('sidebar.renameAssembly')} testId="assembly-name-field" boxClassName="flex-1 min-w-0"
+              className="w-full min-w-0 text-xs bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none focus-visible:ring-1 focus-visible:ring-action"
             />
           ) : (
-            <span className={`flex-1 min-w-0 truncate ${!assemblyCounts(assembly) ? 'opacity-50' : ''}`} title={assembly.name}>
-              {assembly.name}
+            <span className={`flex-1 min-w-0 truncate ${!assemblyCounts(assembly) ? 'opacity-50' : ''}`} title={nameOf(assembly)}>
+              <ShownText kind="assembly" owner={assembly} path="name" tx={tx} testId="assembly-name" />
             </span>
           )}
-          {/* Short word of the part labels ("Regal" → Regal 1, Regal 2 …); only where there are parts */}
+          {/* Short word of the part labels in the window's language ("Regal" → Regal 1, Regal 2 …; "Shelf" → Shelf 1 …);
+              only where there are parts */}
           {assembly.boards.length > 0 && (editingShortId === assembly.id ? (
-            <input
-              autoFocus
-              type="text"
-              defaultValue={shortNameOf(assembly)}
-              maxLength={MAX_SHORT_NAME}
-              aria-label={t('partLabel.shortName')}
-              className="w-20 shrink-0 text-meta font-mono bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none"
-              onClick={(e) => e.stopPropagation()}
-              onBlur={(e) => handleShortNameCommit(assembly.id, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-                if (e.key === 'Escape') { e.preventDefault(); setEditingShortId(null) }
-                e.stopPropagation()
-              }}
+            <InlineTextField
+              target={{ assembly: assembly.id }} owner={assembly} path="shortName" actions={shortWordActions}
+              onPlain={(text) => setShortNameTold(assembly.id, text)}
+              onDone={() => setEditingShortId(null)}
+              label={t('partLabel.shortName')} placeholder={shortNameIn(assembly, tx)} testId="short-name-field" boxClassName="w-28 shrink-0"
+              className="w-full min-w-0 text-meta font-mono bg-chrome-deep text-chrome-text border border-action-hover rounded px-1 py-0 outline-none focus-visible:ring-1 focus-visible:ring-action"
             />
           ) : (() => {
-            const word = shortNameOf(assembly)
+            const word = shortNameIn(assembly, tx)
             const twice = doubled.has(word.toLocaleLowerCase('de'))
-            // not set yet: the first word of the name, shown as a suggestion (dashed, italic)
-            const suggested = !cleanShortName(assembly.shortName)
+            // not set in this language: the first word of the name, shown as a suggestion (dashed, italic)
+            const own = tx.shown('assembly', assembly, 'shortName')
+            const suggested = !(own.own && cleanShortName(own.text))
             return (
               <button
                 type="button"
@@ -480,8 +475,8 @@ export function AssemblyDrawer() {
               </button>
             )
           })())}
-          <EyeToggle ids={viewIds} name={assembly.name} />
-          <HighlightToggle ids={viewIds} name={assembly.name} />
+          <EyeToggle ids={viewIds} name={nameOf(assembly)} />
+          <HighlightToggle ids={viewIds} name={nameOf(assembly)} />
         </div>
 
         {open && (
@@ -502,7 +497,7 @@ export function AssemblyDrawer() {
                     if (el) boardItemRefs.current.set(board.id, el)
                     else boardItemRefs.current.delete(board.id)
                   }}
-                  title={`${partTitle(labels.get(board.id), board.name)} · ${board.width}×${board.height}×${board.depth}mm`}
+                  title={`${refs.get(board.id)?.title ?? board.id} · ${board.width}×${board.height}×${board.depth}mm`}
                   draggable
                   onDragStart={(e) => {
                     e.stopPropagation()
@@ -534,16 +529,16 @@ export function AssemblyDrawer() {
                     style={{ backgroundColor: board.color }}
                   />
                   <div className="flex-1 min-w-0">
-                    {/* part-name-ok: the label leads the line below */}
-                    <div className="truncate leading-tight">{board.name}</div>
+                    {/* the name in the window's language with its marks; the label leads the line below */}
+                    <div className="truncate leading-tight"><ShownText kind="board" owner={board} path="name" tx={tx} testId="part-row-name" /></div>
                     <div className={`truncate text-meta font-mono leading-tight ${
                       selectedBoardIds.includes(board.id) ? 'text-info' : 'text-chrome-hint'
                     }`}>
                       <span className="text-chrome-secondary" data-testid="part-label">{labels.get(board.id)}</span> · {board.width}×{board.height}×{board.depth}
                     </div>
                   </div>
-                  <EyeToggle quiet ids={assemblyCounts(assembly) ? [board.id] : []} name={partTitle(labels.get(board.id), board.name)} />
-                  <HighlightToggle quiet ids={assemblyCounts(assembly) ? [board.id] : []} name={partTitle(labels.get(board.id), board.name)} />
+                  <EyeToggle quiet ids={assemblyCounts(assembly) ? [board.id] : []} name={refs.get(board.id)?.title ?? board.id} />
+                  <HighlightToggle quiet ids={assemblyCounts(assembly) ? [board.id] : []} name={refs.get(board.id)?.title ?? board.id} />
                 </div>
               ))}
             </div>
@@ -713,7 +708,7 @@ export function AssemblyDrawer() {
                         if (el) boardItemRefs.current.set(board.id, el)
                         else boardItemRefs.current.delete(board.id)
                       }}
-                      title={`${assemblyPath(project.assemblies, assemblyId)} · ${board.width}×${board.height}×${board.depth}mm`}
+                      title={`${assemblyPathIn(project.assemblies, assemblyId, tx)} · ${board.width}×${board.height}×${board.depth}mm`}
                       className={`group/row ml-4 text-xs px-2 py-1 rounded cursor-pointer flex items-center gap-1.5 ${
                         selectedBoardIds.includes(board.id)
                           ? 'bg-action/25 text-chrome-text'
@@ -730,14 +725,14 @@ export function AssemblyDrawer() {
                     >
                       <span className="inline-block w-2 h-2 rounded-sm shrink-0 border border-white/30" style={{ backgroundColor: board.color }} />
                       <div className="flex-1 min-w-0">
-                        {/* part-name-ok: the label leads the line below */}
-                        <div className="truncate leading-tight">{board.name}</div>
+                        {/* the name in the window's language with its marks; the label leads the line below */}
+                        <div className="truncate leading-tight"><ShownText kind="board" owner={board} path="name" tx={tx} testId="part-row-name" /></div>
                         <div className={`truncate text-meta font-mono leading-tight ${selectedBoardIds.includes(board.id) ? 'text-info' : 'text-chrome-hint'}`}>
                           <span className="text-chrome-secondary" data-testid="part-label">{labels.get(board.id)}</span> · {board.width}×{board.height}×{board.depth}
                         </div>
                       </div>
-                      <EyeToggle quiet ids={counting.has(assemblyId) ? [board.id] : []} name={partTitle(labels.get(board.id), board.name)} />
-                      <HighlightToggle quiet ids={counting.has(assemblyId) ? [board.id] : []} name={partTitle(labels.get(board.id), board.name)} />
+                      <EyeToggle quiet ids={counting.has(assemblyId) ? [board.id] : []} name={refs.get(board.id)?.title ?? board.id} />
+                      <HighlightToggle quiet ids={counting.has(assemblyId) ? [board.id] : []} name={refs.get(board.id)?.title ?? board.id} />
                     </div>
                   ))}
                 </div>
@@ -787,8 +782,8 @@ export function AssemblyDrawer() {
             </>}
           >
                 <div className="text-xs text-chrome-muted">
-                  <div><span className="font-medium text-chrome-secondary">A:</span> {boardA ? <PartName label={labels.get(boardA.id)} name={boardA.name} /> : jointDialog.boardAId}</div>
-                  <div><span className="font-medium text-chrome-secondary">B:</span> {boardB ? <PartName label={labels.get(boardB.id)} name={boardB.name} /> : jointDialog.boardBId}</div>
+                  <div><span className="font-medium text-chrome-secondary">A:</span> <PartTitle id={boardA?.id ?? jointDialog.boardAId} /></div>
+                  <div><span className="font-medium text-chrome-secondary">B:</span> <PartTitle id={boardB?.id ?? jointDialog.boardBId} /></div>
                 </div>
                 <div>
                   <label className="text-xs text-chrome-muted block mb-1">{t('sidebar.jointType')}</label>

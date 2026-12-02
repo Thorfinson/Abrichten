@@ -2,7 +2,10 @@
 // produce a parent cycle, and paths/subtrees follow parentId.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { sanitizeParents, subtreeIds, assemblyPath, ancestorIds } from '../../src/renderer/src/utils/assemblyTree.ts'
+import { app } from '../../scripts/lib/app.mjs'
+
+// through the app's loader: the path in a language reads the marks of a text (utils/textMarks)
+const { sanitizeParents, subtreeIds, assemblyPath, ancestorIds } = await app('renderer/src/utils/assemblyTree.ts')
 
 const asm = (id, parentId) => ({ id, name: id.toUpperCase(), parentId, visible: true, boards: [], joints: [] })
 const parents = (list) => Object.fromEntries(list.map((a) => [a.id, a.parentId ?? null]))
