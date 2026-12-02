@@ -3,6 +3,7 @@ import {
   type Lang, type ShownText, type TextOwner, type TextRow
 } from '../utils/texts'
 import type { TextDoor } from '../types/furniture'
+import type { Translate } from '../services/contactText'
 import type { DesignBundle, DesignEntry } from './designModel'
 
 /*
@@ -19,6 +20,17 @@ import type { DesignBundle, DesignEntry } from './designModel'
 /** What holds the texts of the entries file: an entry, or a bundle */
 export type EntryHolder = DesignEntry | DesignBundle
 const kindOf = (h: EntryHolder): TextOwner => ('statement' in h ? 'entry' : 'bundle')
+
+/** The label of a text of an entry or a bundle, by its path (the two-language view, the assistant's proposal card) */
+export function textLabel(path: string, t: Translate): string {
+  const at = /^(variants|history)\[(\d+)\]\.(text|reason)$/.exec(path)
+  if (at) {
+    const key = at[1] === 'history' ? 'historyReason' : at[3] === 'text' ? 'variantText' : 'variantReason'
+    return t(`texts.entries.field.${key}`, { n: Number(at[2]) + 1 })
+  }
+  const key = ({ statement: 'statement', reason: 'reason', toCheck: 'toCheck', wording: 'wording', 'provenance.source': 'source', 'web.title': 'webTitle', 'web.passage': 'webPassage', title: 'title' } as Record<string, string>)[path]
+  return key ? t(`texts.entries.field.${key}`) : path
+}
 
 /** A text of an entry or a bundle as the window shows it in `lang` (utils/texts shownText) */
 export const entryShown = (h: EntryHolder, path: string, lang: Lang, tl: Lang | undefined): ShownText => shownText(kindOf(h), h, path, lang, tl)

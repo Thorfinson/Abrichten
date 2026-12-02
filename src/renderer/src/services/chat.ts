@@ -1,9 +1,12 @@
 import type { Project } from '../types/furniture'
 import { OUTSIDE_IS_DATA } from '../assistant/sources'
+import { partTitles, textRules, toldTexts } from '../assistant/toldTexts'
 import { getMaterialById, materials as catalogue } from '../data/materials'
 import { hardwareById } from '../data/hardware'
 import { assemblyCounts, staticInputs } from '../utils/activeParts'
-import { partLabels, partTitle } from '../utils/partLabel'
+import { saidPair } from '../utils/saidText'
+import { plainShown } from '../utils/textMarks'
+import { pairText } from '../utils/texts'
 import { GRAVITY, sagDigits, shownPercent } from './static-calc'
 import { simulateStatics, type BoardStatic, type StaticSimulation } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
@@ -108,7 +111,8 @@ export const MATERIALS_BUDGET = 3000
  * material a board asked for and the app does not know (services/sketch-parser findMaterialId).
  */
 export function offeredMaterials(project: Pick<Project, 'customMaterials'>, isDe: boolean): string {
-  const name = (m: { name: string; nameEn: string }): string => (isDe ? m.name : m.nameEn)
+  // the name in the window's language, else the other's with its tag (utils/texts pairText)
+  const name = (m: { name: string; nameEn: string }): string => plainShown(pairText(m, isDe ? 'de' : 'en'))
   let used = 0
   let leftOut = 0
   const fit = (items: string[]): string[] => items.filter((item) => {
@@ -144,7 +148,7 @@ export interface RulesFor {
  * themselves (assistant/tools.ts, store/projectActions.ts personOnly, design/designModel.ts).
  */
 // design-lock-ok: the rules name actions for the model to propose with; nothing here calls one
-export function assistantRules(project: Pick<Project, 'customMaterials'>, language: 'de' | 'en', model: RulesFor = { pictures: true }): string {
+export function assistantRules(project: Pick<Project, 'customMaterials' | 'textLanguage'>, language: 'de' | 'en', model: RulesFor = { pictures: true }): string {
   const isDe = language === 'de'
   const pictures = model.pictures
     ? '- Pictures: view_picture gives a picture of the model as it is, from a named view or framed on the parts you name, with the states the working view shows. The person sees every picture you are given. A picture is a look, never a check: what you notice in one is a question to the person or a proposed entry of the kind "finding", never a result.'
@@ -171,6 +175,7 @@ ${pictures}
 - What research found — on the web, where it is switched on for this conversation, or in a file the person handed over — stays only when it is taken over: propose_source keeps it as an entry of the kind "source" (the address or the file, the passage, what the plan takes from it, the requirements it states); propose_values fills an appliance's installation requirements, a part's weight or a hardware item in from it. Such a value names its source and is estimated: say so whenever you use it, and never that it is known.
 - A measurement the person gives goes to the place the app has for it with propose_measurement, in the person's own words. To try an option without changing what counts, propose_variant makes an unticked copy of an assembly with the changes on it; compare_options says what the checks say of two options. Choosing between them is the person's.
 - An entry you write is proposed, by an AI, and reads "not confirmed" until the person confirms it in the window. You set no status and mark nothing as checked.
+${textRules(project.textLanguage, language)}
 - Keep answers short. Give sizes in the project's unit.
 
 ${offeredMaterials(project, isDe)}
@@ -209,15 +214,15 @@ export function staticsInWords(project: Project, language: 'de' | 'en', payloadK
     return empty
   }
 
+  // every text a person wrote in the language asked for, as the assistant is told it (assistant/toldTexts, decision 0440)
+  const tx = toldTexts(project, language)
   let context = '\n\n'
   context += isDe
-    ? `Aktuelles Projekt: "${project.name}"\n`
-    : `Current project: "${project.name}"\n`
+    ? `Aktuelles Projekt: "${tx('project', project, 'name')}"\n`
+    : `Current project: "${tx('project', project, 'name')}"\n`
   // the part labels the user sees on every list and print ("Regal 2"), so they can be referred to
-  const labels = partLabels(project.assemblies)
-  const titles = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)]))
-  const titleOf = (id: string): string => titles.get(id) ?? id
-  const hardwareOf = (id: string): string => { const item = hardwareById(id, project.customHardware); return item ? (isDe ? item.name : item.nameEn) : id }
+  const titleOf = partTitles(project.assemblies, tx)
+  const hardwareOf = (id: string): string => { const item = hardwareById(id, project.customHardware); return item ? saidPair(tx, item) : id }
   context += isDe
     ? 'Jedes Bauteil beginnt mit seiner Teilenummer (Kurzwort der Baugruppe und Nummer, z. B. "Regal 2"), so wie sie in allen Listen und auf den Teilen steht, und nennt in eckigen Klammern seine Kennung (id), mit der ein Werkzeug es findet.\n'
     : 'Each part starts with its part number (the assembly\'s short word and a number, e.g. "Regal 2"), as on every list and on the parts, and gives its id in square brackets, by which a tool finds it.\n'
@@ -238,15 +243,15 @@ export function staticsInWords(project: Project, language: 'de' | 'en', payloadK
       ? (isDe ? ' – nicht angehakt: eine Variante, zählt in keiner Liste, Summe und Statik' : ' – unticked: a variant, counted in no list, total or statics')
       : ''
     context += isDe
-      ? `\nBaugruppe "${assembly.name}" (${assembly.boards.length} Boards)${variant}:\n`
-      : `\nAssembly "${assembly.name}" (${assembly.boards.length} boards)${variant}:\n`
+      ? `\nBaugruppe "${tx('assembly', assembly, 'name')}" (${assembly.boards.length} Boards)${variant}:\n`
+      : `\nAssembly "${tx('assembly', assembly, 'name')}" (${assembly.boards.length} boards)${variant}:\n`
 
     for (const board of assembly.boards) {
       if (!chosen(board.id)) continue
       const mat = getMaterialById(board.materialId, project.customMaterials)
-      const matName = mat ? (isDe ? mat.name : mat.nameEn) : board.materialId
+      const matName = mat ? saidPair(tx, mat) : board.materialId
       // the part's id too (E33): the label is for people, the id is what a tool or a script names
-      context += `- ${partTitle(labels.get(board.id), board.name)} [id ${board.id}]: ${board.width}x${board.height}x${board.depth}mm, ${matName}`
+      context += `- ${titleOf(board.id)} [id ${board.id}]: ${board.width}x${board.height}x${board.depth}mm, ${matName}`
       context += `, pos(${board.position.x},${board.position.y},${board.position.z})`
       if (board.rotation.x || board.rotation.y || board.rotation.z) {
         context += `, rot(${board.rotation.x},${board.rotation.y},${board.rotation.z})`
@@ -255,7 +260,7 @@ export function staticsInWords(project: Project, language: 'de' | 'en', payloadK
       context += '\n'
 
       // Same simulation as the static heat map and the static summary
-      const note = staticNote(partTitle(labels.get(board.id), board.name), sim.results.get(board.id), isDe, t, titleOf, hardwareOf)
+      const note = staticNote(titleOf(board.id), sim.results.get(board.id), isDe, t, titleOf, hardwareOf)
       if (note) warnings.push(note)
     }
   }

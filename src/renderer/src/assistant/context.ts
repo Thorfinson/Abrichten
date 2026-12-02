@@ -17,9 +17,10 @@
 import type { Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { assemblyCounts, countingJoints } from '../utils/activeParts'
-import { partLabels, partTitle } from '../utils/partLabel'
+import { saidPair } from '../utils/saidText'
 import { assistantRules, type RulesFor } from '../services/chat'
 import { withinBudget } from './budget'
+import { partTitles, textsLine, toldTexts } from './toldTexts'
 
 /** How much the assemblies' lines of the outline may take, in characters */
 export const OUTLINE_BUDGET = 3000
@@ -56,9 +57,11 @@ export interface ContextInput {
   model?: RulesFor
 }
 
-/** The project in outline, as text: its name and counts, its assemblies within OUTLINE_BUDGET, and what is selected */
+/** The project in outline, as text: its name and counts, the language its texts are told in, its assemblies within
+ *  OUTLINE_BUDGET, and what is selected. Every text a person wrote in the window's language (./toldTexts) */
 export function outlineText(input: Pick<ContextInput, 'project' | 'language' | 'workspace' | 'selection' | 'entriesState'>): string {
   const { project, language } = input
+  const tx = toldTexts(project, language)
   const workspace = input.workspace ?? 'design'
   const all = project.assemblies.flatMap((a) => a.boards)
   const counting = project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards)
@@ -66,21 +69,22 @@ export function outlineText(input: Pick<ContextInput, 'project' | 'language' | '
   const room = project.room ? `${project.room.elements.length} ${project.room.elements.length === 1 ? 'element' : 'elements'}` : 'none'
   const head = [
     '## The project in outline (everything else: ask a tool)',
-    `project: "${project.name}" · unit ${project.displayUnit} · workspace: ${workspace}${workspace === 'design' ? '' : ' (the design is read only here: no change can be proposed)'}`,
+    `project: "${tx('project', project, 'name')}" · unit ${project.displayUnit} · workspace: ${workspace}${workspace === 'design' ? '' : ' (the design is read only here: no change can be proposed)'}`,
+    textsLine(project.textLanguage, language),
     `parts: ${counting.length} counting, ${all.length} in all · joints: ${countingJoints(project.assemblies).length} · assembly steps: ${project.assemblySteps?.length ?? 0} · key dimensions: ${project.keyDimensions?.length ?? 0} · room: ${room} · entries: ${!entries || entries.status === 'none' ? 'none' : entries.status === 'unusable' ? 'a file that cannot be used' : `${entries.count} (${entries.name ?? ''})`}`,
     all.length === 0 ? 'The project is empty: it has no part yet.' : `assemblies (${project.assemblies.length}; an unticked one is a variant: it counts in no list, total or check):`
   ]
-  const items = project.assemblies.map((a) => `- ${a.name} [id ${a.id}]: ${a.boards.length} ${a.boards.length === 1 ? 'part' : 'parts'}${assemblyCounts(a) ? '' : ', unticked'}${a.parentId ? `, inside ${a.parentId}` : ''}`)
+  const items = project.assemblies.map((a) => `- ${tx('assembly', a, 'name')} [id ${a.id}]: ${a.boards.length} ${a.boards.length === 1 ? 'part' : 'parts'}${assemblyCounts(a) ? '' : ', unticked'}${a.parentId ? `, inside ${a.parentId}` : ''}`)
   const outline = withinBudget(head, items, { what: 'assemblies', narrow: 'Ask find_parts with an assembly_id, or project_outline.', budget: OUTLINE_BUDGET }).text
 
   // what is selected: the parts the person points at, each with what tells it apart; more than fit are counted
-  const labels = partLabels(project.assemblies)
+  const title = partTitles(project.assemblies, tx)
   const byId = new Map(project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assembly: a }] as const)))
   const selected = (input.selection ?? []).flatMap((id) => { const hit = byId.get(id); return hit ? [hit] : [] })
   if (!selected.length) return `${outline}\nselected: nothing`
   const lines = selected.map(({ board: b, assembly: a }) => {
     const material = getMaterialById(b.materialId, project.customMaterials)
-    return `- ${partTitle(labels.get(b.id), b.name)} [id ${b.id}] · assembly ${a.name} · ${b.width} × ${b.height} × ${b.depth} mm · ${material ? (language === 'de' ? material.name : material.nameEn) : b.materialId}`
+    return `- ${title(b.id)} [id ${b.id}] · assembly ${tx('assembly', a, 'name')} · ${b.width} × ${b.height} × ${b.depth} mm · ${material ? saidPair(tx, material) : b.materialId}`
   })
   const selection = withinBudget([`selected (${selected.length}; what the person points at):`], lines, { what: 'selected parts', narrow: 'Ask find_parts with their ids.', budget: SELECTION_BUDGET }).text
   return `${outline}\n${selection}`

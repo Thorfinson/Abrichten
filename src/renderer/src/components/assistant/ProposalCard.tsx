@@ -11,7 +11,9 @@ import { acceptProposal, discardProposal } from '../../assistant/run'
 import { handFindings } from '../../assistant/window'
 import { useFindings } from '../findings/useFindings'
 import { Button, IconButton } from '../ui/Dialog'
+import { ShownText } from '../ui/ShownText'
 import { RIGHT_COLUMN_PX } from '../layout/layoutRules'
+import { UNREAD_MARK } from '../../utils/texts'
 import { proposalCardPlace, type CardPlace } from './proposalCardPlace'
 
 /*
@@ -191,8 +193,22 @@ function EntriesBody({ p }: { p: EntriesProposal }) {
               <span className="font-mono text-chrome-muted">{e.id}</span>{' '}
               <span className="text-chrome-muted">{e.kind} · {e.status} · {t(e.what === 'added' ? 'proposal.entryAdded' : 'proposal.entryChanged')}</span>
             </div>
-            <div>{e.statement}</div>
+            {/* in the window's language, with its marks where the project states its texts' language (spec 13) */}
+            <div>{e.shown ? <ShownText shown={e.shown} base={e.base} testId="proposal-entry-statement" /> : e.statement}</div>
             {e.points.length > 0 && <div className="text-chrome-hint">{t('proposal.pointsAt')}: {e.points.join('; ')}</div>}
+            {/* what it writes beside the entry's texts in the other language: read by no person until confirmed (decision 0422) */}
+            {e.translations && e.translations.length > 0 && (
+              <div className="mt-0.5" data-testid="proposal-entry-translations">
+                <div className="text-chrome-muted">{t('texts.assistant.translations')}</div>
+                <ul>
+                  {e.translations.map((x) => (
+                    <li key={`${x.lang}:${x.path}`} data-lang={x.lang} data-path={x.path} lang={x.lang}>
+                      <span className="font-mono text-chrome-muted">{x.lang.toUpperCase()}</span> · {x.label}{x.quote ? ` (${t('texts.mark.quote')})` : ''}: {x.text === null ? t('texts.field.same') : x.text}<span className="text-chrome-muted"> {UNREAD_MARK}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {/* the criterion the app checks by rule once a person decides the entry (spec 11 part 5) */}
             {e.criterion && <div className="text-chrome-hint" data-testid="proposal-entry-criterion">{t('design.check.label')}: {e.criterion}</div>}
             {/* the result from the web the entry would hold: where, when, and the passage — never the page (decision 0363) */}

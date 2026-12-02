@@ -1,6 +1,7 @@
 import { create } from 'zustand'
-import type { Board, Project } from '../types/furniture'
+import type { Board, Lang, Project } from '../types/furniture'
 import type { ActionCall, ActionRun } from '../store/projectActions'
+import type { ShownText } from '../utils/texts'
 
 /*
  * The proposals of the assistant that wait for the person (spec 11 part 3, decision 0341). A change by the assistant
@@ -73,6 +74,9 @@ export interface DesignProposal extends ProposalBase {
   runs: ActionRun[]
   /** the model as it would be (the dry run's result) */
   after: Project
+  /** the language its texts are written in (the run's `writtenIn`, spec 13): what it adds says so where it is not the
+   *  project's; accepting runs the actions in it again */
+  writtenIn?: Lang
   /** what would change, in the words of the load report, by id */
   changes: string[]
   /** what the person should know besides: a confirmed assembly order that would be a suggestion again (decision 0338) */
@@ -84,6 +88,19 @@ export interface DesignProposal extends ProposalBase {
   effectFailed?: string
 }
 
+/** A text of an entry (or a bundle) a proposal writes in a language beside the text itself (translateEntry, spec 13) */
+export interface EntryTranslation {
+  lang: Lang
+  /** the text's path in the entry ("statement", "variants[0].text") */
+  path: string
+  /** the text's name in the window's words (design/entryTexts textLabel): "Statement", "Variant 1" */
+  label: string
+  /** what it would read; null: "reads the same in both languages" */
+  text: string | null
+  /** the translation of a quote: the quote itself stays as it was said */
+  quote: boolean
+}
+
 /** One entry a proposal would write or change, in short */
 export interface EntryChange {
   what: 'added' | 'changed'
@@ -91,7 +108,15 @@ export interface EntryChange {
   /** kind and status in the app's words */
   kind: string
   status: string
+  /** its statement in the window's language, as a print says it: with its tag where it stands in the other, "†" where no
+   *  person read it (spec 13) */
   statement: string
+  /** the same with its language and state, for its marks on the card; only where the project states its texts' language */
+  shown?: ShownText
+  /** the language the entry's texts are written in (for the marks), where it is stated */
+  base?: Lang | null
+  /** the texts it would write in a language beside the entry's own (translateEntry) */
+  translations?: EntryTranslation[]
   /** what it points at, in words */
   points: string[]
   /** the result from the web it rests on: its line (title, address, day read) and the passage, as the entry would hold them */
