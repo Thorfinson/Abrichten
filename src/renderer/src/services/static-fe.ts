@@ -606,7 +606,8 @@ export interface LyingInput {
   limits?: DeflectionLimits
   /**
    * A section of lying parts side by side (services/static-composite, decision 0305): the width of its narrowest part
-   * across its length. Across, it bends as its parts do: a pair of battens stays a beam (see acrossShare in solveLyingWith)
+   * across its length. Across, it bends as its parts do: a pair of battens stays a beam (see acrossShare in solveLyingWith),
+   * and sags as one (sectionSag, decision 0436)
    */
   partsAcross?: number
 }
@@ -855,6 +856,10 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   // a section of parts side by side bends across as its narrowest part does (decision 0305)
   const across = (narrow: number, wide: number): number => (inp.partsAcross !== undefined && narrow <= wide ? Math.min(narrow, inp.partsAcross) : narrow)
   const wa = acrossShare(across(La, Lb), Lb), wb = acrossShare(across(Lb, La), La)
+  // a section of parts side by side sags as one beam in the share its parts are beams across (sectionSag, decision 0436);
+  // its length runs along its box's longer side, as services/static-composite sectionShape reads it (x on a tie)
+  const alongA = !(Lb > La + 1e-9)
+  const w = inp.partsAcross !== undefined ? sectionSag(res.w, xa, xb, cells, alongA, 1 - (alongA ? wb : wa)) : res.w
   const nodes = na * nb
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0
@@ -867,7 +872,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     uMax = Math.max(uMax, u[n])
   }
   uNode = Math.max(0, peakNode(u))
-  const s = sagFrom(res.w, deepSpansOff(plateRefs(xa, xb, res.held, res.nodeActive), SHORT_SPAN_THICKNESSES * t), inp.limits)
+  const s = sagFrom(w, deepSpansOff(plateRefs(xa, xb, res.held, res.nodeActive), SHORT_SPAN_THICKNESSES * t), inp.limits)
   const ax = xa.map((v) => v + box.x0), bz = xb.map((v) => v + box.z0)
   const reactions = collectReactions(res.R, res.held, cover, (n, si) => {
     const sup = inp.supports[si]
@@ -898,7 +903,7 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       mode === 'clamped')
   }
   return {
-    field: { axes: ['x', 'z'], a: ax, b: bz, cells, u, sag: s.sag, w: Float32Array.from(res.w), held },
+    field: { axes: ['x', 'z'], a: ax, b: bz, cells, u, sag: s.sag, w: Float32Array.from(w), held },
     uMax, uNode, sagNode: s.node, uStress: uMax, uBuckling: 0,
     ratio: s.ratio, deflectionMm: s.deflectionMm, allowableMm: s.allowableMm, spanMm: s.spanMm, cantilever: s.cantilever,
     reactions,
@@ -915,6 +920,43 @@ function cellsAround(i: number, j: number, na: number, nb: number, cells: Uint8A
     if (ci < 0 || cj < 0 || ci >= na - 1 || cj >= nb - 1) continue
     const cell = cj * (na - 1) + ci
     if (cells[cell]) out.push({ cell, corner })
+  }
+  return out
+}
+
+/**
+ * The sag of a section of lying parts side by side (services/static-composite, decision 0436): glued, or screwed close
+ * enough to sag together (decision 0305), its parts deflect alike along it, as one beam. At each grid line across its
+ * length (along a when `alongA`) the deflection is the mean of the plate's over the section's width there, each node by
+ * the width of material beside it on that line: the sag of the section's middle. That mean counts in the share `beam` the
+ * section is a beam across (1 − its parts' share of plate bending across, decision 0120: all of it for parts narrower than
+ * two thicknesses, none from four); a plate across keeps its own deflection. So a part of a section sags as the section
+ * does where they are glued together, and as itself where it reaches beyond the others. Not in it: the turn of the section
+ * about its length where its load lies on one part and its supports are under another (the plate gives it; decision 0305
+ * rates no twist).
+ */
+function sectionSag(w: ArrayLike<number>, xa: number[], xb: number[], cells: Uint8Array, alongA: boolean, beam: number): Float64Array {
+  const out = Float64Array.from(w)
+  if (!(beam > 0)) return out
+  const na = xa.length, nb = xb.length
+  const [stations, acrossLines] = alongA ? [na, xb] : [nb, xa]
+  const node = (s: number, k: number): number => (alongA ? k * na + s : s * na + k)
+  const solid = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < na - 1 && j < nb - 1 && cells[j * (na - 1) + i] === 1
+  // the interval k..k+1 across the line at station s has material on one side of the line or the other
+  const filled = (s: number, k: number): boolean => (alongA ? solid(s - 1, k) || solid(s, k) : solid(k, s - 1) || solid(k, s))
+  for (let s = 0; s < stations; s++) {
+    const weight = new Float64Array(acrossLines.length)
+    for (let k = 0; k + 1 < acrossLines.length; k++) {
+      if (!filled(s, k)) continue
+      const half = (acrossLines[k + 1] - acrossLines[k]) / 2
+      weight[k] += half
+      weight[k + 1] += half
+    }
+    let sum = 0, width = 0
+    for (let k = 0; k < acrossLines.length; k++) { sum += weight[k] * w[node(s, k)]; width += weight[k] }
+    if (!(width > 0)) continue
+    const mean = sum / width
+    for (let k = 0; k < acrossLines.length; k++) if (weight[k] > 0) out[node(s, k)] = beam * mean + (1 - beam) * w[node(s, k)]
   }
   return out
 }
