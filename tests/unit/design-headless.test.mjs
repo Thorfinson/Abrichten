@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 
-const { editDesign, showDesign, DESIGN_ACTIONS } = await import('../../scripts/edit-design.mjs')
+const { editDesign, showDesign, showTexts, DESIGN_ACTIONS } = await import('../../scripts/edit-design.mjs')
 const { projectFileContent } = await import('../../src/shared/projectFile.ts')
 const { validateProject, KNOWN_FIELDS } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { readDesignFile, writeDesignFile, designPathFor } = await import('../../src/main/designFile.ts')
@@ -164,4 +164,52 @@ test('--show gives the view an AI gets; the command line says refusals with exit
 test('the fixed list of actions is the window\'s', async () => {
   const { DESIGN_ACTIONS: model } = await import('../../src/renderer/src/design/designModel.ts')
   assert.deepEqual(Object.keys(DESIGN_ACTIONS), Object.keys(model))
+})
+
+// the texts in the other language (spec 13, decision 0423): listed for a translator, written back through the actions,
+// marked as a script's until a person confirms them in the window — which a script cannot
+test('--texts lists what is to be translated; the filled-in listing comes back through translateEntry and reads as a script\'s', async (t) => {
+  const { file, entries } = await setup(t, { ...musterregal(), textLanguage: 'de' })
+  const first = await editDesign(file, request(null, [{ action: 'addEntry', args: [{ ...decision, reason: 'Kanten bleiben sichtbar' }] }, { action: 'addEntry', args: [{ kind: 'question', statement: 'Fachboden fest?', links: [{ kind: 'part', id: 'fb' }] }] }]))
+  assert.equal(first.ok, true, JSON.stringify(first.error))
+  const listed = await showTexts(file, { textsLang: 'en', state: 'missing' })
+  assert.equal(listed.ok, true, JSON.stringify(listed.error))
+  assert.deepEqual([listed.lang, listed.state, listed.textLanguage, listed.unstated], ['en', 'missing', 'de', 0])
+  assert.deepEqual(listed.texts.map((x) => [x.id, x.path, x.lang, x.text, x.state]), [
+    ['E1', 'statement', 'de', 'Seiten aus 18 mm Multiplex', 'untranslated'], ['E1', 'reason', 'de', 'Kanten bleiben sichtbar', 'untranslated'], ['E2', 'statement', 'de', 'Fachboden fest?', 'untranslated']
+  ])
+  // nothing is to be had in German: it is German
+  assert.deepEqual((await showTexts(file, { textsLang: 'de' })).texts, [])
+  // the statement changes after the listing was made; the translator's work comes back with the hashes it was made against
+  const [statement, reason] = listed.texts
+  const changed = await editDesign(file, request(first.sha256After, [{ action: 'updateEntry', args: ['E1', { statement: 'Seiten aus 18 mm Multiplex, geölt' }] }]))
+  const back = await editDesign(file, request(changed.sha256After, [{ action: 'translateEntry', args: ['E1', 'en', { statement: 'Sides of 18 mm multiplex', reason: 'Edges stay visible' }, { of: { statement: statement.of, reason: reason.of } }] }]))
+  assert.equal(back.ok, true, JSON.stringify(back.error))
+  const written = JSON.parse(await readFile(entries, 'utf8')).entries[0]
+  assert.deepEqual(written.translations.en.reason, { text: 'Edges stay visible', of: reason.of, unread: 'script' })
+  // a translation moves no door: the result says each entry as before
+  assert.deepEqual(back.entries.map((e) => [e.id, e.door]), changed.entries.map((e) => [e.id, e.door]))
+  const now = await showTexts(file, { textsLang: 'en' })
+  assert.deepEqual(now.texts.filter((x) => x.id === 'E1').map((x) => [x.path, x.state, x.translation?.unread]), [['statement', 'translationOlder', 'script'], ['reason', 'inStep', 'script']])
+  assert.deepEqual((await showTexts(file, { textsLang: 'en', state: 'older' })).texts.map((x) => x.path), ['statement'])
+  assert.deepEqual((await showTexts(file, { textsLang: 'en', state: 'unread' })).texts.map((x) => x.path), ['statement', 'reason'])
+  // a script cannot confirm a translation, whoever it says it is
+  const confirm = await editDesign(file, request(back.sha256After, [{ action: 'confirmTranslation', args: ['E1', 'en'] }], { agent: 'person', by: 'Planerin' }), { lang: 'en' })
+  assert.equal(confirm.error.code, 'rule')
+  assert.equal(confirm.error.message, 'Only a person in the window confirms a translation; a script or the assistant cannot (E1).')
+  // a table written outside the file comes in, and the result says what each row did
+  const table = await editDesign(file, request(back.sha256After, [{ action: 'takeTextTable', args: ['en', [{ old: 'Shelf fixed?', new: 'Fachboden fest?' }]] }]))
+  assert.equal(table.ok, true, JSON.stringify(table.error))
+  assert.deepEqual(table.actions, [{ action: 'takeTextTable', returned: [{ row: 1, texts: [{ kind: 'entry', id: 'E2', path: 'statement', did: 'taken' }] }] }])
+  // entries a request adds in English say so in a German project
+  const english = await editDesign(file, request(table.sha256After, [{ action: 'addEntry', args: [{ kind: 'question', statement: 'Shelf pins?' }] }], { writtenIn: 'en' }))
+  assert.equal(english.ok, true, JSON.stringify(english.error))
+  assert.deepEqual(JSON.parse(await readFile(entries, 'utf8')).entries[2].translations, { base: 'en' })
+  assert.equal((await editDesign(file, request(english.sha256After, [{ action: 'confirm', args: ['E1'] }], { writtenIn: 'fr' }))).error.code, 'invalid-request')
+  // the command line: --texts with --state; a --state alone is wrong use
+  const run = promisify(execFile)
+  const cwd = new URL('../../', import.meta.url)
+  const { stdout } = await run(process.execPath, ['scripts/edit-design.mjs', '--texts', 'de', '--state', 'missing', file], { cwd, windowsHide: true })
+  assert.deepEqual(JSON.parse(stdout).texts.map((x) => [x.id, x.path, x.text]), [['E3', 'statement', 'Shelf pins?']])
+  await assert.rejects(run(process.execPath, ['scripts/edit-design.mjs', '--state', 'missing', file], { cwd, windowsHide: true }), (err) => err.code === 2)
 })
