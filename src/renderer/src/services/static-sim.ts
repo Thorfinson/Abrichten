@@ -540,7 +540,8 @@ export interface BoardStatic {
   reactions: StaticReaction[]
   /**
    * Pull its joints carry (kg): the tension in the screws of a screwed overhang, per board it pulls on (to; null:
-   * the floor). Its strength is not checked; missing when none.
+   * the floor); of a board held by a couple in its joints, the pull half of that couple, also where the pushing half sits
+   * in the same board (decision 0405). Its strength is not checked; missing when none.
    */
   pulls?: { to: string | null; kg: number; wall?: true }[]
   /** A shelf on catalogue pins: the most loaded pin and what one carries (kg); over it the board is critical */
@@ -661,8 +662,13 @@ export interface CarriedBy {
   wall?: true
   /** How it holds there: stands on the floor, rests on it, its end held, a joint, a groove alone, shelf pins, a runner pair, wall fixings */
   by: 'floor' | 'rests' | 'end' | 'joint' | 'groove' | 'pins' | 'runner' | 'wall'
-  /** What it hands there, kg (what presses; a pull is in BoardStatic.pulls) */
+  /** What it hands there, kg: net, what presses less what pulls there (a pull elsewhere is in BoardStatic.pulls) */
   kg: number
+  /**
+   * Held there by a couple (decision 0405): the pull half of it, kg, which the joint holds besides what it carries (`kg`:
+   * the pressing half is `kg` + this). Missing: none
+   */
+  couple?: number
   proof: ProofStatus
   /** What the proof rests on: a capacity compared, the floor taken as rigid, the bearing not checked, the joint's strength not checked, no capacity entered */
   basis: 'capacity' | 'rigid' | 'bearing' | 'joint' | 'noCapacity'
@@ -1598,6 +1604,8 @@ interface Outcome {
   transfers: Transfer[]
   /** FE solution of a lying board, for the layers resting on it */
   fe?: FeOutcome
+  /** Its joints hold it by a couple (heldByCouple, oneJointCouple; decision 0405) */
+  couple?: true
 }
 
 function centreTop(box: StaticBox): { x: number; y: number; z: number } {
@@ -1707,8 +1715,33 @@ function deflectionLimits(m: Member, members: Member[]): { limits: DeflectionLim
   return carriesStone ? { limits: STONE_DEFLECTION_LIMITS, case: 'stone', from: 'stone' } : { limits: DEFLECTION_LIMITS, case: 'general', from: 'default' }
 }
 
-/** BoardStatic and the loads handed down from a finite-element solution. */
-function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]): Outcome {
+/** A couple in one joint counts from this share of all the board carries (below: a row of screws twisting a little) */
+const COUPLE_SHARE = 0.1
+
+/**
+ * Whether a board's joints hold it by a couple (decision 0405), whatever mode held it in its solution (static-fe
+ * JointMode): clamped, as decision 0027 has it; or, its base not held by the carcass assumption, it hands everything to
+ * one part, by joints, which both press and pull there (each at least a tenth of all it carries), and they do not hold
+ * the centre of its load (whyNotHeld): without that couple it would turn about the joint. A part lying on one support
+ * and screwed down into it, the rest overhanging, is such a part, also where the couple sits inside that one support's
+ * width. A lever over two supports (the far one pulls, the near one presses) is none: its pull is shown, as decision
+ * 0027 has it; nor is a beam on two supports whose joints also clamp it a little.
+ */
+function heldByCouple(m: Member, fe: FeOutcome, totalN: number, loads: { rect: Rect; F: number }[], axes: readonly HAxis[]): boolean {
+  if (fe.jointMode === 'clamped') return true
+  if (fe.fastened || fe.jointMode === 'contact') return false
+  const used = [...new Set(fe.reactions.filter((r) => Math.abs(r.F) > UNHELD_N).map((r) => r.support))].map((i) => m.supports[i])
+  if (!used.length || used.some((s) => s.kind !== 'joint' || s.by < 0 || s.by !== used[0].by)) return false
+  const least = Math.max(PULL_SHOWN_KG * GRAVITY, COUPLE_SHARE * totalN)
+  const push = fe.reactions.reduce((sum, r) => sum + Math.max(0, r.F), 0), pull = fe.reactions.reduce((sum, r) => sum - Math.min(0, r.F), 0)
+  return push >= least && pull >= least && whyNotHeld(m, used, loads, axes) !== null
+}
+
+/**
+ * BoardStatic and the loads handed down from a finite-element solution. `couple`: its joints hold it by a couple
+ * (heldByCouple, decision 0405)
+ */
+function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[], couple = false): Outcome {
   const gammaM = base.gammaM
   const f = fe.field
   let sagMax = 0
@@ -1721,6 +1754,9 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
   // standing panel that would tip on its contacts alone) hands down what pushes: that pull goes into a carcass the
   // model does not have, and the board says so ('kippen')
   const pull = new Map<string | null, number>()
+  // held by a couple (decision 0405): the pull half of it is what its fasteners hold, also where the pushing half sits in
+  // the same part; else net per board, where the joint pulls more than it pushes (a row of screws also twists a little
+  // along itself)
   let wallN = 0
   for (const r of fe.fastened ? pushingOnly(fe.reactions, base.totalLoadN) : fe.reactions) {
     const s = m.supports[r.support]
@@ -1731,9 +1767,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F, contact: s.rect }, ...(s.runner ? { runner: true as const } : {}) })
     if (s.by === WALL) wallN += r.F
     const key = s.by === WALL ? WALL_PULL : to
-    pull.set(key, (pull.get(key) ?? 0) - r.F)
+    if (!couple || r.F < 0) pull.set(key, (pull.get(key) ?? 0) - r.F)
   }
-  // net per board: where the joint pulls more than it pushes (a row of screws also twists a little along itself)
   // shelf pins: the most loaded one against what one carries (the catalogue's capacity); over it the shelf falls
   const pinKg = Math.max(0, ...fe.reactions.filter((r) => m.supports[r.support].pins && r.rect.x0 === r.rect.x1 && r.rect.z0 === r.rect.z1).map((r) => r.F / GRAVITY))
   const pinLoad = m.pins && pinKg > 0 && m.pinCapacityKg !== undefined ? { kg: Math.round(pinKg * 10) / 10, capacityKg: m.pinCapacityKg } : undefined
@@ -1771,7 +1806,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
       ...(wallLoad ? { wallLoad } : {})
     },
     transfers,
-    fe
+    fe,
+    ...(couple ? { couple: true as const } : {})
   }
 }
 
@@ -1921,7 +1957,8 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
         layers,
         ...(m.section?.shape.across !== undefined ? { partsAcross: m.section.shape.across } : {})
       })
-      return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
+      return fe ? fromFe(m, fe, base, members, heldByCouple(m, fe, totalN, loads, ['x', 'z']))
+        : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
     }))
   }
 
@@ -1959,7 +1996,8 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   // it), is held down at its base by the carcass where resting alone would let it lift
   return grainWays(m, [along, 'y'], (grain) => {
     const fe = solveStanding({ ...input, grain }) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, grain, fastened: true }) : null)
-    return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
+    return fe ? fromFe(m, fe, base, members, heldByCouple(m, fe, totalN, loads, [along]))
+      : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
 }
 
@@ -2623,9 +2661,10 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       const ownIds = (m.section?.parts ?? [i]).map((k) => members[k].raw.id)
       if (outcome.result && outcome.fe?.fastened) for (const id of ownIds) p.assumed.push([id, { reason: 'kippen', withId: '', kg: 0 }])
       const onWall = m.supports.some((s) => s.by === WALL)
-      // clamped by its joints to other parts: that moment is not checked. Clamped only at the wall, its wall fixings take
-      // it, which their capacity covers or 'wand' says is not known
-      if (outcome.result && outcome.fe?.jointMode === 'clamped') {
+      // held by a couple in its joints (clamped, or its joint's area pressing beside its row of fasteners that pulls): the
+      // moment of that couple is not checked, also where it sits inside one supporting part (decision 0405). Clamped only
+      // at the wall, its wall fixings take it, which their capacity covers or 'wand' says is not known
+      if (outcome.result && outcome.couple) {
         const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
         if (carriers.length || !onWall) for (const id of ownIds) p.assumed.push([id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
         for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
@@ -2948,19 +2987,25 @@ function carriedByOf(m: Member, r: BoardStatic, members: Member[], pairs: Map<st
   // box, and every part of the box that rests on it is judged by it: before, only the part with the runner was)
   const owner = members.find((x) => x.runner?.unit.includes(m.index))
   const pairOn = r.runner ?? (owner ? results.get(owner.raw.id)?.runner : undefined)
-  const groups = new Map<string, { to: string | null; wall: boolean; N: number }>()
+  // per part, what presses (N) and what pulls (P, below 0): a part held there by a couple hands on the difference, and
+  // the joint holds the couple besides (decision 0405); before, the pressing half was said as what it carries
+  const groups = new Map<string, { to: string | null; wall: boolean; N: number; P: number }>()
   for (const x of r.reactions) {
-    if (!(x.F > 0)) continue
+    if (!(x.F !== 0)) continue
     const key = x.wall ? '@wall' : x.to ?? '@floor'
-    const g = groups.get(key) ?? { to: x.wall ? null : x.to, wall: !!x.wall, N: 0 }
-    g.N += x.F
+    const g = groups.get(key) ?? { to: x.wall ? null : x.to, wall: !!x.wall, N: 0, P: 0 }
+    if (x.F > 0) g.N += x.F
+    else g.P += x.F
     groups.set(key, g)
   }
+  // held by a couple in its joints (heldByCouple: it carries the doubt 'eingespannt'): the couple is said per support
+  const clamped = (r.unsure ?? []).some((u) => u.reason === 'eingespannt')
   const RANKED: CarriedBy['by'][] = ['runner', 'pins', 'wall', 'joint', 'groove', 'end', 'rests', 'floor']
   const out: CarriedBy[] = []
   for (const g of [...groups.values()].sort((p, q) => byKey(p, q, (x) => (x.wall ? '\u0001' : x.to ?? '\u0000')))) {
-    const kg = Math.round((g.N / GRAVITY) * 10) / 10
-    if (kg < PULL_SHOWN_KG) continue
+    if (Math.round((g.N / GRAVITY) * 10) / 10 < PULL_SHOWN_KG) continue
+    const kg = Math.round((Math.max(0, g.N + g.P) / GRAVITY) * 10) / 10
+    const pullKg = Math.round((Math.min(g.N, -g.P) / GRAVITY) * 10) / 10
     const at = g.wall ? m.supports.filter((s) => s.by === WALL) : g.to === null ? m.supports.filter((s) => s.kind === 'floor')
       : m.supports.filter((s) => s.by >= 0 && members[s.by].raw.id === g.to)
     const pair = g.to ? pairs.get(idPair(m.raw.id, g.to)) : undefined
@@ -2975,7 +3020,7 @@ function carriedByOf(m: Member, r: BoardStatic, members: Member[], pairs: Map<st
           : by === 'floor' ? { proof: 'assumed' as const, basis: 'rigid' as const }
             : by === 'joint' || by === 'groove' ? { proof: 'assumed' as const, basis: 'joint' as const }
               : { proof: 'assumed' as const, basis: 'bearing' as const }
-    out.push({ to: g.to, ...(g.wall ? { wall: true as const } : {}), by, kg, ...proof, ...(by === 'runner' && pairOn ? { hardwareId: pairOn.hardwareId } : {}) })
+    out.push({ to: g.to, ...(g.wall ? { wall: true as const } : {}), by, kg, ...(clamped && pullKg >= PULL_SHOWN_KG ? { couple: pullKg } : {}), ...proof, ...(by === 'runner' && pairOn ? { hardwareId: pairOn.hardwareId } : {}) })
   }
   return out
 }
