@@ -22,7 +22,7 @@ const en = translateFrom(JSON.parse(readFileSync(new URL('../../src/renderer/src
 
 const board = (id, w, h, d, pos, extra = {}) => ({ id, name: id, width: w, height: h, depth: d,
   position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
-const SCREWS = [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 2, headType: 'countersunk', material: 'steel' }]
+const SCREWS = [{ id: 's', type: 'wood_screw', diameter: 4, length: 100, quantity: 2, headType: 'countersunk', material: 'steel' }]
 const joint = (a, b, type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: type === 'screw' ? SCREWS : [] })
 const run = (boards, joints = [], payloadKg = 0, extra = {}) => { sim.clearStaticCache(); return sim.simulateStatics(boards, { payloadKg, joints, ...extra }) }
 const kgTo = (r, to) => r.reactions.filter((x) => x.to === to).reduce((s, x) => s + x.F, 0) / 9.81

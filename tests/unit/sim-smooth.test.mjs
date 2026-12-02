@@ -21,7 +21,7 @@ const sim = await import('../../src/renderer/src/services/static-sim.ts')
 
 const bd = (id, x0, x1, y0, y1, z0, z1, extra = {}) => ({ id, name: id, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
   position: { x: x0, y: y0, z: z0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
-const SCREW = [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 2, headType: 'countersunk' }]
+const SCREW = [{ id: 's', type: 'wood_screw', diameter: 4, length: 100, quantity: 2, headType: 'countersunk' }]
 const j = (a, b, type = 'screw', fasteners = type === 'screw' ? SCREW : []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 /** An invented fibre cement board (the catalogue has none) */
 const FIBRE = { id: 'faserzement', name: 'Faserzement', nameEn: 'Fibre cement', category: 'panel', density: 1600, eModul: 10000, bendingStrength: 12, color: '#999', grain: false, defaultThickness: [12] }

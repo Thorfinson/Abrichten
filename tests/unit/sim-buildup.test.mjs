@@ -23,7 +23,7 @@ const en = translateFrom(JSON.parse(readFileSync(new URL('../../src/renderer/src
 
 const board = (id, x0, x1, y0, y1, z0, z1, extra = {}) => ({ id, name: id, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
   position: { x: x0, y: y0, z: z0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
-const SCREWS = [{ id: 's', type: 'wood_screw', diameter: 4, length: 35, quantity: 6, headType: 'countersunk', material: 'steel' }]
+const SCREWS = [{ id: 's', type: 'wood_screw', diameter: 4, length: 100, quantity: 6, headType: 'countersunk', material: 'steel' }]
 const joint = (a, b, type = 'screw') => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: type === 'screw' ? SCREWS : [] })
 /** Invented materials (the catalogue has neither): a fibre cement board and a pressed cork */
 const FIBRE = { id: 'faserzement', name: 'Faserzement', nameEn: 'Fibre cement', category: 'panel', density: 1000, eModul: 4000, bendingStrength: 6, color: '#999', grain: false, defaultThickness: [12] }
