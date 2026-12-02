@@ -44,7 +44,9 @@ test('regression: solid wood with one value gives the numbers it gave before the
   // recorded with the code before spec 03 (the fixed EN 338 ratios across the grain); unchanged to the last digit. The
   // utilisation of the two posts and the rail on edge was recorded again with decision 0314: a slender standing part is
   // rated by the forces in its sections, not by the stresses of its grid (before: 0.030407963320612907,
-  // 0.029120376333594322 and 0.015996262431144714)
+  // 0.029120376333594322 and 0.015996262431144714). The oak top on two posts was recorded again with decision 0398: it
+  // bears on the middles of the posts' tops, not over them, so it spans 760 mm, not 720, and its load reaches the posts
+  // at their middles (before: the post 0.016003629192709923; the top warning, 0.9421864151954651, sag 0.5881578939115237)
   const before = {
     'shelf-width:left': { status: 'ok', uMax: 0.0017398268853012805, deflectionMm: 0, totalLoadN: 136.91510927999803 },
     'shelf-width:shelf': { status: 'ok', uMax: 0.04922230914235115, deflectionMm: 0.34788353519753085, totalLoadN: 218.90677536 },
@@ -52,8 +54,8 @@ test('regression: solid wood with one value gives the numbers it gave before the
     'shelf-depth:shelf': { status: 'critical', uMax: 2.4524269104003906, deflectionMm: 10.250343243777374, totalLoadN: 218.90677536 },
     'rail:pL': { status: 'ok', uMax: 0.030412867665290833, deflectionMm: 0, totalLoadN: 156.8407103999936 },
     'rail:rail': { status: 'ok', uMax: 0.027159685268998146, deflectionMm: 0.053512992759384, totalLoadN: 304.18848 },
-    'oaktop:p1': { status: 'ok', uMax: 0.016003629192709923, deflectionMm: 0, totalLoadN: 145.76090399975055 },
-    'oaktop:top': { status: 'warning', uMax: 0.9421864151954651, deflectionMm: 0.5881578939115237, totalLoadN: 276.79896 }
+    'oaktop:p1': { status: 'ok', uMax: 0.010020449757575989, deflectionMm: 0, totalLoadN: 145.7609039995349 },
+    'oaktop:top': { status: 'critical', uMax: 1.0906364917755127, deflectionMm: 0.6468042933168777, totalLoadN: 276.79896 }
   }
   const now = {}
   const keep = (name, sim, ids) => { for (const id of ids) now[`${name}:${id}`] = sim.results.get(id) }

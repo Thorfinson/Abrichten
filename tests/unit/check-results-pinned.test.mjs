@@ -46,12 +46,14 @@ const models = () => {
 const statics = (p, payloadKg = 20) => { const { boards, options } = staticInputs(p); return simulateStatics(boards, { payloadKg, ...options }) }
 
 const PINNED = {
-  'statics small': '62151b257dbf498b',
-  'statics large': '92a6e863d83f21c4',
-  'statics large again': '92a6e863d83f21c4',
-  'statics nudged': '2549f9527e9803ce',
-  'statics loose': '12404f8e975feb38',
-  'statics large, empty': '2680019982a18850',
+  // the statics changed on purpose with decisions 0397 (a joint's row of fasteners) and 0398 (a part bears at the middle of
+  // what it rests on), before: 62151b257dbf498b, 92a6e863d83f21c4, 2549f9527e9803ce, 12404f8e975feb38, 2680019982a18850
+  'statics small': '99c4d862b8e7edef',
+  'statics large': '959500c2f330fe4a',
+  'statics large again': '959500c2f330fe4a',
+  'statics nudged': 'c15323f76cda71c0',
+  'statics loose': '965bb56fba392e35',
+  'statics large, empty': 'cb027c190d73ff56',
   // a build state has one field more, the parts that rest on a part not installed yet (decision 0339): empty in every
   // state of these models, and without it the fingerprints are those of before (3c12428ddf79f315, fd664b979fb0b189)
   'build states small': 'b6579ba551351548',

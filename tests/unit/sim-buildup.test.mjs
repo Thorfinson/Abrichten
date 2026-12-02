@@ -65,7 +65,10 @@ test('a fibre cement board with a cut-out under slate, screwed to battens, is he
   const s = run(boards, joints)
   const b = s.results.get('board')
   assert.equal(b.status, 'ok', `${Math.round(b.uMax * 100)} % at ${JSON.stringify(b.maxAt)}`)
-  assert.ok(b.uMax < 0.3)
+  // its highest value is where the two slate pieces meet over the cut-out's corner, 2 mm beside the cross batten: the board
+  // carries the stone's moment across that joint (decision 0120). Since the board bears on the batten's middle (decision
+  // 0398), the joint lies 14 mm from where it bears, not 2 mm: 38 %, it was under 30 %
+  assert.ok(b.uMax < 0.4, `${b.uMax}`)
   // the battens under the cut-out's strips carry them
   for (const id of ['wall', 'front', 'crossA', 'crossB']) assert.ok(s.results.get(id).totalLoadN > 50, id)
 })

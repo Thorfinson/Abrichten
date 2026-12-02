@@ -92,7 +92,9 @@ test('S41 control: a rail that only rests on a block screwed to a post is carrie
   const s = seatBlock(false)
   const rail = s.results.get('rail')
   assert.equal(rail.cantilever, false)
-  assert.ok(Math.abs(rail.spanMm - 880) < 1, `between the block and the far post: ${rail.spanMm}`)
+  // between the middles of the block and of the far post, where a hand calculation takes the span (decision 0398; it was the
+  // 880 mm between their inner faces)
+  assert.ok(Math.abs(rail.spanMm - 940) < 1, `between the block and the far post: ${rail.spanMm}`)
   assert.ok(kgTo(rail, 'block') > 14 && kgTo(s.results.get('block'), 'post1') > 14)
 })
 
