@@ -15,7 +15,7 @@ import { heldLine, insertionProblemLines, lineText, needSupportLine, notCheckedL
 import { INSERT_WAYS, type PartInsertion } from './insertionPaths'
 import type { ReachProblem } from './drillingReach'
 import type { BuildState } from './buildStates'
-import { keyDimensionChecks, keyDimensionLine } from './keyDims'
+import { keyDimensionChecks, keyDimensionLine, keyDimName } from './keyDims'
 import { installationChecks, unjoinedFixings, type InstallationCheck } from './installation'
 import { installationEstimatedText } from './installationText'
 import { estimatedValues } from './estimatedValues'
@@ -501,7 +501,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   for (const c of toleranceChains(project, keyChecks)) {
     if (!isChainProblem(c)) continue
     add({ key: `chain:${c.check.dim.id}`, kind: c.state === 'forecastOut' ? 'keyDimension' : 'compensation', severity: c.state === 'forecastOut' ? 'critical' : 'warning', partIds: c.parts,
-      text: `K${c.check.n} ${c.check.dim.name}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } })
+      text: `K${c.check.n} ${keyDimName(c.check, lang)}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } })
   }
 
   // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials

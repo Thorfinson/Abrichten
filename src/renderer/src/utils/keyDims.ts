@@ -7,7 +7,7 @@ import { boardFace } from './boardFace'
 import { faceDrawing } from './faceDrawing'
 import type { RoomAxis } from './cutoutPlace'
 import { limitState, limitsText, toleranceLimits, type Limits } from './limits'
-import { nicheKeyDimensions, type NicheDim } from './installation'
+import { nicheKeyDimensions, nicheName, type NicheDim } from './installation'
 
 /**
  * Key dimensions (stage 1 of "key dimensions and tolerances", decision 0102): a dimension between a face of one part
@@ -88,7 +88,7 @@ export function keyDimensionCheck(dim: KeyDimension, n: number, boards: Map<stri
  * appliances that count state in their installation requirements (decision 0222), each a key dimension of its own
  * (`from`), numbered on.
  */
-export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'assemblySteps' | 'language'>>): KeyDimCheck[] {
+export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'assemblySteps'>>): KeyDimCheck[] {
   const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const counts = new Set(project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards.map((b) => b.id)))
   const stated = (project.keyDimensions ?? []).map((d, i) => keyDimensionCheck(d, i + 1, boards, counts))
@@ -142,6 +142,15 @@ export function mmText(v: number, lang: string): string {
   return (Object.is(r, -0) ? 0 : r).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1, useGrouping: false })
 }
 
+/**
+ * A key dimension's name in a language (the window's, or a print's): a stated one by the name the project gives it, a
+ * niche size an appliance states by the app's word in that language, never in the project's (decision 0421). The one
+ * place a key dimension is named: every line, list and answer asks here.
+ */
+export function keyDimName(c: { dim: Pick<KeyDimension, 'name'>; from?: { dim: NicheDim } }, lang: string): string {
+  return c.from ? nicheName(c.from.dim, lang) : c.dim.name
+}
+
 /** "712 +0,5 / −0", the toleranced value; "712 (Grenzen fehlen)" without limits. */
 export function toleranceText(dim: Pick<KeyDimension, 'target' | 'minus' | 'plus' | 'limit'> & { range?: Limits }, t: T, lang: string): string {
   // a niche size states a range, which may be open on one side: "560–568", "≥ 550"
@@ -170,7 +179,7 @@ export function stateText(c: KeyDimCheck, t: T, lang: string): string {
 /** One line for lists and drawings: "K1 Lichte Höhe: 712 +0,5 / −0 · Regal 2 Oberseite – Regal 3 Unterseite · ✓ 712 im Modell". */
 export function keyDimensionLine(c: KeyDimCheck, t: T, lang: string, label: (id: string) => string): string {
   const parts = [
-    `K${c.n} ${c.dim.name}: ${toleranceText(c.dim, t, lang)}`,
+    `K${c.n} ${keyDimName(c, lang)}: ${toleranceText(c.dim, t, lang)}`,
     `${endText(c.dim.a, t, label)} – ${endText(c.dim.b, t, label)}`,
     stateText(c, t, lang)
   ]
