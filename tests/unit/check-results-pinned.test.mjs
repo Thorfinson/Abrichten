@@ -46,12 +46,16 @@ const models = () => {
 const statics = (p, payloadKg = 20) => { const { boards, options } = staticInputs(p); return simulateStatics(boards, { payloadKg, ...options }) }
 
 const PINNED = {
-  'statics small': '62151b257dbf498b',
-  'statics large': '92a6e863d83f21c4',
-  'statics large again': '92a6e863d83f21c4',
-  'statics nudged': '2549f9527e9803ce',
-  'statics loose': '12404f8e975feb38',
-  'statics large, empty': '2680019982a18850',
+  // decision 0405: each door, hung on its side by a joint at one edge, is held by a couple in that joint; it now hangs as a
+  // cantilever (the side carries one), the pull of its couple is shown, and what carries it is said net (6.2 kg, couple
+  // 217.2 kg, where it said 223.4 kg). Ratings and utilisation unchanged (before: 62151b257dbf498b, 92a6e863d83f21c4,
+  // 2549f9527e9803ce, 12404f8e975feb38, 2680019982a18850; the findings 605de33c43d44076, c8305977e5091db3)
+  'statics small': '9a77d42a9751fc2a',
+  'statics large': 'a8797e5023b0c06f',
+  'statics large again': 'a8797e5023b0c06f',
+  'statics nudged': '201ecdc22dcdb0ed',
+  'statics loose': '3231169ac227a32f',
+  'statics large, empty': '4ab37ec0c2eec750',
   // a build state has one field more, the parts that rest on a part not installed yet (decision 0339): empty in every
   // state of these models, and without it the fingerprints are those of before (3c12428ddf79f315, fd664b979fb0b189)
   'build states small': 'b6579ba551351548',
@@ -62,8 +66,8 @@ const PINNED = {
   'suggested order large': 'a11b829b5c2f311f',
   'insertion large': 'd09f80f94b98ab23',
   'reach large': 'c49b6f9391e42f81',
-  'findings large': '605de33c43d44076',
-  'findings nudged': 'c8305977e5091db3'
+  'findings large': '43569fe6919c0b01',
+  'findings nudged': '7210c5c8af796446'
 }
 
 test('the checks that cost a run give the results pinned before the work on their speed', () => {
