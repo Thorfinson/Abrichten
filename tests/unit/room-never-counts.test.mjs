@@ -108,6 +108,7 @@ const ALLOWED = {
   'utils/loadChanges.ts': 'reports what loading changed in it',
   // every text in German and English (decision 0418): a room element holds texts and their translations
   'utils/texts.ts': 'lists the room elements among the objects that hold texts, for their translations; counts nothing of the room',
+  'store/textActions.ts': 'finds and writes the texts of one room element and their translations (decision 0422); counts nothing of the room',
   'store/useProjectStore.ts': 'its store actions',
   'hooks/useRoomWords.ts': 'words for it in the window',
   'components/views3d/RoomGeometry3D.tsx': 'draws it',
