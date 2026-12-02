@@ -1976,29 +1976,43 @@ function layerResult(r: BoardStatic, k: Member, host: FeOutcome, index: number):
   return { ...worse, status: 'notChecked', notChecked: { reason: 'grain', grain: k.grainUse, ways: ways.map((w) => ({ along: along(w.grain), mm: k.raw[along(w.grain)], status: w.r.status })) } }
 }
 
-/** A layer's result from its share of the common moment (layerField), where that is worse than its own. */
+/**
+ * A layer's result with its share of the common moment (layerField) and the common sag, each where it is worse than its
+ * own: its utilisation is the higher of its own and its share, node by node, and its sag the common one where that is
+ * worse. Before, the share replaced its own utilisation also where it was lower, whenever the common sag was worse (N9 of
+ * the audit of 2 Dec 2026: a stone top with a load along a 40 mm overhang read 1.0 % where its own cantilever is 2.7 %).
+ */
 function layerOn(r: BoardStatic, k: Member, host: FeOutcome, lf: ReturnType<typeof layerField>): BoardStatic {
   if (!lf) return r
   const ownRatio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * r.deflectionLimit) : 0
-  if (lf.uMax <= r.uMax && host.ratio <= ownRatio) return r
+  const shareWorse = lf.uMax > r.uMax, sagWorse = host.ratio > ownRatio
+  if (!shareWorse && !sagWorse) return r
+  // the sag and its grid from the worse of the two; the utilisation the higher at each node where both are on one grid
+  const sagFrom = sagWorse ? lf.field : r.field
+  const oneGrid = r.field.u.length === lf.field.u.length && r.field.axes[1] === 'z'
+  const u = oneGrid ? Float32Array.from(lf.field.u, (v, n) => Math.max(v, r.field.u[n])) : (shareWorse ? lf.field.u : r.field.u)
+  const field: StaticField = { ...sagFrom, u }
   let sagMax = 0
-  for (let n = 0; n < lf.field.sag.length; n++) sagMax = Math.max(sagMax, lf.field.sag[n])
+  for (let n = 0; n < field.sag.length; n++) sagMax = Math.max(sagMax, field.sag[n])
   const na = lf.field.a.length
   const at = (n: number) => ({ x: lf.field.a[n % na], y: k.box.y1, z: lf.field.b[Math.floor(n / na)] })
+  const uMax = Math.max(r.uMax, lf.uMax)
+  const sag = sagWorse
+    ? { ratio: host.ratio, spanMm: host.spanMm, cantilever: host.cantilever, deflectionMm: host.deflectionMm, allowableDeflectionMm: host.allowableMm }
+    : { ratio: ownRatio, spanMm: r.spanMm, cantilever: r.cantilever, deflectionMm: r.deflectionMm, allowableDeflectionMm: r.allowableDeflectionMm }
   return {
     ...r,
     model: 'plate',
-    status: rateMember(lf.uMax, host.ratio, r.gammaM, limitsOf(r)),
-    field: lf.field,
-    uMax: lf.uMax,
-    maxAt: at(lf.uNode),
-    maxLocal: { a: lf.field.a[lf.uNode % na] - k.box.x0, b: lf.field.b[Math.floor(lf.uNode / na)] - k.box.z0 },
+    status: rateMember(uMax, sag.ratio, r.gammaM, limitsOf(r)),
+    field,
+    uMax,
+    ...(shareWorse ? { maxAt: at(lf.uNode), maxLocal: { a: lf.field.a[lf.uNode % na] - k.box.x0, b: lf.field.b[Math.floor(lf.uNode / na)] - k.box.z0 } } : {}),
     sagMax,
-    spanMm: host.spanMm,
-    cantilever: host.cantilever,
-    deflectionMm: host.deflectionMm,
-    allowableDeflectionMm: host.allowableMm,
-    minThicknessMm: minBeamThickness(r.thicknessMm, lf.uMax, r.gammaM, host.deflectionMm, host.allowableMm, r.totalLoadN > 0 ? (r.ownKg * GRAVITY) / r.totalLoadN : 0)
+    spanMm: sag.spanMm,
+    cantilever: sag.cantilever,
+    deflectionMm: sag.deflectionMm,
+    allowableDeflectionMm: sag.allowableDeflectionMm,
+    minThicknessMm: minBeamThickness(r.thicknessMm, uMax, r.gammaM, sag.deflectionMm, sag.allowableDeflectionMm, r.totalLoadN > 0 ? (r.ownKg * GRAVITY) / r.totalLoadN : 0)
   }
 }
 
