@@ -475,3 +475,95 @@ test('with the design entries beside the project, the lists, drawings and steps 
   assert.doesNotMatch(badCsv.split('\n')[0], /Prüfliste/)
   assert.match(await text(out, /_shop_drawings_.*\.html$|_werkstatt.*\.html$/i), /data-design-problem>Die Eintragsdatei/)
 })
+
+// ── One language for the set (spec 13, part P3c2; decision 0433) ────────────────────────────────────────────────────
+
+const { writeText } = await import('../../src/renderer/src/utils/texts.ts')
+const { releaseSnapshot } = await import('../../src/renderer/src/utils/release.ts')
+
+/**
+ * "Musterregal" with its texts stated as German and English beside each, by the app's own rule (utils/texts writeText):
+ * a person's English everywhere but the back panel's name, which has none, and the bottom's, which a script wrote and no
+ * person read
+ */
+function inTwoLanguages(base = musterregal()) {
+  const en = (kind, owner, path, text, by = 'person') => writeText(kind, owner, path, 'en', text, by === 'person' ? { by } : { by: 'script' }, 'de')
+  let p = en('project', { ...base, textLanguage: 'de' }, 'name', 'Sample shelf')
+  const names = { 'seite-l': 'Side left', 'seite-r': 'Side right', boden: 'Bottom', fach: 'Shelf board', leiste: 'Batten', kuehlschrank: 'Fridge' }
+  const a = p.assemblies[0]
+  const boards = a.boards.map((b) => (names[b.id] ? en('board', b, 'name', names[b.id], b.id === 'boden' ? 'script' : 'person') : b))
+  p = { ...p, assemblies: [{ ...en('assembly', a, 'name', 'Shelf'), boards }] }
+  p.assemblySteps = p.assemblySteps.map((s) => en('step', s, 'title', s.id === 's1' ? 'Carcass' : 'Shelf board'))
+  return validateProject(p)
+}
+
+test('--lang: the set in either language, each file says its language and what it printed in the other or unread', async (t) => {
+  const { dir, file } = await place(t, inTwoLanguages())
+  const manifests = {}
+  for (const lang of ['de', 'en']) {
+    const r = await exportDocuments(file, join(dir, lang), { lang, settings: LINES })
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    manifests[lang] = JSON.parse(await readFile(join(dir, lang, 'manifest.json'), 'utf8'))
+  }
+  const { de: mDe, en: mEn } = manifests
+  for (const [lang, m] of Object.entries(manifests)) {
+    assert.equal(m.lang, lang)
+    assert.deepEqual(m.texts, { language: 'de' }, 'the language the texts are written in')
+    for (const d of m.documents) {
+      assert.equal(d.lang, lang, `${d.file}: its language`)
+      assert.ok(d.texts === null || (Number.isInteger(d.texts.tagged) && Number.isInteger(d.texts.unread)), `${d.file}: counted, or said not to be`)
+    }
+  }
+  // what the drawings, the DXF, the plan set and the binder printed: in English the back panel in German with its tag,
+  // the bottom with "†"; in German nothing marked
+  const texts = (m, document) => m.documents.find((d) => d.document === document).texts
+  for (const document of ['shopDrawings', 'dxf', 'binder']) {
+    assert.deepEqual(texts(mEn, document), { tagged: 1, unread: 1 }, `${document} in English`)
+    assert.deepEqual(texts(mDe, document), { tagged: 0, unread: 0 }, `${document} in German`)
+  }
+  assert.deepEqual(texts(mEn, 'planSet'), { tagged: 0, unread: 0 }, 'the plan set names no part: its labels carry no tag')
+  const back = mEn.documents.find((d) => d.document === 'partDrawings' && d.part === 'Shelf 5')
+  assert.deepEqual(back.texts, { tagged: 1, unread: 0 }, 'the back panel\'s own sheet')
+  assert.match(back.file, /^Musterregal_shop_drawing_Shelf 5_draft\.html$/, 'the project\'s name as written, the part by its label in the language')
+  assert.ok(mDe.documents.some((d) => d.document === 'partDrawings' && d.part === 'Regal 5'))
+  // the documents themselves
+  const shop = (await read(join(dir, 'en'), mEn.documents.find((d) => d.document === 'shopDrawings').file)).toString('utf8')
+  assert.match(shop, /<h1>Sample shelf<\/h1>/)
+  assert.match(shop, />Bottom†<\/text>/)
+  assert.match(shop, /data-texts>Texts in English · 1 in the other language \[DE\] · 1 not read by a person \(†\)</)
+  const shopDe = (await read(join(dir, 'de'), mDe.documents.find((d) => d.document === 'shopDrawings').file)).toString('utf8')
+  assert.match(shopDe, />Boden<\/text>/)
+  assert.match(shopDe, /data-texts>Texte auf Deutsch</)
+  // the fingerprints and the release state do not depend on the language, nor on the translations
+  assert.equal(mEn.modelFingerprint, mDe.modelFingerprint)
+  assert.equal(mEn.releaseFingerprint, mDe.releaseFingerprint)
+  assert.equal(mEn.release.state, mDe.release.state)
+  const plain = documentSet(musterregal(), { ...defaultDocumentSettings(musterregal()), pictures: 'lines' }, { t: de, lang: 'de' }, ['planSet'])
+  assert.equal(mDe.modelFingerprint, plain.modelFingerprint)
+  assert.equal(mDe.releaseFingerprint, plain.releaseFingerprint)
+})
+
+test('a translation after a release voids it in no language; the set says released in both', async (t) => {
+  const p = musterregal()
+  const released = { ...p, release: { at: '2026-02-03T11:00:00.000Z', ...releaseSnapshot(p) } }
+  const { dir, file } = await place(t, inTwoLanguages(released))
+  for (const lang of ['de', 'en']) {
+    const r = await exportDocuments(file, join(dir, lang), { lang, only: ['shopDrawings', 'binder'], settings: LINES })
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    const m = JSON.parse(await readFile(join(dir, lang, 'manifest.json'), 'utf8'))
+    assert.equal(m.release.state, 'released', lang)
+    for (const d of m.documents) assert.doesNotMatch(d.file, /draft|Entwurf/, d.file)
+  }
+})
+
+test('a project that states no language: every file counted at nothing, the documents as before', async (t) => {
+  const { dir, file } = await place(t)
+  const r = await exportDocuments(file, join(dir, 'en'), { lang: 'en', only: ['shopDrawings', 'dxf', 'planSet', 'binder'], settings: LINES })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  const m = JSON.parse(await readFile(join(dir, 'en', 'manifest.json'), 'utf8'))
+  assert.deepEqual(m.texts, { language: null })
+  for (const d of m.documents) {
+    assert.deepEqual(d.texts, { tagged: 0, unread: 0 }, d.file)
+    assert.doesNotMatch((await read(join(dir, 'en'), d.file)).toString('utf8'), /data-texts|\[DE\]|†/, d.file)
+  }
+})

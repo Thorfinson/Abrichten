@@ -111,7 +111,7 @@ test('one rule decides what is sawn, and every sheet output asks it', async () =
     assert.match(await readFile(join(ROOT, f), 'utf8'), /\bisSawn\b/, `${f} asks isSawn`)
   }
   assert.match(await readFile(join(ROOT, 'components/panels/CuttingList.tsx'), 'utf8'), /\bcutList\(project,/, 'the cut list panel lists what utils/cutListDocument gives')
-  assert.match(await readFile(join(ROOT, 'components/panels/ShopDrawingsPanel.tsx'), 'utf8'), /\bdrawnParts\(project\)/, 'the shop drawings panel counts the parts utils/binderDrawings draws')
+  assert.match(await readFile(join(ROOT, 'components/panels/ShopDrawingsPanel.tsx'), 'utf8'), /\bdrawnParts\(project\b/, 'the shop drawings panel counts the parts utils/binderDrawings draws')
   // the role list names the role, so a script or the AI can set it
   const { BOARD_ROLES } = await import('../../src/renderer/src/types/furniture.ts')
   assert.ok(BOARD_ROLES.includes('bought'))

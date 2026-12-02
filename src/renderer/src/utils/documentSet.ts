@@ -1,4 +1,4 @@
-import type { Project } from '../types/furniture'
+import type { Lang, Project } from '../types/furniture'
 import { BINDER_SECTIONS, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from './binder'
 import type { BarSettings } from './barCutting'
 import { workshopOf } from './workshopSettings'
@@ -26,6 +26,8 @@ import { safeFileName } from './changedFile'
 import type { SheetGrain } from './nesting'
 import type { DesignFinding } from './findings'
 import { DEFAULT_FINDINGS_SETTINGS, findingsFileName, findingsHtml, findingsOfProject, type FindingsSettings } from './findingsDocument'
+import { printTextsOf, type PrintTexts } from './textMarks'
+import { textsOf } from './texts'
 
 type SheetGrainSetting = SheetGrain
 const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
@@ -40,6 +42,10 @@ const SHEET_GRAINS_OK: SheetGrainSetting[] = ['width', 'height']
  * day) are the panels' fields; missing ones take the panels' start values. The sheet size, kerf, rotation and grain and
  * the bar length, kerf and trim start at the project's workshop settings (Project.workshopSettings, decision 0265), as in
  * every panel; a script may still name others.
+ *
+ * A set is in one language (spec 13, decision 0433): its words and every text a person wrote in it. Each document says
+ * its texts through a resolver of its own (utils/textMarks printTextsOf), handed to its builder, which counts what it
+ * printed in the other language and with "†"; the set names, per file, its language and those counts.
  */
 
 /** The documents a set holds, as `--only` names them */
@@ -244,7 +250,7 @@ export interface BinderFields {
   notes?: PartNotesInput
 }
 
-/** The binder's options as its panel gives them */
+/** The binder's options as its panel gives them (the binder says the workshop's lines in its own texts: utils/binder) */
 export function binderOptions(project: Project, f: BinderFields, t: T, lang: 'de' | 'en'): BinderOptions {
   return {
     sections: f.sections, date: f.date, sheet: f.sheet, bars: f.bars,
@@ -274,13 +280,14 @@ export const binderSectionsNote = (sections: readonly BinderSection[]): string |
  * layout's "print all sheets" and the set's nesting document, from one builder. At the project's workshop settings
  * (decision 0265) unless a script names another sheet.
  */
-export function nestingPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark; date: Date; rows: RowSettings; sheet?: BinderOptions['sheet'] }): string {
+export function nestingPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark; date: Date; rows: RowSettings; sheet?: BinderOptions['sheet']; tx?: PrintTexts }): string {
   const w = workshopOf(project)
   const options = binderOptions(project, { sections: ['nesting'], date: ctx.date, sheet: ctx.sheet ?? w.sheet, bars: w.bars, rows: ctx.rows, planSections: [], revision: '' }, ctx.t, ctx.lang)
-  return binderHtml(project, options, { t: ctx.t, lang: ctx.lang, release: ctx.release })
+  return binderHtml(project, options, { t: ctx.t, lang: ctx.lang, release: ctx.release, ...(ctx.tx ? { tx: ctx.tx } : {}) })
 }
 
 /** "Regal_nesting_Entwurf.html", as a script names the print of the whole sheet layout */
+// text-ok: a file name: the project's name as written, whatever the language of the document
 export const nestingPrintFileName = (project: Pick<Project, 'name'>, ctx: { t: T; release: ReleaseMark }): string => markFileName(`${project.name}_nesting.html`, ctx.release, ctx.t)
 
 // ── The bar plan as a print ──────────────────────────────────────────────────
@@ -290,10 +297,10 @@ export const nestingPrintFileName = (project: Pick<Project, 'name'>, ctx: { t: T
  * the set's bar plan document, from one builder (decision 0383). At the project's workshop settings (decision 0265)
  * unless a script names other bars.
  */
-export function barPlanPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark; date: Date; rows: RowSettings; bars?: BarSettings }): string {
+export function barPlanPrintHtml(project: Project, ctx: { t: T; lang: 'de' | 'en'; release: ReleaseMark; date: Date; rows: RowSettings; bars?: BarSettings; tx?: PrintTexts }): string {
   const w = workshopOf(project)
   const options = binderOptions(project, { sections: ['bars'], date: ctx.date, sheet: w.sheet, bars: ctx.bars ?? w.bars, rows: ctx.rows, planSections: [], revision: '' }, ctx.t, ctx.lang)
-  return binderHtml(project, options, { t: ctx.t, lang: ctx.lang, release: ctx.release })
+  return binderHtml(project, options, { t: ctx.t, lang: ctx.lang, release: ctx.release, ...(ctx.tx ? { tx: ctx.tx } : {}) })
 }
 
 // ── The whole set ────────────────────────────────────────────────────────────
@@ -304,12 +311,38 @@ export interface DocumentFile {
   document: DocumentKind
   format: 'csv' | 'html' | 'svg' | 'dxf' | 'md'
   content: string
+  /** the language of its words and texts: the set's (spec 13) */
+  lang: Lang
+  /** what it printed of the project's texts (spec 13): how many in the other language, with their tag, and how many
+   *  with "†", no person having read them; null where its builder did not say its texts through the set's resolver,
+   *  so the set cannot count them (the decisions log, the sheets and diagrams of a layout) */
+  texts: DocumentTexts | null
   /** false: no workshop document, so it carries no release mark and no draft word in its name (the decisions log) */
   releaseMark?: false
   /** the part a per-part file is about, by label */
   part?: string
   /** a sheet of the layout: material, thickness and number */
   sheet?: { material: string; thickness: number; n: number }
+}
+
+/** What a document printed of the project's texts (utils/textMarks PrintTally): in the other language with their tag,
+ *  and with "†" (written by a script or the assistant, read by no person) */
+export interface DocumentTexts { tagged: number; unread: number }
+
+/**
+ * A print's resolver for one document of the set (utils/textMarks printTextsOf), and what it counted: null until a text
+ * is said through it — a builder that makes its own resolver leaves it unused, and the set then says it did not count
+ * (unknown is not zero).
+ */
+export function countedTexts(project: Pick<Project, 'textLanguage'>, lang: Lang): { tx: PrintTexts; texts: () => DocumentTexts | null } {
+  const base = printTextsOf(project, lang)
+  let said = false
+  const say = <A extends unknown[], R>(f: (...a: A) => R) => (...a: A): R => { said = true; return f(...a) }
+  const tx = Object.assign(say((...a: Parameters<PrintTexts>) => base(...a)), {
+    lang: base.lang, textLanguage: base.textLanguage, shown: base.shown, matches: base.matches, pair: base.pair, tally: base.tally,
+    print: say(base.print), printPair: say(base.printPair)
+  }) as PrintTexts
+  return { tx, texts: () => { if (!said) return null; const { tagged, unread } = base.tally(); return { tagged, unread } } }
 }
 
 export interface DocumentSetContext {
@@ -340,6 +373,9 @@ export interface DocumentSet {
   releaseFingerprint: string
   /** the plan set's revision as the set writes it */
   planRevision: { n: number; printed: boolean }
+  /** the language the project's texts are written in (Project.textLanguage); null: not stated, every text is printed as
+   *  written */
+  textLanguage: Lang | null
   /** what the set says about itself: the pictures, documents with nothing in them */
   notes: string[]
 }
@@ -352,15 +388,23 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const want = (k: DocumentKind): boolean => only.includes(k)
   const files: DocumentFile[] = []
   const notes: string[] = []
-  const add = (f: Omit<DocumentFile, 'file'> & { file: string }): void => { files.push(f) }
+  // a document with the texts it counted (`counted`: the resolver it said them through; none: not counted)
+  const add = (f: Omit<DocumentFile, 'lang' | 'texts'>, counted?: { texts: () => DocumentTexts | null }): void => {
+    files.push({ ...f, lang, texts: counted?.texts() ?? null })
+  }
+  // each document's own resolver: its texts counted apart from the others'
+  const texts = (): { tx: PrintTexts; texts: () => DocumentTexts | null } => countedTexts(project, lang)
   const base = { t, lang, release }
   const named = { t, release }
+  // the words of a builder with a document's resolver, for the builders that take one (each part of spec 13 its own)
+  const withTexts = <W extends object>(words: W, c: { tx: PrintTexts }): W & { tx: PrintTexts } => ({ ...words, tx: c.tx })
 
   if (want('cutList')) {
     const list = cutList(project, settings.cutList, t, lang, ctx.notes)
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
-    add({ file: cutListFileName(project, 'csv', named), document: 'cutList', format: 'csv', content: cutListCsv(project, list, c) })
-    add({ file: cutListFileName(project, 'html', named), document: 'cutList', format: 'html', content: cutListPrintHtml(project, list, c) })
+    const csv = texts(), html = texts()
+    add({ file: cutListFileName(project, 'csv', named), document: 'cutList', format: 'csv', content: cutListCsv(project, list, withTexts(c, csv)) }, csv)
+    add({ file: cutListFileName(project, 'html', named), document: 'cutList', format: 'html', content: cutListPrintHtml(project, list, withTexts(c, html)) }, html)
   }
 
   const revision = planSetRevision(project, date, t, lang)
@@ -371,8 +415,9 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   })
   if (want('barPlan')) {
     // the bar plan as its panel exports and prints it (decision 0383): the CSV, and the binder's section printed alone
-    add({ file: barPlanFileName(project, 'csv', named), document: 'barPlan', format: 'csv', content: barPlanCsv(project, barPlan(project, settings.bars, t), { ...base, csvDelimiter: settings.csvDelimiter }) })
-    add({ file: barPlanFileName(project, 'html', named), document: 'barPlan', format: 'html', content: barPlanPrintHtml(project, { ...base, date, rows: settings.rows, bars: settings.bars }) })
+    const csv = texts(), html = texts()
+    add({ file: barPlanFileName(project, 'csv', named), document: 'barPlan', format: 'csv', content: barPlanCsv(project, barPlan(project, settings.bars, t), withTexts({ ...base, csvDelimiter: settings.csvDelimiter }, csv)) }, csv)
+    add({ file: barPlanFileName(project, 'html', named), document: 'barPlan', format: 'html', content: barPlanPrintHtml(project, { ...base, date, rows: settings.rows, bars: settings.bars, tx: html.tx }) }, html)
   }
 
   if (want('nesting')) {
@@ -380,14 +425,16 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
     if (sheets.length === 0) notes.push('nesting: no sheet (no sheet parts that count, or no usable sheet size)')
     for (const s of sheets) add({ file: s.fileName, document: 'nesting', format: 'svg', content: s.svg, sheet: { material: s.group.materialName, thickness: s.group.thickness, n: s.sheetIndex + 1 } })
     // every sheet in one print, as the sheet layout's "print all sheets" makes it
-    if (sheets.length) add({ file: nestingPrintFileName(project, named), document: 'nesting', format: 'html', content: nestingPrintHtml(project, { t, lang, release, date, rows: settings.rows, sheet: settings.sheet }) })
+    const print = texts()
+    if (sheets.length) add({ file: nestingPrintFileName(project, named), document: 'nesting', format: 'html', content: nestingPrintHtml(project, { t, lang, release, date, rows: settings.rows, sheet: settings.sheet, tx: print.tx }) }, print)
   }
 
   const plan = collectDrillings(project, settings.rows)
   if (want('drillingList')) {
-    add({ file: drillingListFileName(project, named), document: 'drillingList', format: 'csv', content: drillingListCsv(project, plan, { ...base, csvDelimiter: settings.csvDelimiter }) })
+    const csv = texts(), html = texts()
+    add({ file: drillingListFileName(project, named), document: 'drillingList', format: 'csv', content: drillingListCsv(project, plan, withTexts({ ...base, csvDelimiter: settings.csvDelimiter }, csv)) }, csv)
     // the list as the drilling panel prints it, grouped by part
-    add({ file: drillingListPrintFileName(project, named), document: 'drillingList', format: 'html', content: drillingListPrintHtml(project, plan, base) })
+    add({ file: drillingListPrintFileName(project, named), document: 'drillingList', format: 'html', content: drillingListPrintHtml(project, plan, withTexts(base, html)) }, html)
   }
   if (want('drillingDiagrams')) {
     const diagrams = drillingDiagramFiles(project, plan, base)
@@ -397,39 +444,58 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
 
   const workshop = workshopOutput(project, t, lang, settings.rows)
   const drawing = { lang, t, workshop, release, date, ...(ctx.notes ? { notes: ctx.notes } : {}) }
-  if (want('shopDrawings')) add({ file: shopDrawingsFileName(project, named), document: 'shopDrawings', format: 'html', content: shopDrawingsHtml(project, drawing) })
+  if (want('shopDrawings')) {
+    const all = texts()
+    add({ file: shopDrawingsFileName(project, named), document: 'shopDrawings', format: 'html', content: shopDrawingsHtml(project, { ...drawing, tx: all.tx }) }, all)
+  }
   if (want('partDrawings')) {
-    for (const p of drawnParts(project)) add({ file: shopDrawingsFileName(project, named, p), document: 'partDrawings', format: 'html', content: shopDrawingsHtml(project, drawing, p.id), part: p.label })
+    // each part's sheet by its label in the set's language (its file name too)
+    for (const p of drawnParts(project, textsOf(project, lang))) {
+      const one = texts()
+      add({ file: shopDrawingsFileName(project, named, p), document: 'partDrawings', format: 'html', content: shopDrawingsHtml(project, { ...drawing, tx: one.tx }, p.id), part: p.label }, one)
+    }
   }
 
-  if (want('dxf')) add({ file: dxfFileName(project, 'cutList', named), document: 'dxf', format: 'dxf', content: dxfDocument(project, { ...base, rows: settings.rows }) })
+  if (want('dxf')) {
+    const dxf = texts()
+    add({ file: dxfFileName(project, 'cutList', named), document: 'dxf', format: 'dxf', content: dxfDocument(project, { ...base, rows: settings.rows, tx: dxf.tx }) }, dxf)
+  }
 
   if (want('orderList')) {
     const s = settings.sheet
     const list = orderList(project, { ...DEFAULT_ORDER_SETTINGS, sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, sheetGrain: s.grain, bars: settings.bars, groupBy: settings.order.groupBy }, lang, ctx.notes)
     const fields: OrderFields = orderFieldsOf(list)
     const c = { ...base, csvDelimiter: settings.csvDelimiter }
-    add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, c) })
-    add({ file: orderListFileName(project, 'html', named), document: 'orderList', format: 'html', content: orderListPrintHtml(project, list, fields, c) })
+    const csv = texts(), html = texts()
+    add({ file: orderListFileName(project, 'csv', named), document: 'orderList', format: 'csv', content: orderListCsv(list, fields, withTexts(c, csv)) }, csv)
+    add({ file: orderListFileName(project, 'html', named), document: 'orderList', format: 'html', content: orderListPrintHtml(project, list, fields, withTexts(c, html)) }, html)
   }
 
   if (want('findings')) {
     // every check worked out for the project as it is; every finding, whatever its severity
     const list = findingsOfProject(project, t, lang, settings.findings, ctx.designFindings ?? null)
-    add({ file: findingsFileName(project, named), document: 'findings', format: 'html', content: findingsHtml(project, list, list.findings, base) })
+    const html = texts()
+    add({ file: findingsFileName(project, named), document: 'findings', format: 'html', content: findingsHtml(project, list, list.findings, withTexts(base, html)) }, html)
   }
 
   const lines = (): InstructionImages => assemblyLinePictures(project, planAssembly(project), t('montage.linePicture'))
   const drawn = settings.pictures === 'render' || (settings.pictures === 'auto' && ctx.images)
   const pictures = (): InstructionImages | undefined => drawn ? ctx.images : settings.pictures === 'none' ? undefined : lines()
-  if (want('instruction')) add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, { ...base, images: pictures(), ...(ctx.designSteps ? { design: ctx.designSteps } : {}) }) })
+  if (want('instruction')) {
+    const html = texts()
+    add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, withTexts({ ...base, images: pictures(), ...(ctx.designSteps ? { design: ctx.designSteps } : {}) }, html)) }, html)
+  }
 
   if (want('planSet')) {
-    add({ file: markFileName(`${project.name}_plan_set.html`, release, t), document: 'planSet', format: 'html', content: planSetHtml(project, planSetSpecs(settings.planSections), { t, lang, release, revision: revision.line }) })
+    const html = texts()
+    // text-ok: a file name: the project's name as written, whatever the language of the documents
+    add({ file: markFileName(`${project.name}_plan_set.html`, release, t), document: 'planSet', format: 'html', content: planSetHtml(project, planSetSpecs(settings.planSections), { t, lang, release, revision: revision.line, tx: html.tx }) }, html)
   }
   if (want('binder')) {
     const images = settings.binderSections.includes('assembly') ? pictures() : undefined
-    add({ file: markFileName(`${project.name}_binder.html`, release, t), document: 'binder', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(settings.binderSections, images), t, lang), base) })
+    const html = texts()
+    // text-ok: a file name: the project's name as written, whatever the language of the documents
+    add({ file: markFileName(`${project.name}_binder.html`, release, t), document: 'binder', format: 'html', content: binderHtml(project, binderOptions(project, binderFields(settings.binderSections, images), t, lang), { ...base, tx: html.tx }) }, html)
     const said = binderSectionsNote(settings.binderSections)
     if (said) notes.push(said)
   }
@@ -452,6 +518,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
     modelFingerprint: modelFingerprint(project),
     releaseFingerprint: releaseSnapshot(project).fingerprint,
     planRevision: { n: revision.n, printed: revision.printed },
+    textLanguage: project.textLanguage === 'de' || project.textLanguage === 'en' ? project.textLanguage : null,
     notes
   }
 }

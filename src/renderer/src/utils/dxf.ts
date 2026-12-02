@@ -25,9 +25,12 @@ export interface DxfWords {
   grainRequired?: string
   /** A cutout that is cut back or not built (geometry cutoutWarnings), as one line */
   cutoutWarning?: (w: { n: number; problem: CutoutProblem; other?: number }) => string
-  /** What a cutout is for ("für Steckdose", utils/roomText cutoutPurposeText, spec 07); without it the
+  /** What a cutout of a part is for ("für Steckdose", utils/roomText cutoutPurposeText, spec 07); without it the
    *  cutout's own purpose is written as it is */
-  cutoutPurpose?: (c: BoardCutout) => string | undefined
+  cutoutPurpose?: (c: BoardCutout, board: Board) => string | undefined
+  /** A part's name as the DXF says it: in the document's language, with its tag where it has none there (spec 13,
+   *  utils/dxfDocument); without it, as the file holds it */
+  partName?: (board: Board) => string
 }
 const ENGLISH: DxfWords = {
   edge: (name) => name,
@@ -51,6 +54,9 @@ export interface DxfOptions {
   customMaterials?: Material[]
   /** Drillings, the machining the joints ask for, and the lines of text below each part (spec 05, 08) */
   workshop?: DxfWorkshop
+  /** The document's head lines (spec 13: the language of its texts and what it marked, what "†" means), asked for once
+   *  every part is written: as comments (group 999) at the top and as text above the parts. None: nothing is added. */
+  head?: () => string[]
 }
 
 /** The layers of the DXF with their ACI colours (7 white/black, 4 cyan, 2 yellow, 1 red, 3 green, 5 blue, 6 magenta, 30 orange).
@@ -126,6 +132,8 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
 
   const GAP = 50
   let offsetX = 0
+  // the height of the tallest part: the head lines stand above it
+  let top = 0
   const polyline = (layer: string, pts: [number, number][]): void => {
     lines.push('0', 'POLYLINE', '8', layer, '66', '1', '70', '1')
     for (const [px, py] of pts) {
@@ -196,7 +204,8 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
 
     // ── What a cutout is for (TEXT layer, no cut; spec 07): written into it ──
     for (const c of cuts) {
-      const purpose = words.cutoutPurpose ? words.cutoutPurpose(c) : c.purpose
+      // text-ok: without the document's words (a caller that names no language), the purpose as written
+      const purpose = words.cutoutPurpose ? words.cutoutPurpose(c, board) : c.purpose
       if (!purpose) continue
       const s = cutoutOnSheet(drawing, c)
       lines.push('0', 'TEXT', '8', 'TEXT')
@@ -287,8 +296,9 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     const label = labels?.get(board.id) // part-name-ok: the label goes in front of the name below
     const edges = banded.map((e) => `${e.key.toUpperCase()} ${words.edge(e.room)}`).join(', ')
     const grainNote = dims.grain === 'thickness' ? `  ${words.grainThickness}` : dims.grainRequired ? `  ${words.grainRequired ?? ENGLISH.grainRequired}` : ''
-    // part-name-ok: the label stands in front of the name
-    lines.push('1', dxfText(`${label ? `${label}  ` : ''}${board.name}  ${dims.length}x${dims.width}x${dims.thickness}mm${edges ? `  ${edges}` : ''}${grainNote}`))
+    // text-ok: without the document's words (no language named), the name as written; part-name-ok: the label stands in front of it
+    const name = words.partName ? words.partName(board) : board.name
+    lines.push('1', dxfText(`${label ? `${label}  ` : ''}${name}  ${dims.length}x${dims.width}x${dims.thickness}mm${edges ? `  ${edges}` : ''}${grainNote}`))
     // a cutout a resize cut back or left out: said below the part, not only left out of the outline
     const warnings = cutoutWarnings(board).map(words.cutoutWarning ?? ENGLISH.cutoutWarning!)
     if (warnings.length) {
@@ -301,11 +311,18 @@ export function exportDxf(boards: Board[], labels?: Map<string, string>, words: 
     const extra = workshop.lines?.get(board.id) ?? []
     extra.forEach((l, i) => text(x0 + 4, -24 - i * 8, 5, l))
 
+    top = Math.max(top, H)
     offsetX += W + GAP
   }
+
+  // the document's head lines, once every part has said its texts: as text above the tallest part, and as comments
+  const head = (options.head?.() ?? []).filter(Boolean)
+  head.forEach((l, i) => {
+    lines.push('0', 'TEXT', '8', 'TEXT', '10', '0.000', '20', (top + 20 + (head.length - 1 - i) * 12).toFixed(3), '30', '0.0', '40', '8', '1', dxfText(l))
+  })
 
   lines.push('0', 'ENDSEC')
   lines.push('0', 'EOF')
 
-  return lines.join('\n')
+  return [...head.flatMap((l) => ['999', dxfText(l)]), ...lines].join('\n')
 }
