@@ -1187,8 +1187,9 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     pairs.set(key, { a: lo, b: hi, region, gap, why })
     members[a].joints.push(region)
     members[b].joints.push(region)
-    if (bracesAcross(members[a], members[b], j)) members[a].braces.push(region)
-    if (bracesAcross(members[b], members[a], j)) members[b].braces.push(region)
+    // a part that carries nothing braces nothing (decision 0410): it holds no other part sideways against buckling
+    if (!members[b].raw.carriesNothing && bracesAcross(members[a], members[b], j)) members[a].braces.push(region)
+    if (!members[a].raw.carriesNothing && bracesAcross(members[b], members[a], j)) members[b].braces.push(region)
   }
   if (pairs.size === 0) return
 
@@ -3038,7 +3039,8 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
       // a part that carries nothing is no standing ground against tipping (decision 0220)
       floor: m.supports.some((s) => s.kind === 'floor') && !m.raw.carriesNothing ? footprint(m.box) : null,
       onWall: m.supports.some((s) => s.by === WALL), turned, wallFixings: m.raw.wallFixings ?? [],
-      thickness: WORLD_AXIS[m.face.thicknessAxis], ...(d ? { diagonal: d } : {}), heldTo: heldTo.get(m.raw.id) ?? []
+      // a part that carries nothing braces nothing either (decision 0410): it is never what keeps the piece from racking
+      thickness: WORLD_AXIS[m.face.thicknessAxis], ...(d ? { diagonal: d } : {}), heldTo: m.raw.carriesNothing ? [] : heldTo.get(m.raw.id) ?? []
     }
   })
   const links: [string, string][] = members.flatMap((m) => m.supports.filter((s) => s.by >= 0).map((s): [string, string] => [m.raw.id, members[s.by].raw.id]))

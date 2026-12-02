@@ -142,3 +142,28 @@ test('the list of findings says both: what lies on a facing, and the guess', () 
   assert.deepEqual(marked.filter((f) => f.key.startsWith('statics:onIdle')).map((f) => [f.severity, f.text]), [['info', 'boden liegt auf blende auf – das trägt nichts und zählt nicht als Auflager']])
   assert.equal(marked.filter((f) => f.key.startsWith('statics:facing')).length, 0)
 })
+
+test('0410: a part that carries nothing braces nothing: not the piece against racking, not a panel against buckling', () => {
+  // four posts with a back of 5 mm HDF nailed to the two back posts: it braces the front plane; marked, it does not
+  // (before: "braced by back" with the mark too)
+  const post = (id, x, z) => board(id, 40, 800, 40, [x, 0, z], { materialId: 'fichte', grainDirection: 'height' })
+  const nails = [{ id: 'n', type: 'nail', diameter: 1.6, length: 30, quantity: 8, headType: 'flat', material: 'steel' }]
+  const frame = (mark) => {
+    const back = board('back', 800, 780, 5, [0, 0, -5], { materialId: 'hdf', role: 'back', ...(mark ? { carriesNothing: true } : {}) })
+    const boards = [post('pBL', 0, 0), post('pBR', 760, 0), post('pFL', 0, 460), post('pFR', 760, 460),
+      board('rB', 720, 40, 40, [40, 760, 0], { materialId: 'fichte' }), board('rF', 720, 40, 40, [40, 760, 460], { materialId: 'fichte' }),
+      board('top', 800, 18, 500, [0, 800, 0], { grainDirection: 'width' }), back]
+    const joints = [joint('rB', 'pBL'), joint('rB', 'pBR'), joint('rF', 'pFL'), joint('rF', 'pFR'), joint('top', 'pBL'), joint('top', 'pBR'), joint('top', 'pFL'), joint('top', 'pFR'),
+      { ...joint('back', 'pBL'), type: 'butt', fasteners: nails }, { ...joint('back', 'pBR'), type: 'butt', fasteners: nails }]
+    return run(boards, joints)
+  }
+  const front = (s) => s.stability.pieces[0].racking.find((r) => r.plane === 'front')
+  assert.deepEqual(front(frame(false)).by, ['back'])
+  assert.deepEqual(front(frame(true)).by, [])
+  assert.equal(front(frame(true)).status, 'notChecked')
+  // a tall thin panel with a batten across its face at mid height: the batten braces it against buckling; marked, not
+  const panel = board('panel', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  const batten = (mark) => board('batten', 600, 40, 20, [0, 980, 106], { materialId: 'fichte', ...(mark ? { carriesNothing: true } : {}) })
+  const u = (mark) => run([panel, batten(mark)], [{ ...joint('panel', 'batten'), type: 'glued', fasteners: [] }]).results.get('panel').uMax
+  assert.ok(u(true) > u(false), `${u(true)} marked, ${u(false)} not`)
+})
