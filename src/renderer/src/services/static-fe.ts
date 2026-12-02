@@ -3,8 +3,8 @@ import { solvePlate, isotropicRigidity, orthotropicRigidity, plateMoments, type 
 import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type PlaneMaterial } from '../utils/fe/planeStress'
 import { buildLines, ELEMENTS_ALONG_LONGEST, MIN_ELEMENT_MM } from '../utils/fe/grid'
 import { alongSections, uprightSections, type LevelForce, type SpanForce } from '../utils/fe/sections'
-import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
-import { grainDependent, timberValues } from '../data/materials'
+import { DEFLECTION_LIMITS, columnUtilisation, type ColumnCheck, type DeflectionLimits } from './static-calc'
+import { columnCurve, grainDependent, longTermFactors, timberValues } from '../data/materials'
 
 /*
  * The finite-element model of one board in the load simulation (services/static-sim.ts):
@@ -135,6 +135,11 @@ export interface FeOutcome {
   reactions: { support: number; rect: Rect; y: number; F: number }[]
   /** Standing boards: solved with a fastened base (StandingInput.fastened) */
   fastened?: boolean
+  /**
+   * Standing boards checked for buckling: the column it was checked as (static-calc ColumnCheck, decision 0400), for the
+   * minimum-thickness advice to read the same rule at another thickness
+   */
+  column?: ColumnCheck
   /** How its joints held it (JointMode) */
   jointMode?: JointMode
   /**
@@ -1575,23 +1580,42 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   if (!res) return null
   const held = markJoints(res.held, cover, inp.supports)
 
-  // Euler buckling, pinned at both ends of its longest unbraced stretch (the whole height
-  // unless joints along it brace the panel); shown over that stretch as its first mode,
-  // sin(π·s/L), on top of the stress field. A stretch shorter than BRACED_GAP thicknesses
-  // counts as braced throughout.
-  let uBuckling = 0
-  const [g0, g1] = inp.bucklingGap ?? [box.y0, box.y1]
-  const gap = g1 - g0
-  const tb = inp.bucklingT ?? t
-  if (inp.bucklingN !== null && inp.bucklingN > 0 && gap > BRACED_GAP * tb) {
-    const nCrit = (Math.PI ** 2 * props.Eb * ((La * tb ** 3) / 12)) / (gap * gap)
-    uBuckling = inp.bucklingN / nCrit
-  }
-  const modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
   // the moments blocks fixed to its side bring (EnteringLoad.moment, decision 0313): bending about the axis across its plane,
   // over its section across its length (a post: its width), taken in full everywhere and added to what the grid reads there:
   // a board has no sideways support in this model that would share it, so this is the safe side
   const moment = inp.received.reduce((sum, l) => sum + Math.abs(l.moment ?? 0), 0)
+  // Buckling as a column of EN 1995-1-1 6.3.2 (decision 0400), pinned at both ends of its longest unbraced stretch (the
+  // whole height unless joints along it brace the panel), under all the load it carries, together with the bending in its
+  // plane of what acts off its axis there (6.23, 6.24; static-calc columnUtilisation). Shown over that stretch as its first
+  // mode, sin(π·s/L), on top of the stress field. A stretch shorter than BRACED_GAP thicknesses counts as braced throughout.
+  let uBuckling = 0
+  let asColumn: ColumnCheck | undefined
+  const [g0, g1] = inp.bucklingGap ?? [box.y0, box.y1]
+  const gap = g1 - g0
+  const tb = inp.bucklingT ?? t
+  if (inp.bucklingN !== null && inp.bucklingN > 0 && gap > BRACED_GAP * tb) {
+    // the moment in its plane over the stretch, by statics from the forces on it (utils/fe/sections), where it is a column
+    // (narrower than it is high); the moment blocks fixed to its side bring, in full
+    let M = moment
+    if (La < H) {
+      const within = (p: number): number => Math.min(La, Math.max(0, p))
+      const forces: LevelForce[] = loads.filter((l) => l.F !== 0).map((l) => ({ a: (within(l.a0) + within(l.a1)) / 2, b: l.b, F: l.F }))
+      for (let n = 0; n < res.R.length; n++) if (res.R[n] !== 0) forces.push({ a: xa[n % na], b: xb[Math.floor(n / na)], F: -res.R[n] })
+      const cut = uprightSections(xb, H, La / 2, forces, inp.weightN)
+      let inStretch = 0
+      for (let j = 0; j < nb; j++) if (box.y0 + xb[j] >= g0 - TOL && box.y0 + xb[j] <= g1 + TOL) inStretch = Math.max(inStretch, cut.M[0][j], cut.M[1][j])
+      M += inStretch
+    }
+    const curve = columnCurve(inp.material), { kmod, kdef } = longTermFactors(inp.material)
+    asColumn = {
+      N: inp.bucklingN, M, La, t, tb, length: gap, fc: props.fb.c, fm: props.fb.t,
+      // λ_rel from the characteristic values: f_c,k / E_0,05, the strength without k_mod, the modulus without creep
+      fckOverE05: props.fb.c / kmod / (curve.e05Share * props.Eb * (1 + kdef)),
+      beta: curve.beta, lambda0: curve.lambda0, km: curve.km
+    }
+    uBuckling = columnUtilisation(asColumn)
+  }
+  const modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
   const uMoment = moment > 0 ? moment / ((t * Math.min(La, H) ** 2) / 6) / (H >= La ? props.fb.t : props.fa.t) : 0
   const nodes = na * nb
   // where a narrow load enters: its stresses towards the cells' centres, not at their corners (loadNodes, S14), and on the
@@ -1683,6 +1707,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     ratio: s.ratio, deflectionMm: s.deflectionMm, allowableMm: s.allowableMm, spanMm: s.spanMm, cantilever: s.cantilever,
     reactions,
     ...(couples ? { couples } : {}),
+    ...(asColumn ? { column: asColumn } : {}),
     fastened: inp.fastened === true
   }
 }

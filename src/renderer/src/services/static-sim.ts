@@ -1655,7 +1655,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
   const selfShare = base.totalLoadN > 0 ? (base.ownKg * GRAVITY) / base.totalLoadN : 0
   const minThicknessMm = m.lying
     ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
-    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
+    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm, selfShare, fe.column)
   return {
     result: {
       ...base,
