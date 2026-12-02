@@ -1,10 +1,10 @@
 import type { Assembly, Lang, Project, TextDoor, TranslatedText, Translations } from '../types/furniture'
 import {
   LOADER_DEFAULTS, PROJECT_OWNERS, TEXT_LANGS, baseOf, cleanText, confirmTexts, isLang, isQuote, listTexts, sameText,
-  setTextBase, shownText, textAt, textHash, textOwners, textPattern, textRule, textSides, unreadAfter, writeText,
+  setTextBase, shownText, textAt, textHash, textOwners, textPattern, textRule, textSides, textsOf, unreadAfter, writeText,
   type TextHolder, type TextOwner, type TextRow, type TextState, type TextWriter
 } from '../utils/texts'
-import { cleanShortName, defaultShortName, MAX_STORED_SHORT_NAME, partLabels, partTitle } from '../utils/partLabel'
+import { cleanShortName, defaultShortName, MAX_STORED_SHORT_NAME, partLabels, partTitle, shortNameIn } from '../utils/partLabel'
 import type { TextWriterKind } from './textSource'
 
 /*
@@ -174,13 +174,13 @@ const ownShortWord = (a: Assembly, lang: Lang, textLanguage: Lang | undefined): 
 }
 
 /**
- * The short word of an assembly's part labels as it stands in a language: its own short word there; else the field's
- * short word (a word kept for both, "UL", until the other language has one); else the first word of its name as it
- * stands there. Two assemblies with parts never share one in a language (setTexts; setAssemblyShortName in the field's).
+ * The short word of an assembly's part labels as it stands in a language: the one rule of utils/partLabel shortNameIn
+ * (decisions 0431, 0424) — its own short word there; else the first word of its name there; else the word as stored —,
+ * so the word the window and the prints show is the word the store keeps unique. Two assemblies with parts never share
+ * one in a language (setTexts; setAssemblyShortName in the field's).
  */
 export function shortWordIn(a: Assembly, lang: Lang, textLanguage: Lang | undefined): string {
-  return ownShortWord(a, lang, textLanguage) || cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) ||
-    defaultShortName(shownText('assembly', a, 'name', lang, textLanguage).text)
+  return shortNameIn(a, textsOf({ textLanguage }, lang))
 }
 
 /** Why `withTexts` would be refused, or null */
@@ -222,8 +222,8 @@ export function textsRefusal(project: Project, target: unknown, lang: unknown, t
  */
 function keptWord(before: Assembly, after: Assembly, lang: Lang, tl: Lang | undefined, writer: TextWriter): Assembly {
   if (before === after || before.boards.length === 0) return after
-  // the word does not come from the name where a short word stands (shortWordIn)
-  if (ownShortWord(before, lang, tl) || cleanShortName(before.shortName, MAX_STORED_SHORT_NAME)) return after
+  // the word does not come from the name where a short word of this language stands (shortWordIn)
+  if (ownShortWord(before, lang, tl)) return after
   const old = shownText('assembly', before, 'name', lang, tl)
   const word = old.own ? defaultShortName(old.text) : ''
   if (!word || word === defaultShortName(shownText('assembly', after, 'name', lang, tl).text)) return after
@@ -583,6 +583,7 @@ export function listedIn(row: TextRow, lang: Lang, state: ListedState): boolean 
 
 /** The texts of a project for a listing in `lang` (scripts/edit-project.mjs --texts), in the file's order */
 export function textsFor(project: Project, lang: Lang, state: ListedState = 'all'): ListedText[] {
+  // text-ok: a listing names each object as the file holds it, in the language of its fields, beside both languages
   const labels = partLabels(project.assemblies)
   const boards = new Map(project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b] as const)))
   const named = (list: readonly { id: string; name: string }[] | undefined): Map<string, string> => new Map((list ?? []).map((x) => [x.id, x.name]))
@@ -591,15 +592,15 @@ export function textsFor(project: Project, lang: Lang, state: ListedState = 'all
     hardware: named(project.customHardware), material: named(project.customMaterials)
   }
   const joints = new Map(project.assemblies.flatMap((a) => a.joints.map((j) => [j.id, j] as const)))
-  const steps = new Map((project.assemblySteps ?? []).map((s) => [s.id, s.title]))
+  const steps = new Map((project.assemblySteps ?? []).map((s) => [s.id, s.title])) // text-ok: a listing's label, as written
   const boardTitle = (id: string): string => {
     const b = boards.get(id)
-    return b ? partTitle(labels.get(id), b.name) : id
+    return b ? partTitle(labels.get(id), b.name) : id // text-ok: a listing's label, as written
   }
   const label = (row: TextRow): string => {
     const id = row.id ?? ''
     switch (row.kind) {
-      case 'project': return project.name
+      case 'project': return project.name // text-ok: a listing's label, as written
       case 'board': return boardTitle(id)
       case 'joint': { const j = joints.get(id); return j ? `${boardTitle(j.boardA)} – ${boardTitle(j.boardB)}` : id }
       case 'step': return steps.get(id) ?? id
