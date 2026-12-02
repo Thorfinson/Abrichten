@@ -51,6 +51,7 @@ Paths are under `src/renderer/src/` unless they start with `src/` or `scripts/`.
 | `attachments` | `{ hash, type, name? }[]` | | The files it rests on ([attachments](#attachments)): a data sheet, a photo. Each once per entry |
 | `web` | `{ url, title?, readAt?, passage? }` | | The result from the web it rests on ([a result from the web](#a-result-from-the-web)): its address, title, the day it was read and the passage. Never the page |
 | `history` | `{ status, at?, by?, agent?, via?, reason? }[]` | set by the app | Every status it had, oldest first |
+| `translations` | Translations | | Its texts in the other language, by their path: `statement`, `reason`, `toCheck`, `variants[0].text`, `variants[0].reason`, `history[1].reason`, and the quotes `wording`, `web.title`, `web.passage`, `provenance.source`, which stay as said and may be in the other language than the entry's own texts ([file-format.md](file-format.md#translations), [decision 0418](../decisions-log/0418-a-text-keeps-its-own-language-in-its-field-and-its-translation-stands-beside-it-in-the-object-that-holds-it.md)). The entry's language is its `base`, else the project's `textLanguage`. Not part of what the entry says: `entryStanding` does not read it ([decision 0419](../decisions-log/0419-a-translation-is-in-no-fingerprint.md)). A record that does not read, or one in the entry's own `base` but for such a quote, is a problem of the file; a language or path this build does not know, or a text that is gone, is an unknown field, kept and named. An older build keeps the field as unknown, writes it back and names it |
 
 ## Link
 
@@ -148,6 +149,7 @@ A bundle here is a set of entries released together. The project's bundle, its f
 | `title` | text | required | What the bundle is |
 | `entries` | entry ids | required | The entries released together |
 | `released` | `{ at?, by?, agent, via? }` | set by the app | Released by a person (`releaseBundle`), and through which door |
+| `translations` | Translations | | Its `title` in the other language, as an entry's translations |
 
 ## Actions
 
