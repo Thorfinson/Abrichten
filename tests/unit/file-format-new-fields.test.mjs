@@ -55,11 +55,13 @@ const NEW_IN_FORMAT_2 = [
   // every text in German and English (decision 0418): the language of the texts, and the other language beside them on
   // every kind of object that holds texts
   ['project', 'textLanguage'], ['project', 'translations'], ['assembly', 'translations'], ['board', 'translations'], ['joint', 'translations'],
-  ['step', 'translations'], ['roomElement', 'translations'], ['keyDimension', 'translations'], ['customHardware', 'translations']
+  ['step', 'translations'], ['roomElement', 'translations'], ['keyDimension', 'translations'], ['customHardware', 'translations'],
+  // translations accepted on a person's word outside the window (decision 0444)
+  ['project', 'acceptedByWord']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis', 'endCut', 'endCutFace',
-  'translations', 'translatedText']
+  'translations', 'translatedText', 'wordAcceptance']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
 /** A text's other language beside it (decision 0418): the record of a translation */
@@ -67,6 +69,7 @@ const en = (path, text) => ({ en: { [path]: { text, of: '0a1b2c3d' } } })
 const musterregal = () => validateProject({
   id: 'mr', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   textLanguage: 'de', translations: en('name', 'Sample shelf'),
+  acceptedByWord: [{ by: 'the owner', at: '2026-01-02', wording: 'Accepted, all of it.', via: 'script', texts: { project: { en: { name: '0a1b2c3d' } } } }],
   room: { elements: [{ id: 'w', kind: 'wall', name: 'Wand hinten', facing: '+z', position: { x: { value: 0, status: 'measured' }, y: { value: 0, status: 'measured' }, z: { value: -100, status: 'measured' } },
     width: { value: 3000, status: 'measured' }, height: { value: 2500, status: 'measured' }, depth: { value: 100, status: 'assumed' }, translations: en('name', 'Back wall') }] },
   materialGrades: { fichte: { strengthClass: 'C24', source: 'visuell sortiert, Händler' } },
@@ -133,6 +136,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
   // the language of the texts and a translation on every kind of object that holds texts (decision 0418)
   assert.equal(p.textLanguage, 'de')
+  assert.deepEqual(p.acceptedByWord, [{ by: 'the owner', at: '2026-01-02', wording: 'Accepted, all of it.', via: 'script', texts: { project: { en: { name: '0a1b2c3d' } } } }])
   for (const [owner, text] of [[p, 'Sample shelf'], [p.assemblies[0], 'Shelf'], [seite, 'Side left'], [p.room.elements[0], 'Back wall'], [p.keyDimensions[0], 'Gap at the shelf']]) {
     assert.equal(owner.translations.en.name.text, text)
   }
@@ -182,6 +186,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.deepEqual(file.materialStock, { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel' }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] })
   // each named once, with where it belongs
   assert.deepEqual(out.leftOut.map((f) => [f.where, f.path]).sort((a, b) => a[1].localeCompare(b[1])), [
+    ['Projekt', 'acceptedByWord'],
     ['Stellfuß', 'assemblies[0].boards[0].compensation'],
     ['Stellfuß', 'assemblies[0].boards[0].endCuts'],
     ['Seite links', 'assemblies[0].boards[1].finish.faces'],

@@ -1,12 +1,13 @@
 import { decidedRecord, designReport, inModelRecord, type EntryReport } from './designChecks'
 import { checkText, doorLineText, fieldWord, linkTitle, reasonText, viaWord, webSourceLine, type DesignWords } from './designText'
-import { textLanguageOf, withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
+import { textLanguageOf, textWordOf, withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
 import { modelIndex, partTitleOf } from './designRefs'
 import { findingKeyParts, findingKindOfKey } from '../utils/findings'
 import { attachmentFileName } from '../../../shared/bundle'
 import { typeWord } from './attachmentText'
 import { entryPrint, holderLangs, quoteIn, quotePrint } from './entryTexts'
 import { printText, UNREAD_MARK, type Lang } from '../utils/texts'
+import { byWordText } from '../utils/byWord'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
@@ -68,7 +69,24 @@ function findingText(key: string, w: DesignWords): string {
 
 /** What the page prints otherwise than in its language as it is: texts only in the other language (with their tag) and
  *  texts a script or the assistant translated and no person read (with "†"); counted as the page is built */
-interface Tally { other: number; unread: number }
+interface Tally {
+  other: number
+  unread: number
+  /** what a person accepted on their word outside the window, by the word as said (decision 0444): entries, and translations in the page's language */
+  words: Map<string, { entries: number; texts: number }>
+}
+
+/** What a person's word accepted of an entry, counted for the page's head line (decision 0444) */
+function countWord(r: EntryReport, w: DesignWords, tally: Tally): void {
+  const s = r.entry.acceptedByWord
+  if (!s || r.superseded) return
+  const texts = Object.keys(r.entry.translations?.[w.lang as Lang] ?? {}).filter((p) => textWordOf(r.entry, w.lang as Lang, p)).length
+  const entries = r.door === 'byWord' ? 1 : 0
+  if (!entries && !texts) return
+  const word = byWordText(s, w.t as never, 'text')
+  const was = tally.words.get(word) ?? { entries: 0, texts: 0 }
+  tally.words.set(word, { entries: was.entries + entries, texts: was.texts + texts })
+}
 
 /** One entry: its heading, its statement, what is recorded about it as a list, and its wording as a quote */
 function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
@@ -126,6 +144,7 @@ function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
   // through which door it came, as it stands: never left blank, so "not known" does not read as "window"; and texts a
   // script or the assistant translated that no person has read
   if (!r.superseded) items.push(`- ${doorLineText(r.door, e, w)}`)
+  countWord(r, w, tally)
   if (e.date) items.push(`- ${t('design.panel.date', { date: e.date })}`)
   if (e.known) items.push(`- ${t('design.panel.known', { known: t(`design.known.${e.known}`) })}`)
   item(t('design.panel.points'), r.links.map((l) => (l.link.kind === 'finding' ? findingText(l.link.id, w) : md(linkTitle(l.link, w))) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
@@ -172,7 +191,9 @@ function languageLine(design: DesignFile, w: DesignWords, tally: Tally): string 
   const tl = textLanguageOf(w.index.project)
   if (![...design.entries, ...(design.bundles ?? [])].some((h) => holderLangs(h, tl))) return ''
   return [w.t('texts.entries.log.language', { language: w.t(`texts.entries.lang.${w.lang as Lang}`) }),
-    tally.other ? w.t('texts.entries.log.other', { count: tally.other }) : '', tally.unread ? w.t('texts.entries.log.unread', { count: tally.unread, mark: UNREAD_MARK }) : ''].filter(Boolean).join(' ')
+    tally.other ? w.t('texts.entries.log.other', { count: tally.other }) : '', tally.unread ? w.t('texts.entries.log.unread', { count: tally.unread, mark: UNREAD_MARK }) : '',
+    // what a person accepted on their word outside the window, with the word (decision 0444)
+    ...[...tally.words].map(([word, n]) => w.t('texts.byWord.log', { entries: n.entries, texts: n.texts, word }))].filter(Boolean).join(' ')
 }
 
 /** The decisions log of these entries against the model `given` reads (the parts' labels), as Markdown */
@@ -184,7 +205,7 @@ export function decisionsLogMarkdown(design: DesignFile, given: DesignWords, o: 
   const shown = o.provenance ? design : withoutProvenance(design)
   const report = designReport(shown, w.index.project)
   const superseded = report.entries.filter((r) => r.superseded).length
-  const tally: Tally = { other: 0, unread: 0 }
+  const tally: Tally = { other: 0, unread: 0, words: new Map() }
   const body = report.entries.flatMap((r) => entryBlocks(r, w, tally))
   // the project's name, a text of the project file, by the same rule
   const project = w.index.project

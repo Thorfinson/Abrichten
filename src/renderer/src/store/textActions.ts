@@ -1,9 +1,13 @@
-import type { Assembly, Lang, Project, TextDoor, TranslatedText, Translations } from '../types/furniture'
+import type { AcceptedTexts, Assembly, Lang, Project, TextDoor, TranslatedText, Translations } from '../types/furniture'
 import {
   LOADER_DEFAULTS, PROJECT_OWNERS, TEXT_LANGS, baseOf, cleanText, confirmTexts, isLang, isQuote, listTexts, sameText,
-  setTextBase, shownText, textAt, textHash, textOwners, textPattern, textRule, textSides, unreadAfter, writeText,
+  setTextBase, shownText, textAt, textHash, textOwners, textPattern, textRule, textSides, translationOf, unreadAfter, writeText,
   type TextHolder, type TextOwner, type TextRow, type TextState, type TextWriter
 } from '../utils/texts'
+import {
+  acceptOwnerTexts, acceptedCount, acceptedHash, inScope, isWordScope, ownerKey, projectWordOf, stampsWithout, withStamps, wordRefusal, wordStamp,
+  type PersonWord, type WordScope
+} from '../utils/byWord'
 import { cleanShortName, defaultShortName, MAX_STORED_SHORT_NAME, partLabels, partTitle } from '../utils/partLabel'
 import type { TextWriterKind } from './textSource'
 
@@ -298,7 +302,69 @@ export function withTextsConfirmed(project: Project, target: TextTarget, paths?:
   const place = targetPlace(target)
   if (!place) return project
   const tl = statedLanguage(project)
-  return withOwner(project, place, (owner) => confirmTexts(place.kind, owner, paths, tl))
+  const confirmed = withOwner(project, place, (owner) => confirmTexts(place.kind, owner, paths, tl))
+  // read in the window: no longer "accepted on a word, not read" (decision 0444)
+  return withStamps(confirmed, stampsWithout(confirmed.acceptedByWord, ownerKey(place.kind, place.id), paths))
+}
+
+/** One object's texts a person confirms: the object, and the paths (all of them without) */
+export interface ConfirmItem { target: TextTarget; paths?: readonly string[] }
+
+/**
+ * The project with the texts of several objects confirmed by a person who read them (withTextsConfirmed, each in turn):
+ * "confirm all shown" of the Texts panel (decision 0442), one change and so one undo step. Only a person, in the window:
+ * the store refuses anyone else, and no door has it.
+ */
+export function withManyTextsConfirmed(project: Project, items: readonly ConfirmItem[]): Project {
+  let out = project
+  for (const item of items) out = withTextsConfirmed(out, item.target, item.paths)
+  return out
+}
+
+/** Why `withAcceptedByWord` would be refused, or null: a word without a name, a day or words; a scope that names no
+ *  object of the project (by the ids it names that are none) */
+export function wordAcceptRefusal(project: Project, scope: unknown, word: unknown): { why: 'scope' } | { why: 'word'; field: string } | { why: 'scopeIds'; ids: string[] } | null {
+  if (!isWordScope(scope)) return { why: 'scope' }
+  const bad = wordRefusal(word)
+  if (bad) return { why: 'word', field: bad }
+  if (scope === 'all') return null
+  const ids = new Set(textOwners(project).map((o) => (o.kind === 'project' ? project.id : o.id as string)))
+  const unknown = scope.filter((id) => !ids.has(id))
+  return unknown.length ? { why: 'scopeIds', ids: unknown } : null
+}
+
+/**
+ * The project with its translations accepted on a person's word (decision 0444, utils/byWord): of every object of the
+ * scope ('all', or the objects whose ids are named — the project by its own id), every translation a script or the
+ * assistant wrote that no person read loses that mark, and every one an earlier word accepted that still stands so is
+ * accepted again; one new acceptance holds them all, and the earlier ones give up what it holds. How many texts it
+ * holds, and how many lost their mark. Entered by a script only: the store refuses the window and the assistant.
+ */
+export function withAcceptedByWord(project: Project, scope: WordScope, word: PersonWord): { project: Project; accepted: number; unmarked: number } {
+  let out = project
+  let stamps = project.acceptedByWord
+  const texts: Record<string, AcceptedTexts> = {}
+  let accepted = 0, unmarked = 0
+  for (const o of textOwners(project)) {
+    if (!inScope(scope, o.kind === 'project' ? project.id : o.id as string)) continue
+    const key = ownerKey(o.kind, o.id)
+    // what an earlier word holds of it now
+    const before: AcceptedTexts = {}
+    for (const lang of TEXT_LANGS) {
+      for (const path of Object.keys(o.owner.translations?.[lang] ?? {})) {
+        if (projectWordOf(stamps, o.kind, o.id, o.owner, lang, path)) before[lang] = { ...before[lang], [path]: acceptedHash(translationOf(o.owner, path, lang) as TranslatedText) }
+      }
+    }
+    const done = acceptOwnerTexts(o.owner, before)
+    if (!acceptedCount(done.texts)) continue
+    texts[key] = done.texts
+    accepted += acceptedCount(done.texts)
+    unmarked += done.unmarked
+    stamps = stampsWithout(stamps, key)
+    if (done.owner !== o.owner) out = withOwner(out, { kind: o.kind, id: o.id }, () => translationsLast(done.owner as Owner))
+  }
+  if (!accepted) return { project, accepted: 0, unmarked: 0 }
+  return { project: withStamps(out, [...(stamps ?? []), { ...wordStamp(word), texts }]), accepted, unmarked }
 }
 
 // ── What a new object and a copy carry ─────────────────────────────────────────────
@@ -431,6 +497,8 @@ export function unreadMarks(before: Project, after: Project, door: TextDoor): Te
     if (marked === o.owner) continue
     for (const lang of TEXT_LANGS) {
       for (const [path, r] of Object.entries(marked.translations?.[lang] ?? {})) {
+        // a translation the run accepted on a person's word, as it accepted it, bears no mark of its door (decision 0444)
+        if (projectWordOf(after.acceptedByWord, o.kind, o.id, o.owner, lang, path)) continue
         if (r !== o.owner.translations?.[lang]?.[path]) out.push({ target: targetOf(o), lang, path })
       }
     }
