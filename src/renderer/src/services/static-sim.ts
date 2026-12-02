@@ -1873,7 +1873,10 @@ function mostEach(points: RigidPoint[], group: string[], W: number, c: { x: numb
  *    areas: a box on a narrow rail at its front and a wide board at its back gave the rail a third of its share;
  *  - a part that is not fastened is asked whether its supports hold it, as a rated part is (whyNotHeld: the centre of its
  *    load beside them, or one narrow point; an appliance both ways, as a box), and where no state holds it: no adequate
- *    support. A standing panel the carcass holds (it is higher than long) is held at its base instead, and unsure ('kippen');
+ *    support. A standing panel the carcass holds (it is higher than long), and a part turned at an angle (its contacts are
+ *    the boxes around where it meets others, decision 0309; a load on it acts where it really is: onRealPart), are held as
+ *    they are instead, and unsure ('kippen'); a part fastened by its joints alone, its load beside them, hangs on their
+ *    moment, unsure ('eingespannt', the part it hangs on 'einspannung');
  *  - where its supports are more than statics fixes, it is computed on equal springs, and the most each part it rests on
  *    may take in any state is searched (mostEach): a part that may take more than it is handed (0.5 kg and 2 % of the
  *    load) is unsure ('anteil'), and so is the rigid part ('teilung'), each with that most.

@@ -36,10 +36,11 @@ export function orthotropicPlane(Ea: number, Eb: number, nuAB: number, G: number
 export interface LineLoad { a0: number; a1: number; b: number; F: number }
 
 /**
- * One piece of a line or point load in the cell (i, j) where it enters material: its share of the load, where it lies along
- * the cell (s0 to s1, the same for a point) and its height in the cell (eta: −1 the cell's bottom edge, 1 its top edge).
+ * One piece of a line or point load in the cell (i, j) where it enters material: its share of the load (its length `len` of
+ * all the pieces' `of`, taken as F · len / of, as the shares were always taken), where it lies along the cell (s0 to s1, the
+ * same for a point) and its height in the cell (eta: −1 the cell's bottom edge, 1 its top edge).
  */
-export interface LoadPiece { i: number; j: number; eta: number; s0: number; s1: number; share: number }
+export interface LoadPiece { i: number; j: number; eta: number; s0: number; s1: number; share: number; len: number; of: number }
 
 /**
  * Where a line or point load enters the board's material (loadPieces): the cells along it at its height, each with its
@@ -70,7 +71,7 @@ export function loadPieces(g: GridSpec, l: LineLoad): LoadPiece[] {
     const cols = Math.abs(a0 - xa[i]) < 1e-9 && i > 0 ? [i, i - 1] : [i]
     for (const c of [...cols.filter((k) => solid(k, j)), ...cols]) {
       const e = entry(c)
-      if (e) return [{ i: c, j: e.j, eta: e.eta, s0: a0, s1: a0, share: 1 }]
+      if (e) return [{ i: c, j: e.j, eta: e.eta, s0: a0, s1: a0, share: 1, len: 1, of: 1 }]
     }
   } else {
     const pieces: LoadPiece[] = []
@@ -79,10 +80,10 @@ export function loadPieces(g: GridSpec, l: LineLoad): LoadPiece[] {
       const e = entry(i)
       if (!e) continue
       const s0 = Math.max(a0, xa[i]), s1 = Math.min(a1, xa[i + 1])
-      pieces.push({ i, j: e.j, eta: e.eta, s0, s1, share: s1 - s0 })
+      pieces.push({ i, j: e.j, eta: e.eta, s0, s1, share: 0, len: s1 - s0, of: 0 })
     }
-    const sum = pieces.reduce((s, p) => s + p.share, 0)
-    if (sum > 0) return pieces.map((p) => ({ ...p, share: p.share / sum }))
+    const sum = pieces.reduce((s, p) => s + p.len, 0)
+    if (sum > 0) return pieces.map((p) => ({ ...p, share: p.len / sum, of: sum }))
   }
   // no material under it in its columns: the nearest material takes it, as a point at the closest place of the closest cell
   let best: (LoadPiece & { d: number }) | null = null
@@ -92,10 +93,10 @@ export function loadPieces(g: GridSpec, l: LineLoad): LoadPiece[] {
       if (!solid(i, k)) continue
       const pa = Math.min(xa[i + 1], Math.max(xa[i], am)), pb = Math.min(xb[k + 1], Math.max(xb[k], y))
       const d = Math.hypot(pa - am, pb - y)
-      if (!best || d < best.d) best = { i, j: k, eta: (2 * (pb - xb[k])) / (xb[k + 1] - xb[k]) - 1, s0: pa, s1: pa, share: 1, d }
+      if (!best || d < best.d) best = { i, j: k, eta: (2 * (pb - xb[k])) / (xb[k + 1] - xb[k]) - 1, s0: pa, s1: pa, share: 1, len: 1, of: 1, d }
     }
   }
-  return best ? [{ i: best.i, j: best.j, eta: best.eta, s0: best.s0, s1: best.s1, share: 1 }] : []
+  return best ? [{ i: best.i, j: best.j, eta: best.eta, s0: best.s0, s1: best.s1, share: 1, len: 1, of: 1 }] : []
 }
 
 /** Nodes held vertically (v = 0); a unilateral support only pushes up. */
@@ -310,7 +311,7 @@ export function solvePlaneStress(input: PlaneInput): PlaneResult | null {
     if (l.F === 0) continue
     total += Math.abs(l.F)
     for (const p of loadPieces(input, l)) {
-      const share = l.F * p.share
+      const share = (l.F * p.len) / p.of
       const a = xa[p.i + 1] - xa[p.i]
       const xi = (s: number): number => (2 * (s - xa[p.i])) / a - 1
       const pts = p.s1 - p.s0 < 1e-9 ? [{ x: xi(p.s0), w: 1 }] : [-G2, G2].map((g) => ({ x: xi((p.s0 + p.s1) / 2 + ((p.s1 - p.s0) / 2) * g), w: 0.5 }))
