@@ -1,8 +1,8 @@
 import type { Assembly, Lang, Project, TextDoor, TranslatedText, Translations } from '../types/furniture'
 import {
   LOADER_DEFAULTS, PROJECT_OWNERS, TEXT_LANGS, baseOf, cleanText, confirmTexts, isLang, isQuote, listTexts, sameText,
-  setTextBase, shownText, textAt, textHash, textOwners, textPattern, textRule, textSides, textsOf, unreadAfter, writeText,
-  type TextHolder, type TextOwner, type TextRow, type TextState, type TextWriter
+  setTextBase, shownText, takeTextRow, textAt, textHash, textOwners, textPattern, textRule, textSides, textsOf, textTableRowProblem,
+  unreadAfter, writeText, type TextHolder, type TextOwner, type TextRow, type TextState, type TextTableDid, type TextTableRow, type TextWriter
 } from '../utils/texts'
 import { cleanShortName, defaultShortName, MAX_STORED_SHORT_NAME, partLabels, partTitle, shortNameIn } from '../utils/partLabel'
 import type { TextWriterKind } from './textSource'
@@ -455,36 +455,23 @@ export function unreadByRun(before: Project, after: Project): number {
 
 // ── A table of texts written elsewhere (design section 6) ─────────────────────────
 
-/**
- * One row of a table: `old` is the text in the table's language (or `oldLang`), `new` the text as the project holds it.
- * Without `kind`, the row is every text whose field holds exactly `new`; with `kind`, `id` (not for the project) and
- * `path`, that one text.
- */
-export interface TextTableRow { old: string; new: string; oldLang?: Lang; kind?: TextOwner; id?: string; path?: string }
+/** One row of a table: the one row rule of utils/texts (TextTableRow), for the project file's owners */
+export type { TextTableRow }
 
-/** What a row did to a text: written (`taken`), "the same in both languages" (`same`), already so (`unchanged`), its
- *  field is in the row's language already (`skipped`), or a material's or hardware item's name, two fields of their own
- *  (`pair`, not written: their `nameEn`) */
-export type TableDid = 'taken' | 'same' | 'unchanged' | 'skipped' | 'pair'
+/** What a row did to a text (utils/texts TextTableDid: taken, older, same, unchanged, skipped), or a material's or
+ *  hardware item's name, two fields of their own (`pair`, not written: their `nameEn`) */
+export type TableDid = Exclude<TextTableDid, 'unstated'> | 'pair'
 export interface TableText { kind: TextOwner | 'material'; id: string | null; path: string; did: TableDid }
 /** A row as it was taken: what it did to each text it names (`notFound`: none; `mixed`: not the same to all) */
 export interface TableRowDone { row: number; did: TableDid | 'notFound' | 'mixed'; texts: TableText[] }
-
-const ROW_FIELDS = new Set(['old', 'new', 'oldLang', 'kind', 'id', 'path'])
 
 /** Why `withTextTable` would be refused, or null: the language, a project that states none, rows that do not read (by number) */
 export function tableRefusal(project: Project, lang: unknown, rows: unknown): { why: 'lang' | 'unstated' | 'empty' } | { why: 'rows'; rows: number[] } | null {
   if (!isLang(lang)) return { why: 'lang' }
   if (!statedLanguage(project)) return { why: 'unstated' }
   if (!Array.isArray(rows) || rows.length === 0) return { why: 'empty' }
-  const bad = rows.flatMap((r, i): number[] => {
-    if (!isPlain(r) || Object.keys(r).some((k) => !ROW_FIELDS.has(k))) return [i + 1]
-    const text = (v: unknown): boolean => typeof v === 'string' && v.trim() !== ''
-    if (!text(r.old) || !text(r.new) || (r.oldLang !== undefined && !isLang(r.oldLang))) return [i + 1]
-    if (r.kind === undefined && r.id === undefined && r.path === undefined) return []
-    if (!(PROJECT_OWNERS as readonly unknown[]).includes(r.kind) || typeof r.path !== 'string' || !textRule(r.kind as TextOwner, r.path)) return [i + 1]
-    return (r.kind === 'project' ? r.id === undefined : typeof r.id === 'string' && r.id !== '') ? [] : [i + 1]
-  })
+  // the one row rule of both files (utils/texts textTableRowProblem), for the project file's owners
+  const bad = rows.flatMap((r, i): number[] => (textTableRowProblem(r, PROJECT_OWNERS) ? [i + 1] : []))
   return bad.length ? { why: 'rows', rows: bad } : null
 }
 
@@ -514,29 +501,19 @@ export function withTextTable(project: Project, lang: Lang, rows: readonly TextT
       const place: TextPlace = { kind: n.kind, id: n.id }
       const owner = ownerAt(current, place)
       const field = owner ? textAt(owner, n.path) : { holds: false, text: '' }
-      const sides = owner ? textSides(n.kind, owner, n.path, tl) : null
-      if (!owner || !field.holds || !sides || (row.old === row.new && !field.text)) continue
-      if (sides.base === inLang) { texts.push({ kind: n.kind, id: n.id, path: n.path, did: 'skipped' }); continue }
-      // a person's table is read; a door's says its door until a person reads it
-      const writer: TextWriter = { by: who === 'person' ? 'script' : who, of: textHash(row.new) }
-      const same = row.old === row.new
-      let next = same ? sameText(n.kind, owner, n.path, writer, tl) : writeText(n.kind, owner, n.path, inLang, row.old, writer, tl)
-      if (who === 'person' && next !== owner) next = withoutUnread(next, sides.other, n.path)
-      texts.push({ kind: n.kind, id: n.id, path: n.path, did: next === owner ? 'unchanged' : same ? 'same' : 'taken' })
+      if (!owner || !field.holds) continue
+      // the one rule of a table's row (utils/texts takeTextRow); a person's table is read, a door's says its door until
+      // a person reads it
+      const taken = takeTextRow(n.kind, owner, n.path, row, lang, who, tl)
+      if (taken.did === 'unstated') continue
+      const next = taken.owner
+      texts.push({ kind: n.kind, id: n.id, path: n.path, did: taken.did })
       if (next !== owner) current = withOwner(current, place, () => translationsLast(next))
     }
     const dids = new Set(texts.map((x) => x.did))
     return { row: i + 1, did: texts.length === 0 ? 'notFound' : dids.size === 1 ? texts[0].did : 'mixed', texts }
   })
   return { project: current, rows: done }
-}
-
-/** The record of a translation without its door's mark: what a person states is read */
-function withoutUnread<T extends Owner>(owner: T, lang: Lang, path: string): T {
-  const r = owner.translations?.[lang]?.[path]
-  if (!r?.unread) return owner
-  const { unread: _u, ...read } = r
-  return { ...owner, translations: { ...owner.translations, [lang]: { ...owner.translations?.[lang], [path]: read } } }
 }
 
 // ── A listing for a translator ─────────────────────────────────────────────────────

@@ -73,8 +73,10 @@ test('a table of old German texts comes in through the app\'s own commands, ever
   ] })
   assert.equal(r.ok, true, JSON.stringify(r.error))
   const rows = r.actions[1].returned
+  // row 8 names a text whose field moved on since the table was made: taken, and said to be older (the one row rule of
+  // both files, utils/texts takeTextRow, decision 0446)
   assert.deepEqual(rows.map((x) => [x.row, x.did]), [
-    [1, 'taken'], [2, 'taken'], [3, 'same'], [4, 'skipped'], [5, 'taken'], [6, 'notFound'], [7, 'pair'], [8, 'taken'], [9, 'skipped']
+    [1, 'taken'], [2, 'taken'], [3, 'same'], [4, 'skipped'], [5, 'taken'], [6, 'notFound'], [7, 'pair'], [8, 'older'], [9, 'skipped']
   ])
   // a row without an id is every text whose field holds `new`: both left sides
   assert.deepEqual(rows[0].texts, [{ kind: 'board', id: 'sl', path: 'name', did: 'taken' }, { kind: 'board', id: 'sl2', path: 'name', did: 'taken' }])

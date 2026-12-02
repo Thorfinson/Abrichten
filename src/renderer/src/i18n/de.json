@@ -4825,6 +4825,7 @@
       "row": "Zeile {{row}}: {{did}}",
       "did": {
         "taken": "übernommen",
+        "older": "übernommen, aber der Text hat sich seither geändert: die Übersetzung ist älter als er",
         "same": "in beiden Sprachen gleich",
         "unchanged": "schon so",
         "skipped": "übersprungen: der Text ist schon in dieser Sprache geschrieben",
