@@ -644,14 +644,18 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   }
   inp.placed.forEach((p) => feature(p.rect))
   // a load narrower than two elements has its middle as a grid line too, where the moment under it peaks: read at the lines
-  // beside it, it was 1 to 2.6 % low (a 40 mm block on a batten). A placed load, and all a part hands on, by its extent
+  // beside it, it was 1 to 2.6 % low (a 40 mm block on a batten). A placed load, and all a part hands on, by its extent; only
+  // a load of at least NARROW_LOAD_SHARE of all the board carries, since every line costs the solver (a small one does not
+  // make the board's peak)
   const element = Math.max(MIN_ELEMENT_MM, Math.max(La, Lb) / ELEMENTS_ALONG_LONGEST)
-  const extents = new Map<string, Rect>()
+  const extents = new Map<string, { r: Rect; F: number }>()
   for (const l of inp.received) {
     const e = extents.get(l.from)
-    extents.set(l.from, e ? { x0: Math.min(e.x0, l.rect.x0), x1: Math.max(e.x1, l.rect.x1), z0: Math.min(e.z0, l.rect.z0), z1: Math.max(e.z1, l.rect.z1) } : { ...l.rect })
+    extents.set(l.from, e ? { r: { x0: Math.min(e.r.x0, l.rect.x0), x1: Math.max(e.r.x1, l.rect.x1), z0: Math.min(e.r.z0, l.rect.z0), z1: Math.max(e.r.z1, l.rect.z1) }, F: e.F + l.F } : { r: { ...l.rect }, F: l.F })
   }
-  for (const r of [...inp.placed.map((p) => p.rect), ...extents.values()]) {
+  const carried = inp.selfN + inp.payloadN + inp.placed.reduce((s, p) => s + p.F, 0) + inp.received.reduce((s, l) => s + Math.max(0, l.F), 0)
+  for (const { r, F } of [...inp.placed.map((p) => ({ r: p.rect, F: p.F })), ...extents.values()]) {
+    if (!(F >= NARROW_LOAD_SHARE * carried)) continue
     if (r.x1 - r.x0 > TOL && r.x1 - r.x0 < 2 * element) fa.push((r.x0 + r.x1) / 2 - box.x0)
     if (r.z1 - r.z0 > TOL && r.z1 - r.z0 < 2 * element) fb.push((r.z0 + r.z1) / 2 - box.z0)
   }
@@ -924,6 +928,9 @@ function cellsAround(i: number, j: number, na: number, nb: number, cells: Uint8A
  * curvature as theirs (a piece from 1 % to several hundred per cent for 3 mm, the same forces and 0.01 mm of sag).
  */
 const LAYER_TRANSFER_THICKNESSES = 1
+
+/** A load narrower than two elements of a lying board gets a grid line at its middle from this share of all it carries */
+const NARROW_LOAD_SHARE = 0.05
 
 /**
  * The share of a layer's rigidity a cell [p0, p1] gets along one axis: the layer's rigidity there rises from 0 at its free
