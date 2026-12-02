@@ -1,6 +1,6 @@
 # 0241. The example project is produced by a script and published without provenance
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0426](0426-the-page-opens-in-the-language-its-address-or-the-browser-names-the-examples-log-is-published-in-both.md): the decisions log is published in both languages, `decisions-log.md` in the project's text language and `decisions-log.<other>.md` beside it, so the folder holds up to five files; one language named writes the four as before.
 - **Code:** `scripts/publish-example.mjs` (`publishExample`, `lookOver`), `scripts/lib/example.mjs`, `scripts/build-pages.mjs` (`exampleToPublish`), `scripts/privacy-scan.mjs`, `.gitignore`, `.gitattributes`
 - **Guard:** `tests/unit/published-example.test.mjs`, `tests/unit/build-pages.test.mjs`, `tests/e2e/180-web-page.spec.ts`
 

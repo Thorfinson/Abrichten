@@ -17,15 +17,27 @@ export const EXAMPLE = 'example-kitchen'
 /** A name an example may have: its folder and its files are named after it (services/webPage.ts EXAMPLE_NAME, the same rule) */
 export const isExampleName = (name) => typeof name === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(name)
 
+/** The languages a decisions log of the example is written in: the window's two */
+export const LOG_LANGS = Object.freeze(['de', 'en'])
+
+/**
+ * The decisions log in a language beside decisions-log.md's (decision 0426): decisions-log.md is in the language the
+ * project's texts are written in, the log in the other language is named after it, decisions-log.<lang>.md
+ */
+export const logFileIn = (lang) => `decisions-log.${lang}.md`
+
 /**
  * The files of a published example, and nothing else: the project file, its entries file beside it (named as
- * src/shared/designFile.ts designFileName names it), the decisions log (DECISIONS_LOG_FILE) and the page that says
- * where they come from.
+ * src/shared/designFile.ts designFileName names it), the decisions log (DECISIONS_LOG_FILE) and the one in the other
+ * language (logFileIn: of the two, the one whose language is not decisions-log.md's), and the page that says where
+ * they come from.
  */
 export const exampleFiles = (name) => Object.freeze({
   project: `${name}.abrichten.json`,
   entries: `${name}.abrichten.entwurf.json`,
   log: 'decisions-log.md',
+  logDe: logFileIn('de'),
+  logEn: logFileIn('en'),
   readme: 'README.md'
 })
 

@@ -3,16 +3,18 @@
 // (how it gets into the web page's folder: build-pages.test.mjs). Known answers, on the invented shelf unit of
 // tests/example-shelf.mjs (a private folder with entries that carry provenance, notes about the way of working, and
 // files that are nobody's to publish):
-//  - four files and nothing else: the project file byte for byte, the entries through the design module's one rule
-//    (withoutProvenance), the decisions log through the export's document kind with the setting, a README with the
-//    hashes; the same input gives the same bytes; the source is only read;
+//  - its files and nothing else: the project file byte for byte, the entries through the design module's one rule
+//    (withoutProvenance), the decisions log through the export's document kind with the setting, in each language
+//    (decision 0426: decisions-log.md in the project's text language, decisions-log.<other>.md beside it; one language
+//    asked for writes the four files as before), a README with the hashes that links both; the same input gives the
+//    same bytes; the source is only read;
 //  - no who, when, source or wording in anything published;
 //  - an entry that accepts a finding of the checks (decision 0233) is carried through whole: its pointer at the
 //    finding, a key that names parts by id and the finding's mark, is no provenance, is not flagged, and published it
 //    still accepts the finding as the published project gives it;
 //  - the report names what still looks like provenance or process in what is published, and changes none of it;
 //  - a file loading would change, entries with problems, a folder with someone else's files: refused, nothing written;
-//  - .gitignore lets in exactly the example's four files, and the privacy scan leaves out exactly that folder.
+//  - .gitignore lets in exactly the example's files, and the privacy scan leaves out exactly that folder.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile, execFileSync } from 'node:child_process'
@@ -23,11 +25,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-const { LOOKS, lookOver, publishExample, reportText } = await import('../../scripts/publish-example.mjs')
+const { LOOKS, langsOf, logLanguages, lookOver, publishExample, reportText } = await import('../../scripts/publish-example.mjs')
 const { exportDocuments } = await import('../../scripts/export-documents.mjs')
-const { EXAMPLE, EXAMPLE_FOLDER, exampleFiles, inPublishedExample, isExampleName, statedHashes } = await import('../../scripts/lib/example.mjs')
+const { EXAMPLE, EXAMPLE_FOLDER, LOG_LANGS, exampleFiles, inPublishedExample, isExampleName, logFileIn, statedHashes } = await import('../../scripts/lib/example.mjs')
 const { scanRepository } = await import('../../scripts/privacy-scan.mjs')
-const { ACCEPTED_FINDING, ACCEPTED_REASON, NAMED_IN_PART, PERSON, SOURCE, SOURCE_FILE, WORDING, entries, shelf, writeExampleSource } = await import('../example-shelf.mjs')
+const { ACCEPTED_FINDING, ACCEPTED_REASON, ENGLISH, NAMED_IN_PART, PERSON, SOURCE, SOURCE_FILE, WORDING, entries, shelf, writeExampleSource } = await import('../example-shelf.mjs')
 const { DECISIONS_LOG_FILE, designFileContent, designFileName } = await import('../../src/shared/designFile.ts')
 const { projectFileContent } = await import('../../src/shared/projectFile.ts')
 const { readDesignText, withoutProvenance, entryDoor, acceptedFindings } = await import('../../src/renderer/src/design/designModel.ts')
@@ -44,31 +46,55 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 const NAMES = exampleFiles(EXAMPLE)
 
-/** A temporary folder with the invented private project in it, removed after the test */
-async function place(t) {
+/** A temporary folder with the invented private project in it, removed after the test; `twoLanguages`: its texts stated
+ *  as German with English beside some (tests/example-shelf.mjs) */
+async function place(t, options = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'abrichten-example-test-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const source = join(dir, 'privat', 'Musterregal')
-  await writeExampleSource(source)
+  await writeExampleSource(source, options)
   return { dir, source, projects: join(dir, 'projects'), target: join(dir, 'projects', EXAMPLE) }
 }
 const folderBytes = async (dir) => Object.fromEntries(await Promise.all((await readdir(dir)).sort().map(async (f) => [f, sha(await readFile(join(dir, f)))])))
+/** What a run writes by default for the shelf, which states no language for its texts: the log in German, then English */
+const WRITTEN = [NAMES.project, NAMES.entries, NAMES.log, NAMES.logEn, NAMES.readme]
 
-test('the names: one example, four files, named by the app\'s own rules', () => {
+test('the names: one example, its files, named by the app\'s own rules', () => {
   assert.equal(EXAMPLE, 'example-kitchen')
   assert.equal(EXAMPLE_FOLDER, 'projects/example-kitchen/')
-  assert.deepEqual(NAMES, { project: 'example-kitchen.abrichten.json', entries: designFileName('example-kitchen.abrichten.json'), log: DECISIONS_LOG_FILE, readme: 'README.md' })
+  assert.deepEqual(NAMES, {
+    project: 'example-kitchen.abrichten.json', entries: designFileName('example-kitchen.abrichten.json'), log: DECISIONS_LOG_FILE,
+    logDe: 'decisions-log.de.md', logEn: 'decisions-log.en.md', readme: 'README.md'
+  })
+  // the log in the other language is named after decisions-log.md, with its language (decision 0426)
+  assert.deepEqual(LOG_LANGS, ['de', 'en'])
+  for (const lang of LOG_LANGS) assert.equal(logFileIn(lang), DECISIONS_LOG_FILE.replace(/\.md$/, `.${lang}.md`))
   // the script's rule for a name is the page's rule (services/webPage.ts)
   for (const name of ['example-kitchen', 'a', 'x1-y', '../x', 'A', 'a b', '', '-a', 'a'.repeat(65)]) assert.equal(isExampleName(name), EXAMPLE_NAME.test(name), name)
 })
 
-test('four files and nothing else: the project byte for byte, the entries and the log without provenance, a README with the hashes', async (t) => {
+test('the languages of the log: as asked for, decisions-log.md in the project\'s text language, the other named after its own', () => {
+  assert.deepEqual(langsOf('de'), ['de'])
+  assert.deepEqual(langsOf('en, de'), ['en', 'de'])
+  assert.deepEqual(langsOf(['de', 'en']), ['de', 'en'])
+  for (const wrong of ['fr', 'de,de', 'de,en,de', '', ',', 'de,', ['de', 'fr'], [], null, undefined, 3]) assert.equal(langsOf(wrong), null, JSON.stringify(wrong))
+  const log = (lang) => ({ lang, file: DECISIONS_LOG_FILE })
+  // both asked for: decisions-log.md in the language the texts are written in, whichever is named first
+  assert.deepEqual(logLanguages(['en', 'de'], 'de'), [log('de'), { lang: 'en', file: 'decisions-log.en.md' }])
+  assert.deepEqual(logLanguages(['de', 'en'], 'en'), [log('en'), { lang: 'de', file: 'decisions-log.de.md' }])
+  // no language stated for the texts: the first named
+  assert.deepEqual(logLanguages(['en', 'de'], undefined), [log('en'), { lang: 'de', file: 'decisions-log.de.md' }])
+  // one asked for: decisions-log.md in it, whatever the texts are written in, and no other page (as before)
+  assert.deepEqual(logLanguages(['de'], 'en'), [log('de')])
+})
+
+test('its files and nothing else: the project byte for byte, the entries and the log in each language without provenance, a README with the hashes', async (t) => {
   const { source, projects, target } = await place(t)
   const before = await folderBytes(source)
   const r = await publishExample(source, { projectsDir: projects })
   assert.equal(r.ok, true, JSON.stringify(r.error))
   assert.equal(r.written, true)
-  assert.deepEqual((await readdir(target)).sort(), Object.values(NAMES).sort(), 'nothing else of the folder is copied')
+  assert.deepEqual((await readdir(target)).sort(), [...WRITTEN].sort(), 'nothing else of the folder is copied')
   assert.equal(r.notCopied, 2)
   assert.deepEqual(await folderBytes(source), before, 'the source is only read')
 
@@ -111,9 +137,18 @@ test('four files and nothing else: the project byte for byte, the entries and th
   assert.match(log, /Ohne Herkunft/)
   assert.match(log, /\(example-kitchen\.abrichten\.entwurf\.json\)/, 'the page names the published entries file, not the private one')
   assert.ok(log.includes(ACCEPTED_REASON) && log.includes(ACCEPTED_FINDING), 'the log holds the acceptance: its reason, and the finding by its key')
+  // and in the other language, beside it: the project states no language for its texts, so decisions-log.md is in the
+  // first named (de, by default), the English page beside it is the export in English
+  const logEn = await readFile(join(target, NAMES.logEn), 'utf8')
+  const againEn = join(target, '..', '..', 'nochmal-en')
+  assert.equal((await exportDocuments(join(target, NAMES.project), againEn, { lang: 'en', only: ['decisionsLog'], settings: { decisionsLog: { provenance: false } } })).ok, true)
+  assert.equal(logEn, await readFile(join(againEn, DECISIONS_LOG_FILE), 'utf8'))
+  assert.match(logEn, /^# Decisions log: Musterregal\n/)
+  assert.match(logEn, /Without provenance/)
+  assert.deepEqual([r.lang, r.langs, r.textLanguage, r.logs], ['de', ['de', 'en'], null, [{ lang: 'de', file: NAMES.log }, { lang: 'en', file: NAMES.logEn }]])
 
   // nothing published says who, when, from where or in which words
-  for (const [file, text] of [[NAMES.entries, published], [NAMES.log, log], [NAMES.readme, await readFile(join(target, NAMES.readme), 'utf8')]]) {
+  for (const [file, text] of [[NAMES.entries, published], [NAMES.log, log], [NAMES.logEn, logEn], [NAMES.readme, await readFile(join(target, NAMES.readme), 'utf8')]]) {
     for (const gone of [PERSON, 'Assistent', SOURCE, WORDING, 'Stand 7', '2026-03', 'Musterregal.abrichten', tmpdir()]) assert.ok(!text.includes(gone), `${file} holds "${gone}"`)
   }
   assert.doesNotMatch(published, /"(by|at|date|source|sourceKind|wording)":/)
@@ -124,9 +159,90 @@ test('four files and nothing else: the project byte for byte, the entries and th
   const readme = await readFile(join(target, NAMES.readme), 'utf8')
   assert.match(readme, /^# Example project: example-kitchen\n/)
   assert.match(readme, /node scripts\/publish-example\.mjs/)
-  assert.deepEqual(statedHashes(readme), { [NAMES.project]: sha(project), [NAMES.entries]: sha(published), [NAMES.log]: sha(log) })
+  assert.deepEqual(statedHashes(readme), { [NAMES.project]: sha(project), [NAMES.entries]: sha(published), [NAMES.log]: sha(log), [NAMES.logEn]: sha(logEn) })
   assert.ok(readme.includes(before[designFileName(SOURCE_FILE)]), 'the hash of the private entries file it was made from')
-  assert.deepEqual(r.files.map((f) => [f.file, f.holds]), [[NAMES.project, 'project'], [NAMES.entries, 'entries'], [NAMES.log, 'log'], [NAMES.readme, 'readme']])
+  // it says which page is in which language, and links both
+  assert.ok(readme.includes(`| \`${NAMES.log}\` | the entries as a page to read, without provenance (de) |`))
+  assert.ok(readme.includes(`| \`${NAMES.logEn}\` | the entries as a page to read, without provenance, in the other language (en) |`))
+  assert.ok(readme.includes('\nThe decisions log in each language: [Deutsch](decisions-log.md), [English](decisions-log.en.md).\n'))
+  assert.deepEqual(r.files.map((f) => [f.file, f.holds, f.lang]), [[NAMES.project, 'project', undefined], [NAMES.entries, 'entries', undefined], [NAMES.log, 'log', 'de'], [NAMES.logEn, 'log', 'en'], [NAMES.readme, 'readme', undefined]])
+})
+
+test('one language asked for writes the four files as before: decisions-log.md in it, and no other page', async (t) => {
+  const { source, projects, target } = await place(t)
+  for (const lang of ['de', 'en']) {
+    const r = await publishExample(source, { projectsDir: projects, lang })
+    assert.equal(r.ok, true, JSON.stringify(r.error))
+    assert.deepEqual((await readdir(target)).sort(), [NAMES.project, NAMES.entries, NAMES.log, NAMES.readme].sort(), lang)
+    assert.deepEqual([r.lang, r.langs, r.logs], [lang, [lang], [{ lang, file: NAMES.log }]])
+    const readme = await readFile(join(target, NAMES.readme), 'utf8')
+    assert.ok(readme.includes(`| \`${NAMES.log}\` | the entries as a page to read, without provenance (${lang}) |`))
+    assert.ok(!readme.includes('in each language'), 'the README reads as it did before there were two')
+    assert.equal(Object.keys(statedHashes(readme)).length, 3)
+    assert.match(await readFile(join(target, NAMES.log), 'utf8'), lang === 'de' ? /^# Entscheidungsprotokoll: / : /^# Decisions log: /)
+    assert.doesNotMatch(reportText(r), /the decisions log in /)
+  }
+})
+
+test('the log in both languages of a project whose texts are in two: decisions-log.md in their language, the other beside it, each the export in its language', async (t) => {
+  const { dir, source, projects, target } = await place(t, { twoLanguages: true })
+  // named English first, as the published example is: the texts are stated as German, so decisions-log.md is German
+  const r = await publishExample(source, { projectsDir: projects, lang: 'en,de' })
+  assert.equal(r.ok, true, JSON.stringify(r.error))
+  assert.deepEqual((await readdir(target)).sort(), [...WRITTEN].sort())
+  assert.deepEqual([r.lang, r.langs, r.textLanguage, r.logs], ['de', ['en', 'de'], 'de', [{ lang: 'de', file: NAMES.log }, { lang: 'en', file: NAMES.logEn }]])
+  // what this script says is in the first language named
+  assert.deepEqual(r.loadSays, ['Projekt: werkstattNotiz – unknown field, kept as it is („Keller“)'])
+  assert.match(reportText(r), /\nthe decisions log in de \(decisions-log\.md\) and en \(decisions-log\.en\.md\): decisions-log\.md in de, the language the project's texts are written in\n/)
+
+  // the project file and the entries carry both languages themselves; the log is one page per language
+  const project = await readFile(join(target, NAMES.project), 'utf8')
+  assert.equal(project, await readFile(join(source, SOURCE_FILE), 'utf8'))
+  assert.match(project, /"textLanguage": "de"/)
+  assert.ok(project.includes(`"text": "${ENGLISH.name}"`))
+  const published = readDesignText(await readFile(join(target, NAMES.entries), 'utf8')).design
+  assert.equal(published.entries[0].translations.en.statement.text, ENGLISH.E1.statement)
+  assert.equal(published.entries[2].translations.en.statement.unread, 'script', 'what a script translated still says so')
+  const de = await readFile(join(target, NAMES.log), 'utf8')
+  const en = await readFile(join(target, NAMES.logEn), 'utf8')
+  assert.match(de, /^# Entscheidungsprotokoll: Musterregal\n/)
+  assert.match(de, /Die Texte stehen auf Deutsch\./)
+  assert.match(de, /\*\*Seiten aus 18 mm Multiplex\*\*/)
+  assert.doesNotMatch(de, /Sides of|\[DE\]|†/)
+  assert.match(en, /^# Decisions log: Sample shelf\n/)
+  assert.match(en, /The texts are in English\./)
+  assert.match(en, /\*\*Sides of 18 mm multiplex\*\*\n\n- Reason: The edges stay visible\.\n/)
+  assert.match(en, /\*\*Back panel nailed or grooved\?†\*\*/, 'a script\'s translation no person read, with its mark')
+  assert.match(en, /\*\*Fachboden mindestens 18 mm \\\[DE\\\]\*\*/, 'a text without its English, with its tag')
+  for (const [lang, file, text] of [['de', 'de', de], ['en', 'en', en]]) {
+    const again = join(dir, `nochmal-${file}`)
+    assert.equal((await exportDocuments(join(target, NAMES.project), again, { lang, only: ['decisionsLog'], settings: { decisionsLog: { provenance: false } } })).ok, true)
+    assert.equal(text, await readFile(join(again, DECISIONS_LOG_FILE), 'utf8'), lang)
+  }
+  for (const text of [de, en]) for (const gone of [PERSON, 'Assistent', SOURCE, WORDING, '2026-03']) assert.ok(!text.includes(gone), gone)
+  const readme = await readFile(join(target, NAMES.readme), 'utf8')
+  assert.deepEqual(Object.keys(statedHashes(readme)), [NAMES.project, NAMES.entries, NAMES.log, NAMES.logEn])
+  assert.ok(readme.includes('\nThe decisions log in each language: [Deutsch](decisions-log.md), [English](decisions-log.en.md).\n'))
+
+  // the order named changes nothing written; a dry run lists both pages and writes nothing
+  const first = await folderBytes(target)
+  assert.equal((await publishExample(source, { projectsDir: projects, lang: ['de', 'en'] })).ok, true)
+  assert.deepEqual(await folderBytes(target), first)
+  const dry = await publishExample(source, { projectsDir: join(dir, 'p2'), lang: 'en,de', dryRun: true })
+  assert.deepEqual(dry.files.map((f) => [f.file, f.lang]), [[NAMES.project, undefined], [NAMES.entries, undefined], [NAMES.log, 'de'], [NAMES.logEn, 'en'], [NAMES.readme, undefined]])
+  assert.match(reportText(dry), /^publish-example: would write 5 files into [^\n]*\n(.*\n){3}    decisions-log\.en\.md  \d+ bytes  sha256 [0-9a-f]{64}  the entries as a page, without provenance \(en\)\n/)
+  await assert.rejects(readdir(join(dir, 'p2')))
+
+  // the texts stated in the other language: decisions-log.md follows them, and the page of the language before goes
+  const english = shelf({ textLanguage: 'en' })
+  await writeFile(join(source, SOURCE_FILE), projectFileContent(english))
+  await writeFile(join(source, designFileName(SOURCE_FILE)), designFileContent(entries(english)))
+  const turned = await publishExample(source, { projectsDir: projects, lang: 'en,de' })
+  assert.equal(turned.ok, true, JSON.stringify(turned.error))
+  assert.deepEqual((await readdir(target)).sort(), [NAMES.project, NAMES.entries, NAMES.log, NAMES.logDe, NAMES.readme].sort())
+  assert.match(await readFile(join(target, NAMES.log), 'utf8'), /^# Decisions log: /)
+  assert.match(await readFile(join(target, NAMES.logDe), 'utf8'), /^# Entscheidungsprotokoll: /)
+  assert.ok((await readFile(join(target, NAMES.readme), 'utf8')).includes('\nThe decisions log in each language: [English](decisions-log.md), [Deutsch](decisions-log.de.md).\n'))
 })
 
 test('deterministic: the same input gives the same bytes, also over an earlier run, and in another place', async (t) => {
@@ -174,7 +290,8 @@ test('the report names what still looks like provenance or process, and changes 
   // reported, never changed: the note is published as it is
   assert.ok((await readFile(join(target, NAMES.project), 'utf8')).includes('Reihenfolge wie im Chat besprochen, siehe #12.'))
   const text = reportText(r)
-  assert.match(text, /^publish-example: wrote 4 files into /)
+  assert.match(text, /^publish-example: wrote 5 files into /)
+  assert.match(text, /\nthe decisions log in de \(decisions-log\.md\) and en \(decisions-log\.en\.md\): the project states no language for its texts, so decisions-log\.md is in de, the first named\n/)
   assert.match(text, /5 entries; provenance left out: by 19, at 19, date 2, source 1, sourceKind 1, version 1, wording 1/)
   assert.ok(!text.includes(ACCEPTED_FINDING), 'the report does not name the finding an entry points at: a pointer is not a text')
   assert.match(text, /2 other file\(s\) of the project folder were not copied\./)
@@ -239,6 +356,8 @@ test('refused, with nothing written: a file loading would change, entries with p
   assert.deepEqual((await refused(bad, 'several-projects')).error.details, ['Musterregal.abrichten.json', 'Zweites.abrichten.json'])
   await refused(join(dir, 'nichts'), 'no-source')
   await refused(source, 'invalid-request', { name: '../raus' })
+  // a language the window does not speak, or one named twice
+  for (const lang of ['fr', 'de,de', 'de,en,fr', '']) assert.match((await refused(source, 'invalid-request', { lang })).error.message, /^--lang is de, en, or both/)
   await assert.rejects(readdir(projects), 'nothing was written by any refused run')
 
   // the example's folder holds a file this script did not write: not touched
@@ -284,10 +403,11 @@ test('notes on findings of an earlier version go out with the project file as th
 test('a project without entries is published as the project file and its README', async (t) => {
   const { source, projects, target } = await place(t)
   await rm(join(source, designFileName(SOURCE_FILE)))
-  // an earlier run with entries left its files: they go with the entries
+  // an earlier run with entries left its files: they go with the entries, the log in each language too
   await mkdir(target, { recursive: true })
   await writeFile(join(target, NAMES.entries), '{}')
   await writeFile(join(target, NAMES.log), '# alt\n')
+  await writeFile(join(target, NAMES.logEn), '# old\n')
   const r = await publishExample(source, { projectsDir: projects })
   assert.equal(r.ok, true, JSON.stringify(r.error))
   assert.deepEqual((await readdir(target)).sort(), [NAMES.readme, NAMES.project].sort())
@@ -302,13 +422,20 @@ test('the command line: exit codes, the report, and one JSON object with --json'
     (r) => ({ code: 0, ...r }), (e) => ({ code: e.code, stdout: e.stdout, stderr: e.stderr }))
   let r = await run(source, '--projects', projects, '--names', 'Vogel, Beispiel')
   assert.equal(r.code, 0, r.stderr)
-  assert.match(r.stdout, /^publish-example: wrote 4 files into /)
+  assert.match(r.stdout, /^publish-example: wrote 5 files into /)
   assert.match(r.stdout, /a name given with --names \(Vogel\)/)
-  assert.deepEqual((await readdir(target)).sort(), Object.values(NAMES).sort())
+  assert.deepEqual((await readdir(target)).sort(), [...WRITTEN].sort())
   r = await run(source, '--projects', projects, '--name', 'example-shelf', '--lang', 'en', '--dry-run', '--json')
   assert.equal(r.code, 0, r.stderr)
   const result = JSON.parse(r.stdout)
   assert.deepEqual([result.ok, result.written, result.name, result.lang, result.published], [true, false, 'example-shelf', 'en', false])
+  // both languages, as the published example is written: decisions-log.md in the first named, the project states none
+  r = await run(source, '--projects', projects, '--lang', 'en,de', '--dry-run', '--json')
+  assert.equal(r.code, 0, r.stderr)
+  assert.deepEqual(JSON.parse(r.stdout).logs, [{ lang: 'en', file: NAMES.log }, { lang: 'de', file: NAMES.logDe }])
+  r = await run(source, '--projects', projects, '--lang', 'fr')
+  assert.equal(r.code, 1)
+  assert.match(r.stdout, /refused \(invalid-request\): --lang is de, en, or both/)
   r = await run(join(source, '..'), '--projects', projects)
   assert.equal(r.code, 1)
   assert.match(r.stdout, /refused \(no-project\)/)
@@ -321,7 +448,7 @@ test('the command line: exit codes, the report, and one JSON object with --json'
 
 // ── What git takes, and what the privacy scan leaves out ─────────────────────
 
-test('.gitignore lets in exactly the example\'s four files, and the two scripts', () => {
+test('.gitignore lets in exactly the example\'s files, and the two scripts', () => {
   const inGit = [
     ...Object.values(NAMES).map((f) => `projects/example-kitchen/${f}`),
     'projects/README.md', 'scripts/publish-example.mjs', 'scripts/build-pages.mjs', 'scripts/lib/example.mjs', '.github/workflows/pages.yml'
@@ -329,7 +456,8 @@ test('.gitignore lets in exactly the example\'s four files, and the two scripts'
   const ignored = [
     'projects/example-kitchen/Angebot.pdf', 'projects/example-kitchen/other.abrichten.json', 'projects/example-kitchen/other.abrichten.entwurf.json',
     'projects/example-kitchen/sub/README.md', 'projects/example-kitchen-2/README.md', 'projects/kueche/kueche.abrichten.json',
-    'projects/kueche/kueche.abrichten.entwurf.json', 'projects/kueche/decisions-log.md', 'x.abrichten.json', 'tests/x.entwurf.json', 'out/pages/index.html'
+    'projects/kueche/kueche.abrichten.entwurf.json', 'projects/kueche/decisions-log.md', 'projects/kueche/decisions-log.en.md',
+    'projects/example-kitchen/decisions-log.fr.md', 'x.abrichten.json', 'tests/x.entwurf.json', 'out/pages/index.html'
   ]
   // git prints the paths it ignores, of those asked; exit code 1 when it ignores none of them
   const said = execFileSync('git', ['check-ignore', '--no-index', ...inGit, ...ignored], { cwd: ROOT, windowsHide: true, encoding: 'utf8' }).split(/\r?\n/).filter(Boolean)
