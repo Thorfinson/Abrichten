@@ -1784,9 +1784,10 @@ function heldByCouple(m: Member, fe: FeOutcome, totalN: number, loads: { rect: R
 
 /**
  * BoardStatic and the loads handed down from a finite-element solution. `couple`: its joints hold it by a couple
- * (heldByCouple, decision 0405)
+ * (heldByCouple, decision 0405). `across`: a post read in the plane across its own (standingPlanes), where its own
+ * thickness is its width in that plane (decision 0432)
  */
-function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[], couple = false): Outcome {
+function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[], couple = false, across = false): Outcome {
   const gammaM = base.gammaM
   const f = fe.field
   let sagMax = 0
@@ -1828,7 +1829,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[], 
   const selfShare = base.totalLoadN > 0 ? (base.ownKg * GRAVITY) / base.totalLoadN : 0
   const minThicknessMm = m.lying
     ? minBeamThickness(t, fe.uMax, gammaM, fe.deflectionMm, fe.allowableMm, selfShare)
-    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm, selfShare, fe.column)
+    : minPanelThickness(t, fe.uStress, fe.uBuckling, gammaM, fe.deflectionMm, fe.allowableMm, selfShare, across && fe.column ? { ...fe.column, widthIsThickness: true } : fe.column)
   return {
     result: {
       ...base,
@@ -2295,6 +2296,7 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
     : []
   // a post is read in the plane its loads come from, in both where they may come from either, and rated by the worse,
   // whichever of its sides the thickness tie-break names (standingPlanes, decision 0409)
+  const ownPlane = along
   const inPlane = (along: HAxis): Outcome => {
   const input = {
     limits: limitsOf(base),
@@ -2317,7 +2319,7 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   // it), is held down at its base by the carcass where resting alone would let it lift
   return grainWays(m, [along, 'y'], (grain) => {
     const fe = solveStanding({ ...input, grain }) ?? (m.vertical || m.joints.length > 0 ? solveStanding({ ...input, grain, fastened: true }) : null)
-    return fe ? fromFe(m, fe, base, members, heldByCouple(m, fe, totalN, loads, [along]))
+    return fe ? fromFe(m, fe, base, members, heldByCouple(m, fe, totalN, loads, [along]), along !== ownPlane)
       : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
   }
@@ -2343,17 +2345,20 @@ function standingPlanes(m: Member, along: HAxis): HAxis[] {
  * The result of a standing part read in several planes (standingPlanes), its own plane first: its rating, numbers and
  * field from the worse of those it is rated in (worseWay); what it hands on, and to whom, from its own plane, as before,
  * so how its load splits between its supports does not change with the plane it is rated in. A plane in which it finds
- * no state is not taken over one that rates it.
+ * no state is not taken over one that rates it. Its minimum thickness is the board's own at which every plane it is rated
+ * in passes: the thickest any of them asks for (decision 0432).
  */
 function worsePlane(ways: Outcome[]): Outcome {
   const own = ways[0]
   const rated = ways.filter((w) => w.result && RANK[w.result.status] !== undefined && w.result.status !== 'unsupported')
   if (ways.length === 1 || rated.length < 2 || !own.result) return own
   const worse = rated[worseWay(rated.map((w) => w.result!))]
-  if (worse === own) return own
+  const asked = rated.map((w) => w.result!.minThicknessMm).filter((t): t is number => t !== null)
+  const minThicknessMm = asked.length ? Math.max(...asked) : null
+  if (worse === own) return { ...own, result: { ...own.result, minThicknessMm } }
   const { reactions, pulls, pinLoad, wallLoad } = own.result
   const { pulls: _p, pinLoad: _q, wallLoad: _w, ...rating } = worse.result!
-  return { ...own, result: { ...rating, reactions, ...(pulls ? { pulls } : {}), ...(pinLoad ? { pinLoad } : {}), ...(wallLoad ? { wallLoad } : {}) } }
+  return { ...own, result: { ...rating, minThicknessMm, reactions, ...(pulls ? { pulls } : {}), ...(pinLoad ? { pinLoad } : {}), ...(wallLoad ? { wallLoad } : {}) } }
 }
 
 /**
