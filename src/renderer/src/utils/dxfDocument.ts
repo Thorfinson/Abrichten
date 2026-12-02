@@ -8,7 +8,6 @@ import type { RowSettings } from './drillings'
 import { cutoutWarningText, type T } from './cutListDocument'
 import { markDxf, markFileName, type ReleaseMark } from './releaseText'
 import { printTextsFoot, printTextsLine, printTextsOf, type PrintTexts } from './textMarks'
-import { cutoutPurposeIn } from './binderDrawings'
 import type { Texts } from './texts'
 
 /**
@@ -37,7 +36,7 @@ export function dxfWordsOf(project: Pick<Project, 'room'>, t: T, tx: Texts): Dxf
   return {
     edge: (n) => t(`cutout.edge.${n}`), grainThickness: `${t('cutting.grain')}: ${t('dlg.grainThickness')}`,
     cutoutWarning: (w) => cutoutWarningText(w, t),
-    cutoutPurpose: (c, b) => cutoutPurposeText({ purpose: cutoutPurposeIn(tx, b, c), roomElementId: c.roomElementId }, project.room, t),
+    cutoutPurpose: (c, b) => cutoutPurposeText(c, project.room, t, { tx, board: b }),
     grainRequired: t('dlg.grainRequiredNote'),
     partName: (b) => tx('board', b, 'name')
   }

@@ -3,8 +3,9 @@ import { getMaterialById } from '../data/materials'
 import { accessoryName, fastenerLines, hardwareLines, lineNote, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
 import { joinLabels, partLabelsIn, partTitle } from './partLabel'
-import { printTextsFoot, printTextsLine, printTextsOf } from './textMarks'
-import type { Texts } from './texts'
+import { plainShown, printTextsFoot, printTextsLine, printTextsOf, type PrintTexts } from './textMarks'
+import { pairText, type Texts } from './texts'
+import { pairSayOf, type PairSay } from './drillingText'
 import { shortPartName } from './partRef'
 import { escapeHtml } from './textSafety'
 import { STATE_COLORS } from './stateColors'
@@ -62,9 +63,11 @@ export function fastenerLabel(l: FastenerLine, t: Translate, lang: 'de' | 'en'):
   return `${t(`joints.f_${l.type}`)}${head} ${n(l.diameter)} × ${n(l.length)}`
 }
 
-/** "Musterschiene 450 (Art.-Nr. MS-450)", "griff-x (fehlt)" — without count and accessories. */
-export function hardwareLabel(l: HardwareLine, t: Translate, lang: 'de' | 'en'): string {
-  const name = lang === 'de' ? l.name : l.nameEn
+/** "Musterschiene 450 (Art.-Nr. MS-450)", "griff-x (fehlt)" — without count and accessories. The item's name by its two
+ *  names in `lang` (with its tag where it has none there); `pair`: as an output says it (utils/drillingText pairSayOf,
+ *  a print's counted once) */
+export function hardwareLabel(l: HardwareLine, t: Translate, lang: 'de' | 'en', pair: PairSay = (item) => plainShown(pairText(item, lang))): string {
+  const name = pair(l)
   return `${name}${l.articleNo ? ` (${t('montage.articleNo', { no: l.articleNo })})` : ''}${l.missing ? ` (${t('montage.hardwareMissing')})` : ''}`
 }
 
@@ -287,20 +290,36 @@ export function buildStateLines(s: BuildState, t: Translate): StepLine[] {
 
 // ── The check list and the crew (utils/buildStates StepChecks) ────────────────────
 
+/** How a step's lines say a part's texts: the resolver of the window or of a print, and the part by its id */
+export interface PartTexts { tx: Texts; board: (id: string) => Board | undefined }
+
+/** A project's parts by id, for PartTexts */
+export function boardIn(project: Pick<Project, 'assemblies'>): (id: string) => Board | undefined {
+  const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+  return (id) => byId.get(id)
+}
+
 /** Compensating parts by what they take up (utils/compensation compensationText): those with the same kind, axis,
- *  range and note together */
-export function compensationGroups(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string): { ids: string[]; text: string }[] {
-  return groupsOf(parts.map((p) => ({ id: p.id, text: compensationText(p.compensation, t, lang) })), (p) => p.text).map((g) => ({ ids: g.map((p) => p.id), text: g[0].text }))
+ *  range and note together — grouped by the note as the file holds it, so the groups are the same in both languages
+ *  (decision 0425), and said with the first part's note in the language of `say` (spec 13); without it as written */
+export function compensationGroups(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string, say?: PartTexts): { ids: string[]; text: string }[] {
+  const said = (p: { id: string; compensation: Compensation }): string => {
+    const board = say?.board(p.id)
+    return compensationText(p.compensation, t, lang, say && board ? { tx: say.tx, board } : undefined)
+  }
+  // text-ok: the group key, the note as the file holds it (the same groups in both languages)
+  return groupsOf(parts.map((p) => ({ p, key: compensationText(p.compensation, t, lang) })), (x) => x.key).map((g) => ({ ids: g.map((x) => x.p.id), text: said(g[0].p) }))
 }
 
 /** The compensating parts of a step, those that take up the same in one line: "Set the compensation here: A, B (shim,
  *  height −7 / +7 mm)", where there was one sentence per part */
-export function compensationLines(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string): StepLine[] {
-  return compensationGroups(parts, t, lang).map((g) => stepLine('adjust', undefined, t('montage.lead.adjust'), `${partsMark(g.ids)} (${g.text})`))
+export function compensationLines(parts: readonly { id: string; compensation: Compensation }[], t: Translate, lang: string, say?: PartTexts): StepLine[] {
+  return compensationGroups(parts, t, lang, say).map((g) => stepLine('adjust', undefined, t('montage.lead.adjust'), `${partsMark(g.ids)} (${g.text})`))
 }
 
-/** A step's check list and crew (utils/buildStates stepChecks) as lines, the same in the window and the print. */
-export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en'): StepLine[] {
+/** A step's check list and crew (utils/buildStates stepChecks) as lines, the same in the window and the print; a
+ *  compensating part's note in the language of `say` (spec 13), without it as written */
+export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en', say?: PartTexts): StepLine[] {
   const n = (v: number): string => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })
   const lead = (kind: string): string => t(`montage.lead.${kind}`)
   const until = (step: number | undefined): string => (step !== undefined ? t('montage.state.until', { step: step + 1 }) : '')
@@ -334,7 +353,7 @@ export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en'): Step
       case 'brittle': out.push(stepLine('brittle', 'warning', lead('brittle'), t('montage.check.brittle', { parts: partsMark(i.ids) }))); break
       case 'toMeasure': out.push(stepLine('toMeasure', 'warning', lead('toMeasure'), t('montage.check.toMeasure', { parts: partsMark(i.ids) }))); break
       case 'play': out.push(stepLine('play', undefined, lead('play'), t('montage.check.play', { parts: partsMark(i.ids) }))); break
-      case 'adjust': out.push(...compensationLines(i.parts, t, lang)); break
+      case 'adjust': out.push(...compensationLines(i.parts, t, lang, say)); break
     }
   }
   return out
@@ -426,10 +445,10 @@ export interface StepBlock {
  * what the optional design module says at the step is its own block below it.
  */
 export function stepForm(
-  input: { state?: BuildState; list?: StepChecks; insertion?: PartInsertion[]; step: number; keys?: StepLine[]; fixings?: StepLine[] },
+  input: { state?: BuildState; list?: StepChecks; insertion?: PartInsertion[]; step: number; keys?: StepLine[]; fixings?: StepLine[]; say?: PartTexts },
   t: Translate, lang: 'de' | 'en'
 ): Record<StepPhase, StepBlock[]> {
-  const lines = input.list ? checkLines(input.list, t, lang) : []
+  const lines = input.list ? checkLines(input.list, t, lang, input.say) : []
   const hold = input.list ? holdPoint(input.list, t) : null
   const insert = input.insertion ? [...insertionLines(input.insertion, input.step, t), ...insertionWayLines(input.insertion, input.step, t)] : []
   const plain = (phase: StepPhase): StepBlock[] => { const l = phaseLines(lines, phase); return l.length ? [{ id: 'lines', lines: l }] : [] }
@@ -609,7 +628,8 @@ export function stepChecksHtml(
     insertion: checks.insertion,
     step: i,
     keys: checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, tx) : [],
-    fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang, tx)
+    fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang, tx),
+    say: { tx, board: boardIn(project) }
   }, t, lang)
   const design = checks.design?.[i] ?? []
   const names: PrintNames = { name: nameOf, label: labelOf }
@@ -639,12 +659,14 @@ export function assemblyInstructionHtml(
   lang: 'de' | 'en',
   reach: ReachProblem[] = [],
   /** Per step (by index): its build state, its check list and the key dimensions to check (instructionChecks), printed on its page when given */
-  checks: InstructionChecks = {}
+  checks: InstructionChecks = {},
+  /** The project's texts as this print says them, counted for its head line: a set's document hands its own
+   *  (utils/documentSet countedTexts), so the set counts what the instruction printed */
+  tx: PrintTexts = printTextsOf(project, lang)
 ): string {
   const unit = project.displayUnit
   const e = (v: string | number): string => escapeHtml(String(v))
-  // the project's texts as this print says them, counted for its head line
-  const tx = printTextsOf(project, lang)
+  const pair = pairSayOf(tx)
   const dims = (p: PartLine): string => `${formatNumber(p.length, unit, lang)} × ${formatNumber(p.width, unit, lang)} × ${formatNumber(p.thickness, unit, lang)}`
   const material = (id: string): string => {
     const m = getMaterialById(id, project.customMaterials)
@@ -687,7 +709,7 @@ export function assemblyInstructionHtml(
   // the hardware on the parts, with what is bought with it (utils/assemblySteps hardwareLines)
   const hardwareList = (lines: HardwareLine[], empty: string): string => lines.length === 0
     ? (empty ? `<p class="muted">${e(empty)}</p>` : '')
-    : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}${l.accessories.map((a, i) =>
+    : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang, pair))}${l.accessories.map((a, i) =>
       `<br><span class="note">+ ${e(a.qty.toLocaleString(lang))} × ${e(accessoryName(l, i, tx))}${a.articleNo ? ` (${e(t('montage.articleNo', { no: a.articleNo }))})` : ''}</span>`).join('')}</li>`).join('')}</ul>`
 
   const total = plan.steps.length

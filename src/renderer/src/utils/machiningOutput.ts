@@ -1,7 +1,7 @@
 import type { Board, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { collectDrillings, type DrillingPlan, type RowSettings } from './drillings'
-import { drillingLine } from './drillingText'
+import { drillingLine, pairSayOf } from './drillingText'
 import { describeMachining, jointMachining, type JointMachining } from './machining'
 import { partLabelsIn, partTitle } from './partLabel'
 import { textsOf, type Texts } from './texts'
@@ -53,10 +53,12 @@ function workshopWords(project: Project, plan: DrillingPlan, joints: JointMachin
   let dxf: DxfWorkshop | undefined
   const dxfLines = (): DxfWorkshop => {
     const lines = new Map<string, string[]>()
+    // a fitting's name as the output says it, counted once (utils/drillingText pairSayOf)
+    const pair = pairSayOf(tx)
     for (const b of boards) {
       const l = [
         ...machiningText(b.id).map((m) => `M${m.n} ${m.text}`),
-        ...(plan.byBoard.get(b.id) ?? []).map((d) => drillingLine(b, d, t, lang, name))
+        ...(plan.byBoard.get(b.id) ?? []).map((d) => drillingLine(b, d, t, lang, name, pair))
       ]
       if (l.length) lines.set(b.id, l)
     }

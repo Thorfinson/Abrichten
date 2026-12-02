@@ -3,6 +3,7 @@ import type { CutoutCheck, RoomFinding, WallGap } from './roomChecks'
 import { largestTolerance, roomElementsById } from './roomModel'
 import { numberedCutouts } from './geometry'
 import type { Texts } from './texts'
+import { saidText } from './saidText'
 import { formatValue } from './units'
 
 /**
@@ -11,9 +12,9 @@ import { formatValue } from './units'
  * names (the part with its label, the element by its name), a cutout's answer, a gap.
  *
  * The texts a person wrote — an element's name, a further zone's name, a cut-out's purpose — are said in the language of
- * `tx` as running text says them (spec 13: with its tag where one stands in the other language, "†" where no person
- * read it; a print's counted, utils/textMarks printTextsOf). Words without `tx` say them as the file holds them: a
- * caller not converted to the resolver yet.
+ * `tx` as a sentence says a text (utils/saidText, spec 13: with its tag where one stands in the other language, "†"
+ * where no person read it; a print's as the print says it, counted, utils/textMarks printTextsOf). Words without `tx`
+ * say them as the file holds them (a reader that has no project: the room's own checks).
  */
 export type T = (key: string, values?: Record<string, unknown>) => string
 
@@ -63,7 +64,7 @@ export function elementName(room: Room | undefined, id: string, tx?: Texts): str
   const e = roomElementsById(room).get(id)
   if (!e) return id
   // text-ok: a caller that names no resolver reads the name as the file holds it (to be converted by its part)
-  return tx ? tx.print('roomElement', e, 'name') || e.name : e.name
+  return tx ? saidText(tx, 'roomElement', e, 'name') || e.name : e.name
 }
 
 /** A further zone of an element by its name (RoomFinding.zone, its place in keepFreeZones), in the language of `tx`;
@@ -71,7 +72,7 @@ export function elementName(room: Room | undefined, id: string, tx?: Texts): str
 export function zoneName(f: Pick<RoomFinding, 'elementId' | 'zone' | 'zoneName'>, w: Pick<RoomWords, 't' | 'room' | 'tx'>): string {
   const fallback = w.t('room.zone', { n: (f.zone ?? 0) + 2 })
   const e = w.tx && f.zone !== undefined ? roomElementsById(w.room).get(f.elementId) : undefined
-  return (e && w.tx ? w.tx.print('roomElement', e, `keepFreeZones[${f.zone}].name`) : f.zoneName) || fallback
+  return (e && w.tx ? saidText(w.tx, 'roomElement', e, `keepFreeZones[${f.zone}].name`) : f.zoneName) || fallback
 }
 
 const openList = (open: string[] | undefined, t: T): string => (open ?? []).map((f) => roomFieldWord(f, t)).join(', ')
@@ -94,7 +95,8 @@ export function roomFindingText(f: RoomFinding, w: RoomWords): string {
 export function cutoutName(c: Pick<CutoutCheck, 'n' | 'purpose'> & Partial<Pick<CutoutCheck, 'boardId'>>, t: T, w?: Pick<RoomWords, 'tx' | 'board'>): string {
   const board = c.boardId && w?.board?.(c.boardId)
   const cut = board ? numberedCutouts(board).find((x) => x.n === c.n)?.cut : undefined
-  const purpose = (board && cut && w?.tx ? w.tx.print('board', board, `cutouts[id:${cut.id}].purpose`) : '') || c.purpose
+  const path = cut && cutoutPath(cut)
+  const purpose = (board && path && w?.tx ? saidText(w.tx, 'board', board, path) : '') || c.purpose
   return purpose ? t('room.cutout.nameFor', { n: c.n, purpose }) : t('room.cutout.name', { n: c.n })
 }
 
@@ -124,15 +126,21 @@ export function wallGapText(g: WallGap, w: RoomWords): string {
   return g.state === 'tolerance' ? `${text} – ${w.t('room.gap.near')}` : text
 }
 
+/** A cut-out's purpose among its part's texts; null for a cut-out the rule cannot address (no usable id, known defect E55) */
+export const cutoutPath = (c: Partial<Pick<BoardCutout, 'id'>>): string | null =>
+  (typeof c.id === 'string' && c.id && !/[.[\]]/.test(c.id) ? `cutouts[id:${c.id}].purpose` : null)
+
 /**
- * What a cutout is for, as the cut list and the DXF print it: its purpose and the room element it frees
- * ("für Steckdose (Steckdose links)"); undefined when it names neither. `say`: the print's texts and the part that holds
- * the cut-out — then both are said in the print's language with their tags (spec 13); without it as the file holds them.
+ * What a cutout is for, as every output and the window say it — the cut list, the DXF, the shop drawings, the binder:
+ * its purpose and the room element it frees ("für Steckdose (Steckdose links)"); undefined when it names neither. `say`:
+ * the output's texts and the part that holds the cut-out — then both are said in its language as a sentence says a text
+ * (spec 13: on paper with their tags, counted); without it as the file holds them. The one rule for a cut-out's purpose.
  */
 export function cutoutPurposeText(c: Pick<BoardCutout, 'purpose' | 'roomElementId'> & Partial<Pick<BoardCutout, 'id'>>, room: Room | undefined, t: T, say?: { tx: Texts; board: Board }): string | undefined {
   const element = c.roomElementId ? elementName(room, c.roomElementId, say?.tx) : undefined
-  // text-ok: without the print's texts the purpose as the file holds it (a caller not converted yet)
-  const purpose = (say && c.id && c.purpose ? say.tx.print('board', say.board, `cutouts[id:${c.id}].purpose`) : '') || c.purpose
+  const path = cutoutPath(c)
+  // text-ok: without the output's texts, or for a cut-out no path can name (known defect E55), the purpose as the file holds it
+  const purpose = (say && path ? saidText(say.tx, 'board', say.board, path) : '') || c.purpose
   const what = purpose && element && element !== purpose ? `${purpose} (${element})` : purpose || element
   return what ? t('room.purpose.print', { what }) : undefined
 }

@@ -8,17 +8,17 @@ import { cuttingDims, grainText, isSawn } from './cuttingDims'
 import { doubledWordsIn, joinLabels, partLabelsIn, partTitle } from './partLabel'
 import { printTextsOf, type PrintTexts } from './textMarks'
 import { formatNumber } from './units'
-import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
-import { notOnSheetsLines, sheetGroupNotes } from './nestingDocument'
+import { nestingToSvg, type SheetGrain } from './nesting'
+import { nestingLayout, notOnSheetsLines, sheetGroupNotes } from './nestingDocument'
 import type { BarSettings } from './barCutting'
 import { barGroupSummary, barGroupTitle, barLengths, barNames, barPlan, barSettingsLine, barTooLongText } from './barPlanDocument'
 import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, lengthFormat } from './cutListDocument'
 import { orderList } from './orderList'
 import { orderFieldsOf, orderListBodyHtml, orderListBodyStyle } from './orderListDocument'
 import type { PartNotesInput } from './partNotes'
-import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText } from './drillingText'
+import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, pairSayOf } from './drillingText'
 import { reachProblems } from './drillingReach'
-import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
+import { fastenerLines, hardwareLines, lineNote, partLines, planAssembly, type PartLine } from './assemblySteps'
 import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, materialName as printedMaterial, partDrawingsSection, printTextsHtml, type WorkshopOutput } from './binderDrawings'
@@ -170,6 +170,8 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
   const unit = project.displayUnit
   const dim = (mm: number): string => formatNumber(mm, unit, lang)
   const materialName = (id: string): string => printedMaterial({ materialId: id }, tx, project.customMaterials)
+  // a fitting's name in the binder's language, counted once however many holes and lines name it
+  const pair = pairSayOf(tx)
   // the words of the lists' builders, with the binder's texts for them to say theirs through (part P3c1 of spec 13)
   const words = { t, lang, tx }
   const head = (section: BinderSection): string =>
@@ -211,7 +213,9 @@ ${doubled.length ? `<p class="warn">${e(t('partLabel.doubledList', { words: doub
     nesting: () => {
       const s = opts.sheet
       if (!(s.widthMm > 0 && s.heightMm > 0 && s.kerfMm >= 0)) return `<p class="muted">${e(t('nesting.fieldEmpty'))}</p>`
-      const result = nestBoards(counting.map((p) => p.board), s.widthMm, s.heightMm, s.kerfMm, s.allowRotation ?? false, project.customMaterials, { sheetGrain: s.grain, stock: project.materialStock })
+      // the sheet layout's own builder, its parts named in the binder's language (utils/nestingDocument nestingLayout)
+      const result = nestingLayout(project, { widthMm: s.widthMm, heightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation, grain: s.grain }, tx)
+      if (!result) return `<p>${e(t('binder.sheetSize', { w: s.widthMm, h: s.heightMm, kerf: s.kerfMm }))}</p><p class="muted">${e(t('nesting.noBoards'))}</p>`
       const scale = 680 / Math.max(s.widthMm, s.heightMm)
       const groups = result.groups.map((g) => {
         const notes = g.unplaced.length ? [t('nesting.unplacedSvg', { count: g.unplaced.length, parts: g.unplaced.map((u) => name(u.boardId)).join(', ') })] : []
@@ -231,9 +235,9 @@ ${notOnSheets.length ? `<p class="muted" data-not-on-sheets>${notOnSheets.map(e)
       if (!(opts.bars.stockMm > 0 && opts.bars.kerfMm >= 0 && opts.bars.trimMm >= 0)) return `<p class="muted">${e(t('binder.fieldBad'))}</p>`
       // the bar plan's own builder and words (utils/barPlanDocument, decision 0383): the plan's panel, its CSV and this
       // section — which is also the plan's print — hold the same bars, pieces and words
-      const { groups } = barPlan(project, opts.bars, t)
+      const { groups } = barPlan(project, opts.bars, t, tx)
       if (groups.length === 0) return `<p class="muted">${e(t('binder.noBars'))}</p>`
-      const f = lengthFormat(project, lang)
+      const f = lengthFormat(project, lang, tx)
       return `<p>${e(barSettingsLine(opts.bars, t))}</p>` + groups.map((g) => `
 <h2>${e(barGroupTitle(g, f))} — ${e(barGroupSummary(g, opts.bars, f, t))}</h2>
 <table data-bar-group><thead><tr><th class="n">${e(t('cutting.barNr'))}</th><th>${e(t('cutting.barPieces', { unit }))}</th><th class="n">${e(t('cutting.barRest', { unit }))}</th></tr></thead>
@@ -248,9 +252,9 @@ ${g.tooLong.length ? `<p class="warn">${e(barTooLongText(g, f, t))}</p>` : ''}`)
       const parts = sawn.filter((p) => plan.byBoard.get(p.board.id)?.length).map(({ board: b }) => {
         const list = plan.byBoard.get(b.id)!
         return `<h2>${e(partTitle(labels.get(b.id), partName(b)))}</h2><table data-drilling-part><thead><tr>${[t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth'), t('drilling.col.into'), t('drilling.col.source')].map((h, i) => `<th${i >= 2 && i <= 5 ? ' class="n"' : ''}>${e(h)}</th>`).join('')}</tr></thead><tbody>${
-          list.map((d) => `<tr><td class="n">${d.n}</td><td>${e(drillingKindText(d, t))}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td class="n">${d.diameter}</td><td class="n">${e(drillingDepthText(d, t))}</td><td>${e(drillingIntoText(b, d, t))}</td><td>${e(drillingSourceText(d, t, lang, name))}</td></tr>`).join('')}</tbody></table>`
+          list.map((d) => `<tr><td class="n">${d.n}</td><td>${e(drillingKindText(d, t))}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td class="n">${d.diameter}</td><td class="n">${e(drillingDepthText(d, t))}</td><td>${e(drillingIntoText(b, d, t))}</td><td>${e(drillingSourceText(d, t, lang, name, pair))}</td></tr>`).join('')}</tbody></table>`
       }).join('')
-      const notes = plan.notes.map((n) => `<li>${e(`${name(n.boardId)}: ${drillingNoteText(n, t, lang, name)}`)}</li>`).join('')
+      const notes = plan.notes.map((n) => `<li>${e(`${name(n.boardId)}: ${drillingNoteText(n, t, lang, name, pair)}`)}</li>`).join('')
       return `<p class="muted">${e(t('binder.drillingAxes'))} · ${e(t('drilling.sourceGuide'))}</p>${parts || `<p class="muted">${e(t('binder.noDrillings'))}</p>`}
 ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-notes>${notes}</ul>` : ''}`
     },
@@ -277,23 +281,16 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
         label: (id) => labels.get(id) ?? id
       }
       // a line of parts is grouped by the names as the file holds them (utils/assemblySteps partLines: the same groups in
-      // both languages) and says its first part's name in the print's language
-      const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-      const lineName = (p: PartLine): string => { const b = byId.get(p.boardIds[0]); return b ? partName(b) : p.name }
+      // both languages) and says its first part's name in the print's language (partLines with the binder's texts)
       const dims = (p: PartLine): string => `${dim(p.length)} × ${dim(p.width)} × ${dim(p.thickness)}`
       const partsTable = (lines: PartLine[]): string => `<table><thead><tr><th>${e(t('montage.nr'))}</th><th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
-        lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(lineName(p))}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
+        lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
       if (plan.steps.length === 0) return `<p class="muted">${e(t('binder.noSteps'))}</p>${picture(opts.images?.overview, projectName)}`
       const steps = plan.steps.map(({ step, boards, joints: made }, i) => {
         const s = { step, boards }
-        const fx = fastenerLines(made)
         // a fastener line is grouped by the joint's note as the file holds it (the same lines in both languages) and
-        // says the note of its first joint in the print's language
-        const noteOf = (note: string): string => {
-          // text-ok: the group key of utils/assemblySteps fastenerLines, to find the joint the line says the note of
-          const j = made.find((x) => x.note?.trim() === note)
-          return j ? tx('joint', j, 'note').trim() : note
-        }
+        // says the note of its first joint in the print's language (utils/assemblySteps lineNote)
+        const fx = fastenerLines(made)
         const hw = hardwareLines(s.boards.map((p) => p.board), project.customHardware)
         const blocked = reach.filter((r) => r.step === i)
         const title = tx('step', s.step, 'title'), note = tx('step', s.step, 'note')
@@ -301,15 +298,15 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
 <h2>${e(t('montage.stepOf', { n: i + 1, total: plan.steps.length }))} · ${e(title)}</h2>
 ${note ? `<p>${e(note)}</p>` : ''}
 ${picture(opts.images?.steps[i], title)}
-<div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(s.boards.map((p) => p.board))) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
-<div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `, ${e(noteOf(l.note))}` : ''}</li>`).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
+<div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(s.boards.map((p) => p.board), tx)) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
+<div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => { const note = lineNote(l, tx); return `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${note ? `, ${e(note)}` : ''}</li>` }).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
 ${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${reachLines(reach, i, t).map((l) => linePrintHtml(l, lineNames, t)).join('')}</ul>` : ''}
-${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}</li>`).join('')}</ul>` : ''}
+${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang, pair))}</li>`).join('')}</ul>` : ''}
 </div></div>
-${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.label)}
+${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.label, tx)}
 </div>`
       }).join('')
-      const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board)))}</div>` : ''
+      const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board), tx))}</div>` : ''
       // what the checks of the steps cover, once for all the pages
       // where the plan's order comes from, once, as on the instruction's cover (decision 0338)
       return `${orderStateHtml(project, t)}${picture(opts.images?.overview, projectName)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
