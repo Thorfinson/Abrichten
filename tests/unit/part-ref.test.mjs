@@ -12,6 +12,9 @@ import { srcPath } from './src-paths.mjs'
 
 const { partRefs, partRefLabel, partRefTooltip, shortPartName, sortedPartIds, shownPartRefs, PART_REFS_SHOWN, SHORT_NAME_MAX } = await app('renderer/src/utils/partRef.ts')
 const { partLabels } = await app('renderer/src/utils/partLabel.ts')
+const { textsOf } = await app('renderer/src/utils/texts.ts')
+/** The resolver of a project that states no language for its texts: every text as written (as before spec 13) */
+const tx = textsOf({}, 'de')
 
 const board = (id, name, partNo, [w, h, d] = [600, 18, 300]) => ({
   id, name, partNo, width: w, height: h, depth: d, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#ccbb99'
@@ -25,23 +28,23 @@ const assemblies = () => [
 
 test('a part is referred to by the label the cutting list numbers it by', () => {
   const a = assemblies()
-  assert.equal(partRefLabel(a, 's1'), 'Regal 2')
-  assert.equal(partRefLabel(a, 's2'), 'Regal 10')
+  assert.equal(partRefLabel(a, 's1', tx), 'Regal 2')
+  assert.equal(partRefLabel(a, 's2', tx), 'Regal 10')
   // the same label every list has (utils/partLabel): the short word of the assembly, set or its first word
-  for (const [id, label] of partLabels(a)) assert.equal(partRefLabel(a, id), label)
-  assert.equal(partRefLabel(a, 'l'), 'Mustersockel –', 'a part without a number yet says so')
-  assert.equal(partRefLabel(a, 'weg'), undefined, 'an id that is no part has no label')
-  const info = partRefs(a).get('b')
+  for (const [id, label] of partLabels(a)) assert.equal(partRefLabel(a, id, tx), label)
+  assert.equal(partRefLabel(a, 'l', tx), 'Mustersockel –', 'a part without a number yet says so')
+  assert.equal(partRefLabel(a, 'weg', tx), undefined, 'an id that is no part has no label')
+  const info = partRefs(a, tx).get('b')
   assert.deepEqual([info.label, info.name, info.title, info.assemblyId], ['Regal 1', 'Musterboden (Eiche, E12)', 'Regal 1 Musterboden (Eiche, E12)', 'a'])
   // worked out once per version of the parts
-  assert.equal(partRefs(a), partRefs(a))
-  assert.notEqual(partRefs(a), partRefs(assemblies()))
+  assert.equal(partRefs(a, tx), partRefs(a, tx))
+  assert.notEqual(partRefs(a, tx), partRefs(assemblies(), tx))
 })
 
 test('the tooltip is the full name with the cut size', () => {
   const a = assemblies()
-  assert.equal(partRefTooltip(partRefs(a).get('s1'), 'mm', 'de'), 'Regal 2 Musterseite links · 720 × 300 × 18 mm')
-  assert.equal(partRefTooltip(partRefs(a).get('b'), 'cm', 'en'), 'Regal 1 Musterboden (Eiche, E12) · 60 × 30 × 1.8 cm')
+  assert.equal(partRefTooltip(partRefs(a, tx).get('s1'), 'mm', 'de'), 'Regal 2 Musterseite links · 720 × 300 × 18 mm')
+  assert.equal(partRefTooltip(partRefs(a, tx).get('b'), 'cm', 'en'), 'Regal 1 Musterboden (Eiche, E12) · 60 × 30 × 1.8 cm')
 })
 
 test('a short name drops the remarks in brackets and is cut at a word', () => {

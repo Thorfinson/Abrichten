@@ -5,6 +5,7 @@ import { useStatics } from '../../store/useCheckRuns'
 import { SEVERITY_STATE, type Finding } from '../../utils/findings'
 import { findingLine } from '../../utils/findingLine'
 import { partRefs } from '../../utils/partRef'
+import { useTexts } from '../../hooks/useTexts'
 import { ratedText } from '../../utils/staticReason'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import type { Translate } from '../../services/contactText'
@@ -48,8 +49,9 @@ function RatedWhy({ boardId }: { boardId: string }) {
   const { t, i18n } = useTranslation()
   const statics = useStatics()
   const assemblies = useProjectStore((s) => s.project.assemblies)
+  const tx = useTexts()
   const r = statics.fresh ? statics.result?.results.get(boardId) : undefined
-  const why = r ? ratedText(r, t as unknown as Translate, i18n.language === 'en' ? 'en' : 'de', (id) => partRefs(assemblies).get(id)?.title ?? id) : null
+  const why = r ? ratedText(r, t as unknown as Translate, i18n.language === 'en' ? 'en' : 'de', (id) => partRefs(assemblies, tx).get(id)?.title ?? id) : null
   return why ? <p className="break-words text-chrome-muted" data-testid="finding-why">{why}</p> : null
 }
 
@@ -69,11 +71,12 @@ function RatedWhy({ boardId }: { boardId: string }) {
 export function FindingRow({ finding: f, rowId, level, opened, under, lines, hints = false, showCheck = false, testId, present, onPick }: FindingRowProps) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
+  const tx = useTexts()
   const st = f.state ?? 'open'
   const line = useMemo(() => {
-    const refs = partRefs(assemblies)
+    const refs = partRefs(assemblies, tx)
     return findingLine(f, (id) => { const r = refs.get(id); return r ? { title: r.title, label: r.label } : undefined }, { under })
-  }, [f, assemblies, under])
+  }, [f, assemblies, tx, under])
   // the parts of the finding the line shows no chip for (more than three, or names written as numbers): the opened
   // row lists every part then
   const parts = useMemo(() => {

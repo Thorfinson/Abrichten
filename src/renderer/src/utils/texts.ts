@@ -444,14 +444,34 @@ export const UNREAD_MARK = '†'
  * field's text (in the field's language as it is, in the other with its tag). Unstated: as written.
  */
 export function printText(kind: TextOwner, owner: TextHolder & object, path: string, lang: Lang, textLanguage: Lang | undefined): string {
+  const p = printedText(kind, owner, path, lang, textLanguage)
+  return p.text ? `${p.text}${p.unread ? UNREAD_MARK : ''}${p.tag ? textTag(p.tag) : ''}` : ''
+}
+
+/** What a print says of a text, in its pieces (printText joins them; a print counts its marks by them) */
+export interface PrintedText {
+  /** The text that is printed ('' for none) */
+  text: string
+  /** Written by a script or the assistant and not read by a person: printed with "†" */
+  unread: boolean
+  /** The language `text` is in where it is not the print's: printed with its tag (" [DE]"); null: none */
+  tag: Lang | null
+  /** own: in the print's language and current; other: that language has none, the other's stands; older: that
+   *  language's text is the older side, the newer stands; changed: both changed since they were in step; plain: no
+   *  language stated, or nothing to print */
+  why: 'own' | 'other' | 'older' | 'changed' | 'plain'
+}
+
+/** A text as a print in one language says it, in its pieces (the rule: printText) */
+export function printedText(kind: TextOwner, owner: TextHolder & object, path: string, lang: Lang, textLanguage: Lang | undefined): PrintedText {
   const s = shownText(kind, owner, path, lang, textLanguage)
-  const mark = (t: ShownText): string => `${t.text}${t.unread ? UNREAD_MARK : ''}`
-  if (s.state === 'unstated' || !s.text) return s.text
-  if (!s.own) return `${mark(s)}${textTag(s.lang as Lang)}`
-  if (!s.older) return mark(s)
+  if (s.state === 'unstated' || !s.text) return { text: s.text, unread: false, tag: null, why: 'plain' }
+  if (!s.own) return { text: s.text, unread: !!s.unread, tag: s.lang as Lang, why: 'other' }
+  if (!s.older) return { text: s.text, unread: !!s.unread, tag: null, why: 'own' }
   const other = shownText(kind, owner, path, otherLang(lang), textLanguage)
-  if (s.state === 'bothChanged' && lang === textSides(kind, owner, path, textLanguage)?.base) return s.text
-  return other.text ? `${mark(other)}${textTag(other.lang as Lang)}` : ''
+  if (s.state === 'bothChanged' && lang === textSides(kind, owner, path, textLanguage)?.base) return { text: s.text, unread: false, tag: null, why: 'changed' }
+  if (!other.text) return { text: '', unread: false, tag: null, why: 'plain' }
+  return { text: other.text, unread: !!other.unread, tag: other.lang as Lang, why: s.state === 'bothChanged' ? 'changed' : 'older' }
 }
 
 /**
