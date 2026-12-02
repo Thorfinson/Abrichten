@@ -65,12 +65,13 @@ async function saveProject(page: Page, dir: string, name: string): Promise<strin
   return file
 }
 
-/** The command's documents of a project file, by kind, in its manifest's order (`extra`: settings besides the day and no pictures) */
-async function exportSet(dir: string, file: string, only: string[], tag: string, extra: Record<string, unknown> = {}): Promise<{ file: string; document: string; text: string }[]> {
+/** The command's documents of a project file, by kind, in its manifest's order (`extra`: settings besides the day and no
+ *  pictures; `lang`: the documents' language, the command's own German without) */
+async function exportSet(dir: string, file: string, only: string[], tag: string, extra: Record<string, unknown> = {}, lang?: 'de' | 'en'): Promise<{ file: string; document: string; text: string }[]> {
   const settings = join(dir, `${tag}.settings.json`)
   await writeFile(settings, JSON.stringify({ date: today(), pictures: 'none', ...extra }))
   const out = join(dir, tag)
-  const { stdout } = await run(process.execPath, ['scripts/export-documents.mjs', file, out, '--settings', settings, '--only', only.join(',')], { cwd: ROOT, windowsHide: true })
+  const { stdout } = await run(process.execPath, ['scripts/export-documents.mjs', file, out, '--settings', settings, '--only', only.join(','), ...(lang ? ['--lang', lang] : [])], { cwd: ROOT, windowsHide: true })
   const result = JSON.parse(stdout)
   expect(result.ok, JSON.stringify(result.error)).toBe(true)
   const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
@@ -238,6 +239,64 @@ test.describe('Every workshop document without the window', () => {
     const [whole] = await exportSet(dir, await saveProject(page, dir, 'mappe.abrichten.json'), ['binder'], 'binder')
     expect(binderPrint).toMatch(/Rev\. 2 · /)
     expect(binderPrint === whole.text, 'binder: the same bytes').toBe(true)
+  })
+
+  // the outputs' language chosen in a frame (spec 13, decision 0433): in a German window the drawings, the plan set and
+  // the binder printed in English are what the command writes with --lang en, byte for byte
+  test('in English: the shop drawings, their DXF, the plan set and the binder are the command\'s --lang en bytes', async ({ page }) => {
+    test.setTimeout(90_000)
+    await bootWithSample(page)
+    await plan(page)
+    const printed = await catchPrints(page)
+    await noNewWebGL(page)
+    let prints = 0
+    const print = async (click: () => Promise<void>): Promise<string> => {
+      await click()
+      await expect.poll(async () => (await printed()).length).toBe(++prints)
+      return (await printed())[prints - 1]
+    }
+    const set = await exportSet(dir, await saveProject(page, dir, 'Wandschrank.abrichten.json'), ['shopDrawings', 'partDrawings', 'dxf'], 'en', {}, 'en')
+    const of = (document: string) => set.filter((d) => d.document === document)
+
+    // the shop drawings: the frame's switch says the window's language until English is chosen; the panel's own
+    // words stay German
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+    const shop = dialog(page, 'Werkstattzeichnung')
+    const switcher = shop.getByTestId('output-language')
+    await expect(switcher).toHaveAttribute('data-lang', 'de')
+    await switcher.getByTestId('output-language-en').click()
+    await expect(switcher).toHaveAttribute('data-lang', 'en')
+    const all = await print(() => shop.getByRole('button', { name: 'PDF drucken' }).click())
+    expect(all).toContain('Shop drawings')
+    expect(all === of('shopDrawings')[0].text, 'shop drawings in English: the same bytes').toBe(true)
+    await shop.getByTestId('shop-drawings-part').selectOption({ index: 2 })
+    const one = await print(() => shop.getByRole('button', { name: 'Dieses Blatt drucken' }).click())
+    expect(one === of('partDrawings')[1].text, 'the second part\'s sheet in English: the same bytes').toBe(true)
+    const dxf = await download(page, () => shop.getByRole('button', { name: 'Als DXF exportieren' }).click())
+    expect(dxf.name).toMatch(/_shop_drawings_draft\.dxf$/)
+    expect(dxf.text === of('dxf')[0].text, 'the DXF in English: the same bytes').toBe(true)
+    await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(false))
+
+    // the plan set: the language chosen holds for every output; printing records Rev. 1
+    await page.evaluate(() => window.__uiStore.getState().setShowPlanSetPanel(true))
+    const planSet = dialog(page, 'Plansatz')
+    await expect(planSet.getByTestId('output-language')).toHaveAttribute('data-lang', 'en')
+    const planSetPrint = await print(() => planSet.getByRole('button', { name: 'Plansatz drucken' }).click())
+    await page.evaluate(() => window.__uiStore.getState().setShowPlanSetPanel(false))
+    const [sheets] = await exportSet(dir, await saveProject(page, dir, 'plansatz.abrichten.json'), ['planSet'], 'plan-en', {}, 'en')
+    expect(planSetPrint).toMatch(/Rev\. 1 · [^<]* · first plan set</)
+    expect(planSetPrint === sheets.text, 'plan set in English: the same bytes').toBe(true)
+
+    // the binder: every section in English
+    await page.evaluate(() => window.__uiStore.getState().setShowBinderPanel(true))
+    const binder = dialog(page, 'Werkstattmappe')
+    await expect(binder.getByTestId('output-language')).toHaveAttribute('data-lang', 'en')
+    await binder.getByRole('button', { name: 'Alle', exact: true }).click()
+    await binder.getByRole('checkbox', { name: 'Teile-Etiketten zum Aufkleben' }).uncheck()
+    const binderPrint = await print(() => binder.getByRole('button', { name: 'Mappe drucken' }).click())
+    const [whole] = await exportSet(dir, await saveProject(page, dir, 'mappe.abrichten.json'), ['binder'], 'binder-en', {}, 'en')
+    expect(binderPrint).toContain('Workshop binder')
+    expect(binderPrint === whole.text, 'binder in English: the same bytes').toBe(true)
   })
 })
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
@@ -17,6 +17,9 @@ import { useReleaseMark } from '../release/ReleaseMark'
 import { usePartNotes } from '../../design/DesignMarks'
 import { CutoutDrawingEditor } from '../modelling/CutoutDrawingEditor'
 import { formatPlain } from '../../utils/units'
+import { useOutputWords } from '../manufacturing/outputWords'
+import { useTexts } from '../../hooks/useTexts'
+import { releaseMarkOf } from '../../utils/releaseText'
 
 /**
  * The shop drawings (decision 0333). On the screen the panel shows one part's sheet at a size one can read: it starts
@@ -24,18 +27,26 @@ import { formatPlain } from '../../utils/units'
  * chooses another, and "All parts" shows the overview of every part as before. The sheet is the paper's own page,
  * enlarged for the screen only (utils/sheetPreview): what is printed is the page as a script writes it. "Print PDF"
  * prints every part, "Print this sheet" the one shown.
+ * The drawings and the DXF are in the outputs' language (spec 13, decision 0433), chosen in the frame's header; the
+ * panel's own controls, and the parts in its picker, are in the window's.
  */
 export function ShopDrawingsPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language as 'de' | 'en'
+  // the drawings' language, their words, and the window's texts for the picker
+  const out = useOutputWords()
+  const windowTx = useTexts()
   const project = useProjectStore((s) => s.project)
   // what is shown is chosen above the preview, so the footer stays one row of actions (decision 0271)
   const showShopDrawingsPanel = useUIStore((s) => s.showShopDrawingsPanel)
   const setShowShopDrawingsPanel = useUIStore((s) => s.setShowShopDrawingsPanel)
   // the 32 mm rows as the drilling panel has them (utils/drillingRows), so drawings and list agree
   const rowFields = useRowFields()
-  // draft or released for cutting (decision 0080): on the screen, in the drawings and the print, in the DXF
+  // draft or released for cutting (decision 0080): on the screen, in the drawings and the print, in the DXF — on the
+  // screen in the window's words, on paper in the drawings' (one reading of the project)
   const release = useReleaseMark(showShopDrawingsPanel)
+  const printRelease = useMemo(() => (showShopDrawingsPanel ? releaseMarkOf(project, out.t, out.lang) : release),
+    [showShopDrawingsPanel, project, out.t, out.lang, release])
   // the part whose sheet is shown; '': every part, the overview; null: not chosen yet — the first part
   const [only, setOnly] = useState<string | null>(null)
   // part sheets (decision 0207): every part alone on its page at a larger scale; one part chosen is a sheet anyway
@@ -62,17 +73,18 @@ export function ShopDrawingsPanel() {
 
   if (!showShopDrawingsPanel) return null
 
-  // the part drawings: sawn parts only (utils/cuttingDims isSawn)
-  const parts = drawnParts(project)
+  // the part drawings: sawn parts only (utils/cuttingDims isSawn), named in the picker in the window's language
+  const parts = drawnParts(project, windowTx)
   const totalBoards = parts.length
   // docked, the part chosen in the model is the one shown, and the picker chooses it in the model; before anything
   // is chosen the first part's sheet is shown, not the overview of them all
   const chosen = linked && parts.some((p) => p.id === linked) ? linked : only ?? parts[0]?.id ?? ''
   const part = parts.some((p) => p.id === chosen) ? chosen : undefined
-  const workshop = workshopOutput(project, t, lang, rowSettings(rowFields))
+  const workshop = workshopOutput(project, out.t, out.lang, rowSettings(rowFields))
   // the release mark on top, at the foot of every printed page and in every drawing's title block (utils/binderDrawings)
-  // with an entries file beside the project, each part's check list from the design module (utils/partNotes)
-  const context = { lang, t, workshop, release, ...(notes ? { notes } : {}) }
+  // with an entries file beside the project, each part's check list from the design module (utils/partNotes); all of
+  // it in the outputs' language, as a script writes it
+  const context = { lang: out.lang, t: out.t, workshop, release: printRelease, ...(notes ? { notes } : {}) }
   // every part — the overview's cards, or a page each — and the one part's sheet: the documents a script writes too
   const allHtml = (): string => shopDrawingsHtml(project, { ...context, ...(sheets ? { sheets: true } : {}) })
   const html = part ? shopDrawingsHtml(project, context, part) : allHtml()
@@ -81,7 +93,7 @@ export function ShopDrawingsPanel() {
 
   const handleDxf = () => {
     // the DXF the cut list writes too, with the drilling panel's rows (utils/dxfDocument)
-    void exportFile(dxfDocument(project, { t, lang, release, rows: currentRowSettings() }), dxfFileName(project, 'shopDrawings', { t, release }), 'application/dxf')
+    void exportFile(dxfDocument(project, { t: out.t, lang: out.lang, release: printRelease, rows: currentRowSettings() }), dxfFileName(project, 'shopDrawings', { t: out.t, release: printRelease }), 'application/dxf')
   }
 
   return (
@@ -89,6 +101,7 @@ export function ShopDrawingsPanel() {
       title={t('shopDrawings.title')}
       titleId="shop-drawings-title"
       onClose={() => setShowShopDrawingsPanel(false)}
+      languageSwitch
       size="xl" tall
       bodyClassName="flex flex-col bg-chrome-deep p-3"
       footer={<>
