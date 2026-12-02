@@ -12,7 +12,7 @@ import { fastenerPieces, fastenerRowText, fastenerSummary, roundedText } from '.
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
 import { compensationText } from './compensation'
-import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, type KeyDimCheck } from './keyDims'
+import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, keyDimName, type KeyDimCheck } from './keyDims'
 import { INSERT_WAYS, insertionPaths, wayIn, type InsertWay, type PartInsertion } from './insertionPaths'
 
 /**
@@ -557,7 +557,7 @@ const KEY_DIM_STATE: Record<KeyDimCheck['state'], LineState | undefined> = { ok:
  *  the parts of its two ends as parts. */
 export function keyDimensionStepLines(checks: KeyDimCheck[], stepId: string, t: Translate, lang: 'de' | 'en'): StepLine[] {
   return keyDimensionsAtStep(checks, stepId).map((c) => {
-    const head = `K${c.n} ${c.dim.name}`
+    const head = `K${c.n} ${keyDimName(c, lang)}`
     const text = keyDimensionLine(c, t, lang, (id) => partsMark([id]))
     return text.startsWith(`${head}: `) ? stepLine('keyDim', KEY_DIM_STATE[c.state], head, text.slice(head.length + 2)) : stepLine('keyDim', KEY_DIM_STATE[c.state], undefined, text)
   })

@@ -10,7 +10,7 @@ import { partLabels, partTitle } from './partLabel'
 import { releaseMarkOf } from './releaseText'
 import { releaseState } from './release'
 import { projectCollisions } from './collision'
-import { keyDimensionChecks } from './keyDims'
+import { keyDimensionChecks, keyDimName } from './keyDims'
 import { crossCheckLines, crossCheckOutputs, dxfParts, DEFAULT_CROSS_CHECK_SETTINGS, type CrossCheckSettings } from './outputCrossCheck'
 import { isSawn } from './cuttingDims'
 import { describeEdit, formatLoadChange } from './loadChanges'
@@ -134,7 +134,7 @@ function checksOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossChec
     const pair = [c.boardIdA, c.boardIdB].sort()
     return [pair.join('|'), { name: `${title(pair[0])} / ${title(pair[1])}`, value: t('crossCheck.collision') }]
   }))
-  const keys: Keyed = new Map(keyDimensionChecks(project).map((k) => [k.dim.id, { name: `K${k.n} ${k.dim.name}`, value: `${k.state}${k.actual !== null ? ` ${Math.round(k.actual * 10) / 10} mm` : ''}` }]))
+  const keys: Keyed = new Map(keyDimensionChecks(project).map((k) => [k.dim.id, { name: `K${k.n} ${keyDimName(k, lang)}`, value: `${k.state}${k.actual !== null ? ` ${Math.round(k.actual * 10) / 10} mm` : ''}` }]))
   const rel = releaseState(project)
   const release: Keyed = new Map([['release', { name: t('crossCheck.releaseName'), value: rel.state }]])
   const cross = crossCheckOutputs(project, t, lang, settings)

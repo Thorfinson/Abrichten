@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { keyDimensionChecks, type KeyDimCheck } from '../../utils/keyDims'
+import { keyDimensionChecks, keyDimName, type KeyDimCheck } from '../../utils/keyDims'
 import { keyDimCounts, keyDimShortText, nextKeyDimsShown } from '../../utils/keyDimView'
 import { lightClass, lightDot } from './hudLight'
 import { LightCounts } from './LightCounts'
@@ -25,7 +25,7 @@ export function KeyDimsHudPill() {
   if (checks.length === 0) return null
 
   const { out, unknown, mark } = keyDimCounts(checks)
-  const line = (c: KeyDimCheck): string => `${keyDimShortText(c, lang)} ${c.dim.name}`
+  const line = (c: KeyDimCheck): string => `${keyDimShortText(c, lang)} ${keyDimName(c, lang)}`
   const next = nextKeyDimsShown(shown)
   const title = [
     `${t('keyDims.view.label')}: ${t(`keyDims.view.${shown}`)}`,
