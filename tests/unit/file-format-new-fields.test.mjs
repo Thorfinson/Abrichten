@@ -51,14 +51,24 @@ const NEW_IN_FORMAT_2 = [
   // the side of its joint a bracket or plate sits on (decision 0376)
   ['fastener', 'seat'],
   // the ends of a part sawn at an angle (decision 0379)
-  ['board', 'endCuts']
+  ['board', 'endCuts'],
+  // every text in German and English (decision 0418): the language of the texts, and the other language beside them on
+  // every kind of object that holds texts
+  ['project', 'textLanguage'], ['project', 'translations'], ['assembly', 'translations'], ['board', 'translations'], ['joint', 'translations'],
+  ['step', 'translations'], ['roomElement', 'translations'], ['keyDimension', 'translations'], ['customHardware', 'translations']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
-const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis', 'endCut', 'endCutFace']
+const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis', 'endCut', 'endCutFace',
+  'translations', 'translatedText']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
+/** A text's other language beside it (decision 0418): the record of a translation */
+const en = (path, text) => ({ en: { [path]: { text, of: '0a1b2c3d' } } })
 const musterregal = () => validateProject({
   id: 'mr', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  textLanguage: 'de', translations: en('name', 'Sample shelf'),
+  room: { elements: [{ id: 'w', kind: 'wall', name: 'Wand hinten', facing: '+z', position: { x: { value: 0, status: 'measured' }, y: { value: 0, status: 'measured' }, z: { value: -100, status: 'measured' } },
+    width: { value: 3000, status: 'measured' }, height: { value: 2500, status: 'measured' }, depth: { value: 100, status: 'assumed' }, translations: en('name', 'Back wall') }] },
   materialGrades: { fichte: { strengthClass: 'C24', source: 'visuell sortiert, Händler' } },
   consumables: { glueKgPerSqm: 0.2, piecesPerBox: 100 },
   stockOnHand: [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }],
@@ -66,14 +76,16 @@ const musterregal = () => validateProject({
   workshopSettings: { sheetWidthMm: 2500, barStockMm: 3000 },
   customMaterials: [{ id: 'nuss', name: 'Nussbaum furniert', nameEn: 'Walnut veneer', category: 'panel', density: 650, eModul: 9000, bendingStrength: 30, defaultThickness: [19], color: '#6b4a32', grain: true, look: 'oakVeneer' }],
   findingNotes: [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }],
-  customHardware: [{ id: 'auszug', name: 'Musterauszug', nameEn: 'Sample runner', category: 'slides', unitPrice: 12, basis: { status: 'estimated', source: 'Datenblatt Musterauszug' } }],
+  customHardware: [{ id: 'auszug', name: 'Musterauszug', nameEn: 'Sample runner', category: 'slides', unitPrice: 12, basis: { status: 'estimated', source: 'Datenblatt Musterauszug' },
+    translations: en('basis.source', 'Data sheet of the sample runner') }],
   // bars bought rough, a batch that cannot be bought again; and a form as format 1 knows it
   materialStock: { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel', allowanceMm: 4, lengthAllowanceMm: 20, oneOff: true }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] },
-  assemblies: [{ id: 'regal', name: 'Regal', visible: true, boards: [
+  assemblies: [{ id: 'regal', name: 'Regal', visible: true, translations: en('name', 'Shelf'), boards: [
     board('fuss', 'Stellfuß', 40, 100, 40, [0, 0, 0], { compensation: { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 },
       // its top sawn at an angle (decision 0379)
       endCuts: [{ end: 'max', across: 'width', cuts: [{ angle: 10, long: 'max' }] }] }),
-    board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } } }),
+    board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } },
+      translations: en('name', 'Side left') }),
     board('boden', 'Fachboden', 562, 19, 400, [19, 400, 0], { deflectionLimit: 'shelf' }),
     board('blende', 'Sockelblende', 562, 100, 19, [19, 0, 381], { carriesNothing: true }),
     board('winkel', 'Winkel', 40, 4, 400, [19, 396, 0]),
@@ -82,10 +94,12 @@ const musterregal = () => validateProject({
     board('ofen', 'Musterofen', 560, 590, 550, [700, 0, 0], { weightKg: 34, weightBasis: { status: 'estimated', source: 'Datenblatt Musterofen' },
       installation: { source: 'Datenblatt Musterofen', status: 'estimated', gaps: [{ side: '+y', mm: 5 }] } })
   ], joints: [{ id: 'j1', type: 'screw', boardA: 'boden', boardB: 'seite', position: { x: 19, y: 409, z: 200 },
-    fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1 }] }] }],
-  assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
+    fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1 }],
+    note: 'vorbohren', translations: en('note', 'pre-drill') }] }],
+  assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }, translations: en('title', 'Carcass') }],
   assemblyOrderState: 'suggested',
-  keyDimensions: [{ id: 'k1', name: 'Fuge am Boden', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'seite', face: '+y' }, target: 401, minus: 1, limit: 'atLeast' }],
+  keyDimensions: [{ id: 'k1', name: 'Fuge am Boden', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'seite', face: '+y' }, target: 401, minus: 1, limit: 'atLeast',
+    translations: en('name', 'Gap at the shelf') }],
   planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [] }], parts: {}, jointsHash: '89abcdef', roomHash: '0123abcd' }
 })
 
@@ -117,6 +131,14 @@ test('the project keeps every field that came with format 2', () => {
   assert.equal(ofen.installation.status, 'estimated')
   assert.deepEqual(p.customHardware[0].basis, { status: 'estimated', source: 'Datenblatt Musterauszug' })
   assert.deepEqual(p.findingNotes, [{ key: 'collision:boden:seite', state: 'seen', kind: 'collision', severity: 'critical', text: 'Regal 2 / Regal 3', at: '2026-01-03T00:00:00.000Z' }])
+  // the language of the texts and a translation on every kind of object that holds texts (decision 0418)
+  assert.equal(p.textLanguage, 'de')
+  for (const [owner, text] of [[p, 'Sample shelf'], [p.assemblies[0], 'Shelf'], [seite, 'Side left'], [p.room.elements[0], 'Back wall'], [p.keyDimensions[0], 'Gap at the shelf']]) {
+    assert.equal(owner.translations.en.name.text, text)
+  }
+  assert.equal(p.assemblies[0].joints[0].translations.en.note.text, 'pre-drill')
+  assert.equal(p.assemblySteps[0].translations.en.title.text, 'Carcass')
+  assert.equal(p.customHardware[0].translations.en['basis.source'].text, 'Data sheet of the sample runner')
   // kept, and said: a file of this format that holds the notes reports them as kept and no longer applied (0234)
   const own = JSON.parse(projectForFormat(p, FORMAT_VERSION).content)
   const said = describeLoadChanges(own, validateProject(structuredClone(own)))
@@ -152,6 +174,10 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('weightBasis' in file.assemblies[0].boards[6], false)
   assert.equal('basis' in file.customHardware[0], false)
   assert.equal(file.customMaterials[0].color, '#6b4a32', 'the material stays, without its look')
+  // the texts stay in their fields; the language of the texts and every translation are left out (decision 0418)
+  assert.equal('textLanguage' in file, false)
+  assert.equal(JSON.stringify(file).includes('"translations"'), false)
+  assert.equal(seite.name, 'Seite links')
   // a stock form stays with what format 1 knows of it: bought at the finished section there, and said
   assert.deepEqual(file.materialStock, { fichte: [{ kind: 'bar', lengthMm: 3000, supplier: 'Holzhandel' }, { kind: 'sheet', lengthMm: 2500, widthMm: 1250 }] })
   // each named once, with where it belongs
@@ -160,27 +186,36 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Stellfuß', 'assemblies[0].boards[0].endCuts'],
     ['Seite links', 'assemblies[0].boards[1].finish.faces'],
     ['Seite links', 'assemblies[0].boards[1].materialReason'],
+    ['Seite links', 'assemblies[0].boards[1].translations'],
     ['Fachboden', 'assemblies[0].boards[2].deflectionLimit'],
     ['Sockelblende', 'assemblies[0].boards[3].carriesNothing'],
     ['Winkel Schenkel', 'assemblies[0].boards[5].pieceOf'],
     ['Musterofen', 'assemblies[0].boards[6].installation.status'],
     ['Musterofen', 'assemblies[0].boards[6].weightBasis'],
     ['Regal', 'assemblies[0].joints[0].fasteners[0].intoA'],
+    ['Regal', 'assemblies[0].joints[0].translations'],
+    ['Regal', 'assemblies[0].translations'],
     ['Projekt', 'assemblyOrderState'],
+    ['Projekt', 'assemblySteps[0].translations'],
     ['Projekt', 'assemblySteps[0].view'],
     ['Projekt', 'consumables'],
     ['Musterauszug', 'customHardware[0].basis'],
+    ['Musterauszug', 'customHardware[0].translations'],
     ['Nussbaum furniert', 'customMaterials[0].look'],
     ['Projekt', 'findingNotes'],
     ['Fuge am Boden', 'keyDimensions[0].limit'],
+    ['Fuge am Boden', 'keyDimensions[0].translations'],
     ['Projekt', 'materialGrades'],
     ['Projekt', 'materialStock.fichte[0].allowanceMm'],
     ['Projekt', 'materialStock.fichte[0].lengthAllowanceMm'],
     ['Projekt', 'materialStock.fichte[0].oneOff'],
     ['Projekt', 'measured'],
     ['Projekt', 'planSets.roomHash'],
+    ['Wand hinten', 'room.elements[0].translations'],
     ['Projekt', 'stockOnHand'],
+    ['Projekt', 'textLanguage'],
     ['Projekt', 'tolerances'],
+    ['Projekt', 'translations'],
     ['Projekt', 'workshopSettings']
   ])
   assert.deepEqual(out.kept, [])

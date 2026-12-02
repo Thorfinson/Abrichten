@@ -4770,5 +4770,19 @@
     "confirm": "Yes, release",
     "confirmQuestion": "Really release?",
     "confirmText": "From now on every workshop output carries “Released for cutting” – until a part changes. Then the release no longer holds, and the outputs say what changed."
+  },
+  "texts": {
+    "mark": {},
+    "print": {},
+    "door": {},
+    "panel": {},
+    "entries": {},
+    "field": {},
+    "load": {
+      "gone": "the text this translation belongs to is gone – it is kept as it is and not shown",
+      "path": "no text this app knows – kept as it is and not shown",
+      "unstated_one": "One object holds translations, but the project does not state the language of its texts – they are kept as they are and shown once it is stated",
+      "unstated_other": "{{count}} objects hold translations, but the project does not state the language of its texts – they are kept as they are and shown once it is stated"
+    }
   }
 }
