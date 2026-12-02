@@ -1,6 +1,7 @@
 import type { Assembly } from '../../types/furniture'
 import type { NestingResult } from '../../utils/nesting'
-import { partLabels, partOrder } from '../../utils/partLabel'
+import { partLabels, partLabelsIn, partOrder } from '../../utils/partLabel'
+import type { Texts } from '../../utils/texts'
 
 /*
  * The data side of the link between a row and its part (decision 0328) — pure, free of React, so a unit test can
@@ -24,11 +25,15 @@ export interface LabelledRow { labels?: string[]; label?: string; nr?: number }
 /**
  * The `data-part-id` of a row that knows its parts by their labels (the cut list's rows): one id, or several with a
  * space between for a row of identical parts. Two parts may share a label (two assemblies with the same short word);
- * a row of one part is then told apart by its sort key `nr`. A row whose label names no part gets none.
+ * a row of one part is then told apart by its sort key `nr`. A row whose label names no part gets none. `tx`: the
+ * resolver of the list's language, whose labels its rows carry (spec 13: the word follows the language); without it the
+ * labels as the file holds them.
  */
-export function partIdsByRow(assemblies: Assembly[]): (row: LabelledRow) => string | undefined {
+export function partIdsByRow(assemblies: Assembly[], tx?: Texts): (row: LabelledRow) => string | undefined {
   const byLabel = new Map<string, string[]>()
-  for (const [id, label] of partLabels(assemblies)) byLabel.set(label, [...(byLabel.get(label) ?? []), id])
+  // text-ok: without the list's resolver, the labels as the file holds them (a key a row is matched by)
+  const labels = tx ? partLabelsIn(assemblies, tx) : partLabels(assemblies)
+  for (const [id, label] of labels) byLabel.set(label, [...(byLabel.get(label) ?? []), id])
   const byNr = new Map<number, string[]>()
   for (const [id, nr] of partOrder(assemblies)) byNr.set(nr, [...(byNr.get(nr) ?? []), id])
   return (row) => {

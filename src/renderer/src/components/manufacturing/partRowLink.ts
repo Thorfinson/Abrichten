@@ -3,6 +3,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { showFindingPart } from '../findings/findingJump'
 import { PART_ROW, partIdsByRow, partIdsOfValue, type LabelledRow } from './partRows'
+import type { Texts } from '../../utils/texts'
 
 /*
  * A row and its part are linked (decision 0328). In an output docked in the manufacturing workspace, a row that names
@@ -160,8 +161,9 @@ export function chooseLinkedPart(id: string | null): void {
   else ui.deselectAll()
 }
 
-/** The `data-part-id` of a list row that knows its parts by their labels (partRows partIdsByRow), for the project as it is */
-export function usePartIdsOf(): (row: LabelledRow) => string | undefined {
+/** The `data-part-id` of a list row that knows its parts by their labels (partRows partIdsByRow), for the project as it
+ *  is; `tx`: the list's resolver, whose labels its rows carry (spec 13) */
+export function usePartIdsOf(tx?: Texts): (row: LabelledRow) => string | undefined {
   const assemblies = useProjectStore((s) => s.project.assemblies)
-  return useMemo(() => partIdsByRow(assemblies), [assemblies])
+  return useMemo(() => partIdsByRow(assemblies, tx), [assemblies, tx])
 }
