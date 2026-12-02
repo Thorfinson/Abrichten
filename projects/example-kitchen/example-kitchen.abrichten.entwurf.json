@@ -693,11 +693,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1105,7 +1105,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1125,11 +1125,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1165,7 +1165,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1185,11 +1185,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1209,11 +1209,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1261,7 +1261,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1269,11 +1269,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1321,7 +1321,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3886,7 +3886,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3906,11 +3906,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3946,7 +3946,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3966,11 +3966,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3990,11 +3990,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4042,7 +4042,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4050,11 +4050,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4102,7 +4102,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4884,11 +4884,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6441,7 +6441,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6461,11 +6461,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6501,7 +6501,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6521,11 +6521,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6545,11 +6545,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6597,7 +6597,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6605,11 +6605,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6657,7 +6657,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7753,7 +7753,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7773,11 +7773,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7813,7 +7813,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7833,11 +7833,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7857,11 +7857,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7909,7 +7909,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7917,11 +7917,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7969,7 +7969,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8266,11 +8266,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11211,11 +11211,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11423,11 +11423,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11715,11 +11715,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11739,11 +11739,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12737,11 +12737,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12818,7 +12818,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -12879,11 +12879,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13269,11 +13269,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15074,11 +15074,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17563,11 +17563,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17744,11 +17744,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17995,11 +17995,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18389,11 +18389,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18620,11 +18620,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18648,7 +18648,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18677,7 +18677,7 @@
           "kind": "finding",
           "id": "statics:biasls8m",
           "seen": {
-            "self": "0affa0e442839e"
+            "self": "077c32ce5ceaf6"
           }
         },
         {
@@ -18698,7 +18698,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0867615290522f"
+        "seen": "17b51cfd0bdea9"
       },
       "relations": [
         {
@@ -19123,11 +19123,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -19147,11 +19147,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -19298,11 +19298,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20640,11 +20640,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20652,11 +20652,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20925,11 +20925,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -21642,7 +21642,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22637,7 +22637,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22657,11 +22657,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22697,7 +22697,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22717,11 +22717,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22741,11 +22741,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22793,7 +22793,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22801,11 +22801,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22853,7 +22853,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23629,7 +23629,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23649,11 +23649,11 @@
           "kind": "part",
           "id": "fedqe5c9",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "021500618d1808",
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "0495b3c52654c9",
+            "joints": "04315c0ee8b9a8",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23689,7 +23689,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23709,11 +23709,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23733,11 +23733,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23785,7 +23785,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23793,11 +23793,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23845,7 +23845,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -26184,11 +26184,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -26304,11 +26304,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -26829,7 +26829,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -26837,11 +26837,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27094,11 +27094,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27122,7 +27122,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27151,7 +27151,7 @@
           "kind": "finding",
           "id": "statics:biasls8m",
           "seen": {
-            "self": "0affa0e442839e"
+            "self": "077c32ce5ceaf6"
           }
         },
         {
@@ -27172,7 +27172,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "101a5ea41ca87d"
+        "seen": "1041d657d106eb"
       },
       "relations": [
         {
@@ -27217,11 +27217,11 @@
           "kind": "part",
           "id": "biasls8m",
           "seen": {
-            "size": "0f91add16095aa",
-            "position": "08689f186a864e",
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "14741dcad895fb",
+            "joints": "05d8ad1ceeefc0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27696,11 +27696,11 @@
           "kind": "part",
           "id": "k100-schwelle-herd-mitte-zweite",
           "seen": {
-            "size": "1d1118944f53d3",
-            "position": "044e25d13d8a71",
+            "size": "11068daf8ed0d7",
+            "position": "021500618d1808",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d27adb24629f8",
+            "joints": "15d990b82ef896",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27708,11 +27708,11 @@
           "kind": "part",
           "id": "k100-schwelle-herd-ende-zweite",
           "seen": {
-            "size": "1d1118944f53d3",
-            "position": "010906309aeb50",
+            "size": "11068daf8ed0d7",
+            "position": "08689f186a864e",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "16065afb4c1b44",
+            "joints": "02340929d26de3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27720,11 +27720,11 @@
           "kind": "part",
           "id": "k100-schwelle-b-zweite",
           "seen": {
-            "size": "058de319595e94",
-            "position": "15067fda5ed57e",
+            "size": "0cabc6cdba724a",
+            "position": "109eb68a85e2d2",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "063518d42394b9",
+            "joints": "137a9776e3edf0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27732,11 +27732,11 @@
           "kind": "part",
           "id": "k100-schwelle-c-zweite",
           "seen": {
-            "size": "058de319595e94",
-            "position": "16c778f2521d3c",
+            "size": "0cabc6cdba724a",
+            "position": "049e240336968a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1c3bfcb3980e00",
+            "joints": "16ec7ac707d603",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27748,7 +27748,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27760,7 +27760,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27772,7 +27772,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27784,7 +27784,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27888,28 +27888,28 @@
           "kind": "joint",
           "id": "k100-schwelle-herd-mitte-zweite-leim",
           "seen": {
-            "self": "02a77fe0ffcc58"
+            "self": "1fe60a88f09a04"
           }
         },
         {
           "kind": "joint",
           "id": "k100-schwelle-herd-ende-zweite-leim",
           "seen": {
-            "self": "11cf3ebaa3a95d"
+            "self": "183fa715f179da"
           }
         },
         {
           "kind": "joint",
           "id": "k100-schwelle-b-zweite-leim",
           "seen": {
-            "self": "0aa70d8974e6f7"
+            "self": "0834e5d0743116"
           }
         },
         {
           "kind": "joint",
           "id": "k100-schwelle-c-zweite-leim",
           "seen": {
-            "self": "0d500644f0e9af"
+            "self": "1d78d0eb3e47d9"
           }
         },
         {
@@ -27963,9 +27963,9 @@
         }
       ],
       "entered": {
-        "agent": "ai",
+        "agent": "person",
         "via": "script",
-        "seen": "06cdaa330956c4"
+        "seen": "123ec938ab1df6"
       },
       "relations": [
         {
@@ -27995,6 +27995,10 @@
         {
           "kind": "raises",
           "to": "Q-E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "E161"
         }
       ]
     },
@@ -28068,7 +28072,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28080,7 +28084,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28092,7 +28096,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28104,7 +28108,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28112,11 +28116,11 @@
           "kind": "part",
           "id": "k100-schwelle-herd-mitte-zweite",
           "seen": {
-            "size": "1d1118944f53d3",
-            "position": "044e25d13d8a71",
+            "size": "11068daf8ed0d7",
+            "position": "021500618d1808",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d27adb24629f8",
+            "joints": "15d990b82ef896",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28124,11 +28128,11 @@
           "kind": "part",
           "id": "k100-schwelle-herd-ende-zweite",
           "seen": {
-            "size": "1d1118944f53d3",
-            "position": "010906309aeb50",
+            "size": "11068daf8ed0d7",
+            "position": "08689f186a864e",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "16065afb4c1b44",
+            "joints": "02340929d26de3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28136,11 +28140,11 @@
           "kind": "part",
           "id": "k100-schwelle-b-zweite",
           "seen": {
-            "size": "058de319595e94",
-            "position": "15067fda5ed57e",
+            "size": "0cabc6cdba724a",
+            "position": "109eb68a85e2d2",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "063518d42394b9",
+            "joints": "137a9776e3edf0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28148,11 +28152,11 @@
           "kind": "part",
           "id": "k100-schwelle-c-zweite",
           "seen": {
-            "size": "058de319595e94",
-            "position": "16c778f2521d3c",
+            "size": "0cabc6cdba724a",
+            "position": "049e240336968a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1c3bfcb3980e00",
+            "joints": "16ec7ac707d603",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28423,11 +28427,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28820,11 +28824,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28844,11 +28848,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28979,11 +28983,11 @@
           "kind": "part",
           "id": "yxfogw5a",
           "seen": {
-            "size": "0f0d9f9d7d98e7",
-            "position": "109eb68a85e2d2",
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "13187695a7411c",
+            "joints": "1b8b3fb6d34b34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29003,11 +29007,11 @@
           "kind": "part",
           "id": "hb1g54yi",
           "seen": {
-            "size": "0492cb4530b5ae",
-            "position": "049e240336968a",
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "11da9f1cfbab00",
+            "joints": "1fbfb0ee4b1ea7",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29079,7 +29083,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1e7eba94263c86",
+            "joints": "181e1d9a62f9a5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29091,7 +29095,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1386b93b8f594d",
+            "joints": "06c6f823a0d960",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29103,7 +29107,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1716d9b92790f1",
+            "joints": "0d12bae32ba3d2",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29115,7 +29119,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "081719bcd67462",
+            "joints": "077f16ec193fa3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29123,11 +29127,11 @@
           "kind": "part",
           "id": "k100-schwelle-herd-mitte-zweite",
           "seen": {
-            "size": "1d1118944f53d3",
-            "position": "044e25d13d8a71",
+            "size": "11068daf8ed0d7",
+            "position": "021500618d1808",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d27adb24629f8",
+            "joints": "15d990b82ef896",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29135,11 +29139,11 @@
           "kind": "part",
           "id": "k100-schwelle-herd-ende-zweite",
           "seen": {
-            "size": "1d1118944f53d3",
-            "position": "010906309aeb50",
+            "size": "11068daf8ed0d7",
+            "position": "08689f186a864e",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "16065afb4c1b44",
+            "joints": "02340929d26de3",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29147,11 +29151,11 @@
           "kind": "part",
           "id": "k100-schwelle-b-zweite",
           "seen": {
-            "size": "058de319595e94",
-            "position": "15067fda5ed57e",
+            "size": "0cabc6cdba724a",
+            "position": "109eb68a85e2d2",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "063518d42394b9",
+            "joints": "137a9776e3edf0",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29159,11 +29163,11 @@
           "kind": "part",
           "id": "k100-schwelle-c-zweite",
           "seen": {
-            "size": "058de319595e94",
-            "position": "16c778f2521d3c",
+            "size": "0cabc6cdba724a",
+            "position": "049e240336968a",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "1c3bfcb3980e00",
+            "joints": "16ec7ac707d603",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29266,9 +29270,361 @@
           "to": "E54"
         }
       ]
+    },
+    {
+      "id": "E161",
+      "kind": "decision",
+      "statement": "The second layer on each of the four front sills runs over the whole length of the sill: a batten 55 × 35, 600 long instead of 150, glued over its full face onto the sill and flush with it at both ends. It is screwed from above as before, one pair of screws 5 × 60 every 70 mm, from 45 mm behind the front end to 65 mm from the back end: 16 screws per layer instead of 4, set beside the sill’s own screws into the bottom rails, which the layer covers. This restates the length and the screws of the second layer in E157; the rest of E157 stands. The wall post on the back end of each of these sills stands on the layer too and is 35 mm shorter: the middle and the end wall post of the hob side and post B at the wall of the sink side 660 instead of 695, post C at the wall 680 instead of 715. Their tops, the working height, the fronts, the plinth and the niches stay as they are. Their foot screws go into the layer. What follows at the posts: the push-on fittings of the right end panel on the end wall post stay at their height. The narrow angle at the bottom of the end frame rises 35 mm with the foot of the post and sits just above the layer, its middle 195 mm above the floor; the gas hole Ö2 of the end panel is now at its height, and the hose from L2 comes down in front of it. The two narrow angles under the ends of the oven bay’s wall rail at the wall posts of the hob side reach down over the layer, because the posts now end 5 mm below the rail; their lower screws go into the layer and the sill. The hold-down straps at the two wall posts of the sink side reach over the layer into the sill, each 35 mm longer, as at the four front posts: eight of the ten straps do so now. Beside the sills and not on them, and unchanged: the oven-bay walls and the two partitions of the sink bay with their screws into the side of the sill, the bottom shelves of the corner bay and of bay 1, the rear panels, and the screw line of the drawer runners on the oven-bay walls (E159).",
+      "reason": "Decided by the owner, looking at the short pieces under the front posts; the way is worked out in the plan. Sill and layer are one glued section 70 high over the whole length, as they were at the front end. Under the front posts nothing changes against E157: the front 150 mm are as they were, with the same screws. The wall posts stand over the bottom rail at the wall, so the longer layer makes no new span; the two wall posts of the sink side now stand on 70 mm of sill and layer instead of 35, which gives the strap at their feet a higher face (Q-E160). Cutting: four battens 600 instead of 150 and the four wall posts 35 mm shorter, about 1.7 m of batten more, and 48 screws 5 × 60 more. The sill is screwed to the rails first, then the layer is glued and screwed, then both posts go on: the order the app suggests. The app’s structural check reads every part touched as fit, as before; it reads a layer by itself and not as one section with its sill. That is a reading of the model and the app, checked by no competent person.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "statics",
+        "carpentry"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "k100-schwelle-herd-mitte-zweite",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "021500618d1808",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "15d990b82ef896",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k100-schwelle-herd-ende-zweite",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "08689f186a864e",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "02340929d26de3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k100-schwelle-b-zweite",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "109eb68a85e2d2",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "137a9776e3edf0",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k100-schwelle-c-zweite",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "049e240336968a",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "16ec7ac707d603",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ch173w8f",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "1d6afb09289f25",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0d12bae32ba3d2",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "q9v4zr26",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "066183407c6a45",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "077f16ec193fa3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "69g08ef8",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "02b7e9bc9be053",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "181e1d9a62f9a5",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "y9fatvmt",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "119cab2d3eac29",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "06c6f823a0d960",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "fedqe5c9",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "04315c0ee8b9a8",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "biasls8m",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "05d8ad1ceeefc0",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "yxfogw5a",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1b8b3fb6d34b34",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1fbfb0ee4b1ea7",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "cjffi6jz",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "07742ce6e7b24f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1c7deabe3d776d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lq7tfayx",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1bc9b8c75f1769",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0850ba023b4499",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "wc025r3u",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "0a9bbb42deef0f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1284485225371d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6uufwgym",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "0fd96ccf865336",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0bfa638d7787de",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k7y9bauf",
+          "seen": {
+            "size": "06f938404e7327",
+            "position": "01695fe97c04da",
+            "material": "1a3d014688941f",
+            "role": "0dd9f0b1d73fc6",
+            "joints": "0ba9d3b10ccfcb",
+            "machining": "12e8e0f2255190"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "87svr249",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "1d29a569841722",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "187669fa2d8e54",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-herd-mitte-zweite-leim",
+          "seen": {
+            "self": "1fe60a88f09a04"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-herd-ende-zweite-leim",
+          "seen": {
+            "self": "183fa715f179da"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-b-zweite-leim",
+          "seen": {
+            "self": "0834e5d0743116"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-c-zweite-leim",
+          "seen": {
+            "self": "1d78d0eb3e47d9"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "xyy2ddv6",
+          "seen": {
+            "self": "0ea3505248603b"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "61spdolw",
+          "seen": {
+            "self": "131eb59b69e332"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "hy6wrwb3",
+          "seen": {
+            "self": "058b49b6f02a47"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "fiui1t99",
+          "seen": {
+            "self": "076d2a0b3cc251"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "6dhl9ai1",
+          "seen": {
+            "self": "110c2c3754995d"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "b09-winkel-unten",
+          "seen": {
+            "self": "079de6a5c76f46"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "l15pdfxa",
+          "seen": {
+            "self": "00ef30f48b4d70"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "8nzmd9ax",
+          "seen": {
+            "self": "1ea483ba70214b"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "1f241f9602c80d"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "Q-E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E124"
+        },
+        {
+          "kind": "concerns",
+          "to": "E142"
+        }
+      ]
     }
   ],
-  "lastEntryNo": 160,
+  "lastEntryNo": 161,
   "freeEntryNos": [
     [
       2,

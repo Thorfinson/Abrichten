@@ -5,7 +5,7 @@
   "displayUnit": "mm",
   "language": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T08:13:00.000Z",
+  "updatedAt": "2026-11-29T08:14:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -85,8 +85,8 @@
     },
     {
       "id": "hw-zuganker",
-      "name": "Hold-down strap at the foot of a post: a piece of the perforated steel band Simpson Strong-Tie BAN202510, 25 × 2.0 mm, holes Ø 5, galvanised (S250GD + Z275), CE by EN 14545 (declaration of performance DE-DoP-h10/0001): steel 11.9 kN, each fastener 1.83 kN, characteristic. Cut to length at the frame and deburred, 3 + 3 screws CSA5.0×40; at the four front posts it reaches over the second layer into the sill (E157). Where it goes at each foot is open (Q-E160). Inside or at the back, where visible black or RAL 7016 (E43; E54, E82, E122, E160)",
-      "nameEn": "Hold-down strap at the foot of a post: a piece of the perforated steel band Simpson Strong-Tie BAN202510, 25 × 2.0 mm, holes Ø 5, galvanised (S250GD + Z275), CE by EN 14545 (declaration of performance DE-DoP-h10/0001): steel 11.9 kN, each fastener 1.83 kN, characteristic. Cut to length at the frame and deburred, 3 + 3 screws CSA5.0×40; at the four front posts it reaches over the second layer into the sill (E157). Where it goes at each foot is open (Q-E160). Inside or at the back, where visible black or RAL 7016 (E43; E54, E82, E122, E160)",
+      "name": "Hold-down strap at the foot of a post: a piece of the perforated steel band Simpson Strong-Tie BAN202510, 25 × 2.0 mm, holes Ø 5, galvanised (S250GD + Z275), CE by EN 14545 (declaration of performance DE-DoP-h10/0001): steel 11.9 kN, each fastener 1.83 kN, characteristic. Cut to length at the frame and deburred, 3 + 3 screws CSA5.0×40; at the four front posts and the two wall posts of the sink side, which stand on the second layer of their sill, it reaches over the layer into the sill (E157, E161). Where it goes at each foot is open (Q-E160). Inside or at the back, where visible black or RAL 7016 (E43; E54, E82, E122, E160, E161)",
+      "nameEn": "Hold-down strap at the foot of a post: a piece of the perforated steel band Simpson Strong-Tie BAN202510, 25 × 2.0 mm, holes Ø 5, galvanised (S250GD + Z275), CE by EN 14545 (declaration of performance DE-DoP-h10/0001): steel 11.9 kN, each fastener 1.83 kN, characteristic. Cut to length at the frame and deburred, 3 + 3 screws CSA5.0×40; at the four front posts and the two wall posts of the sink side, which stand on the second layer of their sill, it reaches over the layer into the sill (E157, E161). Where it goes at each foot is open (Q-E160). Inside or at the back, where visible black or RAL 7016 (E43; E54, E82, E122, E160, E161)",
       "category": "other",
       "unitPrice": 0,
       "manufacturer": "Simpson Strong-Tie",
@@ -822,11 +822,11 @@
           "id": "fedqe5c9",
           "name": "Hob side post, middle, wall",
           "width": 55,
-          "height": 695,
+          "height": 660,
           "depth": 35,
           "position": {
             "x": 1205,
-            "y": 135,
+            "y": 170,
             "z": 0
           },
           "rotation": {
@@ -948,11 +948,11 @@
           "id": "biasls8m",
           "name": "Hob side post, end, wall",
           "width": 55,
-          "height": 695,
+          "height": 660,
           "depth": 35,
           "position": {
             "x": 1860,
-            "y": 135,
+            "y": 170,
             "z": 0
           },
           "rotation": {
@@ -1004,11 +1004,11 @@
           "id": "yxfogw5a",
           "name": "Sink side post B, wall",
           "width": 35,
-          "height": 695,
+          "height": 660,
           "depth": 55,
           "position": {
             "x": 0,
-            "y": 135,
+            "y": 170,
             "z": 1055
           },
           "rotation": {
@@ -1145,11 +1145,11 @@
           "id": "hb1g54yi",
           "name": "Sink side post C, wall",
           "width": 35,
-          "height": 715,
+          "height": 680,
           "depth": 55,
           "position": {
             "x": 0,
-            "y": 135,
+            "y": 170,
             "z": 2030
           },
           "rotation": {
@@ -2837,14 +2837,14 @@
         },
         {
           "id": "k100-schwelle-herd-mitte-zweite",
-          "name": "Hob side sill, middle, bottom, second layer under the front post (E157)",
+          "name": "Hob side sill, middle, bottom, second layer over its whole length (E157, E161)",
           "width": 55,
           "height": 35,
-          "depth": 150,
+          "depth": 600,
           "position": {
             "x": 1205,
             "y": 135,
-            "z": 450
+            "z": 0
           },
           "rotation": {
             "x": 0,
@@ -2861,14 +2861,14 @@
         },
         {
           "id": "k100-schwelle-herd-ende-zweite",
-          "name": "Hob side sill, end, bottom, second layer under the front post (E157)",
+          "name": "Hob side sill, end, bottom, second layer over its whole length (E157, E161)",
           "width": 55,
           "height": 35,
-          "depth": 150,
+          "depth": 600,
           "position": {
             "x": 1860,
             "y": 135,
-            "z": 450
+            "z": 0
           },
           "rotation": {
             "x": 0,
@@ -2885,12 +2885,12 @@
         },
         {
           "id": "k100-schwelle-b-zweite",
-          "name": "Sink side sill B, bottom, second layer under the front post (E157)",
-          "width": 150,
+          "name": "Sink side sill B, bottom, second layer over its whole length (E157, E161)",
+          "width": 600,
           "height": 35,
           "depth": 55,
           "position": {
-            "x": 450,
+            "x": 0,
             "y": 135,
             "z": 1055
           },
@@ -2909,12 +2909,12 @@
         },
         {
           "id": "k100-schwelle-c-zweite",
-          "name": "Sink side sill C, bottom, second layer under the front post (E157)",
-          "width": 150,
+          "name": "Sink side sill C, bottom, second layer over its whole length (E157, E161)",
+          "width": 600,
           "height": 35,
           "depth": 55,
           "position": {
-            "x": 450,
+            "x": 0,
             "y": 135,
             "z": 2030
           },
@@ -5311,11 +5311,11 @@
         {
           "id": "xyy2ddv6",
           "type": "screw",
-          "boardA": "ch173w8f",
+          "boardA": "k100-schwelle-herd-mitte-zweite",
           "boardB": "fedqe5c9",
           "position": {
             "x": 1232.5,
-            "y": 135,
+            "y": 170,
             "z": 17.5
           },
           "fasteners": [
@@ -5329,7 +5329,7 @@
               "material": "steel"
             }
           ],
-          "note": "at an angle down through the foot of the post"
+          "note": "at an angle down through the foot of the post into the second layer of the sill (E157)"
         },
         {
           "id": "ueez5phe",
@@ -5431,7 +5431,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face. The post stands on the second layer of its sill and ends 5 mm below the rail (E161): the lower leg lies flat on the post, the layer and the sill, all in one plane, and its two screws go into the layer and the sill below the post (E124, E161)"
         },
         {
           "id": "9zypy4uu",
@@ -5705,11 +5705,11 @@
         {
           "id": "61spdolw",
           "type": "screw",
-          "boardA": "q9v4zr26",
+          "boardA": "k100-schwelle-herd-ende-zweite",
           "boardB": "biasls8m",
           "position": {
             "x": 1887.5,
-            "y": 135,
+            "y": 170,
             "z": 17.5
           },
           "fasteners": [
@@ -5723,7 +5723,7 @@
               "material": "steel"
             }
           ],
-          "note": "at an angle down through the foot of the post"
+          "note": "at an angle down through the foot of the post into the second layer of the sill (E157)"
         },
         {
           "id": "x7k8z1ks",
@@ -5825,7 +5825,7 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)"
+          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face. The post stands on the second layer of its sill and ends 5 mm below the rail (E161): the lower leg lies flat on the post, the layer and the sill, all in one plane, and its two screws go into the layer and the sill below the post (E124, E161)"
         },
         {
           "id": "6dhl9ai1",
@@ -5847,8 +5847,8 @@
               "headType": "pan",
               "material": "steel",
               "positions": [
-                314,
-                634
+                279,
+                599
               ],
               "positionsFrom": "min"
             }
@@ -5934,10 +5934,10 @@
           "id": "hy6wrwb3",
           "type": "screw",
           "boardA": "yxfogw5a",
-          "boardB": "69g08ef8",
+          "boardB": "k100-schwelle-b-zweite",
           "position": {
             "x": 17.5,
-            "y": 135,
+            "y": 170,
             "z": 1082.5
           },
           "fasteners": [
@@ -5951,7 +5951,7 @@
               "material": "steel"
             }
           ],
-          "note": "at an angle down through the foot of the post"
+          "note": "at an angle down through the foot of the post into the second layer of the sill (E157)"
         },
         {
           "id": "t8ahq09f",
@@ -6295,10 +6295,10 @@
           "id": "fiui1t99",
           "type": "screw",
           "boardA": "hb1g54yi",
-          "boardB": "y9fatvmt",
+          "boardB": "k100-schwelle-c-zweite",
           "position": {
             "x": 17.5,
-            "y": 135,
+            "y": 170,
             "z": 2057.5
           },
           "fasteners": [
@@ -6312,7 +6312,7 @@
               "material": "steel"
             }
           ],
-          "note": "at an angle down through the foot of the post"
+          "note": "at an angle down through the foot of the post into the second layer of the sill (E157)"
         },
         {
           "id": "i69xgobg",
@@ -8251,7 +8251,7 @@
           "position": {
             "x": 1232.5,
             "y": 135,
-            "z": 525
+            "z": 300
           },
           "fasteners": [
             {
@@ -8259,13 +8259,13 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 60,
-              "quantity": 4,
+              "quantity": 16,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Second layer of the sill under the front post: a batten piece 150 long, glued over its full face onto the front end of the sill, its front end flush with the end of the sill, and screwed 4 × 5×60 from above, two 35 mm from its back end and two 45 mm from its front end, pre-drilled; glued faces stay unpainted. Glued, sill and piece are one section 70 high at the end where the post stands beyond the bottom rail. The post stands on the piece and is 35 mm shorter; the hold-down straps at its foot reach over the piece into the sill (E157)"
+          "note": "Second layer of the sill over its whole length: a batten 55 × 35, 600 long, glued over its full face onto the sill, flush with it at both ends, and screwed from above with 16 × 5×60 in pairs, one pair every 70 mm from 45 mm behind its front end to 65 mm from its back end (30 mm in front of the wall post), beside the sill’s own screws into the bottom rails, which the layer covers: the sill is screwed first. Pre-drilled; glued faces stay unpainted. Glued, sill and layer are one section 70 high. The front post and the wall post stand on the layer and are 35 mm shorter; the hold-down straps at their feet reach over the layer into the sill (E157, E161)"
         },
         {
           "id": "k100-schwelle-herd-ende-zweite-leim",
@@ -8275,7 +8275,7 @@
           "position": {
             "x": 1887.5,
             "y": 135,
-            "z": 525
+            "z": 300
           },
           "fasteners": [
             {
@@ -8283,13 +8283,13 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 60,
-              "quantity": 4,
+              "quantity": 16,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Second layer of the sill under the front post: a batten piece 150 long, glued over its full face onto the front end of the sill, its front end flush with the end of the sill, and screwed 4 × 5×60 from above, two 35 mm from its back end and two 45 mm from its front end, pre-drilled; glued faces stay unpainted. Glued, sill and piece are one section 70 high at the end where the post stands beyond the bottom rail. The post stands on the piece and is 35 mm shorter; the hold-down straps at its foot reach over the piece into the sill (E157)"
+          "note": "Second layer of the sill over its whole length: a batten 55 × 35, 600 long, glued over its full face onto the sill, flush with it at both ends, and screwed from above with 16 × 5×60 in pairs, one pair every 70 mm from 45 mm behind its front end to 65 mm from its back end (30 mm in front of the wall post), beside the sill’s own screws into the bottom rails, which the layer covers: the sill is screwed first. Pre-drilled; glued faces stay unpainted. Glued, sill and layer are one section 70 high. The front post and the wall post stand on the layer and are 35 mm shorter; the hold-down straps at their feet reach over the layer into the sill (E157, E161)"
         },
         {
           "id": "k100-schwelle-b-zweite-leim",
@@ -8297,7 +8297,7 @@
           "boardA": "k100-schwelle-b-zweite",
           "boardB": "69g08ef8",
           "position": {
-            "x": 525,
+            "x": 300,
             "y": 135,
             "z": 1082.5
           },
@@ -8307,13 +8307,13 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 60,
-              "quantity": 4,
+              "quantity": 16,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Second layer of the sill under the front post: a batten piece 150 long, glued over its full face onto the front end of the sill, its front end flush with the end of the sill, and screwed 4 × 5×60 from above, two 35 mm from its back end and two 45 mm from its front end, pre-drilled; glued faces stay unpainted. Glued, sill and piece are one section 70 high at the end where the post stands beyond the bottom rail. The post stands on the piece and is 35 mm shorter; the hold-down straps at its foot reach over the piece into the sill (E157)"
+          "note": "Second layer of the sill over its whole length: a batten 55 × 35, 600 long, glued over its full face onto the sill, flush with it at both ends, and screwed from above with 16 × 5×60 in pairs, one pair every 70 mm from 45 mm behind its front end to 65 mm from its back end (30 mm in front of the wall post), beside the sill’s own screws into the bottom rails, which the layer covers: the sill is screwed first. Pre-drilled; glued faces stay unpainted. Glued, sill and layer are one section 70 high. The front post and the wall post stand on the layer and are 35 mm shorter; the hold-down straps at their feet reach over the layer into the sill (E157, E161)"
         },
         {
           "id": "k100-schwelle-c-zweite-leim",
@@ -8321,7 +8321,7 @@
           "boardA": "k100-schwelle-c-zweite",
           "boardB": "y9fatvmt",
           "position": {
-            "x": 525,
+            "x": 300,
             "y": 135,
             "z": 2057.5
           },
@@ -8331,13 +8331,13 @@
               "type": "wood_screw",
               "diameter": 5,
               "length": 60,
-              "quantity": 4,
+              "quantity": 16,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
           "fastenFrom": "a",
-          "note": "Second layer of the sill under the front post: a batten piece 150 long, glued over its full face onto the front end of the sill, its front end flush with the end of the sill, and screwed 4 × 5×60 from above, two 35 mm from its back end and two 45 mm from its front end, pre-drilled; glued faces stay unpainted. Glued, sill and piece are one section 70 high at the end where the post stands beyond the bottom rail. The post stands on the piece and is 35 mm shorter; the hold-down straps at its foot reach over the piece into the sill (E157)"
+          "note": "Second layer of the sill over its whole length: a batten 55 × 35, 600 long, glued over its full face onto the sill, flush with it at both ends, and screwed from above with 16 × 5×60 in pairs, one pair every 70 mm from 45 mm behind its front end to 65 mm from its back end (30 mm in front of the wall post), beside the sill’s own screws into the bottom rails, which the layer covers: the sill is screwed first. Pre-drilled; glued faces stay unpainted. Glued, sill and layer are one section 70 high. The front post and the wall post stand on the layer and are 35 mm shorter; the hold-down straps at their feet reach over the layer into the sill (E157, E161)"
         }
       ],
       "lastPartNo": 101
@@ -9134,7 +9134,7 @@
           "boardB": "x5encq3a",
           "position": {
             "x": 1860,
-            "y": 160,
+            "y": 195,
             "z": 48.5
           },
           "fasteners": [
@@ -9170,7 +9170,7 @@
               "intoA": 0
             }
           ],
-          "note": "Narrow angle 2 mm, at most 35 wide, in the end frame at the bottom, above the end sill: one leg on the front face of the end post at the wall (at most 50 long, the post is 55 wide), the other across the 27 mm of the cable gap onto the outer face of the side wall (60 long, about 33 mm of it on the wall); 3 × 4×30 into the post, where a 4×35 would end 2 mm under the back face of the 35 mm post (E152), and 3 × 4×16 with pan head into the 18 mm wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 35–62, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118, E142). Edges deburred, the gas hose leaves through Ö2 a little above it. Product open, as for the hold-downs"
+          "note": "Narrow angle 2 mm, at most 35 wide, in the end frame at the bottom, just above the second layer of the end sill, its middle 195 mm above the floor (E161): one leg on the front face of the end post at the wall (at most 50 long, the post is 55 wide), the other across the 27 mm of the cable gap onto the outer face of the side wall (60 long, about 33 mm of it on the wall); 3 × 4×30 into the post, where a 4×35 would end 2 mm under the back face of the 35 mm post (E152), and 3 × 4×16 with pan head into the 18 mm wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 35–62, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118, E142). Edges deburred; Ö2 of the end panel is at its height, and the gas hose from L2 comes down in front of it into Ö2, as at the angle at the top. Product open, as for the hold-downs"
         },
         {
           "type": "screw",
@@ -10615,7 +10615,7 @@
           "boardB": "hb1g54yi",
           "position": {
             "x": 17.5,
-            "y": 365,
+            "y": 382.5,
             "z": 2026.75
           },
           "fasteners": [
@@ -14198,9 +14198,8 @@
     },
     {
       "id": "schritt-45",
-      "title": "Drawer boxes: Kitchen – screw",
+      "title": "Drawer boxes: Kitchen › Sink bay – screw",
       "boardIds": [
-        "upxe8yu8",
         "n1lvtuqn",
         "7f8wjpjc",
         "6hs0zpnf",
@@ -14296,25 +14295,25 @@
     },
     {
       "id": "schritt-56",
-      "title": "Substructure: Kitchen › Frame, bay 3 › Sink side cross beam B – screw and glue",
+      "title": "Substructure: Kitchen › Frame, bay 4 › Sink side front beam, top, A – screw and glue",
+      "boardIds": [
+        "r9ddwutn",
+        "lff1326v"
+      ]
+    },
+    {
+      "id": "schritt-57",
+      "title": "Substructure: Kitchen › Frame, bay 3 › Sink side cross beam B – screw and fix with brackets",
       "boardIds": [
         "k63-querbalken-b-zweite",
         "4lap2f6y"
       ]
     },
     {
-      "id": "schritt-57",
+      "id": "schritt-58",
       "title": "Substructure: Kitchen › Frame, bay 3 › Frame 80 Knee brace, inner corner, top, 45° (S08-b) – screw",
       "boardIds": [
         "c06-kopfband-oben"
-      ]
-    },
-    {
-      "id": "schritt-58",
-      "title": "Substructure: Kitchen › Frame, bay 4 › Sink side front beam, top, A – screw and fix with brackets",
-      "boardIds": [
-        "r9ddwutn",
-        "lff1326v"
       ]
     },
     {
@@ -14386,6 +14385,7 @@
       "boardIds": [
         "fq9bo19p",
         "vdoa0wvk",
+        "upxe8yu8",
         "wd3ftwwp",
         "9z46fc5y"
       ]
