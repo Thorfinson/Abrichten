@@ -1,6 +1,6 @@
 # 0194. An entry says through which door it came; a person confirms in the window what a script entered
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0444](0444-a-persons-word-given-outside-the-window-is-entered-by-a-script-as-its-own-state-never-as-a-confirmation.md): what a script or the assistant wrote reads as accepted on a person's word, never as confirmed in the window, once a script enters that person's acceptance in their own words.
 - **Code:** `design/designModel.ts` (`VIAS`, `DesignContext.via`, `stamp`, `throughDoor`, `entryStanding`, `entryDoor`, the action `confirmInWindow`, `withoutProvenance`), `design/designSync.ts` (`applyInWindow`: the door "window"), `scripts/edit-design.mjs` (`editDesign`: the door "script", `door` in its result), `design/designChecks.ts` (`EntryReport.door`, the reason `viaScript`), `design/designText.ts` (`doorText`, `viaWord`), `design/DesignPanel.tsx`, `design/designView.ts`, `design/decisionsLog.ts`
 - **Guard:** `tests/unit/design-door.test.mjs`, `tests/unit/design-decisions-log.test.mjs`, `tests/e2e/143-design-door.spec.ts`
 

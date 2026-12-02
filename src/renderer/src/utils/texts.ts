@@ -148,7 +148,11 @@ export const NOT_TRANSLATED: Readonly<Record<RegistryKind, Readonly<Record<strin
     'planSets.parts.<id>.m': 'id', 'planSets.parts.<id>.o': 'hash', 'planSets.jointsHash': 'hash', 'planSets.roomHash': 'hash',
     // notes on findings an earlier version wrote: kept as they were, never written again (decision 0234)
     'findingNotes[i].key': 'id', 'findingNotes[i].kind': 'id', 'findingNotes[i].severity': 'id', 'findingNotes[i].reason': 'record',
-    'findingNotes[i].basis': 'hash', 'findingNotes[i].text': 'record', 'findingNotes[i].at': 'time'
+    'findingNotes[i].basis': 'hash', 'findingNotes[i].text': 'record', 'findingNotes[i].at': 'time',
+    // a person's acceptance given in words outside the window (decision 0444, utils/byWord): who and when, the words as
+    // said then, and the hash of each translation it accepted
+    'acceptedByWord[i].by': 'properName', 'acceptedByWord[i].at': 'time', 'acceptedByWord[i].wording': 'record',
+    'acceptedByWord[i].texts.<key>.de.<path>': 'hash', 'acceptedByWord[i].texts.<key>.en.<path>': 'hash'
   },
   material: { id: 'id', color: 'colour', look: 'colour' },
   hardware: { id: 'id', category: 'formula', manufacturer: 'properName', articleNo: 'articleNo', 'accessories[i].articleNo': 'articleNo' },
@@ -169,9 +173,17 @@ export const NOT_TRANSLATED: Readonly<Record<RegistryKind, Readonly<Record<strin
     'checked.at': 'time', 'checked.by': 'properName', 'entered.at': 'time', 'entered.by': 'properName', 'entered.seen': 'hash',
     'confirmedInWindow.at': 'time', 'confirmedInWindow.by': 'properName', 'confirmedInWindow.seen': 'hash',
     'attachments[i].hash': 'hash', 'attachments[i].type': 'mediaType', 'attachments[i].name': 'fileName',
-    'web.url': 'address', 'web.readAt': 'time', 'history[i].at': 'time', 'history[i].by': 'properName'
+    'web.url': 'address', 'web.readAt': 'time', 'history[i].at': 'time', 'history[i].by': 'properName',
+    // a person's acceptance given in words outside the window (decision 0444): as on the project file, and what the entry
+    // said then (its fingerprint)
+    'acceptedByWord.by': 'properName', 'acceptedByWord.at': 'time', 'acceptedByWord.wording': 'record', 'acceptedByWord.seen': 'hash',
+    'acceptedByWord.texts.de.<path>': 'hash', 'acceptedByWord.texts.en.<path>': 'hash'
   },
-  bundle: { id: 'id', 'entries[i]': 'id', 'released.at': 'time', 'released.by': 'properName' }
+  bundle: {
+    id: 'id', 'entries[i]': 'id', 'released.at': 'time', 'released.by': 'properName',
+    'acceptedByWord.by': 'properName', 'acceptedByWord.at': 'time', 'acceptedByWord.wording': 'record', 'acceptedByWord.seen': 'hash',
+    'acceptedByWord.texts.de.<path>': 'hash', 'acceptedByWord.texts.en.<path>': 'hash'
+  }
 }
 
 /** Whether a text of this kind and path is a quote: its translation reads as the translation of a quote */

@@ -1,0 +1,10 @@
+{
+  "part": "P4",
+  "area": "The Texts panel: every text of the project and of its entries in both languages, filtered, written and confirmed in place; confirming every shown entry a script entered; the acceptance on a person's word that the panel and the prints say",
+  "files": [
+    "components/panels/TextsPanel.tsx",
+    "components/panels/textsPanelModel.ts",
+    "design/ConfirmScriptEntries.tsx",
+    "utils/byWord.ts"
+  ]
+}

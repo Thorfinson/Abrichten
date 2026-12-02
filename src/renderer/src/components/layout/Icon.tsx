@@ -69,6 +69,8 @@ const ICONS = {
   keyDims: <><path d="M5 3v18M5 3h14v4H9v3H5" /><path d="M9 10v11M13 7v4" /></>,
   // a room's corner seen from above: two walls, a door swing
   room: <><path d="M3 21V3h18" /><path d="M3 13h5a5 5 0 0 0 5-5V3" /><path d="M21 3v18H9" /></>,
+  // the Texts panel: two lines of text side by side, one per language
+  texts: <><path d="M3 5h7M3 9h7M3 13h5" /><path d="M14 5h7M14 9h7M14 13h5" /><path d="M12 3v18" /><path d="M3 19h18" /></>,
   // the release: a seal with a tick
   release: <><circle cx="12" cy="10" r="6.5" /><path d="m9.2 10 2 2 3.6-3.8" /><path d="M8.5 15.5 7 22l5-2.5 5 2.5-1.5-6.5" /></>,
   // the cut list: rows with a saw tooth line at the side

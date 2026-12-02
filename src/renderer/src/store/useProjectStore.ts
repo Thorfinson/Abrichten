@@ -41,8 +41,10 @@ import { textWriter, writingLanguage } from './textSource'
 import {
   baseRefusal, confirmRefusal, copiedTexts, copyName, keptTranslations, madeIn, marksRefusal, statedLanguage, tableRefusal, textsHangOnLanguage,
   textsRefusal, withBase, withTextLanguage, withTextsConfirmed, withTextTable, withTexts, withUnreadMarks,
-  type TableRowDone, type TextMark, type TextTableRow, type TextTarget, type TextValue, type TextsOptions
+  withAcceptedByWord, withManyTextsConfirmed, wordAcceptRefusal,
+  type ConfirmItem, type TableRowDone, type TextMark, type TextTableRow, type TextTarget, type TextValue, type TextsOptions
 } from './textActions'
+import type { PersonWord, WordScope } from '../utils/byWord'
 
 /** The same content (a room as the check gives it, in the check's key order) */
 const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -455,6 +457,13 @@ interface ProjectState {
   /** Translations a door wrote, marked as not read by a person, in its name (the door's run marks what it made or
    *  changed, store/projectActions translationsAfterRun) */
   markTextsUnread: (door: TextDoor, marks: TextMark[]) => boolean
+  /** "Confirm all shown" of the Texts panel (decision 0442): a person read the texts of several objects and says each
+   *  pair says the same — confirmTexts for each, in one undo step. A person's in the window only: no door has it. */
+  confirmManyTexts: (items: ConfirmItem[]) => boolean
+  /** Translations accepted on a person's word given outside the window (decision 0444, utils/byWord): of every object
+   *  ('all') or of those whose ids are named; `word` { by, at: YYYY-MM-DD, wording } verbatim. A script's only: the
+   *  store refuses the window and the assistant. How many texts the acceptance holds (0 when refused or none) */
+  acceptByWord: (scope: WordScope, word: PersonWord) => number
 }
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
@@ -1467,6 +1476,29 @@ const makeProjectStore = () => create<ProjectState>()(
           return next === s.project ? s : { project: { ...next, updatedAt: now() } }
         })
         return !refused
+      },
+
+      // a person's, in the window, several objects in one change (decision 0442)
+      confirmManyTexts: (items) => {
+        if (textWriter() !== 'person' || !Array.isArray(items) || !items.length) return false
+        if (items.some((i) => confirmRefusal(get().project, i.target, 'de', i.paths))) return false
+        set((s) => {
+          const next = withManyTextsConfirmed(s.project, items)
+          return next === s.project ? s : { project: { ...next, updatedAt: now() } }
+        })
+        return !refused
+      },
+
+      // a script's, on a person's word (decision 0444): never the window's, never the assistant's
+      acceptByWord: (scope, word) => {
+        if (textWriter() !== 'script' || wordAcceptRefusal(get().project, scope, word)) return 0
+        let accepted = 0
+        set((s) => {
+          const done = withAcceptedByWord(s.project, scope, word)
+          accepted = done.accepted
+          return done.project === s.project ? s : { project: { ...done.project, updatedAt: now() } }
+        })
+        return refused ? 0 : accepted
       },
 
     })},

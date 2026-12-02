@@ -5,7 +5,7 @@ import type {
   MachiningStep, MachiningKind, EndCut, EndCutFace, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
   Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, ValueBasis, WorkshopSettings, WorkshopTolerances
 } from '../types/furniture'
-import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView, TranslatedText, Translations } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView, TranslatedText, Translations, WordAcceptance } from '../types/furniture'
 import { cleanStepView } from './stepView'
 import { cleanTranslations, isLang, withDefaultText, type DefaultedOwner, type TextHolder, type TextOwner } from './texts'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
@@ -26,6 +26,7 @@ import { cleanValueBasis } from './estimatedValues'
 import { cleanCompensation } from './compensation'
 import { cleanConsumables } from './consumables'
 import { cleanFindingNotes } from './findingNotes'
+import { cleanWordAcceptances } from './byWord'
 import { cleanAssemblyOrderState } from './assemblyOrderState'
 import { cleanMaterialGrades } from './materialGrades'
 import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
@@ -79,7 +80,9 @@ export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
     'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings', 'assemblyOrderState',
-    'textLanguage', 'translations']),
+    'textLanguage', 'translations', 'acceptedByWord']),
+  // a person's acceptance given in words outside the window, with the texts it holds by object (decision 0444, utils/byWord)
+  wordAcceptance: fieldsOf<WordAcceptance>()(['by', 'at', 'wording', 'via', 'texts']),
   // the texts of an object in the other language (decision 0418, utils/texts): its languages hold maps by a text's path
   // (MAP_KINDS), each a record of a translation
   translations: fieldsOf<Translations>()(['base', 'de', 'en']),
@@ -162,8 +165,8 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
     release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote', workshopSettings: 'workshopSettings',
-    translations: 'translations' },
-  translations: {}, translatedText: {},
+    translations: 'translations', acceptedByWord: 'wordAcceptance' },
+  translations: {}, translatedText: {}, wordAcceptance: {},
   assembly: { boards: 'board', joints: 'joint', translations: 'translations' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', endCuts: 'endCut', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
     compensation: 'compensation', weightBasis: 'valueBasis', translations: 'translations' },
@@ -280,7 +283,9 @@ export function validateProject(raw: unknown): Project {
     // applied (decision 0234); missing: none
     findingNotes: cleanFindingNotes(raw.findingNotes),
     // where the order of the assembly steps comes from (decision 0338); missing or neither of the two: nothing is said
-    assemblyOrderState: cleanAssemblyOrderState(raw.assemblyOrderState)
+    assemblyOrderState: cleanAssemblyOrderState(raw.assemblyOrderState),
+    // translations accepted on a person's word, entered by a script (decision 0444); one that does not read is dropped
+    acceptedByWord: cleanWordAcceptances(raw.acceptedByWord)
   })
 }
 

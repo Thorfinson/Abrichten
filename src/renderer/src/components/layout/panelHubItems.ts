@@ -98,6 +98,8 @@ export const HUB_GROUPS: HubGroup[] = [
       // the room (spec 07): its list, and in the design workspace its editing and import
       { id: 'room', icon: 'room', labelKey: 'room.panel.title', descKey: 'room.hubDesc', action: panel('setShowRoomPanel'), titleIn: 'components/panels/RoomPanel.tsx' },
       { id: 'measurements', icon: 'measure', labelKey: 'measurements.title', descKey: 'hub.desc.measurements', action: panel('setShowMeasurementPanel'), titleIn: 'components/panels/MeasurementPanel.tsx' },
+      // every text of the project and its entries in both languages (decision 0442): read in every workspace, written where each text may change
+      { id: 'texts', icon: 'texts', labelKey: 'texts.panel.title', descKey: 'texts.panel.desc', action: panel('setShowTextsPanel'), titleIn: 'components/panels/TextsPanel.tsx' },
       // read, not handed to the workshop: the catalogue with what is put on the parts, and what the piece costs
       { id: 'hardware', icon: 'hardware', labelKey: 'hardware.title', descKey: 'hub.desc.hardware', action: panel('setShowHardwarePanel'), titleIn: 'components/panels/HardwarePanel.tsx' },
       { id: 'cost', icon: 'cost', labelKey: 'cost.title', descKey: 'hub.desc.cost', action: panel('setShowCostPanel'), titleIn: 'components/panels/CostPanel.tsx' }

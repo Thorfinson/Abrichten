@@ -4,10 +4,11 @@ import { formatValue } from '../utils/units'
 import { roleKey } from '../utils/boardRole'
 import { getMaterialById } from '../data/materials'
 import { partFieldValue, partTitleOf, resolveLink, type ModelIndex } from './designRefs'
-import { enteredThrough, textLanguageOf, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type DesignWebSource, type EntryDoor, type PartField } from './designModel'
+import { enteredThrough, textLanguageOf, textWordOf, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type DesignWebSource, type EntryDoor, type PartField } from './designModel'
 import type { DesignReason, PartResult, UnknownWhy } from './designChecks'
 import { entryPrint, unreadIn } from './entryTexts'
-import { printText } from '../utils/texts'
+import { printText, TEXT_LANGS } from '../utils/texts'
+import { byWordText } from '../utils/byWord'
 
 /*
  * The design module in words, the same for the window, the AI context and scripts/edit-design.mjs: the words
@@ -163,7 +164,9 @@ export const viaWord = (s: Pick<DesignStamp, 'via'> | undefined, t: Translate): 
  * eingetragen", "Nicht bekannt, ob im Fenster oder per Skript eingetragen"; and for what the assistant wrote (decision
  * 0342) "Vom Assistenten eingetragen, im Fenster nicht bestätigt", which keeps saying so once confirmed.
  */
-export function doorText(door: EntryDoor, e: Pick<DesignEntry, 'confirmedInWindow' | 'entered'>, t: Translate): string {
+export function doorText(door: EntryDoor, e: Pick<DesignEntry, 'confirmedInWindow' | 'entered' | 'acceptedByWord'>, t: Translate): string {
+  // a person's word given outside the window (decision 0444): who, the day and the words, never "confirmed"
+  if (door === 'byWord') return byWordText(e.acceptedByWord ?? {}, t)
   if (door !== 'confirmed') return t(`design.door.${door}`)
   const through = enteredThrough(e)
   const said = t(through === 'script' ? 'design.door.confirmedScript' : through === 'assistant' ? 'design.door.confirmedAssistant' : 'design.door.confirmed')
@@ -178,7 +181,9 @@ export function doorText(door: EntryDoor, e: Pick<DesignEntry, 'confirmedInWindo
  */
 export function doorLineText(door: EntryDoor, e: DesignEntry, w: Pick<DesignWords, 't' | 'lang' | 'index'>): string {
   const unread = unreadIn(e, w.lang, textLanguageOf(w.index.project))
-  return [doorText(door, e, w.t), ...unread.map((u) => w.t(`texts.entries.unread.${u}`))].join('; ')
+  // translations a person's word accepted, where the entry's door does not say it already (decision 0444)
+  const word = door === 'byWord' ? null : TEXT_LANGS.flatMap((l) => Object.keys(e.translations?.[l] ?? {}).map((p) => textWordOf(e, l, p))).find(Boolean)
+  return [doorText(door, e, w.t), ...unread.map((u) => w.t(`texts.entries.unread.${u}`)), ...(word ? [byWordText(word, w.t, 'text')] : [])].join('; ')
 }
 
 /** A problem of an entries file, in words */
@@ -194,5 +199,7 @@ const TEXT_REFUSALS = new Set(['translationsByAction', 'noText', 'textNotHeld', 
 export function refusalText(r: { code: string; params?: Record<string, string> }, t: Translate): string {
   const params = { ...(r.params ?? {}) }
   if (params.kind) params.kind = t(`design.linkKind.${params.kind}`)
+  // a person's word given outside the window (decision 0444): its words are the block texts.byWord
+  if (r.code.startsWith('byWord')) return t('texts.byWord.refused.' + r.code, params)
   return t(TEXT_REFUSALS.has(r.code) ? `texts.entries.refused.${r.code}` : `design.refused.${r.code}`, params)
 }

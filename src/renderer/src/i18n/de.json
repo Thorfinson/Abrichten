@@ -4798,7 +4798,9 @@
       "tagged_other": "{{count}} in der anderen Sprache {{tag}}",
       "unread_one": "{{count}} von keiner Person gelesen ({{mark}})",
       "unread_other": "{{count}} von keiner Person gelesen ({{mark}})",
-      "foot": "{{mark}} Von einem Skript oder dem Assistenten eingetragen und von keiner Person gelesen."
+      "foot": "{{mark}} Von einem Skript oder dem Assistenten eingetragen und von keiner Person gelesen.",
+      "byWord_one": "{{count}} Übersetzung {{word}}",
+      "byWord_other": "{{count}} Übersetzungen {{word}}"
     },
     "door": {
       "where": "Aktion {{n}} ({{action}})",
@@ -4832,12 +4834,135 @@
         "pair": "ein Name mit zwei eigenen Feldern (Material, Beschlag): nicht übernommen",
         "notFound": "nicht gefunden",
         "mixed": "je nach Text verschieden"
+      },
+      "byWordNotAssistant": "Eine Annahme auf das Wort einer Person trägt ein Skript ein, mit ihrem Namen, dem Tag und ihren Worten; der Assistent nie.",
+      "byWordIds": "{{where}}: Diese Kennungen benennen kein Objekt des Projekts: {{ids}}.",
+      "byWordWords": "{{where}}: Der Umfang ist \"all\" oder eine Liste von Kennungen, und das Wort { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt } – keins davon leer."
+    },
+    "panel": {
+      "title": "Texte",
+      "desc": "Jeder Text des Projekts und seiner Einträge auf Deutsch und Englisch: fehlende, ältere und ungelesene finden, schreiben, bestätigen",
+      "intro": "Jeder Text des Projekts und seiner Einträge, Deutsch und Englisch nebeneinander. Ein Klick auf einen Text schreibt ihn in dieser Sprache. „Gelesen, sagt dasselbe“ sagt, dass du beide gelesen hast.",
+      "count": "{{shown}} von {{total}} Texten",
+      "filterLabel": "Welche Texte",
+      "filter": {
+        "missing": "Nicht übersetzt",
+        "older": "Älter",
+        "unread": "Nicht gelesen",
+        "byWord": "Auf ein Wort angenommen",
+        "all": "Alle"
+      },
+      "filterTitle": {
+        "missing": "Texte, denen eine Sprache fehlt",
+        "older": "Texte, deren eine Sprache älter ist als die andere, oder bei denen sich beide geändert haben",
+        "unread": "Übersetzungen, die ein Skript oder der Assistent geschrieben hat und die keine Person gelesen hat",
+        "byWord": "Übersetzungen, die eine Person außerhalb des Fensters mit ihrem Wort angenommen hat und die niemand hier gelesen hat",
+        "all": "Alle Texte"
+      },
+      "kindLabel": "Art des Objekts",
+      "kind": {
+        "all": "Alle Arten",
+        "project": "Projekt",
+        "assembly": "Baugruppe",
+        "board": "Teil",
+        "joint": "Verbindung",
+        "step": "Montageschritt",
+        "roomElement": "Raumelement",
+        "keyDimension": "Schlüsselmaß",
+        "hardware": "Beschlag",
+        "material": "Material",
+        "entry": "Eintrag",
+        "bundle": "Bündel"
+      },
+      "column": {
+        "where": "Wo",
+        "field": "Text",
+        "de": "Deutsch",
+        "en": "English",
+        "state": "Stand"
+      },
+      "state": {
+        "unstated": "Sprache nicht angegeben",
+        "empty": "leer",
+        "untranslated": "{{tag}} fehlt",
+        "translatedOnly": "nur {{tag}}",
+        "same": "in beiden Sprachen gleich",
+        "inStep": "sagen dasselbe",
+        "translationOlder": "{{tag}} ist älter als {{base}}",
+        "originalOlder": "{{base}} ist älter als {{tag}}",
+        "bothChanged": "beide geändert – zu prüfen"
+      },
+      "missing": "nicht übersetzt",
+      "editTitle": "In {{tag}} schreiben (Strg+Enter oder Verlassen speichert, Esc verwirft)",
+      "none": "Keine Texte in dieser Auswahl.",
+      "noEntries": "Neben dieser Projektdatei liegen keine Einträge, die das Fenster lesen kann: die Liste zeigt die Texte des Projekts.",
+      "entriesReadOnly": "Die Einträge sind hier nur zu lesen: {{why}}",
+      "unstated": "Das Projekt sagt noch nicht, in welcher Sprache seine Texte geschrieben sind. Erst dann gibt es eine andere Sprache zu jedem Text.",
+      "confirmAll_one": "Alle gezeigten bestätigen ({{count}})",
+      "confirmAll_other": "Alle gezeigten bestätigen ({{count}})",
+      "confirmAllTitle": "Jeder Text, den diese Auswahl zeigt (auf allen Seiten) und den du hier bestätigen kannst: Du sagst, dass du beide Sprachen gelesen hast und sie dasselbe sagen.",
+      "confirmAllAsk_one": "Du bestätigst {{count}} Text, den diese Auswahl zeigt – auf allen Seiten: {{project}} des Projekts, {{entries}} der Einträge. Er liest sich danach „von einer Person gelesen“. Bestätige nur, was du in beiden Sprachen gelesen hast.",
+      "confirmAllAsk_other": "Du bestätigst {{count}} Texte, die diese Auswahl zeigt – auf allen Seiten: {{project}} des Projekts, {{entries}} der Einträge. Jeder liest sich danach „von einer Person gelesen“. Bestätige nur, was du in beiden Sprachen gelesen hast.",
+      "confirmAllNotHere_one": "{{count}} gezeigter Text ist hier nur zu lesen und wird nicht bestätigt.",
+      "confirmAllNotHere_other": "{{count}} gezeigte Texte sind hier nur zu lesen und werden nicht bestätigt.",
+      "confirmAllYes_one": "{{count}} Text bestätigen",
+      "confirmAllYes_other": "{{count}} Texte bestätigen",
+      "confirmAllNo": "Abbrechen",
+      "page": "{{from}}–{{to}} von {{count}}",
+      "back": "Zurück",
+      "next": "Weiter",
+      "field": {
+        "name": "Name",
+        "shortName": "Kurzwort",
+        "note": "Notiz",
+        "title": "Titel",
+        "source": "Quelle",
+        "materialReason": "Grund für das Material",
+        "finishNote": "Oberfläche · Notiz",
+        "compensationNote": "Ausgleich · Notiz",
+        "installationSource": "Einbau · Quelle",
+        "gapNote": "Einbau · Fuge {{n}} · Notiz",
+        "connectionName": "Einbau · Anschluss {{n}}",
+        "fixingNote": "Einbau · Befestigung {{n}} · Notiz",
+        "cutoutPurpose": "Ausschnitt {{id}} · Zweck",
+        "wallFixingNote": "Wandbefestigung {{id}} · Notiz",
+        "weightSource": "Gewicht · Quelle",
+        "roleFinishNote": "Oberfläche ({{id}}) · Notiz",
+        "gradeSource": "Festigkeitsklasse ({{id}}) · Quelle",
+        "zoneName": "Freiraum {{n}} · Name",
+        "accessoryName": "Zubehör {{n}}",
+        "basisSource": "Werte · Quelle"
+      },
+      "place": {
+        "x": "Lage x",
+        "y": "Lage y",
+        "z": "Lage z",
+        "width": "Breite",
+        "height": "Höhe",
+        "depth": "Tiefe",
+        "keepFree_depth": "Freiraum · Tiefe",
+        "keepFree_margin": "Freiraum · Rand",
+        "zone_depth": "Freiraum {{n}} · Tiefe",
+        "zone_margin": "Freiraum {{n}} · Rand",
+        "zoneSide": "Freiraum {{n}} · Seite {{side}}",
+        "source": "Quelle",
+        "reason": "Grund",
+        "history_source": "Verlauf {{n}} · Quelle",
+        "history_reason": "Verlauf {{n}} · Grund"
+      },
+      "scriptEntries": {
+        "title": "Jeder Eintrag, den diese Auswahl zeigt und den ein Skript eingetragen hat: Du bestätigst ihn, wie er hier steht.",
+        "button_one": "{{count}} gezeigten, per Skript eingetragenen Eintrag bestätigen",
+        "button_other": "Alle {{count}} gezeigten, per Skript eingetragenen Einträge bestätigen",
+        "ask_one": "Du bestätigst {{count}} Eintrag, den ein Skript eingetragen hat und den diese Auswahl zeigt, so wie er hier steht: Aussage, Grund, Wortlaut, Status, wer entschieden hat und worauf er zeigt. Bestätige nur, was du gelesen hast.",
+        "ask_other": "Du bestätigst {{count}} Einträge, die ein Skript eingetragen hat und die diese Auswahl zeigt, so wie sie hier stehen: Aussage, Grund, Wortlaut, Status, wer entschieden hat und worauf sie zeigen. Bestätige nur, was du gelesen hast.",
+        "yes_one": "{{count}} Eintrag bestätigen",
+        "yes_other": "{{count}} Einträge bestätigen"
       }
     },
     "model": {
       "installSourceFirst": "Zuerst ein Maß, einen Abstand oder einen Anschluss eintragen – oder die Quelle auf {{language}} schreiben, der Sprache der Texte dieses Teils"
     },
-    "panel": {},
     "entries": {
       "lang": {
         "de": "Deutsch",
@@ -4933,6 +5058,19 @@
       "path": "kein Text, den diese App kennt – bleibt unverändert erhalten und wird nicht gezeigt",
       "unstated_one": "Ein Objekt hat Übersetzungen, aber das Projekt nennt die Sprache seiner Texte nicht – sie bleiben unverändert erhalten und werden erst gezeigt, wenn die Sprache genannt ist",
       "unstated_other": "{{count}} Objekte haben Übersetzungen, aber das Projekt nennt die Sprache seiner Texte nicht – sie bleiben unverändert erhalten und werden erst gezeigt, wenn die Sprache genannt ist"
+    },
+    "byWord": {
+      "door": "Auf das Wort von {{by}} am {{at}} angenommen, nicht im Fenster gelesen: „{{wording}}“",
+      "doorBy": "Auf das Wort von {{by}} angenommen, nicht im Fenster gelesen",
+      "doorOwner": "Auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen",
+      "text": "auf das Wort von {{by}} am {{at}} angenommen, nicht im Fenster gelesen („{{wording}}“)",
+      "textBy": "auf das Wort von {{by}} angenommen, nicht im Fenster gelesen",
+      "textOwner": "auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen",
+      "log": "{{entries}} Einträge und {{texts}} Übersetzungen {{word}}.",
+      "refused": {
+        "byWordScriptOnly": "Eine Annahme auf das Wort einer Person trägt nur ein Skript ein, im Namen einer Person (agent \"person\"); im Fenster bestätigt eine Person, was sie gelesen hat, und der Assistent nimmt nichts an.",
+        "byWordWords": "Das Wort braucht { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt }, keins davon leer (fehlt oder liest sich nicht: {{field}})."
+      }
     }
   }
 }

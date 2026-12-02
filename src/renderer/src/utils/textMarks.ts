@@ -1,8 +1,9 @@
-import type { Lang, Project } from '../types/furniture'
+import type { AcceptedTexts, Lang, Project, WordStamp } from '../types/furniture'
 import { STATE_CLASSES, knownClass, type UiState } from './stateColors'
 import {
   printedText, textSides, textsOf, textTag, UNREAD_MARK, type PrintedText, type ShownText, type TextHolder, type TextOwner, type TextPair, type Texts
 } from './texts'
+import { byWordText, heldByWord, projectWordOf } from './byWord'
 
 /*
  * The marks of a text in two languages (spec 13; decisions 0420, 0431): what the window shows beside a text and what a
@@ -106,6 +107,9 @@ export interface PrintTally {
   tagged: number
   /** Texts printed with "†": a script or the assistant wrote them, and no person read them */
   unread: number
+  /** Translations printed that a person accepted on their word outside the window and no person read in it (decision
+   *  0444), by the word; only where there are some */
+  byWord?: { word: WordStamp; count: number }[]
 }
 
 /**
@@ -121,10 +125,21 @@ export interface PrintTexts extends Texts {
   printPair(item: TextPair): string
 }
 
-export function printTextsOf(project: Pick<Project, 'textLanguage'>, lang: Lang): PrintTexts {
+export function printTextsOf(project: Pick<Project, 'textLanguage' | 'acceptedByWord'>, lang: Lang): PrintTexts {
   const base = textsOf(project, lang)
-  const tagged = new WeakMap<object, Set<string>>(), unread = new WeakMap<object, Set<string>>()
+  const tagged = new WeakMap<object, Set<string>>(), unread = new WeakMap<object, Set<string>>(), accepted = new WeakMap<object, Set<string>>()
   let nTagged = 0, nUnread = 0
+  // by the word as said: every entry keeps a stamp of its own, and one word is said once
+  const words = new Map<string, { word: WordStamp; count: number }>()
+  // the word a translation printed in its own language stands by (decision 0444): an entry's or a bundle's own stamp,
+  // else the project's acceptances
+  const wordOf = (kind: TextOwner, owner: TextHolder & object, path: string): WordStamp | null => {
+    if (kind === 'entry' || kind === 'bundle') {
+      const s = (owner as { acceptedByWord?: WordStamp & { texts?: AcceptedTexts } }).acceptedByWord
+      return s && heldByWord(s.texts, owner, lang, path) ? s : null
+    }
+    return projectWordOf(project.acceptedByWord, kind, kind === 'project' ? null : (owner as { id?: string }).id ?? null, owner, lang, path)
+  }
   const note = (seen: WeakMap<object, Set<string>>, owner: object, path: string): boolean => {
     const paths = seen.get(owner) ?? new Set<string>()
     seen.set(owner, paths)
@@ -136,6 +151,11 @@ export function printTextsOf(project: Pick<Project, 'textLanguage'>, lang: Lang)
     const p: PrintedText = printedText(kind, owner, path, lang, base.textLanguage)
     if (p.tag && note(tagged, owner, path)) nTagged++
     if (p.unread && note(unread, owner, path)) nUnread++
+    const word = p.why === 'own' && !p.unread ? wordOf(kind, owner, path) : null
+    if (word && note(accepted, owner, path)) {
+      const key = JSON.stringify([word.by ?? null, word.at ?? null, word.wording ?? null])
+      words.set(key, { word: words.get(key)?.word ?? word, count: (words.get(key)?.count ?? 0) + 1 })
+    }
     return p.text ? `${p.text}${p.unread ? UNREAD_MARK : ''}${p.tag ? textTag(p.tag) : ''}` : ''
   }
   const printPair = (item: TextPair): string => {
@@ -147,7 +167,7 @@ export function printTextsOf(project: Pick<Project, 'textLanguage'>, lang: Lang)
   return Object.assign(tx, {
     lang, textLanguage: base.textLanguage,
     shown: base.shown, matches: base.matches, pair: base.pair, print, printPair,
-    tally: (): PrintTally => ({ lang, stated: base.textLanguage !== undefined, tagged: nTagged, unread: nUnread })
+    tally: (): PrintTally => ({ lang, stated: base.textLanguage !== undefined, tagged: nTagged, unread: nUnread, ...(words.size ? { byWord: [...words.values()] } : {}) })
   })
 }
 
@@ -164,6 +184,8 @@ export function printTextsLine(tally: PrintTally, t: T): string | null {
   const parts = [t('texts.print.head', { language: t(`texts.print.in_${tally.lang}`) })]
   if (tally.tagged) parts.push(t('texts.print.tagged', { count: tally.tagged, tag: textTag(tally.lang === 'de' ? 'en' : 'de').trim() }))
   if (tally.unread) parts.push(t('texts.print.unread', { count: tally.unread, mark: UNREAD_MARK }))
+  // what a person accepted on their word outside the window, with the word (decision 0444)
+  for (const { word, count } of tally.byWord ?? []) parts.push(t('texts.print.byWord', { count, word: byWordText(word, t as never, 'text') }))
   return parts.join(' · ')
 }
 
