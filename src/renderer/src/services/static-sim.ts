@@ -994,8 +994,7 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
     // wall (held at the fixing, bearing against the wall below it). A part on the floor stands on the floor; its wall
     // fixings count only against tipping (utils/stability). The room is never read: the fixing's side says where the wall is
     for (const side of [...new Set(m.carry.map((f) => f.side ?? 'back'))].sort()) m.supports.push(wallSupport(b, side))
-    // ends: the horizontal axes along the board's face (both for a lying board, the length of a rail on edge)
-    const ends = (['x', 'z'] as const).filter((a) => (a === 'x' ? 'width' : 'depth') !== m.face.thicknessAxis)
+    const ends = endsOf(m)
     for (const s of members) {
       if (s === m) continue
       // a part turned at an angle touches another only where its real box does (decision 0309); beyond the touch limit only
@@ -1064,6 +1063,11 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
       m.supports.push({ kind: 'end', by: s.index, rect: end.rect, area: end.area, y0, y1, pins, ...(why ? { gap: end.gap, because: why } : {}) })
     }
   }
+}
+
+/** A part's ends: the horizontal axes along its face (both for a lying board, the length of a rail on edge) */
+function endsOf(m: Member): HAxis[] {
+  return (['x', 'z'] as const).filter((a) => (a === 'x' ? 'width' : 'depth') !== m.face.thicknessAxis)
 }
 
 /** The support a wall fixing gives (by WALL): the part's face toward the wall on `side`, over its height. */
@@ -1188,11 +1192,26 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
   const found = members.map((m) => m.supports.slice())
   /** The contacts of x on y, where y does not rest on x as well */
   const restsOn = (x: number, y: number): Support[] => (found[y].some((s) => s.by === x) ? [] : found[x].filter((s) => s.by === y))
+  // the joint regions of each part, to the part it is joined to (a pair whose joints hold)
+  const jointsOf: { to: number; region: StaticBox }[][] = members.map(() => [])
+  // an end that meets a part too thin to hold an end by contact (a 6 mm sheet between a rail's end and a post, screwed
+  // through both): with a joint of the pair it rests there for who carries whom (carriesEnd), as on a thicker part
+  const thinEnds: Support[][] = members.map(() => [])
+  for (const { a, b, region, why } of pairs.values()) {
+    jointsOf[a].push({ to: b, region }); jointsOf[b].push({ to: a, region })
+    for (const [x, y] of [[a, b], [b, a]]) {
+      const m = members[x], s = members[y]
+      if (m.vertical || s.face.thickness >= MIN_END_SUPPORT_THICKNESS_MM || found[x].some((f) => f.by === y) || found[y].some((f) => f.by === x)) continue
+      const end = endContact(m.box, s.box, s.vertical, endsOf(m))
+      if (!end || (isAir(end.gap) && !why)) continue
+      thinEnds[x].push({ kind: 'end', by: y, rect: end.rect, area: end.area, y0: Math.max(m.box.y0, s.box.y0), y1: Math.min(m.box.y1, s.box.y1) })
+    }
+  }
   /**
    * What stands, how far each part is from it, and who carries whom by more than that distance, for the bodies `body`
    * (services/static-bodies): every part alone, or the parts of one section as one body.
    */
-  const judge = (body: Bodies<Member, Support>) => {
+  const judge = (body: Bodies<Member, Support>, held = true) => {
     // Standing boards: on the floor, or steadily on standing boards by their contacts. A
     // standing panel whose centre is not over its contacts (a side panel on a rail at its
     // front edge) stands, but not steadily: its joints with steady standing boards carry it
@@ -1262,20 +1281,93 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
         if (restsOn(x.index, y).length && !(rest.length > 0 && standsOn(body.as(x.index), rest))) needing[y].push(...body.parts(x.index))
       }
     }
+    // the walks with parts left out, once each (the same parts left out give the same distances)
+    const walks = new Map<string, number[]>()
+    const walkWithout = (skip: number[]): number[] => {
+      const key = [...new Set(skip)].sort((p, q) => p - q).join(',')
+      let d = walks.get(key)
+      if (!d) { d = walk(new Set(skip)); walks.set(key, d) }
+      return d
+    }
+    /** The parts outside y's body that rest on it, from above or with an end (found, or a joined end on a thin part) */
+    const tops = new Map<number, number[]>()
+    const onTop = (y: number): number[] => {
+      let t = tops.get(y)
+      if (!t) {
+        t = members.flatMap((p) => !body.same(p.index, y)
+          && (found[p.index].some((s) => s.by >= 0 && body.same(s.by, y)) || thinEnds[p.index].some((s) => body.same(s.by, y))) ? [p.index] : [])
+        tops.set(y, t)
+      }
+      return t
+    }
+    /**
+     * y has a way of its own to what stands that goes neither through x nor through a part resting on y that needs it
+     * (decision 0312); `strict`: nor through any part resting on y (decision 0404: a part does not stand by hanging on what
+     * lies on it)
+     */
+    const wayOwn = (y: number, x: number, strict = false): boolean =>
+      Number.isFinite(walkWithout([...body.parts(x), ...body.parts(y).flatMap((k) => needing[k]), ...(strict ? onTop(y) : [])])[y])
+    /**
+     * y is held without x: by what it rests on and the parts it is joined to, other than x and the parts resting on y, each
+     * of which has a way to what stands that goes through none of these; steadily (it stands on them), or along its length
+     * (heldAlong). A rail screwed between two posts is held without the batten whose end meets its side; a batten held at
+     * one corner only is not, so it carries no end at its other corner (decision 0404)
+     */
+    const heldWithout = (y: number, x: number): boolean => {
+      const out = new Set([...body.parts(x), ...onTop(y)])
+      const free = walkWithout([...body.parts(y), ...out])
+      const holds = (p: number): boolean => p < 0 || (!out.has(p) && !body.same(p, y) && Number.isFinite(free[p]))
+      const on = body.supports(y).filter((s) => holds(s.by))
+      if (on.some((s) => s.by < 0)) return true
+      const me = body.as(y)
+      if (on.length && standsOn(me, on)) return true
+      const joined = body.parts(y).flatMap((k) => jointsOf[k]).filter((j) => !body.same(j.to, y) && holds(j.to)).map((j) => jointSupport(j.to, j.region))
+      return joined.length > 0 && heldAlong(me, [...on, ...joined])
+    }
+    // A part that counts as farther from what stands than the part lying on it carries that part where it has a way of its
+    // own to what stands, and either that part does not stand without it (decision 0312) or it is held without that part
+    // (decision 0404): a post standing on a block screwed to a rail carries the board that lies on it and is screwed down
+    // into it, though the board also lies on rails and counts as nearer
     const carriesAbove = (x: number, y: number): boolean => {
       const at = restsOn(x, y)
-      if (!at.length || at.some((s) => s.kind !== 'below') || !needing[y].includes(x) || !(dist[y] > dist[x])) return false
-      return Number.isFinite(walk(new Set(body.parts(y).flatMap((k) => needing[k])))[y])
+      if (!at.length || at.some((s) => s.kind !== 'below') || !(dist[y] > dist[x])) return false
+      return needing[y].includes(x) ? wayOwn(y, x) : held && wayOwn(y, x, true) && heldWithout(y, x)
     }
-    return { standing, steady, dist, needing, carriesBeside, carriesAbove }
+    /** What x rests on as its body: its contacts as found, and its joined ends on parts too thin to hold an end alone */
+    const restsWith = (x: number): Support[] => [
+      ...body.supports(x).filter((s) => s.by >= 0),
+      ...body.parts(x).flatMap((k) => thinEnds[k]).filter((s) => !body.same(s.by, x))
+    ]
+    // A part whose end rests on a part it is joined to, and that does not stand without it, is carried there where that part
+    // has a way of its own to what stands and is held without it (decision 0404): the end of a batten screwed to the side
+    // of a rail between two posts, the end of a rail screwed through a sheet into a post. The nearer one does not decide
+    // it. Two battens that meet at a corner, the one held at its other corner only, are still decided by their distance:
+    // the one held at one corner is not held without the other, and does not carry its end
+    const carriesEnd = (x: number, y: number): boolean => {
+      if (!held) return false
+      const resting = restsWith(x)
+      const at = resting.filter((s) => body.same(s.by, y))
+      if (!at.length || at.some((s) => s.kind !== 'end') || found[y].some((s) => body.same(s.by, x))) return false
+      const me = body.as(x)
+      if (!standsOn(me, resting)) return false
+      const rest = resting.filter((s) => !body.same(s.by, y))
+      if (rest.length && standsOn(me, rest)) return false
+      return wayOwn(y, x, true) && heldWithout(y, x)
+    }
+    return { standing, steady, dist, needing, carriesBeside, carriesAbove, carriesEnd }
   }
   // The parts of one section stand and are held as one body (decision 0316): on the contacts of all of them, in the box
   // around them. Two battens glued along their length, one held at one end and the other at the other end, stand
   // together, though neither stands alone, and carry what lies on them. Standing together only adds: a part that carries
   // a part of a section resting on it when each is judged alone (`alone`) still carries it, though the section as a whole
   // is nearer to what stands (a seat block under the lower of two battens, the upper of which lies on posts)
-  const { standing, steady, dist, needing, carriesBeside, carriesAbove } = judge(bodiesOf<Support, Member>(members, sections))
-  const alone = sections.length ? judge(bodiesOf<Support, Member>(members, [])) : null
+  const { standing, steady, dist, needing, carriesBeside, carriesAbove, carriesEnd } = judge(bodiesOf<Support, Member>(members, sections))
+  // each part alone adds only what decision 0312 gives: held without a part (decision 0404) is asked of the body, as a part
+  // of a section is held along its length by the other parts of it, which need not be held themselves
+  const alone = sections.length ? judge(bodiesOf<Support, Member>(members, []), false) : null
+  /** y carries x, which rests on it from above or with its end (decisions 0312, 0404), judged as bodies or each part alone */
+  const carriesResting = (x: number, y: number): boolean =>
+    carriesAbove(x, y) || carriesEnd(x, y) || !!alone?.carriesAbove(x, y) || !!alone?.carriesEnd(x, y)
   for (const { a, b, region, gap, why } of pairs.values()) {
     // the contact of the pair, if any: who rests on whom
     const aOnB = members[a].supports.some((s) => s.by === b), bOnA = members[b].supports.some((s) => s.by === a)
@@ -1284,8 +1376,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     let carrier = -1, held = -1
     if (carriesBeside(a, b)) { carrier = a; held = b }
     else if (carriesBeside(b, a)) { carrier = b; held = a }
-    else if (carriesAbove(a, b) || alone?.carriesAbove(a, b)) { carrier = b; held = a }
-    else if (carriesAbove(b, a) || alone?.carriesAbove(b, a)) { carrier = a; held = b }
+    else if (carriesResting(a, b)) { carrier = b; held = a }
+    else if (carriesResting(b, a)) { carrier = a; held = b }
     else if (aOnB && (dist[b] <= dist[a] || (alone && alone.dist[b] <= alone.dist[a]))) { carrier = b; held = a }
     else if (bOnA && (dist[a] <= dist[b] || (alone && alone.dist[a] <= alone.dist[b]))) { carrier = a; held = b }
     else if (standing[a] && standing[b] && steady[a] !== steady[b]) [carrier, held] = steady[a] ? [a, b] : [b, a]
