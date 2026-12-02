@@ -245,11 +245,18 @@ function fits(pattern: PatternStep[], steps: PathStep[]): boolean {
   })
 }
 
+/** The patterns found so far, by kind and path: every text read asks it, and the paths of a project repeat */
+const patternFound = new Map<string, string | null>()
+
 /** The pattern of TEXT_PATHS a path is, for its kind; null for a path that is no text of the kind */
 export function textPattern(kind: TextOwner, path: string): string | null {
+  const key = `${kind}\u0000${path}`
+  const known = patternFound.get(key)
+  if (known !== undefined) return known
   const steps = parseTextPath(path)
-  if (!steps) return null
-  return PATTERNS[kind].find(([, p]) => fits(p, steps))?.[0] ?? null
+  const found = steps ? PATTERNS[kind].find(([, p]) => fits(p, steps))?.[0] ?? null : null
+  if (patternFound.size < 10_000) patternFound.set(key, found)
+  return found
 }
 
 /**
