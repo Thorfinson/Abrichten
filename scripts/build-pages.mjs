@@ -9,8 +9,9 @@
  *   out/pages/
  *     index.html                    the built page, with the two changes below
  *     assets/…                      the built script and style, as they are
- *     examples/example-kitchen/     the files scripts/publish-example.mjs wrote into projects/example-kitchen/, when
- *                                   that folder is there; without it the page offers no example
+ *     examples/example-kitchen/     the files scripts/publish-example.mjs wrote into projects/example-kitchen/ (the
+ *                                   decisions log in each language among them), when that folder is there; without it
+ *                                   the page offers no example
  *
  * The two changes to index.html:
  *  - the mark <meta name="abrichten-web-page" content="…">, naming the examples beside the page. With it the page is
@@ -24,8 +25,9 @@
  * Refused, and nothing written: a build that is not of the sources as they are (scripts/build-stamp.mjs); an
  * index.html whose policy is not the one this script knows; providers whose hosts are not the ones this script
  * names; an example that is not what scripts/publish-example.mjs
- * wrote (a file with another hash than its README.md states, a project file that loading would change, entries that
- * still carry provenance); an output folder that holds something other than an earlier run's.
+ * wrote (a file with another hash than its README.md states, or one it states that is not there, a project file that
+ * loading would change, entries that still carry provenance); an output folder that holds something other than an
+ * earlier run's.
  *
  *   --out       the folder to write (default: out/pages)
  *   --projects  the folder that holds the example folders (default: projects/ in this repository)
@@ -111,19 +113,26 @@ export function webPageHtml(html, examples = [], hosts = webPageHosts()) {
 
 /**
  * The files of the example `name` in `dir`, as they may be published: [{ file, data }]. The folder must be what
- * scripts/publish-example.mjs wrote: every file with the hash its README.md states, a project file the app loads
- * without changing it, and entries without provenance (the design module's one rule).
+ * scripts/publish-example.mjs wrote: every file there with the hash its README.md states, every file the README states
+ * there, a project file the app loads without changing it, and entries without provenance (the design module's one
+ * rule). Whatever of the example's files it holds is taken: the decisions log in one language or in both (decision 0426).
  */
 async function exampleToPublish(dir, name) {
   const names = exampleFiles(name)
   const read = (file) => readFile(join(dir, file)).catch((err) => { if (err.code === 'ENOENT') return null; throw err })
-  const [project, entries, log, readme] = await Promise.all([read(names.project), read(names.entries), read(names.log), read(names.readme)])
+  const { readme: readmeName, ...others } = names
+  const files = (await Promise.all(Object.values(others).map(async (file) => ({ file, data: await read(file) })))).filter((f) => f.data)
+  const readme = await read(readmeName)
+  const dataOf = (file) => files.find((f) => f.file === file)?.data ?? null
+  const project = dataOf(names.project)
+  const entries = dataOf(names.entries)
   if (!project) throw new Refusal('example', `The example ${name} has no project file (${names.project}).`)
   if (!readme) throw new Refusal('example', `The example ${name} has no README.md: it was not written by scripts/publish-example.mjs.`)
-  const files = [{ file: names.project, data: project }, ...(entries ? [{ file: names.entries, data: entries }] : []), ...(log ? [{ file: names.log, data: log }] : [])]
   const stated = statedHashes(readme.toString('utf8'))
   const differs = files.filter((f) => stated[f.file] !== sha256(f.data)).map((f) => f.file)
   if (differs.length) throw new Refusal('example', `The example ${name} is not as scripts/publish-example.mjs wrote it: its README.md states another hash for a file, or none. Run the script again.`, differs)
+  const missing = Object.keys(stated).filter((file) => !files.some((f) => f.file === file))
+  if (missing.length) throw new Refusal('example', `The example ${name} is not as scripts/publish-example.mjs wrote it: its README.md states a file that is not there. Run the script again.`, missing)
   try {
     const raw = JSON.parse(project.toString('utf8'))
     const repairs = describeLoadChanges(raw, validateProject(structuredClone(raw))).filter(isRepair)
@@ -138,7 +147,7 @@ async function exampleToPublish(dir, name) {
       throw new Refusal('provenance', `The entries of the example ${name} still carry provenance (who, when, a source or a wording). Nothing is published: produce the example with scripts/publish-example.mjs.`)
     }
   }
-  return [...files, { file: names.readme, data: readme }]
+  return [...files, { file: readmeName, data: readme }]
 }
 
 async function filesUnder(dir, base = dir) {

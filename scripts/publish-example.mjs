@@ -2,14 +2,17 @@
 /*
  * The example project the web page shows (docs/intent.md, decision 0241), produced from a private project folder:
  *
- *   node scripts/publish-example.mjs PROJECT_FOLDER [--name example-kitchen] [--lang de|en] [--names "A,B"] [--dry-run] [--json]
+ *   node scripts/publish-example.mjs PROJECT_FOLDER [--name example-kitchen] [--lang de,en|en,de|de|en] [--names "A,B"] [--dry-run] [--json]
  *
- * It writes projects/<name>/ with four files and nothing else of the folder:
- *   <name>.abrichten.json           the project file, byte for byte as it is
+ * It writes projects/<name>/ with these files and nothing else of the folder:
+ *   <name>.abrichten.json           the project file, byte for byte as it is (its texts in both languages, where the
+ *                                   project holds them so: spec 13)
  *   <name>.abrichten.entwurf.json   the entries without their provenance, through the design module's one rule
  *                                   (src/renderer/src/design/designModel.ts withoutProvenance)
  *   decisions-log.md                the entries as a page, without provenance, through the export's document kind
- *                                   decisionsLog with { "decisionsLog": { "provenance": false } }
+ *                                   decisionsLog with { "decisionsLog": { "provenance": false } }: in the language the
+ *                                   project's texts are written in (its textLanguage), else in the first one named
+ *   decisions-log.<lang>.md         the same page in the other language, when both are named (decision 0426)
  *   README.md                       what the folder is, that this script produced it, and from which file hashes
  *
  * It reads through the app's own loaders and changes no project: the project file is read and checked as on opening
@@ -25,7 +28,10 @@
  * Deterministic: the same files give the same bytes; nothing written holds a time or a machine's path.
  *
  *   --name     the example's name: its folder and its files (default: example-kitchen, the one folder .gitignore lets in)
- *   --lang     the language of decisions-log.md (default: de)
+ *   --lang     the languages of the decisions log, separated by a comma (default: de,en: one page in each). The first
+ *              is also the language of what this script says; decisions-log.md is in the project's text language
+ *              where it states one, else in the first. One language alone (--lang de) writes decisions-log.md in it,
+ *              and no other page, as before
  *   --names    names of people to look for, separated by commas (they are not kept anywhere)
  *   --projects the folder that holds the example folders (default: projects/ in this repository)
  *   --dry-run  say what would be written, write nothing
@@ -42,14 +48,14 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { app, packageVersion, translator } from './lib/app.mjs'
 import { exportDocuments } from './export-documents.mjs'
-import { EXAMPLE, PROJECTS_DIR, exampleFiles, isExampleName } from './lib/example.mjs'
+import { EXAMPLE, LOG_LANGS, PROJECTS_DIR, exampleFiles, isExampleName, logFileIn } from './lib/example.mjs'
 
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { MAX_FILE_CHARS, isRepair } = await app('renderer/src/utils/changedFile.ts')
 const { formatState } = await app('shared/projectFile.ts')
 const { readDesignFile } = await app('main/designFile.ts')
-const { readDesignText, withoutProvenance } = await app('renderer/src/design/designModel.ts')
+const { readDesignText, textLanguageOf, withoutProvenance } = await app('renderer/src/design/designModel.ts')
 const { problemText } = await app('renderer/src/design/designText.ts')
 const { designFileContent, DECISIONS_LOG_FILE } = await app('shared/designFile.ts')
 
@@ -193,8 +199,14 @@ async function readEntries(file, t) {
 
 // ── What is written ─────────────────────────────────────────────────────────
 
-/** The page beside the example's files. No time, no path: the same files give the same page */
-function readmeText({ name, files, source, lang, hasEntries }) {
+/** The name of each language in its own words, for the line that links the decisions log in both */
+const LANG_NAMES = Object.freeze({ de: 'Deutsch', en: 'English' })
+
+/**
+ * The page beside the example's files. No time, no path: the same files give the same page. `logs`: the decisions log in
+ * each language, decisions-log.md's first; with one, the page reads as it did before there were two
+ */
+function readmeText({ name, files, source, logs }) {
   const row = (file, what) => `| \`${file.file}\` | ${what} | \`${file.sha256}\` |`
   const lines = [
     `# Example project: ${name}`,
@@ -206,15 +218,16 @@ function readmeText({ name, files, source, lang, hasEntries }) {
     '| File | What it is | SHA-256 |',
     '|---|---|---|',
     row(files.project, 'the project file, byte for byte as it was read'),
-    ...(hasEntries ? [
+    ...(files.entries ? [
       row(files.entries, 'the entries beside it (decisions, requirements, questions, findings), without provenance'),
-      row(files.log, `the entries as a page to read, without provenance (${lang})`)
+      ...logs.map((log, i) => row(log, `the entries as a page to read, without provenance${i ? ', in the other language' : ''} (${log.lang})`))
     ] : []),
+    ...(logs.length > 1 ? ['', `The decisions log in each language: ${logs.map((log) => `[${LANG_NAMES[log.lang]}](${log.file})`).join(', ')}.`] : []),
     '',
     'Made from:',
     '',
     `- the project file with SHA-256 \`${source.project}\``,
-    hasEntries ? `- the entries file with SHA-256 \`${source.entries}\`, as it was before its provenance was left out` : '- no entries file: the project had none',
+    files.entries ? `- the entries file with SHA-256 \`${source.entries}\`, as it was before its provenance was left out` : '- no entries file: the project had none',
     `- by Abrichten ${packageVersion}`,
     '',
     'What counts as provenance is one rule of the app: `docs/dev/design-module-format.md`, section "Without provenance", in the repository of Abrichten.',
@@ -224,17 +237,40 @@ function readmeText({ name, files, source, lang, hasEntries }) {
 }
 
 /**
- * Produce the example `name` from the project in `source` (its folder, or the project file) and write it into
- * `<projectsDir>/<name>/`. Never throws for a refused run: the result says { ok: false, error: { code, message,
- * details } }, and nothing is written.
+ * The languages asked for, as given: "de", "en,de", ["en", "de"]. Each is one the window speaks, none twice; null for
+ * anything else
  */
-export async function publishExample(source, { name = EXAMPLE, lang = 'de', names = [], projectsDir = join(ROOT, PROJECTS_DIR), dryRun = false } = {}) {
+export function langsOf(lang) {
+  const list = (Array.isArray(lang) ? lang : typeof lang === 'string' ? lang.split(',') : [null]).map((l) => (typeof l === 'string' ? l.trim() : l))
+  if (!list.length || list.length > LOG_LANGS.length || list.some((l) => !LOG_LANGS.includes(l)) || new Set(list).size !== list.length) return null
+  return list
+}
+
+/**
+ * The language of each decisions log, decisions-log.md's first (decision 0426): with both asked for, decisions-log.md is
+ * in the language the project's texts are written in, where it states one; else, and with one asked for, in the first
+ * named. The other language's page is named after its language (scripts/lib/example.mjs logFileIn)
+ */
+export function logLanguages(langs, textLanguage) {
+  const main = langs.length > 1 && langs.includes(textLanguage) ? textLanguage : langs[0]
+  return [main, ...langs.filter((l) => l !== main)].map((l, i) => ({ lang: l, file: i ? logFileIn(l) : exampleFiles(EXAMPLE).log }))
+}
+
+/**
+ * Produce the example `name` from the project in `source` (its folder, or the project file) and write it into
+ * `<projectsDir>/<name>/`. `lang`: the languages of the decisions log (langsOf), the first also that of the words this
+ * script passes on (refusals, what loading says). Never throws for a refused run: the result says { ok: false, error:
+ * { code, message, details } }, and nothing is written.
+ */
+export async function publishExample(source, { name = EXAMPLE, lang = LOG_LANGS, names = [], projectsDir = join(ROOT, PROJECTS_DIR), dryRun = false } = {}) {
   const result = { ok: false, dryRun, name, version: packageVersion }
   let stage = null
   try {
     if (!isExampleName(name)) throw new Refusal('invalid-request', `"${name}" is not a name for an example: small letters, digits and dashes.`)
-    if (lang !== 'de' && lang !== 'en') throw new Refusal('invalid-request', '--lang is de or en.')
-    const t = await translator(lang)
+    const langs = langsOf(lang)
+    if (!langs) throw new Refusal('invalid-request', '--lang is de, en, or both separated by a comma (en,de).')
+    result.langs = langs
+    const t = await translator(langs[0])
     const file = await sourceFile(source)
     const target = resolve(projectsDir, name)
     const inside = relative(target, dirname(file))
@@ -243,9 +279,11 @@ export async function publishExample(source, { name = EXAMPLE, lang = 'de', name
     }
     result.folder = target
 
-    const project = await readProject(file, t, lang)
+    const project = await readProject(file, t, langs[0])
     const entries = await readEntries(file, t)
     const names4 = exampleFiles(name)
+    // the language of each page of the decisions log, decisions-log.md's first
+    const logs = logLanguages(langs, textLanguageOf(project.project))
 
     // the folder to be: only this script's files may be in it
     const there = await stat(target).catch(() => null)
@@ -267,20 +305,29 @@ export async function publishExample(source, { name = EXAMPLE, lang = 'de', name
       if (!back.design) throw new Refusal('invalid-entries', 'The entries without provenance do not read.', back.problems.map((p) => problemText(p, t)))
       await writeFile(join(stage, names4.entries), content)
       out.push({ key: 'entries', file: names4.entries, data: Buffer.from(content, 'utf8') })
-      const docs = join(stage, 'documents')
-      const exported = await exportDocuments(staged, docs, { lang, only: ['decisionsLog'], settings: { decisionsLog: { provenance: false } } })
-      if (!exported.ok) throw new Refusal('log-failed', `The decisions log could not be made: ${exported.error.message}`, exported.error.details ?? [])
-      const log = await readFile(join(docs, DECISIONS_LOG_FILE)).catch(() => { throw new Refusal('log-failed', `The decisions log was not written: ${(exported.notes ?? []).join('; ')}`) })
-      out.push({ key: 'log', file: names4.log, data: log })
+      // the decisions log, one page per language, each through the export as the window's switch "without provenance"
+      // writes it, from the published pair
+      for (const { lang: l, file: logFile } of logs) {
+        const docs = join(stage, `documents-${l}`)
+        const exported = await exportDocuments(staged, docs, { lang: l, only: ['decisionsLog'], settings: { decisionsLog: { provenance: false } } })
+        if (!exported.ok) throw new Refusal('log-failed', `The decisions log (${l}) could not be made: ${exported.error.message}`, exported.error.details ?? [])
+        const log = await readFile(join(docs, DECISIONS_LOG_FILE)).catch(() => { throw new Refusal('log-failed', `The decisions log (${l}) was not written: ${(exported.notes ?? []).join('; ')}`) })
+        out.push({ key: 'log', lang: l, file: logFile, data: log })
+      }
     }
-    const files = Object.fromEntries(out.map((f) => [f.key, { file: f.file, bytes: f.data.length, sha256: sha256(f.data) }]))
+    const describe = (f) => ({ file: f.file, holds: f.key, ...(f.lang ? { lang: f.lang } : {}), bytes: f.data.length, sha256: sha256(f.data) })
+    const described = out.map(describe)
+    const files = Object.fromEntries(described.filter((f) => f.holds !== 'log').map((f) => [f.holds, f]))
     const sourceHashes = { project: sha256(project.bytes), entries: entries?.sha256 ?? null }
-    const readme = Buffer.from(readmeText({ name, files, source: sourceHashes, lang, hasEntries: !!entries }), 'utf8')
+    const readme = Buffer.from(readmeText({ name, files, source: sourceHashes, logs: described.filter((f) => f.holds === 'log') }), 'utf8')
     out.push({ key: 'readme', file: names4.readme, data: readme })
 
-    result.files = out.map((f) => ({ file: f.file, holds: f.key, bytes: f.data.length, sha256: sha256(f.data) }))
+    result.files = out.map(describe)
     result.source = { projectFile: basename(file), projectSha256: sourceHashes.project, entriesFile: entries?.name ?? null, entriesSha256: sourceHashes.entries }
-    result.lang = lang
+    // the language of decisions-log.md, and of every page of the log; the project's text language they were chosen by
+    result.lang = logs[0].lang
+    result.logs = entries ? logs : []
+    result.textLanguage = textLanguageOf(project.project) ?? null
     result.entries = entries ? entries.design.entries.length : null
     if (entries) {
       const beforeCount = keyCounts(entries.design, PROVENANCE_FIELDS)
@@ -348,10 +395,16 @@ export function reportText(result) {
   if (!result.ok) {
     return [`publish-example: refused (${result.error.code}): ${result.error.message}`, ...(result.error.details ?? []).map((d) => `    ${d}`), 'Nothing was written.'].join('\n') + '\n'
   }
-  const what = { project: 'the project file, byte for byte', entries: 'the entries without provenance', log: `the entries as a page, without provenance (${result.lang})`, readme: 'what this folder is' }
+  const what = { project: 'the project file, byte for byte', entries: 'the entries without provenance', readme: 'what this folder is' }
   const lines = [`publish-example: ${result.written ? 'wrote' : 'would write'} ${result.files.length} files into ${result.folder}`]
-  for (const f of result.files) lines.push(`    ${f.file}  ${f.bytes} bytes  sha256 ${f.sha256}  ${what[f.holds]}`)
+  for (const f of result.files) lines.push(`    ${f.file}  ${f.bytes} bytes  sha256 ${f.sha256}  ${f.holds === 'log' ? `the entries as a page, without provenance (${f.lang})` : what[f.holds]}`)
   lines.push(`from ${result.source.projectFile} (sha256 ${result.source.projectSha256})${result.source.entriesFile ? ` and ${result.source.entriesFile} (sha256 ${result.source.entriesSha256})` : ', which has no entries file: no entries and no decisions log are published'}`)
+  // which page of the log is in which language, and why decisions-log.md is in its own
+  if (result.logs.length > 1) {
+    lines.push(`the decisions log in ${result.logs.map((l) => `${l.lang} (${l.file})`).join(' and ')}: ${result.textLanguage
+      ? `${result.logs[0].file} in ${result.textLanguage}, the language the project's texts are written in`
+      : `the project states no language for its texts, so ${result.logs[0].file} is in ${result.logs[0].lang}, the first named`}`)
+  }
   if (result.leftOut) lines.push(`${result.entries} entries; provenance left out: ${Object.entries(result.leftOut).map(([k, n]) => `${k} ${n}`).join(', ')}`)
   if (result.unknownFields?.length) lines.push(`fields of the entries this app does not know, kept as they are: ${result.unknownFields.join(', ')}`)
   lines.push(`${result.notCopied} other file(s) of the project folder were not copied.`)
@@ -364,7 +417,7 @@ export function reportText(result) {
 }
 
 // ── Command line ────────────────────────────────────────────────────────────
-const USAGE = 'Usage: node scripts/publish-example.mjs PROJECT_FOLDER [--name example-kitchen] [--lang de|en] [--names "A,B"] [--projects FOLDER] [--dry-run] [--json]'
+const USAGE = 'Usage: node scripts/publish-example.mjs PROJECT_FOLDER [--name example-kitchen] [--lang de,en|en,de|de|en] [--names "A,B"] [--projects FOLDER] [--dry-run] [--json]'
 
 async function main(argv) {
   const o = { names: [] }
@@ -375,7 +428,7 @@ async function main(argv) {
     if (a === '--dry-run') o.dryRun = true
     else if (a === '--json') o.json = true
     else if (a === '--name') { if ((o.name = value()) === null) return usage('--name needs a name') }
-    else if (a === '--lang') { if ((o.lang = value()) === null) return usage('--lang is de or en') }
+    else if (a === '--lang') { if ((o.lang = value()) === null) return usage('--lang is de, en, or both separated by a comma (en,de)') }
     else if (a === '--projects') { if ((o.projectsDir = value()) === null) return usage('--projects needs a folder') }
     else if (a === '--names') { const v = value(); if (v === null) return usage('--names needs names'); o.names = v.split(',').map((s) => s.trim()).filter(Boolean) }
     else if (a.startsWith('--')) return usage(`unknown option ${a}`)

@@ -5,10 +5,12 @@
 //    hosts of the AI providers that are built, and to nothing else (spec 11, acceptance criterion 3; decisions 0346,
 //    0347). The script holds the list of hosts, and publishes only while the app's providers name exactly these. A
 //    policy the script does not know is refused, so a change to the app's policy is looked at before it is published;
-//  - the folder holds the built page and the example's four files, and nothing else; without an example folder the
-//    page is marked, offers none, and nothing is put beside it;
+//  - the folder holds the built page and the example's files — the decisions log in each language it was published in
+//    (decision 0426) — and nothing else; without an example folder the page is marked, offers none, and nothing is put
+//    beside it;
 //  - an example that is not what scripts/publish-example.mjs wrote is refused: entries that still carry provenance, a
-//    file with another hash than its README states, a project file loading would change;
+//    file with another hash than its README states or none, a file the README states that is not there, a project file
+//    loading would change;
 //  - a folder that is not an earlier run's is not replaced, and a build that is not of the sources is not published.
 // The page in a browser: tests/e2e/180-web-page.spec.ts.
 import { test } from 'node:test'
@@ -106,7 +108,7 @@ test('the script holds the list of the providers\' hosts, and refuses any other'
   }
 })
 
-test('the folder to publish: the built page, marked, and the example\'s four files; nothing else', async (t) => {
+test('the folder to publish: the built page, marked, and the example\'s files; nothing else', async (t) => {
   const { dir, source, projects, target } = await place(t)
   const renderer = await built(dir)
   assert.equal((await publishExample(source, { projectsDir: projects })).ok, true)
@@ -115,9 +117,10 @@ test('the folder to publish: the built page, marked, and the example\'s four fil
   const out = join(dir, 'out', 'pages')
   const r = await buildPages({ root: dir, renderer, out, projects, stamp: false })
   assert.equal(r.ok, true, JSON.stringify(r.error))
+  // the decisions log in both languages, as the example was published (decision 0426)
   assert.deepEqual(r.files.map((f) => f.file), [
     'assets/index-abc.css', 'assets/index-abc.js',
-    'examples/example-kitchen/README.md', 'examples/example-kitchen/decisions-log.md',
+    'examples/example-kitchen/README.md', 'examples/example-kitchen/decisions-log.en.md', 'examples/example-kitchen/decisions-log.md',
     'examples/example-kitchen/example-kitchen.abrichten.entwurf.json', 'examples/example-kitchen/example-kitchen.abrichten.json',
     'index.html'
   ])
@@ -126,7 +129,7 @@ test('the folder to publish: the built page, marked, and the example\'s four fil
   assert.deepEqual(markOf(page), { examples: ['example-kitchen'] })
   assert.match(policyOf(page), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/openrouter\.ai https:\/\/generativelanguage\.googleapis\.com https:\/\/api\.openai\.com;/)
   assert.match(page, /src="\.\/assets\/index-abc\.js"/, 'relative paths: the folder may lie under any path of a host')
-  for (const f of Object.values(NAMES)) assert.ok((await readFile(join(out, 'examples', EXAMPLE, f))).equals(await readFile(join(target, f))), f)
+  for (const f of [NAMES.project, NAMES.entries, NAMES.log, NAMES.logEn, NAMES.readme]) assert.ok((await readFile(join(out, 'examples', EXAMPLE, f))).equals(await readFile(join(target, f))), f)
   assert.match(policyOf(await readFile(join(renderer, 'index.html'), 'utf8')), /; connect-src 'self'; /, 'the build itself is not changed')
   // again: its own folder is replaced, with the same content
   const first = await folderBytes(join(out, 'examples', EXAMPLE))
@@ -142,6 +145,16 @@ test('the folder to publish: the built page, marked, and the example\'s four fil
   assert.deepEqual(none.examples, [])
   assert.deepEqual(markOf(await readFile(join(bare, 'index.html'), 'utf8')), { examples: [] })
   assert.deepEqual((await readdir(bare)).sort(), ['assets', 'index.html'])
+
+  // an example published in one language: its four files, as before
+  await rm(join(target, 'Angebot.pdf'))
+  assert.equal((await publishExample(source, { projectsDir: projects, lang: 'de' })).ok, true)
+  const one = await buildPages({ root: dir, renderer, out: join(dir, 'out', 'einsprachig'), projects, stamp: false })
+  assert.equal(one.ok, true, JSON.stringify(one.error))
+  assert.deepEqual(one.files.map((f) => f.file).filter((f) => f.startsWith('examples/')), [
+    'examples/example-kitchen/README.md', 'examples/example-kitchen/decisions-log.md',
+    'examples/example-kitchen/example-kitchen.abrichten.entwurf.json', 'examples/example-kitchen/example-kitchen.abrichten.json'
+  ])
 })
 
 test('refused, with nothing written: an example that is not what the script wrote, another folder, no build', async (t) => {
@@ -155,8 +168,12 @@ test('refused, with nothing written: an example that is not what the script wrot
     return r
   }
   assert.equal((await publishExample(source, { projectsDir: projects })).ok, true)
-  const good = Object.fromEntries(await Promise.all(Object.values(NAMES).map(async (f) => [f, await readFile(join(target, f))])))
-  const restore = () => Promise.all(Object.entries(good).map(([f, data]) => writeFile(join(target, f), data)))
+  const good = Object.fromEntries(await Promise.all((await readdir(target)).map(async (f) => [f, await readFile(join(target, f))])))
+  assert.deepEqual(Object.keys(good).sort(), [NAMES.project, NAMES.entries, NAMES.log, NAMES.logEn, NAMES.readme].sort())
+  const restore = async () => {
+    for (const f of await readdir(target)) if (!(f in good)) await rm(join(target, f))
+    await Promise.all(Object.entries(good).map(([f, data]) => writeFile(join(target, f), data)))
+  }
 
   // the private entries file copied in by hand, with a README that states its hash: still refused, by the one rule
   const withProvenance = await readFile(join(source, designFileName(SOURCE_FILE)))
@@ -167,6 +184,13 @@ test('refused, with nothing written: an example that is not what the script wrot
   // a file changed by hand: not the bytes the README states
   await writeFile(join(target, NAMES.log), `${good[NAMES.log].toString('utf8')}\nEntschieden von ${PERSON}.\n`)
   assert.deepEqual((await refused('example')).error.details, [NAMES.log])
+  await restore()
+  // the log in the other language: gone, though the README states it; or one put beside it that the README does not state
+  await rm(join(target, NAMES.logEn))
+  assert.deepEqual((await refused('example')).error.details, [NAMES.logEn])
+  await restore()
+  await writeFile(join(target, NAMES.logDe), good[NAMES.log])
+  assert.deepEqual((await refused('example')).error.details, [NAMES.logDe])
   await restore()
   // a project file the loader would change
   const raw = JSON.parse(good[NAMES.project].toString('utf8'))
