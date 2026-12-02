@@ -1,0 +1,30 @@
+{
+  "part": "P3e",
+  "area": "The findings: the one list of what every check finds, its lines, its print, its words for the assistant, and the checks' sentences it gathers (contacts, same material, compensation, an appliance's installation, the room's cut-outs); a text said inside a sentence",
+  "files": [
+    "utils/findings.ts",
+    "utils/findingLine.ts",
+    "utils/findingsDocument.ts",
+    "utils/findingsContext.ts",
+    "services/contactText.ts",
+    "utils/sameMaterial.ts",
+    "utils/compensation.ts",
+    "utils/installationText.ts",
+    "utils/saidText.ts",
+    "utils/roomChecks.ts",
+    "components/findings/FindingActions.tsx",
+    "components/findings/FindingHover3D.tsx",
+    "components/findings/FindingMarks.tsx",
+    "components/findings/FindingRow.tsx",
+    "components/findings/FindingTree.tsx",
+    "components/findings/FindingsHudPill.tsx",
+    "components/findings/FindingsPanel.tsx",
+    "components/findings/PartFindingsSection.tsx",
+    "components/findings/crossCheckSource.ts",
+    "components/findings/designStatics.ts",
+    "components/findings/findingJump.ts",
+    "components/findings/seenFindings.ts",
+    "components/findings/useFindings.ts",
+    "components/findings/useFindingsContext.ts"
+  ]
+}

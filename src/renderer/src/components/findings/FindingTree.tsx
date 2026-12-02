@@ -5,8 +5,10 @@ import type { Finding, Severity } from '../../utils/findings'
 import type { FindingNode, SeverityCounts } from '../../utils/findingGroups'
 import { partRefs, shortPartName } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 import { treeStep } from '../../utils/treeKeys'
 import { PartRef } from '../ui/PartRef'
+import { ShownText } from '../ui/ShownText'
 import { SeverityCountsView } from './FindingMarks'
 import { FindingRow, ROW_INSET } from './FindingRow'
 import { openFindingDetail, showFindingPart } from './findingJump'
@@ -269,7 +271,12 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
               {fold(row.open)}
               <span data-row-main className="flex min-w-0 flex-1 items-center gap-1.5">
                 <PartRef id={row.node.partId} />
-                {info && <span className="min-w-0 truncate text-chrome-muted" title={info.name}>{shortPartName(info.name)}</span>}
+                {/* its name in the window's language, short, with its marks; whole as its tooltip */}
+                {info && (
+                  <span className="min-w-0 truncate text-chrome-muted" title={plainShown(info.shown)}>
+                    <ShownText shown={{ ...info.shown, text: shortPartName(info.name) }} testId="findings-part-name" />
+                  </span>
+                )}
               </span>
               <SeverityCountsView counts={row.node.counts} />
             </li>

@@ -62,8 +62,11 @@ const PINNED = {
   'suggested order large': 'a11b829b5c2f311f',
   'insertion large': 'd09f80f94b98ab23',
   'reach large': 'c49b6f9391e42f81',
-  'findings large': '605de33c43d44076',
-  'findings nudged': 'c8305977e5091db3'
+  // the same findings with the same words; the list's order no longer reads a finding's words but its parts' stored
+  // names and its key (decision 0434: the same order in both languages), so findings whose sentences are equal (the
+  // reach of two screws through one side) stand in the order of their keys (were 605de33c43d44076, c8305977e5091db3)
+  'findings large': '8e3f0995a77ebdda',
+  'findings nudged': 'b2a88e63070c4264'
 }
 
 test('the checks that cost a run give the results pinned before the work on their speed', () => {
