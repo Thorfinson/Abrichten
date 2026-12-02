@@ -6,8 +6,11 @@ import { bodyEdges, partBody } from './partBody'
 import { boardFace } from './boardFace'
 import { roomAxisOfDim } from './machiningFace'
 import { getMaterialById } from '../data/materials'
-import { partLabels } from './partLabel'
+import { partLabelsIn } from './partLabel'
 import { escapeHtml } from './textSafety'
+import { printTextsOf, type PrintTexts } from './textMarks'
+import { textsOf, type Texts } from './texts'
+import { printTextsHtml } from './binderDrawings'
 import { markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { RoomAxis } from './cutoutPlace'
 import { faceOnSheet, roomChain, roomOnSheet, type Basis, type Known, type RoomChain, type RoomOnSheet } from './planSetRoom'
@@ -22,6 +25,8 @@ import { STATE_COLORS } from './stateColors'
  * The room (decision 0201, utils/planSetRoom): the walls and the floor beside the piece as lines with their body, the
  * sockets, connections and other elements as outlines over the parts, and dimensions running from the room corner to
  * the piece and to each element, each with how its value is known. Reference geometry: shown, never counted.
+ * In one language (spec 13, decision 0433): the project's name, the part labels and the room's elements through the
+ * print's resolver (utils/textMarks printTextsOf); the set says in its head line the language of its texts.
  */
 
 export type PlanView = 'front' | 'side' | 'top'
@@ -178,6 +183,9 @@ export interface SheetWords {
   lang: string
   /** The words for the room on the sheet; missing: the room is not drawn (a project without one) */
   room?: RoomSheetWords
+  /** The texts of the sheet — the part labels, the room's elements — in its language (utils/texts; a print's, utils/
+   *  textMarks printTextsOf, counts them); missing: the project's texts in `lang` */
+  tx?: Texts
 }
 
 /** A status a dimension from the room is marked with: everything but a measured value */
@@ -253,13 +261,17 @@ const CHAIN_GAP = 22
  * dashed and thin on top so hidden edges show, cut faces hatched, part labels thin where they fit, dimension chains
  * below and on the left, a title block with the project, the sheet, the scale, the revision line and the release mark.
  */
-export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMaterials'> & Partial<Pick<Project, 'room'>>, spec: PlanSheetSpec, words: SheetWords): string {
+export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMaterials'> & Partial<Pick<Project, 'room' | 'textLanguage'>>, spec: PlanSheetSpec, words: SheetWords): string {
   const f = VIEW_FRAME[spec.view]
   // the room as this sheet shows it (reference geometry, never a part); without its words it is not drawn
   const on: RoomOnSheet = words.room ? roomOnSheet(project.room, f, spec.section) : { faces: [], shapes: [], open: [] }
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
   const parts = drawnParts(boards, spec)
-  const labels = partLabels(project.assemblies)
+  // the sheet's texts in its language: the labels' words, and an element of the room by its id when it is drawn
+  const tx = words.tx ?? textsOf(project, words.lang === 'en' ? 'en' : 'de')
+  const labels = partLabelsIn(project.assemblies, tx)
+  const elements = new Map((project.room?.elements ?? []).map((el) => [el.id, el]))
+  const nameOf = (x: { id: string; name: string }): string => { const el = elements.get(x.id); return el ? tx('roomElement', el, 'name') : x.name }
   const W = SHEET_W, H = SHEET_H
   const tb = 52
   const total = { w: W, h: H + tb }
@@ -379,30 +391,32 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
   // the names of the walls and of the room's elements give way to the part labels and to each other (decision 0271)
   const sheetBounds: LabelBox = { x0: 0, y0: 0, x1: W, y1: H }
   const facesSvg = faces.map((face) => {
+    const name = nameOf(face)
     if (face.axis === 0) {
       const x = X(face.at), x2 = x + face.body * STRIP
-      const w = labelWidth(face.name, 7.5)
+      const w = labelWidth(name, 7.5)
       const at = placeLabel(placed, w, 7.5, [{ x: x - w / 2, y: Y(maxV) - 4 }], { x, y: Y(maxV) }, sheetBounds)
       return `<g data-room-face="${e(face.id)}"><rect x="${Math.min(x, x2).toFixed(2)}" y="${Y(maxV).toFixed(2)}" width="${STRIP}" height="${(Y(minV) - Y(maxV)).toFixed(2)}" fill="url(#wall)"/>` +
         `<line x1="${x.toFixed(2)}" y1="${Y(maxV).toFixed(2)}" x2="${x.toFixed(2)}" y2="${Y(minV).toFixed(2)}" stroke="#444" stroke-width="1"/>` +
-        `<text x="${x.toFixed(2)}" y="${at.y.toFixed(2)}" font-size="7.5" font-weight="300" text-anchor="middle" fill="#555" data-face-label>${e(face.name)}</text>${leaderSvg(at.leader)}</g>`
+        `<text x="${x.toFixed(2)}" y="${at.y.toFixed(2)}" font-size="7.5" font-weight="300" text-anchor="middle" fill="#555" data-face-label>${e(name)}</text>${leaderSvg(at.leader)}</g>`
     }
     // body < 0: toward smaller v, which is down on the sheet
     const y = Y(face.at), y2 = y - face.body * STRIP
-    const tx = X(maxH) + 9
+    const lx = X(maxH) + 9
     return `<g data-room-face="${e(face.id)}"><rect x="${X(minH).toFixed(2)}" y="${Math.min(y, y2).toFixed(2)}" width="${(X(maxH) - X(minH)).toFixed(2)}" height="${STRIP}" fill="url(#wall)"/>` +
       `<line x1="${X(minH).toFixed(2)}" y1="${y.toFixed(2)}" x2="${X(maxH).toFixed(2)}" y2="${y.toFixed(2)}" stroke="#444" stroke-width="1"/>` +
-      `<text x="${tx.toFixed(2)}" y="${y.toFixed(2)}" font-size="7.5" font-weight="300" text-anchor="middle" fill="#555" transform="rotate(-90,${tx.toFixed(2)},${y.toFixed(2)})">${e(face.name)}</text></g>`
+      `<text x="${lx.toFixed(2)}" y="${y.toFixed(2)}" font-size="7.5" font-weight="300" text-anchor="middle" fill="#555" transform="rotate(-90,${lx.toFixed(2)},${y.toFixed(2)})">${e(name)}</text></g>`
   }).join('')
   const shown = on.shapes.filter(inWindow)
   const outside = on.shapes.filter((s) => !inWindow(s))
   const shapesSvg = shown.map((s) => {
     const x0 = X(s.box[0]), x1 = X(s.box[2]), y0 = Y(s.box[3]), y1 = Y(s.box[1])
+    const name = nameOf(s)
     // just above the outline's corner; else below it, above its right end, or inside its top; else stacked with a leader
-    const w = labelWidth(s.name, 7)
+    const w = labelWidth(name, 7)
     const at = placeLabel(placed, w, 7, [{ x: x0, y: y0 - 2 }, { x: x0, y: y1 + 9 }, { x: x1 - w, y: y0 - 2 }, { x: x0 + 2, y: y0 + 8 }], { x: x0, y: y0 }, sheetBounds)
     return `<g data-room-shape="${e(s.id)}"><rect x="${x0.toFixed(2)}" y="${y0.toFixed(2)}" width="${Math.max(1, x1 - x0).toFixed(2)}" height="${Math.max(1, y1 - y0).toFixed(2)}" fill="none" stroke="#555" stroke-width="0.8" stroke-dasharray="6 2 1 2"/>` +
-      `<text x="${at.x.toFixed(2)}" y="${at.y.toFixed(2)}" font-size="7" font-weight="300" fill="#555" data-shape-label>${e(s.name)}</text>${leaderSvg(at.leader)}</g>`
+      `<text x="${at.x.toFixed(2)}" y="${at.y.toFixed(2)}" font-size="7" font-weight="300" fill="#555" data-shape-label>${e(name)}</text>${leaderSvg(at.leader)}</g>`
   }).join('')
   /** The dimensions from a room face: a line from the face (an arrow when the face is off the sheet), a tick per point
    *  with its distance from the face and how it is known; `level`: the chains already stacked on that side */
@@ -456,13 +470,13 @@ export function planSheetSvg(project: Pick<Project, 'assemblies' | 'customMateri
   const hStack = stack(hChains, true, roomH), vStack = stack(vChains, false, roomV)
   const legend = `<text x="${W - MARGIN.right}" y="${SHEET_MARGIN.top - 14}" font-size="8" text-anchor="end" fill="#777">${e(`${words.chainNames.parts} · ${words.chainNames.bays} · ${words.chainNames.overall}${rw && (roomH || roomV) ? ` · ${rw.chain}` : ''}`)}</text>`
   // what the dimensions from the room run from, the marks used on this sheet, and what of the room is not on it
-  const fromNames = [roomH, roomV].flatMap((c) => (c ? [c.from.name] : []))
+  const fromNames = [roomH, roomV].flatMap((c) => (c ? [nameOf(c.from)] : []))
   const marksUsed = [...used].map((k) => `${rw!.mark[k]} ${rw!.status[k]}`)
   const roomLegend = rw && fromNames.length
     ? `<text x="8" y="${SHEET_MARGIN.top - 14}" font-size="8" fill="#555" data-room-legend>${e([rw.from(fromNames.join(', ')), ...marksUsed, ...(anyToCheck ? [`? ${rw.toCheck}`] : [])].join(' · '))}</text>` : ''
   const roomNotes = rw ? [
-    on.open.length ? `<text x="8" y="${H - 18}" font-size="8" fill="${STATE_COLORS.unknown.print}" data-room-open>${e(rw.open(on.open.map((o) => `${o.name} (${o.values.join(', ')})`).join('; ')))}</text>` : '',
-    outside.length ? `<text x="8" y="${H - 7}" font-size="8" fill="#777" data-room-outside>${e(rw.outside(outside.map((s) => s.name).join(', ')))}</text>` : ''
+    on.open.length ? `<text x="8" y="${H - 18}" font-size="8" fill="${STATE_COLORS.unknown.print}" data-room-open>${e(rw.open(on.open.map((o) => `${nameOf(o)} (${o.values.join(', ')})`).join('; ')))}</text>` : '',
+    outside.length ? `<text x="8" y="${H - 7}" font-size="8" fill="#777" data-room-outside>${e(rw.outside(outside.map((s) => nameOf(s)).join(', ')))}</text>` : ''
   ].join('') : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${total.w}" height="${total.h}" viewBox="0 0 ${total.w} ${total.h}" font-family="Arial,sans-serif" data-plan-sheet="${spec.view}${spec.section === undefined ? '' : '-section'}">
@@ -508,19 +522,35 @@ export interface PlanSetContext {
   release: ReleaseMark
   /** the revision line of this set (utils/planSetLog revisionLine) */
   revision: string
+  /** The print's texts in `lang` (utils/textMarks printTextsOf), handed in by a document that holds the set (the
+   *  binder) or counts its texts (utils/documentSet); missing: the set makes its own */
+  tx?: PrintTexts
 }
 
-/** The sheets of a plan set, each on its own landscape page, for the plan set print and the binder. */
-export function planSetSection(project: Pick<Project, 'name' | 'assemblies' | 'customMaterials'> & Partial<Pick<Project, 'room'>>, specs: PlanSheetSpec[], ctx: PlanSetContext): string {
+type PlanProject = Pick<Project, 'name' | 'assemblies' | 'customMaterials'> & Partial<Pick<Project, 'room' | 'textLanguage'>>
+const printLang = (lang: string): 'de' | 'en' => (lang === 'en' ? 'en' : 'de')
+
+/** The sheets of a plan set as SVG, their texts said through `tx` */
+function planSheets(project: PlanProject, specs: PlanSheetSpec[], ctx: PlanSetContext, tx: Texts): string[] {
   const { t, lang } = ctx
   // a project with a room shows it on every sheet (decision 0201); one without is drawn as before
   const room = project.room?.elements.length ? roomSheetWords(t) : undefined
-  return specs.map((spec) => `<div class="plan-sheet">${planSheetSvg(project, spec, {
-    title: sheetTitle(spec, t, lang), revision: ctx.revision, release: ctx.release, projectName: project.name, lang,
+  const projectName = tx('project', project, 'name')
+  return specs.map((spec) => planSheetSvg(project, spec, {
+    title: sheetTitle(spec, t, lang), revision: ctx.revision, release: ctx.release, projectName, lang, tx,
     scale: (n) => t('planSet.scale', { n }), empty: t('planSet.empty'),
     chainNames: { overall: t('planSet.chain.overall'), bays: t('planSet.chain.bays'), parts: t('planSet.chain.parts') },
     ...(room ? { room } : {})
-  })}</div>`).join('')
+  }))
+}
+
+/** Sheets on landscape pages; `lead` stands on the first one, above its drawing (a line before the sheets would be a
+ *  page of its own: they are on pages of another name) */
+const sheetPages = (svgs: string[], lead = ''): string => svgs.map((svg, i) => `<div class="plan-sheet">${i === 0 ? lead : ''}${svg}</div>`).join('')
+
+/** The sheets of a plan set, each on its own landscape page, for the plan set print and the binder. */
+export function planSetSection(project: PlanProject, specs: PlanSheetSpec[], ctx: PlanSetContext): string {
+  return sheetPages(planSheets(project, specs, ctx, ctx.tx ?? printTextsOf(project, printLang(ctx.lang))))
 }
 
 const MARKED: MarkedKnown[] = ['computed', 'photo', 'estimated', 'assumed']
@@ -547,12 +577,17 @@ export const PLAN_SET_STYLE = `
 
 /**
  * The whole plan set as a printable document (utils/printHtml): no scripts, nothing from outside, every text escaped;
- * the release mark on top, in every sheet's title block and at the foot of every printed page (utils/releaseText).
+ * the release mark on top, in every sheet's title block and at the foot of every printed page (utils/releaseText). The
+ * language of its texts and what it marked, and what "†" means, on the first sheet above its drawing (spec 13).
  */
-export function planSetHtml(project: Pick<Project, 'name' | 'assemblies' | 'customMaterials'> & Partial<Pick<Project, 'room'>>, specs: PlanSheetSpec[], ctx: PlanSetContext): string {
+export function planSetHtml(project: PlanProject, specs: PlanSheetSpec[], ctx: PlanSetContext): string {
+  const tx = ctx.tx ?? printTextsOf(project, printLang(ctx.lang))
+  const projectName = tx('project', project, 'name')
+  const svgs = planSheets(project, specs, ctx, tx)
+  const texts = printTextsHtml(tx, ctx.t, 'font-size:9px;color:#555;margin:0 0 1mm')
   return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${escapeHtml(project.name)} – ${escapeHtml(ctx.t('planSet.title'))}</title>
+<title>${escapeHtml(projectName)} – ${escapeHtml(ctx.t('planSet.title'))}</title>
 <style>body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#111}${PLAN_SET_STYLE}
 @page{size:A4 landscape;margin:10mm}</style></head>
-<body>${planSetSection(project, specs, ctx)}</body></html>`, ctx.release)
+<body>${sheetPages(svgs, `${texts.head}${texts.foot}`)}</body></html>`, ctx.release)
 }

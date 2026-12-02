@@ -1,11 +1,12 @@
-import type { Project } from '../types/furniture'
+import type { Board, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import { STATE_COLORS } from './stateColors'
 import { escapeHtml } from './textSafety'
 import { getMaterialById } from '../data/materials'
 import { cuttingDims, grainText, isSawn } from './cuttingDims'
-import { doubledWords, joinLabels, partLabels, partTitle } from './partLabel'
+import { doubledWordsIn, joinLabels, partLabelsIn, partTitle } from './partLabel'
+import { printTextsOf, type PrintTexts } from './textMarks'
 import { formatNumber } from './units'
 import { nestBoards, nestingToSvg, type SheetGrain } from './nesting'
 import { notOnSheetsLines, sheetGroupNotes } from './nestingDocument'
@@ -20,7 +21,8 @@ import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, partLines, planAssembly, type PartLine } from './assemblySteps'
 import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
 import { roleKey } from './boardRole'
-import { DRAWING_STYLE, partDrawingsSection, type WorkshopOutput } from './binderDrawings'
+import { DRAWING_STYLE, materialName as printedMaterial, partDrawingsSection, printTextsHtml, type WorkshopOutput } from './binderDrawings'
+import { workshopFor } from './machiningOutput'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
 import { modelFingerprint } from './planSetLog'
 import { releaseColor, withReleaseMark, type ReleaseMark } from './releaseText'
@@ -36,6 +38,10 @@ import { releaseColor, withReleaseMark, type ReleaseMark } from './releaseText'
  * withReleaseMark adds): "Entwurf – nicht freigegeben" until the outputs are released, the release with its time and
  * fingerprint once they are (decisions 0080, 0104). Read from the outputs' own functions; nothing here is stored. Every
  * text is escaped, and the document needs no scripts and nothing from outside (utils/printHtml).
+ *
+ * One language for the whole binder (spec 13, decision 0433): its words, and every text a person wrote through one
+ * resolver of the print (utils/textMarks printTextsOf), which every section says its texts through — so a text is
+ * counted once for the binder, and its first page says the language of its texts and what it marked.
  */
 
 /** The sections in the binder's order: what is sawn, drawn and drilled, then what is bought — the order list after the
@@ -88,6 +94,9 @@ export interface BinderContext {
   lang: 'de' | 'en'
   /** The project's release mark (utils/releaseText releaseMarkOf): the one release state of every workshop output */
   release: ReleaseMark
+  /** The print's texts in `lang` (utils/textMarks printTextsOf), handed in by whoever counts the binder's texts
+   *  (utils/documentSet); missing: the binder makes its own */
+  tx?: PrintTexts
 }
 
 /** A text as a CSS string, for the page margins: quotes and backslashes escaped, one line, no way out of the style. */
@@ -97,11 +106,11 @@ export function cssString(text: string): string {
 
 /** The page rules: A4, the project's name at the top left, the release mark at the top right, the binder and the date
  *  at the bottom left, "Seite 3 von 12" at the bottom right; the plan sheets on landscape pages with the same. */
-function pageStyle(project: Project, ctx: BinderContext, date: string): string {
+function pageStyle(projectName: string, ctx: BinderContext, date: string): string {
   const { t } = ctx
   const mark = ctx.release
   const boxes = `
-    @top-left{content:${cssString(project.name)};font:9px Arial,sans-serif;color:#333}
+    @top-left{content:${cssString(projectName)};font:9px Arial,sans-serif;color:#333}
     @top-right{content:${cssString(mark.title)};font:bold 9px Arial,sans-serif;color:${releaseColor(mark.state)}}
     @bottom-left{content:${cssString(`${t('binder.title')} · ${date}`)};font:8px Arial,sans-serif;color:#666}
     @bottom-right{content:${cssString(t('binder.page'))} " " counter(page) " " ${cssString(t('binder.of'))} " " counter(pages);font:8px Arial,sans-serif;color:#333}`
@@ -149,26 +158,36 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
   // not released: every section head says so too, so a section printed alone carries it
   const mark = ctx.release
   const draft = mark.state === 'released' ? '' : mark.title
-  const labels = partLabels(project.assemblies)
+  // one resolver for the whole binder: every section says its texts through it, so each is counted once
+  const tx = ctx.tx ?? printTextsOf(project, lang)
+  const workshop = workshopFor(opts.workshop, project, t, lang, tx)
+  const projectName = tx('project', project, 'name')
+  const labels = partLabelsIn(project.assemblies, tx)
   const counting = activeAssemblies(project).flatMap((a) => a.boards.map((b) => ({ board: b, assemblyId: a.id })))
   const sawn = counting.filter((p) => isSawn(p.board))
-  const name = (id: string): string => { const b = counting.find((p) => p.board.id === id)?.board; return b ? partTitle(labels.get(id), b.name) : id }
+  const partName = (b: Board): string => tx('board', b, 'name')
+  const name = (id: string): string => { const b = counting.find((p) => p.board.id === id)?.board; return b ? partTitle(labels.get(id), partName(b)) : id }
   const unit = project.displayUnit
   const dim = (mm: number): string => formatNumber(mm, unit, lang)
-  const materialName = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? (lang === 'de' ? m.name : m.nameEn) : id }
+  const materialName = (id: string): string => printedMaterial({ materialId: id }, tx, project.customMaterials)
+  // the words of the lists' builders, with the binder's texts for them to say theirs through (part P3c1 of spec 13)
+  const words = { t, lang, tx }
   const head = (section: BinderSection): string =>
-    `<div class="head"><h1>${e(t(BINDER_SECTION_TITLE[section]))}</h1><small>${e(project.name)} · ${e(date)}${draft ? ` · <span class="draft" data-release="${mark.state}">${e(draft)}</span>` : ''}</small></div>`
+    `<div class="head"><h1>${e(t(BINDER_SECTION_TITLE[section]))}</h1><small>${e(projectName)} · ${e(date)}${draft ? ` · <span class="draft" data-release="${mark.state}">${e(draft)}</span>` : ''}</small></div>`
   const wanted = BINDER_SECTIONS.filter((s) => opts.sections.includes(s))
+  // the binder's head line about its texts, on its first page (the cover, else under the first section's head), once
+  // every other section has said its texts
+  let textsHead = ''
 
   const build: Record<BinderSection, () => string> = {
     cover: () => {
       const hidden = project.assemblies.length - activeAssemblies(project).length
-      const doubled = doubledWords(activeAssemblies(project))
+      const doubled = doubledWordsIn(activeAssemblies(project), tx)
       const printed = project.planSets?.revisions.at(-1)
       return `<div class="cover">
-<h1>${e(project.name)}</h1>
+<h1>${e(projectName)}</h1>
 <p style="font-size:15px">${e(t('binder.title'))}</p>
-<p${draft ? ' class="draft"' : ''} style="font-size:14px;color:${releaseColor(mark.state)}" data-release="${mark.state}"${draft ? ' data-draft' : ''}>${e(mark.title)}</p>${mark.changes.length ? `<ul class="draft" data-release-changes>${mark.changes.map((c) => `<li>${e(c)}</li>`).join('')}</ul>` : ''}
+<p${draft ? ' class="draft"' : ''} style="font-size:14px;color:${releaseColor(mark.state)}" data-release="${mark.state}"${draft ? ' data-draft' : ''}>${e(mark.title)}</p>${mark.changes.length ? `<ul class="draft" data-release-changes>${mark.changes.map((c) => `<li>${e(c)}</li>`).join('')}</ul>` : ''}${textsHead}
 <dl>
 <dt>${e(t('binder.date'))}</dt><dd>${e(date)}</dd>
 <dt>${e(t('binder.parts'))}</dt><dd data-part-count>${e(t('binder.partCount', { count: counting.length, sawn: sawn.length, items: counting.length - sawn.length }))}</dd>
@@ -186,7 +205,7 @@ ${doubled.length ? `<p class="warn">${e(t('partLabel.doubledList', { words: doub
     // fasteners: they stand in the order list (decision 0384), which is a section of its own
     cutList: () => {
       const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, lang, opts.notes)
-      return `<div data-cut-list>${cutListBodyHtml(project, list, { t, lang })}</div>${list.rawRows.length === 0 ? `<p class="muted">${e(t('cutting.noBoards'))}</p>` : ''}`
+      return `<div data-cut-list>${cutListBodyHtml(project, list, words)}</div>${list.rawRows.length === 0 ? `<p class="muted">${e(t('cutting.noBoards'))}</p>` : ''}`
     },
 
     nesting: () => {
@@ -222,13 +241,13 @@ ${notOnSheets.length ? `<p class="muted" data-not-on-sheets>${notOnSheets.map(e)
 ${g.tooLong.length ? `<p class="warn">${e(barTooLongText(g, f, t))}</p>` : ''}`).join('')
     },
 
-    drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop: opts.workshop, release: mark, date: opts.date })}</div>`,
+    drawings: () => `<p class="muted">${e(t('drilling.hidden'))} · ${e(t('drilling.sourceGuide'))}</p><div>${partDrawingsSection(project, { lang, t, workshop, release: mark, date: opts.date, tx })}</div>`,
 
     drillings: () => {
-      const plan = opts.workshop.plan
+      const plan = workshop.plan
       const parts = sawn.filter((p) => plan.byBoard.get(p.board.id)?.length).map(({ board: b }) => {
         const list = plan.byBoard.get(b.id)!
-        return `<h2>${e(partTitle(labels.get(b.id), b.name))}</h2><table data-drilling-part><thead><tr>${[t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth'), t('drilling.col.into'), t('drilling.col.source')].map((h, i) => `<th${i >= 2 && i <= 5 ? ' class="n"' : ''}>${e(h)}</th>`).join('')}</tr></thead><tbody>${
+        return `<h2>${e(partTitle(labels.get(b.id), partName(b)))}</h2><table data-drilling-part><thead><tr>${[t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth'), t('drilling.col.into'), t('drilling.col.source')].map((h, i) => `<th${i >= 2 && i <= 5 ? ' class="n"' : ''}>${e(h)}</th>`).join('')}</tr></thead><tbody>${
           list.map((d) => `<tr><td class="n">${d.n}</td><td>${e(drillingKindText(d, t))}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td class="n">${d.diameter}</td><td class="n">${e(drillingDepthText(d, t))}</td><td>${e(drillingIntoText(b, d, t))}</td><td>${e(drillingSourceText(d, t, lang, name))}</td></tr>`).join('')}</tbody></table>`
       }).join('')
       const notes = plan.notes.map((n) => `<li>${e(`${name(n.boardId)}: ${drillingNoteText(n, t, lang, name)}`)}</li>`).join('')
@@ -243,7 +262,7 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
       const s = opts.sheet
       if (!(s.widthMm > 0 && s.heightMm > 0 && s.kerfMm >= 0 && opts.bars.stockMm > 0 && opts.bars.kerfMm >= 0 && opts.bars.trimMm >= 0)) return `<p class="muted">${e(t('binder.fieldBad'))}</p>`
       const list = orderList(project, { sheetWidthMm: s.widthMm, sheetHeightMm: s.heightMm, kerfMm: s.kerfMm, allowRotation: s.allowRotation ?? false, sheetGrain: s.grain, bars: opts.bars }, lang, opts.notes)
-      return `<div data-order-list>${orderListBodyHtml(list, orderFieldsOf(list), { t, lang })}</div>`
+      return `<div data-order-list>${orderListBodyHtml(list, orderFieldsOf(list), words)}</div>`
     },
 
     assembly: () => {
@@ -254,24 +273,36 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
       const picture = (src: string | undefined, alt: string): string => instructionPicture(src, alt, opts.images)
       // a part in a line of a step: its number and its name in short, as the printed instruction names it
       const lineNames: PrintNames = {
-        name: (id) => { const b = counting.find((p) => p.board.id === id)?.board; return b ? printPartName(labels.get(id), b.name) : id },
+        name: (id) => { const b = counting.find((p) => p.board.id === id)?.board; return b ? printPartName(labels.get(id), partName(b)) : id },
         label: (id) => labels.get(id) ?? id
       }
+      // a line of parts is grouped by the names as the file holds them (utils/assemblySteps partLines: the same groups in
+      // both languages) and says its first part's name in the print's language
+      const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+      const lineName = (p: PartLine): string => { const b = byId.get(p.boardIds[0]); return b ? partName(b) : p.name }
       const dims = (p: PartLine): string => `${dim(p.length)} × ${dim(p.width)} × ${dim(p.thickness)}`
       const partsTable = (lines: PartLine[]): string => `<table><thead><tr><th>${e(t('montage.nr'))}</th><th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
-        lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
-      if (plan.steps.length === 0) return `<p class="muted">${e(t('binder.noSteps'))}</p>${picture(opts.images?.overview, project.name)}`
+        lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(lineName(p))}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
+      if (plan.steps.length === 0) return `<p class="muted">${e(t('binder.noSteps'))}</p>${picture(opts.images?.overview, projectName)}`
       const steps = plan.steps.map(({ step, boards, joints: made }, i) => {
         const s = { step, boards }
         const fx = fastenerLines(made)
+        // a fastener line is grouped by the joint's note as the file holds it (the same lines in both languages) and
+        // says the note of its first joint in the print's language
+        const noteOf = (note: string): string => {
+          // text-ok: the group key of utils/assemblySteps fastenerLines, to find the joint the line says the note of
+          const j = made.find((x) => x.note?.trim() === note)
+          return j ? tx('joint', j, 'note').trim() : note
+        }
         const hw = hardwareLines(s.boards.map((p) => p.board), project.customHardware)
         const blocked = reach.filter((r) => r.step === i)
+        const title = tx('step', s.step, 'title'), note = tx('step', s.step, 'note')
         return `<div class="step" data-step="${i + 1}">
-<h2>${e(t('montage.stepOf', { n: i + 1, total: plan.steps.length }))} · ${e(s.step.title)}</h2>
-${s.step.note ? `<p>${e(s.step.note)}</p>` : ''}
-${picture(opts.images?.steps[i], s.step.title)}
+<h2>${e(t('montage.stepOf', { n: i + 1, total: plan.steps.length }))} · ${e(title)}</h2>
+${note ? `<p>${e(note)}</p>` : ''}
+${picture(opts.images?.steps[i], title)}
 <div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(s.boards.map((p) => p.board))) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
-<div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `, ${e(l.note)}` : ''}</li>`).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
+<div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `, ${e(noteOf(l.note))}` : ''}</li>`).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
 ${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${reachLines(reach, i, t).map((l) => linePrintHtml(l, lineNames, t)).join('')}</ul>` : ''}
 ${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}</li>`).join('')}</ul>` : ''}
 </div></div>
@@ -281,22 +312,30 @@ ${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.la
       const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board)))}</div>` : ''
       // what the checks of the steps cover, once for all the pages
       // where the plan's order comes from, once, as on the instruction's cover (decision 0338)
-      return `${orderStateHtml(project, t)}${picture(opts.images?.overview, project.name)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
+      return `${orderStateHtml(project, t)}${picture(opts.images?.overview, projectName)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
     },
 
-    planSet: () => planSetSection(project, opts.planSheets, { t, lang, release: mark, revision: opts.planRevision }),
+    planSet: () => planSetSection(project, opts.planSheets, { t, lang, release: mark, revision: opts.planRevision, tx }),
 
     labels: () => `<div class="labels">${sawn.map(({ board: b, assemblyId }) => {
       const d = cuttingDims(b, getMaterialById(b.materialId, project.customMaterials))
       const grain = grainText(d, (key, params) => t(key, params ?? {}))
-      return `<div class="label" data-part-label><b>${e(labels.get(b.id) ?? '')}</b><span>${e(b.name)}</span><span>${e(`${dim(d.length)} × ${dim(d.width)} × ${dim(d.thickness)} ${unit} · ${materialName(b.materialId)}`)}</span><span>${e([assemblyPath(project.assemblies, assemblyId), grain ? `${t('cutting.grain')}: ${grain}` : ''].filter(Boolean).join(' · '))}</span></div>`
+      const path = assemblyPath(project.assemblies, assemblyId, (a) => tx('assembly', a, 'name'))
+      return `<div class="label" data-part-label><b>${e(labels.get(b.id) ?? '')}</b><span>${e(partName(b))}</span><span>${e(`${dim(d.length)} × ${dim(d.width)} × ${dim(d.thickness)} ${unit} · ${materialName(b.materialId)}`)}</span><span>${e([path, grain ? `${t('cutting.grain')}: ${grain}` : ''].filter(Boolean).join(' · '))}</span></div>`
     }).join('')}</div>`
   }
 
-  const body = wanted.map((s) => `<section class="binder" data-section="${s}">${s === 'cover' ? '' : head(s)}${build[s]()}</section>`).join('\n')
+  // every section but the cover first, so the cover — or the first section — can say what the binder's texts are
+  const built = new Map(wanted.filter((s) => s !== 'cover').map((s) => [s, build[s]()]))
+  const texts = printTextsHtml(tx, t, 'color:#555')
+  textsHead = texts.head
+  const body = wanted.map((s, i) => {
+    const content = s === 'cover' ? build.cover() : `${i === 0 ? texts.head : ''}${built.get(s)}`
+    return `<section class="binder" data-section="${s}">${s === 'cover' ? '' : head(s)}${content}${i === wanted.length - 1 ? texts.foot : ''}</section>`
+  }).join('\n')
   // the mark on top (with what changed since a release that no longer holds), in the title, and at the foot of every page
   return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${e(project.name)} – ${e(t('binder.title'))}</title>
-<style>${pageStyle(project, ctx, date)}${STYLE}${wanted.includes('cutList') ? cutListBodyStyle('[data-cut-list]') : ''}${wanted.includes('orderList') ? orderListBodyStyle('[data-order-list]') : ''}</style></head>
+<title>${e(projectName)} – ${e(t('binder.title'))}</title>
+<style>${pageStyle(projectName, ctx, date)}${STYLE}${wanted.includes('cutList') ? cutListBodyStyle('[data-cut-list]') : ''}${wanted.includes('orderList') ? orderListBodyStyle('[data-order-list]') : ''}</style></head>
 <body>${body || `<p class="muted">${e(t('binder.nothing'))}</p>`}</body></html>`, mark)
 }

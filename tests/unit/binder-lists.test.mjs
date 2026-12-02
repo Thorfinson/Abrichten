@@ -196,8 +196,10 @@ test('inside the binder the lists\' cells keep their look, and a section printed
 test('the binder puts no row of the cut list or the order list together itself, and its panel hands the notes over', async () => {
   const source = (await readFile(join(ROOT, 'utils/binder.ts'), 'utf8')).replace(/\r\n/g, '\n')
   assert.doesNotMatch(source, /fastenerSummary|describeCutouts|bandedEdges|edgeBandingLengthMm|cutting\.fasteners/)
-  assert.match(source, /cutList: \(\) => \{\n      const list = cutList\(project, DEFAULT_CUT_LIST_VIEW, t, lang, opts\.notes\)\n      return `<div data-cut-list>\$\{cutListBodyHtml\(project, list, \{ t, lang \}\)\}<\/div>/)
-  assert.match(source, /return `<div data-order-list>\$\{orderListBodyHtml\(list, orderFieldsOf\(list\), \{ t, lang \}\)\}<\/div>`/)
+  // the lists' builders get the binder's words and its texts in its language (spec 13), and nothing else
+  assert.match(source, /const words = \{ t, lang, tx \}/)
+  assert.match(source, /cutList: \(\) => \{\n      const list = cutList\(project, DEFAULT_CUT_LIST_VIEW, t, lang, opts\.notes\)\n      return `<div data-cut-list>\$\{cutListBodyHtml\(project, list, words\)\}<\/div>/)
+  assert.match(source, /return `<div data-order-list>\$\{orderListBodyHtml\(list, orderFieldsOf\(list\), words\)\}<\/div>`/)
   const panel = await readFile(join(ROOT, 'components/panels/BinderPanel.tsx'), 'utf8')
   assert.match(panel, /const notes = usePartNotes\(\)/)
   assert.match(panel, /planSections, revision, \.\.\.\(notes \? \{ notes \} : \{\}\)/)

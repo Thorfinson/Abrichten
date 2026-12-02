@@ -75,12 +75,15 @@ const EPS = 1e-6
 /**
  * The room as a sheet shows it. A section leaves out what lies wholly between the viewer and its plane, as for the
  * parts. A surface that faces the viewer or away is not drawn; one without a facing is drawn as a shape.
+ * Each keeps its element's name as the file holds it: a key of the ticks; the sheet names the element by its id in the
+ * print's language when it draws it (utils/planSet, spec 13).
  */
 export function roomOnSheet(room: Room | undefined, frame: SheetFrame, section?: number): RoomOnSheet {
   const out: RoomOnSheet = { faces: [], shapes: [], open: [] }
   for (const e of room?.elements ?? []) {
     const box = elementBox(e)
     const known = knownBox(box)
+    // text-ok: the name as the file holds it, a key; the sheet names the element by its id through the resolver
     if (!known) { out.open.push({ id: e.id, name: e.name, values: openOf(box) }); continue }
     const lo = { x: known.minX, y: known.minY, z: known.minZ }, hi = { x: known.maxX, y: known.maxY, z: known.maxZ }
     if (section !== undefined && lo[frame.d] >= section - EPS) continue
@@ -91,6 +94,7 @@ export function roomOnSheet(room: Room | undefined, frame: SheetFrame, section?:
       const sheetAxis: 0 | 1 = axis === frame.h ? 0 : 1
       const s = sheetAxis === 0 ? frame.hs : frame.vs
       const face = sign > 0 ? hi[axis] : lo[axis]
+      // text-ok: as above, a key; the sheet names the face by its id through the resolver
       out.faces.push({ id: e.id, name: e.name, kind: e.kind, axis: sheetAxis, at: s * face + 0, body: (-sign * s) as 1 | -1, basis: basisAlong(e, axis) })
       continue
     }
@@ -100,6 +104,7 @@ export function roomOnSheet(room: Room | undefined, frame: SheetFrame, section?:
     }
     const [h0, h1] = span(frame.h, frame.hs), [v0, v1] = span(frame.v, frame.vs)
     const outAxis = facing ? facingAxis(facing).axis : undefined
+    // text-ok: as above, a key; the sheet names the shape by its id through the resolver
     out.shapes.push({ id: e.id, name: e.name, kind: e.kind, box: [h0, v0, h1, v1], basis: [basisAlong(e, frame.h), basisAlong(e, frame.v)],
       ...(outAxis === frame.h ? { out: 0 as const } : outAxis === frame.v ? { out: 1 as const } : {}) })
   }
@@ -174,5 +179,6 @@ export function faceOnSheet(face: RoomFace, lo: number, hi: number): boolean {
 export function roomPrint(room: Room | undefined): string {
   if (!room?.elements.length) return ''
   const val = (v: RoomValue): unknown => [v.status === 'open' || v.life === 'superseded' ? null : v.value ?? null, v.status, v.at ?? '', v.life ?? '']
+  // text-ok: a fingerprint's input: the name as the file holds it, the same in both languages (decision 0419)
   return JSON.stringify(room.elements.map((e) => [e.id, e.kind, e.name, e.facing ?? '', ...ROOM_AXES.map((a) => [val(e.position[a]), val(e[SIZE_OF[a]])])]))
 }
