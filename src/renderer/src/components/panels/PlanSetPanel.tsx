@@ -12,6 +12,7 @@ import { revisionText } from '../../utils/documentSet'
 import { usePlanSetSections } from '../../utils/planSetSettings'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { useReleaseMark } from '../release/ReleaseMark'
+import { useOutputWords } from '../manufacturing/outputWords'
 
 /**
  * The plan set (story #9 of the fork, utils/planSet, decision 0103): the parts that count from the front, the side
@@ -19,10 +20,14 @@ import { useReleaseMark } from '../release/ReleaseMark'
  * would print now, with its revision line; printing records the set in the project's change list (store
  * recordPlanSet), so the next set says what changed since. A reading panel otherwise: it changes no part, and it is
  * open in both workspaces.
+ * The sheets are in the outputs' language (spec 13, decision 0433), chosen in the frame's header; the panel's own
+ * controls, its sections and its revision line are in the window's.
  */
 export function PlanSetPanel() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
+  // the sheets' language and words (the outputs'), apart from the panel's own (the window's)
+  const out = useOutputWords()
   const show = useUIStore((s) => s.showPlanSetPanel)
   const setShow = useUIStore((s) => s.setShowPlanSetPanel)
   const project = useProjectStore((s) => s.project)
@@ -38,11 +43,15 @@ export function PlanSetPanel() {
   const since = useMemo(() => (show ? changesSinceLastSet(project) : null), [show, project])
   // draft or released for cutting (decision 0080): on the screen, on every sheet and on every printed page
   const release = useReleaseMark(show)
+  // the mark on the sheets, in their words (the band above them says it in the window's)
+  const printRelease = useMemo(() => (show ? releaseMarkOf(project, out.t, out.lang) : release), [show, project, out.t, out.lang, release])
   if (!show || !pending) return null
 
-  // the revision line as a script writes it too (utils/documentSet revisionText)
+  // the revision line as a script writes it too (utils/documentSet revisionText): in the window's words in the panel,
+  // in the sheets' on paper
   const line = (r: typeof pending, printed: boolean): string => revisionText(r, printed, t, lang)
-  const html = planSetHtml(project, specs, { t, lang, release, revision: line(pending, false) })
+  const sheetLine = (r: typeof pending, printed: boolean): string => revisionText(r, printed, out.t, out.lang)
+  const html = planSetHtml(project, specs, { t: out.t, lang: out.lang, release: printRelease, revision: sheetLine(pending, false) })
   const range = depthRange(project, view)
 
   const addSection = (): void => {
@@ -58,7 +67,7 @@ export function PlanSetPanel() {
     const now = useProjectStore.getState().project
     const r = now.planSets?.revisions.at(-1)
     // recording a printed set does not void a release (decision 0085): the mark is read from the project as printed
-    printHtml(planSetHtml(now, specs, { t, lang, release: releaseMarkOf(now, (k, p) => t(k, p ?? {}), lang), revision: r ? line(r, true) : line(pending, false) }))
+    printHtml(planSetHtml(now, specs, { t: out.t, lang: out.lang, release: releaseMarkOf(now, out.t, out.lang), revision: r ? sheetLine(r, true) : sheetLine(pending, false) }))
   }
 
   return (
@@ -66,6 +75,7 @@ export function PlanSetPanel() {
       title={t('planSet.title')}
       titleId="plan-set-title"
       onClose={() => setShow(false)}
+      languageSwitch
       size="xl" tall
       bodyClassName="flex min-h-0 flex-col gap-2 bg-chrome-deep p-3"
       footer={<>

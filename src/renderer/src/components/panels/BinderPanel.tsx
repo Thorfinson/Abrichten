@@ -18,6 +18,7 @@ import { planAssembly } from '../../utils/assemblySteps'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { usePartNotes } from '../../design/DesignMarks'
 import type { Project } from '../../types/furniture'
+import { useOutputWords } from '../manufacturing/outputWords'
 
 /**
  * The workshop binder (utils/binder, decision 0104): the workshop's documents in one print, each section on pages of
@@ -27,11 +28,13 @@ import type { Project } from '../../types/furniture'
  * bar plan; the drilling rows and the plan set's sections are those of their panels. Printing draws the assembly
  * pictures and, with the plan set, records its revision (store recordPlanSet). A reading panel otherwise: open in both
  * workspaces, it changes no part.
+ * The binder is in the outputs' language (spec 13, decision 0433), chosen in the frame's header: its words, every
+ * section's, and the project's texts; the panel's own controls are in the window's.
  */
 export function BinderPanel() {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language as 'de' | 'en'
-  const tr = (k: string, p?: Record<string, unknown>): string => t(k, p ?? {})
+  const { t } = useTranslation()
+  // the binder's language and words (the outputs'), apart from the panel's own (the window's)
+  const { lang, t: bt } = useOutputWords()
   const show = useUIStore((s) => s.showBinderPanel)
   const setShow = useUIStore((s) => s.setShowBinderPanel)
   const project = useProjectStore((s) => s.project)
@@ -51,11 +54,12 @@ export function BinderPanel() {
     // the project's workshop settings, as the sheet layout, the bar plan and the order list use them (decision 0265)
     ...workshopOf(p),
     rows: rowSettings(rowFields), planSections, revision, ...(notes ? { notes } : {})
-  }, t, lang)
-  const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, t, lang)
+  }, bt, lang)
+  const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, bt, lang)
+  // the release mark on the binder's pages, in its words (the band above it says it in the window's)
   const html = useMemo(
-    () => (show ? binderHtml(project, options(project, pendingLine(project)), { t, lang, release }) : ''),
-    [show, project, sections, rowFields, planSections, lang, release, notes] // eslint-disable-line react-hooks/exhaustive-deps
+    () => (show ? binderHtml(project, options(project, pendingLine(project)), { t: bt, lang, release: releaseMarkOf(project, bt, lang) }) : ''),
+    [show, project, sections, rowFields, planSections, lang, bt, notes] // eslint-disable-line react-hooks/exhaustive-deps
   )
   if (!show) return null
 
@@ -69,11 +73,11 @@ export function BinderPanel() {
       useProjectStore.getState().recordPlanSet()
       p = useProjectStore.getState().project
       const r = p.planSets?.revisions.at(-1)
-      if (r) revision = revisionText(r, true, t, lang)
+      if (r) revision = revisionText(r, true, bt, lang)
     }
     const images = sections.includes('assembly') ? renderAssemblySnapshots(p, planAssembly(p)) : undefined
     // recording the plan set does not void a release (decision 0085): the mark is read from the project as printed
-    printHtml(binderHtml(p, { ...options(p, revision), images }, { t, lang, release: releaseMarkOf(p, tr, lang) }))
+    printHtml(binderHtml(p, { ...options(p, revision), images }, { t: bt, lang, release: releaseMarkOf(p, bt, lang) }))
   }
 
   return (
@@ -81,6 +85,7 @@ export function BinderPanel() {
       title={t('binder.title')}
       titleId="binder-title"
       onClose={() => setShow(false)}
+      languageSwitch
       size="xl" tall
       bodyClassName="flex min-h-0 flex-col bg-chrome-deep p-3"
       footer={<>

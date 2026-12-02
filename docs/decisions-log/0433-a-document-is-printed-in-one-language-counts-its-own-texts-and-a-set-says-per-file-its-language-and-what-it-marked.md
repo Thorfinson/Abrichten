@@ -1,0 +1,29 @@
+# 0433. A document is printed in one language, counts its own texts, and a set says per file its language and what it marked
+
+- **Status:** Accepted, 2026-12-02. Builds part P3c2 of [spec 13](../specs/13-two-languages.md) on [decision 0420](0420-a-text-is-shown-in-the-windows-language-and-printed-in-one-chosen-language-where-it-has-none-the-other-languages-text-stands-with-its-tag.md) and [decision 0431](0431-a-text-shows-its-marks-in-the-window-and-its-tags-on-paper-all-outputs-share-one-language-and-a-labels-word-follows-the-language.md).
+- **Code:** `utils/binderDrawings.ts` (`shopDrawingsHtml`, `partDrawingsSection`, `printTextsHtml`, `cutoutPurposeIn`, `materialName`, `drawnParts`), `utils/binder.ts` (`binderHtml`), `utils/planSet.ts` (`planSetHtml`, `planSetSection`, `planSheetSvg`), `utils/planSetRoom.ts`, `utils/dxf.ts` (`DxfWords.partName`, `DxfOptions.head`), `utils/dxfDocument.ts`, `utils/machiningOutput.ts` (`workshopOutput`, `workshopFor`), `utils/documentSet.ts` (`documentSet`, `countedTexts`, `DocumentFile.lang`, `DocumentFile.texts`), `scripts/export-documents.mjs`, `components/panels/ShopDrawingsPanel.tsx`, `BinderPanel.tsx`, `PlanSetPanel.tsx`
+- **Guard:** `tests/unit/drawings-two-languages.test.mjs`, `tests/unit/export-documents.test.mjs`, `tests/e2e/100-documents-headless.spec.ts`; the area `tests/unit/text-guard/drawings.json`
+
+## Context
+
+Decision 0431 gave every workshop output one language, chosen for all of them, and a print a head line that counts what it printed in the other language and with "†". The drawings are documents that hold others: the workshop binder holds the part drawings, the plan set and the lists; a shop drawing holds the cut list as its parts list; and the export command writes a whole set of files at once. Counted piece by piece, a part's name would be counted in the binder once for its drawing, once for its drillings and once for its label, or not at all where a held piece counts for itself. A set of files had one language for its words (`--lang`) and none for the texts a person wrote, and its manifest could not say what a file had printed in the other language.
+
+## Decision
+
+- **One resolver per document.** A document says every text a person wrote through one print resolver in its language (`utils/textMarks` `printTextsOf`) and hands it to what it holds — the binder to its drawings, its plan set and the lists' builders, the shop drawings to their parts list, a document to the workshop's lines (`workshopFor`, so the part names in a drilling's source are counted with it). Each text is counted once per document. A builder called alone makes its own.
+- **Where a document says it.** The head line — the language of its texts, how many it printed in the other language with their tag, how many with "†" — and the foot note for "†":
+  - the shop drawings: the line under their date, the note at their end;
+  - the binder: once for all its sections, on its cover (without a cover under the first section's head), the note at its end;
+  - the plan set: both on the first sheet above its drawing (a line before the sheets would be a page of its own: they are on pages of another name);
+  - the DXF: as comments at the top, after the release mark, and as text above the tallest part.
+  A project that states no language for its texts prints as before: no line, no tags, byte for byte.
+- **A set of documents is in one language** (`export-documents.mjs --lang`, `utils/documentSet`): its words and every text. Each file is said through a resolver of its own; the manifest names per file its language (`lang`) and what it printed (`texts`: `tagged`, `unread`), and the language the texts are written in (`texts.language`). Where a file's builder did not say its texts through the set's resolver the set cannot count them and says `null`: unknown is not zero.
+- **File names keep the project's name as the file holds it** — a file name is no text to translate, and a set keeps its names across languages but for the draft word; a part's own sheet is named by the part's label in the document's language, the label printed on it.
+- **In the window** the panels of the shop drawings, the binder and the plan set turn on their frame's language switch. Their documents — preview, print, DXF — with their release mark are in the outputs' language; the panel's own controls, the band of the release mark, the plan set's sections and the revision line in its footer, and the parts in the shop drawings' picker are in the window's.
+- **Fingerprints and the release state do not depend on the language** of a document (decision 0419): the model's fingerprint on the binder's cover and in the manifest, the release fingerprint and the release state are the same in German and English, with and without translations.
+- **A list keeps its order and its groups:** a step's parts and fasteners are grouped by the names and notes as the file holds them and say the first one's text in the print's language.
+
+## Consequences
+
+- In a project whose texts stand in two languages, the shop drawings, the DXF, the plan set and the binder can be printed in either, from the window or the command, with the same bytes.
+- What these documents hold from other parts' builders follows as those parts are converted: the cut list and the order list in the binder and the shop drawings, the part names on the sheets of the layout and in the bar plan, a key dimension's name, the room element a cut-out frees, the assembly's check blocks. They are handed the document's resolver as `tx` beside their words; until they take it, they print their texts as written and the head line does not count them ([known defects](../known-defects.md) E66). The release mark's list of what changed and the plan set's revision line name parts by their labels as stored (E67).
