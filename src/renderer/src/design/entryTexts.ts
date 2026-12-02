@@ -1,5 +1,5 @@
 import {
-  isQuote, otherLang, ownerTextRows, printText, shownText, textAt, textMatches, textSides, UNREAD_MARK,
+  isQuote, otherLang, ownerTextRows, printText, shownText, textAt, textHash, textMatches, textSides, UNREAD_MARK,
   type Lang, type ShownText, type TextOwner, type TextRow
 } from '../utils/texts'
 import type { TextDoor } from '../types/furniture'
@@ -92,6 +92,51 @@ export function unreadIn(h: EntryHolder, lang: Lang, tl: Lang | undefined): Text
     if (u) doors.add(u)
   }
   return [...doors].sort()
+}
+
+/** Which texts a listing for a translator holds (scripts/edit-design.mjs --texts): those not translated into the language
+ *  asked for, those whose translation is older than the text, those a script or the assistant translated and no person
+ *  read, or all */
+export const TEXT_LIST_STATES = ['missing', 'older', 'unread', 'all'] as const
+export type TextListState = (typeof TEXT_LIST_STATES)[number]
+
+/** One text of the entries file as a translator gets it: where it is, the text as it is in its own language with the hash
+ *  a translation made against it names (`of`), and the translation into the language asked for, where there is one */
+export interface EntryTextLine {
+  kind: 'entry' | 'bundle'
+  id: string
+  path: string
+  /** a quote: it stays as said; what is written is its translation */
+  quote: boolean
+  /** the language the text is in */
+  lang: Lang
+  text: string
+  /** textHash of the text: what translateEntry's `of` names for a translation made against it */
+  of: string
+  state: TextRow['state']
+  translation?: TextRow['record']
+}
+
+/**
+ * Every text of the entries file to be had in `lang`, read only: of every entry and bundle, each text that is not in
+ * `lang` itself, as `state` picks them. Texts whose language is not stated (neither the entry nor the project says it)
+ * are counted, not listed: a translation of them cannot be written until it is.
+ */
+export function entryTextList(holders: readonly EntryHolder[], tl: Lang | undefined, lang: Lang, state: TextListState): { texts: EntryTextLine[]; unstated: number } {
+  const texts: EntryTextLine[] = []
+  let unstated = 0
+  for (const h of holders) {
+    for (const row of entryTextRows(h, tl)) {
+      if (!row.base) { unstated++; continue }
+      if (row.base === lang) continue
+      const picked = state === 'all' || (state === 'missing' && row.state === 'untranslated') ||
+        (state === 'older' && (row.state === 'translationOlder' || row.state === 'bothChanged')) || (state === 'unread' && !!row.record?.unread)
+      if (!picked) continue
+      texts.push({ kind: kindOf(h) as 'entry' | 'bundle', id: h.id, path: row.path, quote: row.quote, lang: row.base, text: row.original, of: textHash(row.original),
+        state: row.state, ...(row.record ? { translation: row.record } : {}) })
+    }
+  }
+  return { texts, unstated }
 }
 
 /** The language a holder's texts are in, and the other: where it says so, else the project's; null where neither does */
