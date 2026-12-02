@@ -248,6 +248,10 @@ test('a text is drawn with its marks; the marks\' key names each', async () => {
   assert.match(html, /data-testid="older"[^>]*><span class="" lang="en">Shelf board<\/span><span class="[^"]*text-state-warning-soft" title="The DE text was changed after this one was written: this one is the older." data-text-mark="older">older than DE<\/span>/)
   assert.match(html, /data-testid="unread"[^>]*data-known="estimated"><span class="text-state-warning-soft" lang="en">Bottom<\/span><span class="[^"]*" title="Entered by a script, not read by a person." data-text-mark="unread"><span aria-hidden="true">†<\/span>/)
   assert.match(html, /data-testid="plain"[^>]*><span class="" lang="en">Side left<\/span><\/span>/)
+  // read in English (an output's language) in a German window: the mark names the language beside the one it is in
+  const shownEn = textsOf(P, 'en').shown('board', b('b4'), 'name')
+  const inDe = await inWindow('de', P, createElement(ShownText, { shown: shownEn, base: 'de' }))
+  assert.match(inDe, />älter als DE</)
   const key = await inWindow('de', P, createElement(TextMarkKey))
   assert.equal(key.match(/data-text-mark="/g).length, 5)
   assert.match(key, /Texte: .*EN nicht übersetzt.*älter als EN.*beide geändert.*† von keiner Person gelesen.*Übersetzung eines Zitats/)

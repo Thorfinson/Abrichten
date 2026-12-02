@@ -34,7 +34,9 @@ export function ShownText(props: ({ shown: Shown; base?: Lang | null } | { kind:
   const windowTx = useTexts()
   let shown: Shown, base: Lang | null | undefined, lang: Lang
   if ('shown' in props) {
-    shown = props.shown; base = props.base; lang = windowTx.lang
+    shown = props.shown; base = props.base
+    // the language it was read in: its own, or the one beside the other language's text that stands in its place
+    lang = shown.lang ? (shown.own ? shown.lang : otherLang(shown.lang)) : windowTx.lang
   } else {
     const tx = props.tx ?? windowTx
     shown = tx.shown(props.kind, props.owner, props.path)
