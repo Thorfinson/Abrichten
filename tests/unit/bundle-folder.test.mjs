@@ -10,7 +10,7 @@
 //    unpacks, and hands back its project file as any file is observed; "Save as bundle" writes through a save dialog,
 //    never over a file of the project;
 //  - the command packs, unpacks, lists and attaches, and refuses in words;
-//  - the published example carries no attachments: scripts/publish-example.mjs writes the four files it wrote before.
+//  - the published example carries no attachments: scripts/publish-example.mjs writes the files it writes without them.
 // The rules without a disk: bundle.test.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -348,7 +348,7 @@ test('the command packs a folder, lists what a bundle holds, and unpacks it, wit
   assert.equal((await listBundle(join(p.root, 'fehlt.zip'))).error.code, 'not-found')
 })
 
-test('the published example carries no attachments: the script writes the four files it wrote before', async (t) => {
+test('the published example carries no attachments: the script writes the files it writes without them', async (t) => {
   const p = await filled(t)
   // the private project has an entry that rests on a maker's data sheet, which is not the project's to publish
   assert.match(await readFile(p.entries, 'utf8'), /"attachments"/)
@@ -356,11 +356,12 @@ test('the published example carries no attachments: the script writes the four f
   const r = await publishExample(p.file, { projectsDir: projects })
   assert.equal(r.ok, true, JSON.stringify(r.error))
   const target = join(projects, 'example-kitchen')
-  assert.deepEqual((await readdir(target)).sort(), ['README.md', 'decisions-log.md', 'example-kitchen.abrichten.entwurf.json', 'example-kitchen.abrichten.json'])
+  // the decisions log in both languages, as every example is published (decision 0426), and no attachments/
+  assert.deepEqual((await readdir(target)).sort(), ['README.md', 'decisions-log.en.md', 'decisions-log.md', 'example-kitchen.abrichten.entwurf.json', 'example-kitchen.abrichten.json'])
   const published = await readFile(join(target, 'example-kitchen.abrichten.entwurf.json'), 'utf8')
   assert.doesNotMatch(published, /attachments|Datenblatt Backofen\.pdf|"hash"/)
   assert.equal(JSON.parse(published).entries.length, 1, 'the source entry itself stays: it says what the piece rests on')
-  assert.doesNotMatch(await readFile(join(target, 'decisions-log.md'), 'utf8'), /attachments\/|Datenblatt Backofen\.pdf/)
+  for (const log of ['decisions-log.md', 'decisions-log.en.md']) assert.doesNotMatch(await readFile(join(target, log), 'utf8'), /attachments\/|Datenblatt Backofen\.pdf/, log)
   // read as a project folder, what is published names no file, so none is missing there
   const listed = await listBundle(join(target, 'example-kitchen.abrichten.json'))
   assert.deepEqual([listed.attachments, listed.unnamed, listed.leftOut], [[], [], []])

@@ -10,10 +10,11 @@ import { promisify } from 'node:util'
 import { unfoldWorkedOut } from './findings-helpers'
 
 /**
- * The web page as a browser gets it, for the specs of the bundle (293, 294): the folder the real scripts make from
- * this worktree's build, with an example produced from an invented private project (tests/example-shelf.mjs), served
- * under a sub-path by a server that answers a missing file with 404 — as tests/e2e/180-web-page.spec.ts sets it up
- * for itself. Nothing is shown: the browser is headless, and the scripts run without a window.
+ * The web page as a browser gets it, for the specs of the bundle (293, 294) and of the page's language (339): the folder
+ * the real scripts make from this worktree's build, with an example produced from an invented private project
+ * (tests/example-shelf.mjs), served under a sub-path by a server that answers a missing file with 404 — as
+ * tests/e2e/180-web-page.spec.ts sets it up for itself. Nothing is shown: the browser is headless, and the scripts run
+ * without a window.
  */
 const run = promisify(execFile)
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.md': 'text/markdown; charset=utf-8' }
@@ -30,11 +31,15 @@ export interface Site {
   stop: () => Promise<void>
 }
 
-export async function startSite(): Promise<Site> {
+/**
+ * `twoLanguages`: the invented project's texts stated as German, with English beside some (tests/example-shelf.mjs);
+ * `lang`: the languages the example's decisions log is published in (scripts/publish-example.mjs --lang)
+ */
+export async function startSite({ twoLanguages = false, lang }: { twoLanguages?: boolean; lang?: string } = {}): Promise<Site> {
   const dir = await mkdtemp(join(tmpdir(), 'abrichten-web-bundle-e2e-'))
   const script = (...args: string[]) => run(process.execPath, args, { cwd: process.cwd(), windowsHide: true })
-  await script('tests/example-shelf.mjs', join(dir, 'privat', 'Musterregal'))
-  await script('scripts/publish-example.mjs', join(dir, 'privat', 'Musterregal'), '--projects', join(dir, 'projects'))
+  await script('tests/example-shelf.mjs', join(dir, 'privat', 'Musterregal'), ...(twoLanguages ? ['--two-languages'] : []))
+  await script('scripts/publish-example.mjs', join(dir, 'privat', 'Musterregal'), '--projects', join(dir, 'projects'), ...(lang ? ['--lang', lang] : []))
   await script('scripts/build-pages.mjs', '--out', join(dir, 'site'), '--projects', join(dir, 'projects'))
   const root = join(dir, 'site')
   const server: Server = createServer(async (req, res) => {

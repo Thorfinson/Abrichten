@@ -3,8 +3,11 @@
  * scripts/build-pages.mjs, tests/e2e/180-web-page.spec.ts): the shelf unit "Musterregal" with a few entries, some
  * carrying provenance, one that accepts a finding of the checks, notes that tell of the way of working, and files that
  * are nobody's to publish. Every name, size and sentence is made up; "K. Meier" and "R. Vogel" are no one.
+ * With --two-languages its texts are stated as German, and some have their English beside them (spec 13): the
+ * project's name and two entries, one read by a person in the window, one translated by a script and read by no one.
  *
- *   node tests/example-shelf.mjs FOLDER     writes the folder (the end-to-end spec starts it: it cannot import the app)
+ *   node tests/example-shelf.mjs FOLDER [--two-languages]   writes the folder (the end-to-end specs start it: they
+ *                                                           cannot import the app)
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -18,6 +21,7 @@ const model = await app('renderer/src/design/designModel.ts')
 // the list of findings, every check worked out as the scripts work it out, for the entry that accepts one (decision 0233)
 const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
 const { findingsNow } = await app('renderer/src/utils/findingStates.ts')
+const { writeText } = await app('renderer/src/utils/texts.ts')
 const t = await translator('de')
 
 /** The project file's name in the private folder: not the name it is published under */
@@ -43,9 +47,9 @@ const board = (id, name, [x, y, z], [w, h, d], partNo) => ({
  * Musterregal: two sides, a shelf and a bottom, with two assembly steps whose notes tell of the way of working, and a
  * field the app does not know (it is kept, and loading names it: the load report has something to say)
  */
-export const shelf = () => validateProject({
+export const shelf = (stated = {}) => validateProject({
   werkstattNotiz: 'Keller',
-  id: 'musterregal', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-02-03T10:00:00.000Z',
+  id: 'musterregal', name: 'Musterregal', displayUnit: 'mm', language: 'de', ...stated, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-02-03T10:00:00.000Z',
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, joints: [], boards: [
     board('sl', 'Seite links', [0, 0, 0], [18, 700, 300], 1),
     board('sr', 'Seite rechts', [582, 0, 0], [18, 700, 300], 2),
@@ -90,22 +94,46 @@ export function entries(project) {
   return design
 }
 
-/** Write the private project folder: the project file, its entries, and two files that are not the project's to publish */
-export async function writeExampleSource(dir) {
+/**
+ * The English the shelf has beside its German with --two-languages: the project's name and E1's statement and reason,
+ * written by a person in the window (read, in step); E3's statement, written by a script (read by no person: "†")
+ */
+export const ENGLISH = Object.freeze({
+  name: 'Sample shelf',
+  E1: { statement: 'Sides of 18 mm multiplex', reason: 'The edges stay visible.' },
+  E3: { statement: 'Back panel nailed or grooved?' }
+})
+
+/** The shelf with its texts stated as German and the project's name in English beside it, as a person writes it */
+export const shelfInTwoLanguages = () => writeText('project', shelf({ textLanguage: 'de' }), 'name', 'en', ENGLISH.name, { by: 'person' }, 'de')
+
+/** The entries of `project` (shelfInTwoLanguages) with the English of ENGLISH beside them, through the entries' own action */
+export function entriesInTwoLanguages(project) {
+  const translate = (design, id, ctx) => model.applyDesignAction(design, 'translateEntry', [id, 'en', ENGLISH[id]], { project, at: '2026-03-06', ...ctx }).design
+  const inWindow = translate(entries(project), 'E1', { agent: 'person', by: PERSON, via: 'window' })
+  return translate(inWindow, 'E3', { agent: 'ai', by: 'Assistent', via: 'script' })
+}
+
+/**
+ * Write the private project folder: the project file, its entries, and two files that are not the project's to publish.
+ * `twoLanguages`: its texts stated as German, with English beside some (shelfInTwoLanguages, entriesInTwoLanguages)
+ */
+export async function writeExampleSource(dir, { twoLanguages = false } = {}) {
   await mkdir(dir, { recursive: true })
-  const project = shelf()
+  const project = twoLanguages ? shelfInTwoLanguages() : shelf()
   await writeFile(join(dir, SOURCE_FILE), projectFileContent(project))
-  await writeFile(join(dir, designFileName(SOURCE_FILE)), designFileContent(entries(project)))
+  await writeFile(join(dir, designFileName(SOURCE_FILE)), designFileContent(twoLanguages ? entriesInTwoLanguages(project) : entries(project)))
   await writeFile(join(dir, 'Angebot Holzhandel.txt'), 'Angebot, nur für uns.\n')
   await writeFile(join(dir, 'notizen.md'), '# Notizen\n\nNicht für andere.\n')
   return join(dir, SOURCE_FILE)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  if (process.argv.length !== 3) {
-    process.stderr.write('Usage: node tests/example-shelf.mjs FOLDER\n')
+  const [folder, ...flags] = process.argv.slice(2)
+  if (!folder || flags.some((f) => f !== '--two-languages')) {
+    process.stderr.write('Usage: node tests/example-shelf.mjs FOLDER [--two-languages]\n')
     process.exitCode = 2
   } else {
-    process.stdout.write(`${await writeExampleSource(resolve(process.argv[2]))}\n`)
+    process.stdout.write(`${await writeExampleSource(resolve(folder), { twoLanguages: flags.includes('--two-languages') })}\n`)
   }
 }
