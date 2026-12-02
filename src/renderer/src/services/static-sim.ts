@@ -710,8 +710,10 @@ export interface GrainWay {
  *           acting leverMm off the face; the fasteners' strength is not checked
  *  konsolmoment  withId is fixed to it as a block, and it lies or stands across the block's plane: the moment the block
  *           brings is not in this part's calculation
+ *  verloren its own solution hands on kg less than it carries (balanceShare): what carries it is rated without that, and the
+ *           load balance counts it as not reaching the floor
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt' | 'konsole' | 'konsolmoment'
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt' | 'konsole' | 'konsolmoment' | 'verloren'
 export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number; leverMm?: number }
 
 /**
@@ -1506,6 +1508,12 @@ interface Outcome {
   transfers: Transfer[]
   /** FE solution of a lying board, for the layers resting on it */
   fe?: FeOutcome
+  /**
+   * What its own solution hands to the floor and to a wall (N), where the solution gives every force it hands on (a
+   * finite-element solution, a part that is not bent): the load balance takes these, and what the part carries beyond all it
+   * hands on is lost, never sent to the floor unseen (balanceShare). Missing: the rest goes where the part stands.
+   */
+  downN?: { floorN: number; wallN: number }
 }
 
 function centreTop(box: StaticBox): { x: number; y: number; z: number } {
@@ -1629,7 +1637,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
   // standing panel that would tip on its contacts alone) hands down what pushes: that pull goes into a carcass the
   // model does not have, and the board says so ('kippen')
   const pull = new Map<string | null, number>()
-  let wallN = 0
+  let wallN = 0, floorN = 0
   for (const r of fe.fastened ? pushingOnly(fe.reactions, base.totalLoadN) : fe.reactions) {
     const s = m.supports[r.support]
     const to = s.by >= 0 ? members[s.by].raw.id : null
@@ -1638,6 +1646,7 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
     // with the whole region of the support: what the piece is a part of (static-fe EnteringLoad.contact, decision 0195)
     if (s.by >= 0) transfers.push({ toId: to!, load: { rect: r.rect, y: r.y, F: r.F, contact: s.rect }, ...(s.runner ? { runner: true as const } : {}) })
     if (s.by === WALL) wallN += r.F
+    else if (s.by < 0) floorN += r.F
     const key = s.by === WALL ? WALL_PULL : to
     pull.set(key, (pull.get(key) ?? 0) - r.F)
   }
@@ -1679,7 +1688,8 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[]):
       ...(wallLoad ? { wallLoad } : {})
     },
     transfers,
-    fe
+    fe,
+    downN: { floorN, wallN }
   }
 }
 
@@ -2380,6 +2390,24 @@ interface Pass {
   unheld: Map<number, Set<number>>
 }
 
+/**
+ * Where what a part carries and does not hand to other parts (`restN`) goes in the load balance (StaticBalance; C1 of the
+ * audit of 2 Dec 2026). A part on the floor and a wall fixing (`down`) hands each what its solution hands it (`solved`: the
+ * forces of its own solution there, Outcome.downN); without such a solution, all of the rest goes to the floor; a part on a
+ * wall alone hands the wall all of it. A part without a way down keeps it (stuckN). What a solution hands on nowhere, more
+ * than float noise, is lost (lostN, also in stuckN): it does not reach the floor, so the balance says so, and the part is
+ * unsure ('verloren'). Before, it went to the floor unseen: a post that carried a rail in a notch handed on its own weight
+ * only, and the floor still received the rail's.
+ */
+export function balanceShare(restN: number, down: boolean, onFloor: boolean, onWall: boolean, solved?: { floorN: number; wallN: number }): { floorN: number; wallN: number; stuckN: number; lostN: number } {
+  const unsolved = solved ? restN - solved.floorN - solved.wallN : 0
+  const lostN = unsolved > UNHELD_N ? unsolved : 0
+  const kept = restN - lostN
+  if (!down) return { floorN: 0, wallN: 0, stuckN: restN, lostN }
+  const wallN = !onWall ? 0 : !onFloor ? kept : solved ? solved.wallN : 0
+  return { floorN: kept - wallN, wallN, stuckN: lostN, lostN }
+}
+
 /** A loop is closed when what it hands round changes by less than this between two passes (N, about 5 g). */
 const LOOP_CLOSED_N = 0.05
 /** At most this many passes to close the loops; a loop that does not settle by then is reported as before. */
@@ -2579,14 +2607,14 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       const carried = outcome.result?.totalLoadN ?? (own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0) + m.received.reduce((sum, l) => sum + l.F, 0))
       // signed: a board its joints pull up hands the floor less than nothing (the floor holds it down)
       const rest = carried - handedN
-      // on the floor and not rated as falling: an appliance standing on the floor has no rating of its own (a
-      // dishwasher, say) and still hands its weight to the floor
+      // on the floor and not rated as falling: an appliance standing on the floor hands its weight to the floor
       const rated = outcome.result?.status
       const onFloor = m.supports.some((s) => s.kind === 'floor')
       const down = (onFloor || onWall) && rated !== 'unsupported'
-      // into a wall: what its wall supports carry (a rigid part on the wall alone hands it all there)
-      const toWall = !down || !onWall ? 0 : onFloor ? (outcome.result?.reactions ?? []).filter((r) => r.wall).reduce((s, r) => s + r.F, 0) : rest
-      if (down) { p.balance.floorN += rest - toWall; p.balance.wallN += toWall } else p.balance.stuckN += rest
+      // to the floor and a wall what its solution hands there; what it hands on nowhere is lost, and the part says so (C1)
+      const share = balanceShare(rest, down, onFloor, onWall, outcome.downN)
+      p.balance.floorN += share.floorN; p.balance.wallN += share.wallN; p.balance.stuckN += share.stuckN
+      if (share.lostN > 0) p.assumed.push([m.raw.id, { reason: 'verloren', withId: '', kg: share.lostN / GRAVITY }])
       if (down) p.down.add(m.raw.id)
       // less than nothing left in a part that does not reach the floor or a wall: a pull it received lifts it and nothing
       // holds it down (a contact only presses, a base held by the carcass assumption hands down only what presses). On

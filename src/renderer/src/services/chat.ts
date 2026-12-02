@@ -300,8 +300,8 @@ export function staticsInWords(project: Project, language: 'de' | 'en', payloadK
   if (lostKg > 0.5) {
     const totalKg = sim.balance.inN / GRAVITY
     context += isDe
-      ? `\nLastbilanz: ${lostKg.toFixed(1)} von ${totalKg.toFixed(0)} kg kommen nicht am Boden an (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg in Kreisen nicht gezählt, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in Teilen ohne Auflager). Die Statik ist unsicher; „ok“ ist kein Beleg.\n`
-      : `\nLoad balance: ${lostKg.toFixed(1)} of ${totalKg.toFixed(0)} kg do not reach the floor (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg not counted in loops, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in parts without support). The statics are unsure; "ok" is no proof.\n`
+      ? `\nLastbilanz: ${lostKg.toFixed(1)} von ${totalKg.toFixed(0)} kg kommen nicht am Boden an (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg in Kreisen nicht gezählt, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in Teilen ohne Auflager oder von der Rechnung eines Teils nicht weitergegeben). Die Statik ist unsicher; „ok“ ist kein Beleg.\n`
+      : `\nLoad balance: ${lostKg.toFixed(1)} of ${totalKg.toFixed(0)} kg do not reach the floor (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg not counted in loops, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in parts without support or not handed on by a part's calculation). The statics are unsure; "ok" is no proof.\n`
   }
 
   return context
