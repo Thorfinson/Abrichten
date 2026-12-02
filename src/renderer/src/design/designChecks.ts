@@ -41,7 +41,8 @@ export type DesignReason =
   | { kind: 'outdated'; code: 'missing'; link: DesignLink; ambiguous: boolean }
   | { kind: 'outdated'; code: 'missingEntry'; entry: string; relation: RelationKind }
   | { kind: 'outdated'; code: 'supersededSource'; entry: string }
-  | { kind: 'outdated'; code: 'marked'; reason: string }
+  // `of`: the entry whose mark it is, so its words read the mark in either language (decision 0423)
+  | { kind: 'outdated'; code: 'marked'; reason: string; of?: DesignEntry }
   | { kind: 'contradictory'; code: 'notMetInModel'; part: string; step?: string }
   | { kind: 'contradictory'; code: 'supersedesLive'; entry: string }
   | { kind: 'contradictory'; code: 'cycle'; entry: string }
@@ -334,7 +335,7 @@ function buildReport(design: DesignFile, project: Project, findings: FindingsNow
       else if (other.kind === 'question') reasons.push({ kind: 'uncertain', code: 'restsOnQuestion', entry: other.id })
       else if (other.status === 'proposed' && (e.status === 'decided' || e.status === 'inModel')) reasons.push({ kind: 'uncertain', code: 'restsOnProposal', entry: other.id })
     }
-    if (e.toCheck) reasons.push({ kind: 'outdated', code: 'marked', reason: e.toCheck })
+    if (e.toCheck) reasons.push({ kind: 'outdated', code: 'marked', reason: e.toCheck, of: e })
     if (inCycle(e.id)) reasons.push({ kind: 'contradictory', code: 'cycle', entry: e.id })
 
     // the criterion on every part it points at; with steps named, as built after each of them

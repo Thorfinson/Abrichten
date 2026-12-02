@@ -4,8 +4,10 @@ import { formatValue } from '../utils/units'
 import { roleKey } from '../utils/boardRole'
 import { getMaterialById } from '../data/materials'
 import { partFieldValue, partTitleOf, resolveLink, type ModelIndex } from './designRefs'
-import { enteredThrough, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type DesignWebSource, type EntryDoor, type PartField } from './designModel'
+import { enteredThrough, textLanguageOf, PART_FIELDS, type DesignCheck, type DesignEntry, type DesignLink, type DesignProblem, type DesignStamp, type DesignWebSource, type EntryDoor, type PartField } from './designModel'
 import type { DesignReason, PartResult, UnknownWhy } from './designChecks'
+import { entryPrint, unreadIn } from './entryTexts'
+import { printText } from '../utils/texts'
 
 /*
  * The design module in words, the same for the window, the AI context and scripts/edit-design.mjs: the words
@@ -55,9 +57,14 @@ export function linkTitle(link: Pick<DesignLink, 'kind' | 'id'>, w: DesignWords)
   if (!r.exists) return w.t('design.link.missing', { kind, id: link.id })
   if (r.board) return partTitleOf(w.index, r.board.id)
   if (r.joint) return w.t('design.link.joint', { type: w.t(`joints.${r.joint.type}`), a: partTitleOf(w.index, r.joint.boardA), b: partTitleOf(w.index, r.joint.boardB) })
-  if (r.cutout) return w.t('design.link.cutout', { what: r.cutout.purpose ?? link.id, part: r.host ? partTitleOf(w.index, r.host.id) : '?' })
-  if (r.step) return w.t('design.link.step', { n: (r.stepIndex ?? 0) + 1, title: r.step.title })
-  return w.t('design.link.roomElement', { name: r.element?.name ?? link.id })
+  // the project's texts in the words' language, as a print says them (utils/texts printText, decision 0420)
+  const tl = textLanguageOf(w.index.project)
+  if (r.cutout) {
+    const purpose = r.host && r.cutout.purpose ? printText('board', r.host, `cutouts[id:${r.cutout.id}].purpose`, w.lang, tl) : ''
+    return w.t('design.link.cutout', { what: purpose || r.cutout.purpose || link.id, part: r.host ? partTitleOf(w.index, r.host.id) : '?' })
+  }
+  if (r.step) return w.t('design.link.step', { n: (r.stepIndex ?? 0) + 1, title: printText('step', r.step, 'title', w.lang, tl) })
+  return w.t('design.link.roomElement', { name: r.element ? printText('roomElement', r.element, 'name', w.lang, tl) || link.id : link.id })
 }
 
 /** "nach Schritt 3": where a result was checked, for one that names a step; '' for the finished piece */
@@ -137,7 +144,8 @@ export function reasonText(r: DesignReason, w: DesignWords): string {
       if (r.link.kind === 'finding') return t('design.reason.findingGone', { id: r.link.id })
       return t('design.reason.missing', { object: linkTitle(r.link, w) })
     case 'missingEntry': return t('design.reason.missingEntry', { relation: t(`design.relation.${r.relation}`), entry: r.entry })
-    case 'marked': return t('design.reason.marked', { reason: r.reason })
+    // the mark in the words' language, as a print says it (decision 0423)
+    case 'marked': return t('design.reason.marked', { reason: r.of ? entryPrint(r.of, 'toCheck', w.lang, textLanguageOf(w.index.project)) || r.reason : r.reason })
     case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part) + (r.step ? ` ${atStepText(r.step, w)}` : '') })
   }
 }
@@ -160,15 +168,28 @@ export function doorText(door: EntryDoor, e: Pick<DesignEntry, 'confirmedInWindo
   return at ? `${said} ${t('design.panel.at', { at })}` : said
 }
 
+/**
+ * The door line of an entry in a language (decision 0423): through which door it came (doorText), and where texts of it
+ * that stand in that language were translated by a script or the assistant and no person has read them since, that too —
+ * "Im Fenster eingetragen; per Skript übersetzt, nicht gelesen". A translation moves no door: it is said beside it.
+ */
+export function doorLineText(door: EntryDoor, e: DesignEntry, w: Pick<DesignWords, 't' | 'lang' | 'index'>): string {
+  const unread = unreadIn(e, w.lang, textLanguageOf(w.index.project))
+  return [doorText(door, e, w.t), ...unread.map((u) => w.t(`texts.entries.unread.${u}`))].join('; ')
+}
+
 /** A problem of an entries file, in words */
 export function problemText(p: DesignProblem, t: Translate): string {
   const where = p.where === 'file' ? t('design.problem.file') : p.where
   return t(`design.problem.${p.code}`, { where, field: p.field ?? '', value: p.value ?? '' })
 }
 
+/** The refusals of the actions on the texts in the other language (decision 0423): their words are the block texts.entries */
+const TEXT_REFUSALS = new Set(['translationsByAction', 'noText', 'textNotHeld', 'textLanguageUnstated', 'ownLanguage', 'noTextToMatch', 'confirmTranslationInWindowOnly', 'baseTaken'])
+
 /** A refused action, in words (designModel DesignRefusal, or a refusal of the window or the script) */
 export function refusalText(r: { code: string; params?: Record<string, string> }, t: Translate): string {
   const params = { ...(r.params ?? {}) }
   if (params.kind) params.kind = t(`design.linkKind.${params.kind}`)
-  return t(`design.refused.${r.code}`, params)
+  return t(TEXT_REFUSALS.has(r.code) ? `texts.entries.refused.${r.code}` : `design.refused.${r.code}`, params)
 }

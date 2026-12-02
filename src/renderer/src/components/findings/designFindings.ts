@@ -61,7 +61,8 @@ export function useDesignLayer(base: FindingList | null): DesignLayer {
   return useMemo(() => {
     if (!design) return NONE
     const words = { t: t as unknown as Translate, lang, unit: project.displayUnit, index: modelIndex(project, now) } as const
-    return { findings: designFindingsOf(designReport(design, project, now), words), acceptances: findingAcceptancesOf(designReport(design, project, now)) }
+    // the reason of an acceptance in the window's language too (decision 0423)
+    return { findings: designFindingsOf(designReport(design, project, now), words), acceptances: findingAcceptancesOf(designReport(design, project, now), words) }
   }, [design, project, now, lang, statics]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 

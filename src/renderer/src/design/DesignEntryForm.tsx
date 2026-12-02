@@ -10,8 +10,11 @@ import {
   CHECK_KINDS, DIMENSION_FIELDS, EDGES, ENTRY_KINDS, HOW_KNOWN, JOINT_TYPES, RELATION_KINDS,
   type CheckKind, type DesignCheck, type DesignEntry, type DesignVariant, type DimensionField, type EntryKind, type HowKnown, type RelationKind
 } from './designModel'
-import { applyInWindow } from './designSync'
+import { applyInWindow, writeInWindow } from './designSync'
 import { partTitleOf, modelIndex } from './designRefs'
+import { printText, textAt, translationOf, type Lang } from '../utils/texts'
+import { textLanguageOf } from './designModel'
+import { entryPrint, holderLangs } from './entryTexts'
 
 /*
  * Writing an entry in the window (specs 06 and 09): a new entry with its kind, statement, reason, the person's wording
@@ -19,6 +22,11 @@ import { partTitleOf, modelIndex } from './designRefs'
  * entry and a criterion; or the same fields of an entry there (its links and relations have buttons of their own on
  * the entry). Everything goes through the actions the script uses (designModel.ts applyDesignAction, via
  * designSync.ts applyInWindow), so the window and the script follow one rule; a refusal is said and the form stays.
+ * A text field writes the window's language (decision 0423): a new entry is written in it (and says so where the
+ * project's texts are in the other); of an entry written in the other language, the statement, the reason and the
+ * variants' texts are its translation into the window's language (translateEntry), the other language's text shown
+ * beside each, and variants are added or removed in the entry's own language. The person's wording and the source
+ * are quotes: they stay as said.
  */
 
 /** A criterion as the form holds it: text fields as typed, read when saved */
@@ -54,7 +62,15 @@ interface Draft {
 
 const EMPTY_CHECK: CheckDraft = { kind: '', field: 'thickness', min: '', max: '', type: 'screw', machining: 'groove', face: '', edge: '', role: 'carcass' }
 
-function draftOf(e: DesignEntry | null, unit: Parameters<typeof fromMm>[1], hasSelection: boolean): Draft {
+/** What an entry holds of a text in a language that is not its own: its translation, the text itself where it reads the
+ *  same in both, '' where it has none */
+function inLang(e: DesignEntry, path: string, lang: Lang): string {
+  const r = translationOf(e, path, lang)
+  return r ? (r.same ? textAt(e, path).text : r.text ?? '') : ''
+}
+
+/** The form's draft of an entry; with `foreign`, its texts in that language, which is not the entry's own */
+function draftOf(e: DesignEntry | null, unit: Parameters<typeof fromMm>[1], hasSelection: boolean, foreign: Lang | null = null): Draft {
   const c = e?.check
   const num = (v: number | undefined): string => (v === undefined ? '' : String(fromMm(v, unit)))
   const check: CheckDraft = !c ? EMPTY_CHECK
@@ -62,10 +78,11 @@ function draftOf(e: DesignEntry | null, unit: Parameters<typeof fromMm>[1], hasS
       : c.kind === 'jointType' ? { ...EMPTY_CHECK, kind: 'jointType', type: c.type }
         : c.kind === 'machining' ? { ...EMPTY_CHECK, kind: 'machining', machining: c.machining, face: c.face ?? '', edge: c.edge ?? '' }
           : c.kind === 'role' ? { ...EMPTY_CHECK, kind: 'role', role: c.role } : { ...EMPTY_CHECK, kind: 'stands' }
+  const text = (path: string, own: string | undefined): string => (e && foreign ? inLang(e, path, foreign) : own ?? '')
   return {
-    kind: e?.kind ?? 'requirement', statement: e?.statement ?? '', reason: e?.reason ?? '', wording: e?.wording ?? '', source: e?.provenance?.source ?? '',
+    kind: e?.kind ?? 'requirement', statement: text('statement', e?.statement), reason: text('reason', e?.reason), wording: e?.wording ?? '', source: e?.provenance?.source ?? '',
     date: e?.date ?? '', known: e?.known ?? '',
-    variants: (e?.variants ?? []).map((v) => ({ text: v.text, rejected: !!v.rejected, reason: v.reason ?? '' })),
+    variants: (e?.variants ?? []).map((v, i) => ({ text: text(`variants[${i}].text`, v.text), rejected: !!v.rejected, reason: text(`variants[${i}].reason`, v.reason) })),
     check, linkSelection: hasSelection, step: '', relationKind: 'dependsOn', relationTo: ''
   }
 }
@@ -93,11 +110,18 @@ const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) 
 
 /** The form for a new entry (`entry` null) or for the fields of one; `onDone` when written or cancelled */
 export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry | null; entries: DesignEntry[]; onDone: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const project = useProjectStore((s) => s.project)
   const selected = useUIStore((s) => s.selectedBoardIds)
   const unit = project.displayUnit
-  const [d, setD] = useState<Draft>(() => draftOf(entry, unit, selected.length > 0))
+  // the window's language; an entry whose texts are in the other one has them written as its translation here
+  const lang: Lang = i18n.language === 'en' ? 'en' : 'de'
+  const tl = textLanguageOf(project)
+  const langs = entry ? holderLangs(entry, tl) : null
+  const foreign = entry && langs && langs.base !== lang ? lang : null
+  const [d, setD] = useState<Draft>(() => draftOf(entry, unit, selected.length > 0, foreign))
+  /** In a foreign entry: the entry's own text beside a field, as its placeholder ("DE: …") */
+  const ownText = (path: string): string | undefined => (entry && foreign && langs && textAt(entry, path).text ? t('texts.entries.form.otherText', { lang: langs.base.toUpperCase(), text: textAt(entry, path).text }) : undefined)
   const [problem, setProblem] = useState('')
   const set = (u: Partial<Draft>): void => setD((x) => ({ ...x, ...u }))
   const setCheck = (u: Partial<CheckDraft>): void => setD((x) => ({ ...x, check: { ...x.check, ...u } }))
@@ -108,9 +132,10 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
 
   const save = async (): Promise<void> => {
     setProblem('')
-    if (!d.statement.trim()) { setProblem(t('design.form.needStatement')); return }
+    if (!foreign && !d.statement.trim()) { setProblem(t('design.form.needStatement')); return }
     const check = readCheck(d.check, unit)
     if (check && 'problem' in check) { setProblem(t(`design.form.badCheck.${check.problem}`)); return }
+    if (entry && foreign) { await saveForeign(entry, foreign, check); return }
     const source = d.source.trim()
     const variants: DesignVariant[] = d.variants.filter((v) => v.text.trim()).map((v) => ({ text: v.text.trim(), ...(v.rejected ? { rejected: true } : {}), ...(v.reason.trim() ? { reason: v.reason.trim() } : {}) }))
     const fields = {
@@ -139,10 +164,54 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
     if (await applyInWindow('updateEntry', [entry.id, patch])) onDone()
   }
 
+  /**
+   * An entry written in the other language, saved from a form in the window's: its texts as their translation into the
+   * window's language (translateEntry, by a person: read), the rest as fields (updateEntry), in one write. A text
+   * emptied takes its translation away; the entry's own texts are not touched.
+   */
+  const saveForeign = async (e: DesignEntry, l: Lang, check: ReturnType<typeof readCheck>): Promise<void> => {
+    const texts: Record<string, string | null> = {}
+    const put = (path: string, value: string): void => {
+      const now = inLang(e, path, l)
+      const next = value.trim()
+      if (next === now.trim() || (!next && !translationOf(e, path, l))) return
+      texts[path] = next || null
+    }
+    put('statement', d.statement)
+    put('reason', d.reason)
+    d.variants.forEach((v, i) => { if (e.variants?.[i]) { put(`variants[${i}].text`, v.text); put(`variants[${i}].reason`, v.reason) } })
+    const source = d.source.trim()
+    // the fields that are no text in a language: as they are in the form; a variant's "rejected" too
+    const variants = e.variants?.map((v, i) => {
+      if (!!d.variants[i]?.rejected === !!v.rejected) return v
+      const { rejected: _r, ...rest } = v
+      return d.variants[i]?.rejected ? { ...rest, rejected: true } : rest
+    })
+    const fields = { kind: d.kind, wording: d.wording.trim() || undefined, date: d.date.trim() || undefined, known: d.known || undefined, check: check ?? undefined, variants }
+    const patch: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(fields)) if (!sameJson(v, (e as unknown as Record<string, unknown>)[k])) patch[k] = v ?? null
+    if (source !== (e.provenance?.source ?? '')) {
+      const { source: _was, ...rest } = e.provenance ?? {}
+      const provenance = { ...rest, ...(source ? { source } : {}) }
+      patch.provenance = Object.keys(provenance).length ? provenance : null
+    }
+    if (!Object.keys(patch).length && !Object.keys(texts).length) { onDone(); return }
+    const written = await writeInWindow((apply) => {
+      if (Object.keys(patch).length) apply('updateEntry', [e.id, patch])
+      if (Object.keys(texts).length) apply('translateEntry', [e.id, l, texts])
+    })
+    if (written) onDone()
+  }
+
   const row = 'flex flex-wrap items-center gap-2'
   const label = 'text-chrome-muted'
   return (
-    <div className="mb-2 rounded border border-action/60 px-2 py-2 text-xs space-y-1.5" data-testid="design-form" data-id={entry?.id ?? ''}>
+    <div className="mb-2 rounded border border-action/60 px-2 py-2 text-xs space-y-1.5" data-testid="design-form" data-id={entry?.id ?? ''} data-writes={foreign ?? ''}>
+      {foreign && langs && (
+        <p className="text-chrome-muted" data-testid="design-form-foreign">
+          {t('texts.entries.form.foreign', { lang: t(`texts.entries.lang.${foreign}`), other: t(`texts.entries.lang.${langs.base}`) })}
+        </p>
+      )}
       <div className={row}>
         <label className={`${row} gap-1`}><span className={label}>{t('design.form.kind')}</span>
           <select className={FIELD_CLASS} value={d.kind} onChange={(e) => set({ kind: e.target.value as EntryKind })} data-testid="design-form-kind">
@@ -159,9 +228,9 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
           <input type="text" className={`${FIELD_CLASS} w-28`} value={d.date} placeholder={t('design.form.datePlaceholder')} onChange={(e) => set({ date: e.target.value })} data-testid="design-form-date" />
         </label>
       </div>
-      <input type="text" className={`${FIELD_CLASS} w-full`} value={d.statement} placeholder={t('design.form.statement')} aria-label={t('design.form.statement')}
+      <input type="text" className={`${FIELD_CLASS} w-full`} value={d.statement} placeholder={ownText('statement') ?? t('design.form.statement')} aria-label={t('design.form.statement')}
         onChange={(e) => set({ statement: e.target.value })} data-testid="design-form-statement" />
-      <textarea rows={2} className={`${FIELD_CLASS} w-full`} value={d.reason} placeholder={t('design.form.entryReason')} aria-label={t('design.form.entryReason')}
+      <textarea rows={2} className={`${FIELD_CLASS} w-full`} value={d.reason} placeholder={ownText('reason') ?? t('design.form.entryReason')} aria-label={t('design.form.entryReason')}
         onChange={(e) => set({ reason: e.target.value })} data-testid="design-form-reason" />
       <textarea rows={2} className={`${FIELD_CLASS} w-full`} value={d.wording} placeholder={t('design.form.wording')} aria-label={t('design.form.wording')}
         onChange={(e) => set({ wording: e.target.value })} data-testid="design-form-wording" />
@@ -172,18 +241,19 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
       <div className="space-y-1">
         {d.variants.map((v, i) => (
           <div key={i} className={row} data-testid="design-form-variant">
-            <input type="text" className={`${FIELD_CLASS} flex-1 min-w-[10rem]`} value={v.text} placeholder={t('design.form.variant')} aria-label={t('design.form.variant')}
+            <input type="text" className={`${FIELD_CLASS} flex-1 min-w-[10rem]`} value={v.text} placeholder={ownText(`variants[${i}].text`) ?? t('design.form.variant')} aria-label={t('design.form.variant')}
               onChange={(e) => set({ variants: d.variants.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)) })} data-testid="design-form-variant-text" />
             <label className={`${row} gap-1`}>
               <input type="checkbox" className={CHECK_CLASS} checked={v.rejected} onChange={(e) => set({ variants: d.variants.map((x, k) => (k === i ? { ...x, rejected: e.target.checked } : x)) })} data-testid="design-form-variant-rejected" />
               {t('design.panel.rejected')}
             </label>
-            <input type="text" className={`${FIELD_CLASS} flex-1 min-w-[8rem]`} value={v.reason} placeholder={t('design.form.reason')} aria-label={t('design.form.reason')}
+            <input type="text" className={`${FIELD_CLASS} flex-1 min-w-[8rem]`} value={v.reason} placeholder={ownText(`variants[${i}].reason`) ?? t('design.form.reason')} aria-label={t('design.form.reason')}
               onChange={(e) => set({ variants: d.variants.map((x, k) => (k === i ? { ...x, reason: e.target.value } : x)) })} data-testid="design-form-variant-reason" />
-            <Button size="sm" variant="ghost" onClick={() => set({ variants: d.variants.filter((_, k) => k !== i) })} aria-label={t('design.form.removeVariant')}>✕</Button>
+            {/* a variant is added or removed in the entry's own language */}
+            <Button size="sm" variant="ghost" disabled={!!foreign} onClick={() => set({ variants: d.variants.filter((_, k) => k !== i) })} aria-label={t('design.form.removeVariant')}>✕</Button>
           </div>
         ))}
-        <Button size="sm" onClick={() => set({ variants: [...d.variants, { text: '', rejected: true, reason: '' }] })} data-testid="design-form-variant-add">{t('design.form.addVariant')}</Button>
+        <Button size="sm" disabled={!!foreign} onClick={() => set({ variants: [...d.variants, { text: '', rejected: true, reason: '' }] })} data-testid="design-form-variant-add">{t('design.form.addVariant')}</Button>
       </div>
 
       {/* the criterion the app evaluates on the parts the entry points at */}
@@ -238,7 +308,7 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
           <label className={`${row} gap-1`}><span className={label}>{t('design.form.step')}</span>
             <select className={FIELD_CLASS} value={d.step} onChange={(e) => set({ step: e.target.value })} data-testid="design-form-step">
               <option value="">—</option>
-              {steps.map((s, i) => <option key={s.id} value={s.id}>{`${i + 1} · ${s.title}`}</option>)}
+              {steps.map((s, i) => <option key={s.id} value={s.id}>{`${i + 1} · ${printText('step', s, 'title', lang, tl)}`}</option>)}
             </select>
           </label>
           {others.length > 0 && (
@@ -248,7 +318,7 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
               </select>
               <select className={FIELD_CLASS} value={d.relationTo} onChange={(e) => set({ relationTo: e.target.value })} data-testid="design-form-relation-to" aria-label={t('design.form.relationTo')}>
                 <option value="">—</option>
-                {others.map((e) => <option key={e.id} value={e.id}>{`${e.id} ${e.statement}`.slice(0, 60)}</option>)}
+                {others.map((e) => <option key={e.id} value={e.id}>{`${e.id} ${entryPrint(e, 'statement', lang, tl)}`.slice(0, 60)}</option>)}
               </select>
             </label>
           )}

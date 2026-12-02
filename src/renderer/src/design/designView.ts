@@ -4,7 +4,8 @@ import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, partTitleOf } from './designRefs'
 import { designReport, type EntryReport } from './designChecks'
 import { checkText, linkTitle, linkValueText, reasonText, resultText, webSourceLine, type DesignWords } from './designText'
-import type { DesignFile, RelationKind } from './designModel'
+import { textLanguageOf, type DesignFile, type RelationKind } from './designModel'
+import { entryMatches, entryPrint } from './entryTexts'
 
 /*
  * The entries as an AI assistant gets them (spec 09 part 6, decision 0073): an id and its neighbours, at the
@@ -91,6 +92,8 @@ function wordsFor(project: Project, t: Translate, lang: 'de' | 'en', unit: Unit,
 export function designView(design: DesignFile, project: Project, query: DesignViewQuery, t: Translate, lang: 'de' | 'en'): DesignView {
   const report = designReport(design, project, query.findings)
   const w = wordsFor(project, t, lang, project.displayUnit, query.findings)
+  // every text of an entry in `lang`, as a print says it: tagged where it stands in the other language (decision 0423)
+  const tl = textLanguageOf(project)
   const parts = (query.partIds ?? []).filter((id) => report.byPart.has(id) || w.index.boards.has(id))
   const topic = query.topic?.trim().toLowerCase() ?? ''
   const paths = new Map<string, string>()
@@ -101,9 +104,11 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
       if (!paths.has(r.entry.id)) paths.set(r.entry.id, t('design.ai.pathDirect', { object: partTitleOf(w.index, id) }))
     }
   } else if (topic) {
+    // in either language (decision 0423): a hit only in the other language says so
     for (const r of report.entries) {
-      const text = [r.entry.statement, r.entry.reason ?? '', r.entry.wording ?? '', ...(r.entry.groups ?? []), r.entry.id].join(' ').toLowerCase()
-      if (text.includes(topic)) paths.set(r.entry.id, t('design.ai.pathTopic', { topic: query.topic!.trim() }))
+      const marks = [...(r.entry.groups ?? []), r.entry.id].join(' ').toLowerCase()
+      const hit = marks.includes(topic) ? 'own' : entryMatches(r.entry, topic, lang, tl)
+      if (hit) paths.set(r.entry.id, t(hit === 'own' ? 'design.ai.pathTopic' : 'texts.entries.ai.pathTopicOther', { topic: query.topic!.trim() }))
     }
   } else {
     for (const r of report.entries) if (!r.superseded && (r.open || r.notOk.length)) paths.set(r.entry.id, t('design.ai.pathOpen'))
@@ -149,9 +154,10 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
     // not a person's decision, or one a script entered and nobody confirmed in the window: said with it
     const notPersons = r.reasons.find((x) => x.code === 'decidedBy' || x.code === 'viaScript' || x.code === 'viaAssistant')
     if (r.door === 'unknown') unknownDoor++
+    const reason = entryPrint(e, 'reason', lang, tl)
     const item: DesignViewInForce = {
-      id: e.id, kind: t(`design.kind.${e.kind}`), status: t(`design.status.${e.status}`), statement: oneLine(e.statement),
-      ...(e.reason?.trim() ? { reason: oneLine(e.reason) } : {}),
+      id: e.id, kind: t(`design.kind.${e.kind}`), status: t(`design.status.${e.status}`), statement: oneLine(entryPrint(e, 'statement', lang, tl)),
+      ...(reason.trim() ? { reason: oneLine(reason) } : {}),
       ...(notPersons ? { note: reasonText(notPersons, w) } : {})
     }
     const size = inForceLine(item, t).length + 1
@@ -173,12 +179,14 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
 function viewEntry(r: EntryReport, path: string, w: DesignWords): DesignViewEntry {
   const t = w.t
   const e = r.entry
+  const tl = textLanguageOf(w.index.project)
+  const reason = entryPrint(e, 'reason', w.lang, tl)
   return {
     id: e.id,
     kind: t(`design.kind.${e.kind}`),
     status: t(`design.status.${e.status}`),
-    statement: e.statement,
-    ...(e.reason?.trim() ? { reason: e.reason.trim() } : {}),
+    statement: entryPrint(e, 'statement', w.lang, tl),
+    ...(reason.trim() ? { reason: reason.trim() } : {}),
     path,
     points: r.links.map((l) => [linkTitle(l.link, w), linkValueText(l.link, w)].filter(Boolean).join(': ')),
     relations: (e.relations ?? []).map((rel) => `${t(`design.relation.${rel.kind as RelationKind}`)} ${rel.to}`),

@@ -206,8 +206,10 @@ const soundNames = (files: AttachmentFile[] | null): Set<string> | null => (file
 
 /** What an action from the window is applied against: the window's model, today, the findings as the window has them
  *  now (what a pointer at a finding is written and checked against), the files in attachments/ as last listed (what an
- *  entry may name), through the door "window". `agent`: who writes */
-const windowContext = (agent: Agent): DesignContext => ({ project: useProjectStore.getState().project, at: todayText(), agent, findings: ds().findings, attachments: soundNames(ds().attachments), via: 'window' })
+ *  entry may name), through the door "window", and the window's language, which a new entry's texts are written in
+ *  (decision 0423). `agent`: who writes */
+const windowContext = (agent: Agent): DesignContext => ({ project: useProjectStore.getState().project, at: todayText(), agent, findings: ds().findings, attachments: soundNames(ds().attachments), writtenIn: windowLang(), via: 'window' })
+const windowLang = (): 'de' | 'en' => (i18n.language === 'en' ? 'en' : 'de')
 
 /** What `plan` applies, in order */
 export type DesignPlan = (apply: (action: DesignActionName, args: unknown[]) => unknown) => void

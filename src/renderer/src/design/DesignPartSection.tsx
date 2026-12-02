@@ -5,6 +5,7 @@ import { checkText, linkValueText, reasonText, resultText } from './designText'
 import { NOT_OK_SIGN, NotOkMarks, StatusChip, notOkTone, resultTone, worstNotOk, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { STATE_CLASSES } from '../utils/stateColors'
 import { designShown, useDesignStore } from './useDesignStore'
+import { EntryText } from './EntryText'
 
 /**
  * The design entries of the selected part, in the properties card (spec 06 item 3): each entry that concerns it,
@@ -61,7 +62,8 @@ export function DesignPartSection({ board }: { board: Board }) {
           >
             <span className="flex items-start gap-1 text-meta">
               <span className="font-mono text-chrome-hint shrink-0">{e.id}</span>
-              <span className="flex-1 min-w-0 text-white/80 break-words" title={t(`design.kind.${e.kind}`)}>{e.statement}</span>
+              {/* in the window's language, with its marks (decision 0423) */}
+              <span className="flex-1 min-w-0 text-white/80 break-words" title={t(`design.kind.${e.kind}`)}><EntryText holder={e} path="statement" testId="design-part-statement" /></span>
               <StatusChip status={e.status} t={words.t} />
             </span>
             {values.map((v) => <span key={v} className="block text-meta text-white/50 pl-1" data-testid="design-part-value">{v}</span>)}

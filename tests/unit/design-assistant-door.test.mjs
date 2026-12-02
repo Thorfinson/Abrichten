@@ -195,3 +195,34 @@ test('a script that says "ai" is as before, and a file written before reads as b
   assert.equal(model.entryDoor(old), 'unknown')
   assert.equal(model.enteredThrough(old), null)
 })
+
+// the texts in the other language (decision 0423): a translation decides nothing, so the assistant may translate an entry
+// a person decided; what it writes reads "translated by the assistant, not read by a person" until a person confirms
+// it in the window, which only a person can
+test('the assistant translates a decided entry; it reads "not read by a person" until a person confirms it, which the assistant cannot', () => {
+  const stated = { ...project, textLanguage: 'de' }
+  const ctx = (make) => make({ project: stated })
+  let d = apply(model.emptyDesign(project.id), 'addEntry', [{ kind: 'decision', statement: 'Fachboden 19 mm', reason: 'Trägt 30 kg', links: [{ kind: 'part', id: 'fb' }] }], ctx((x) => byScript({ ...x, agent: 'person' })))
+  d = apply(apply(d, 'setStatus', ['E1', 'decided'], ctx((x) => byScript({ ...x, agent: 'person' }))), 'confirmInWindow', ['E1'], ctx(atWindow))
+  assert.equal(door(d), 'confirmed')
+  // a status is still the person's; a translation is not a decision
+  assert.equal(refusal(d, 'setStatus', ['E1', 'inModel'], ctx(byAssistant)).code, 'assistantDecides')
+  const t = apply(d, 'translateEntry', ['E1', 'en', { statement: 'Shelf 19 mm', reason: 'Carries 30 kg' }], ctx(byAssistant))
+  assert.deepEqual(Object.values(entry(t).translations.en).map((r) => r.unread), ['assistant', 'assistant'])
+  assert.equal(door(t), 'confirmed', 'the person\'s confirmation of what the entry says still holds')
+  assert.deepEqual(codes(t), codes(d), 'and it is no less OK than before')
+  // the English view and the log say it; the German ones are as before
+  assert.equal(designView(t, stated, {}, en, 'en').inForce.entries[0].statement, 'Shelf 19 mm†')
+  assert.equal(designView(t, stated, {}, de, 'de').inForce.entries[0].statement, 'Fachboden 19 mm')
+  const w = { t: en, lang: 'en', unit: 'mm', index: modelIndex(stated) }
+  assert.match(decisionsLogMarkdown(t, w, { provenance: true, name: 'Musterregal.abrichten.entwurf.json' }), /\n- Entered by a script, confirmed in the window on 2026-03-05; translated by the assistant, not read by a person\n/)
+  // confirming is a person's, in the window: the assistant is refused with the sentence a script gets
+  const r = refusal(t, 'confirmTranslation', ['E1', 'en'], ctx(byAssistant))
+  assert.equal(r.code, 'confirmTranslationInWindowOnly')
+  assert.equal(refusalText(r, en), refusalText(refusal(t, 'confirmTranslation', ['E1', 'en'], ctx(byScript)), en))
+  const read = apply(t, 'confirmTranslation', ['E1', 'en'], ctx(atWindow))
+  assert.deepEqual(Object.values(entry(read).translations.en).map((x) => x.unread), [undefined, undefined])
+  assert.equal(designView(read, stated, {}, en, 'en').inForce.entries[0].statement, 'Shelf 19 mm')
+  // which language a decided entry's texts are in is the person's to say
+  assert.equal(refusal(d, 'setEntryBase', ['E1', 'en'], ctx(byAssistant)).code, 'assistantOnlyProposed')
+})
