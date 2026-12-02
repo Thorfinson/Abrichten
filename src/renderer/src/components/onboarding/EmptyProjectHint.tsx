@@ -9,7 +9,6 @@ import type { Project } from '../../types/furniture'
 import { webPage } from '../../services/webPage'
 import { confirmDiscardChanges, openExample } from '../../services/projectFile'
 import { addPresetBoard } from '../../services/presetBoard'
-import { boardPresets } from '../../data/board-presets'
 
 /**
  * The empty canvas says what to do (review 1.4): a hint in its middle with three ways to start — a carcass from the
@@ -26,10 +25,8 @@ export function EmptyProjectHint() {
 
   const example = webPage?.examples[0]
   const korpus = (): void => useUIStore.getState().setShowKorpusPanel(true)
-  const board = (): void => {
-    const preset = boardPresets.find((p) => p.id === 'brett')
-    addPresetBoard('brett', { board: preset ? t(preset.labelKey) : '', assembly: `${t('sidebar.newAssemblyName')} 1` })
-  }
+  // named in the app's words, both languages (services/presetBoard)
+  const board = (): void => { addPresetBoard('brett') }
   const startExample = (): void => {
     if (!confirmDiscardChanges('open')) return
     if (example) {

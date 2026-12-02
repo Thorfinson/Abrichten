@@ -84,7 +84,7 @@ const full = () => ({
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20',
         // the tolerance it takes up, and why its material differs (decisions 0153, 0152)
         compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite', carriesNothing: false, pieceOf: 'boden',
-        translations: { en: { name: { text: 'Side', of: '2c3d4e5f', unread: 'script' }, 'cutouts[id:c1].purpose': { of: '3d4e5f60', same: true } } } },
+        translations: { en: { name: { text: 'Side', of: '2c3d4e5f', unread: 'script', app: true }, 'cutouts[id:c1].purpose': { of: '3d4e5f60', same: true } } } },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
         // an appliance's installation requirements (decision 0137), every field

@@ -7,7 +7,7 @@ import type {
 } from '../types/furniture'
 import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView, TranslatedText, Translations } from '../types/furniture'
 import { cleanStepView } from './stepView'
-import { cleanTranslations, isLang, withDefaultText, type DefaultedOwner, type TextHolder, type TextOwner } from './texts'
+import { cleanTranslations, isLang, pairNames, withDefaultText, type DefaultedOwner, type TextHolder, type TextOwner } from './texts'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
@@ -83,7 +83,7 @@ export const KNOWN_FIELDS = {
   // the texts of an object in the other language (decision 0418, utils/texts): its languages hold maps by a text's path
   // (MAP_KINDS), each a record of a translation
   translations: fieldsOf<Translations>()(['base', 'de', 'en']),
-  translatedText: fieldsOf<TranslatedText>()(['text', 'of', 'ahead', 'same', 'unread']),
+  translatedText: fieldsOf<TranslatedText>()(['text', 'of', 'ahead', 'same', 'unread', 'app']),
   // a note on a finding of the checks, as an earlier version wrote it (decisions 0211, 0234; utils/findingNotes cleanFindingNote)
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints', 'translations']),
@@ -587,15 +587,15 @@ function validatePlacedLoad(l: unknown, width: number, depth: number): PlacedLoa
 /** Custom materials need an id; every other field is typed (names and colour get defaults, structural values none). */
 function validateMaterial(m: unknown): Material[] {
   if (!isRecord(m) || typeof m.id !== 'string') return []
-  const de = cleanName(m.name, m.id)
+  // both names filled, the English one the German one where it has none (utils/texts pairNames)
+  const names = pairNames(m.name, m.nameEn, m.id)
   const thickness = Array.isArray(m.defaultThickness) ? m.defaultThickness.filter(isDimension) : []
   const { look: namedLook, ...kept } = m
   const look = cleanLookName(namedLook)
   return [{
     ...kept,
     id: m.id,
-    name: de,
-    nameEn: cleanName(m.nameEn, de),
+    ...names,
     category: MATERIAL_CATEGORIES.includes(m.category as MaterialCategory) ? (m.category as MaterialCategory) : 'panel',
     // the structural values: no stand-ins, an unusable k_mod / k_def dropped (data/materials cleanMaterialValues)
     ...cleanMaterialValues(m),
@@ -620,7 +620,7 @@ function cleanBridgeMap(v: unknown): Record<string, [number, number]> | undefine
 
 function validateHardwareItem(h: unknown): CustomHardwareItem[] {
   if (!isRecord(h) || typeof h.id !== 'string') return []
-  const de = cleanName(h.name, h.id)
+  const names = pairNames(h.name, h.nameEn, h.id)
   const { bridgesMm: rawBridges, articleNo: _a, nominalLengthMm: _n, loadCapacityKg: _l, accessories: _x, drawerBox: _d, basis: rawBasis, ...rest } = h
   const bridgesMm = cleanBridgesMm(rawBridges)
   // where the item's data come from and how they are known (decision 0364)
@@ -628,8 +628,7 @@ function validateHardwareItem(h: unknown): CustomHardwareItem[] {
   return [{
     ...rest,
     id: h.id,
-    name: de,
-    nameEn: cleanName(h.nameEn, de),
+    ...names,
     category: str(h.category, 'hinges'),
     drillingDiameter: isDimension(h.drillingDiameter) ? h.drillingDiameter : undefined,
     unitPrice: isFiniteNum(h.unitPrice) && h.unitPrice >= 0 ? h.unitPrice : 0,

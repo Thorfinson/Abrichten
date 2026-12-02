@@ -5,7 +5,7 @@ import {
 } from '../types/furniture'
 import type { Lang, TranslatedText, Translations } from '../types/furniture'
 import { cleanName, MAX_MM } from './validateProject'
-import { TEXT_LANGS, cleanTranslations, textAt } from './texts'
+import { TEXT_LANGS, appWordIn, cleanTranslations, textAt, withAppText, type AppText } from './texts'
 
 /**
  * The room as reference geometry (spec 07): what a room element is, how its values are read from a file or a
@@ -371,18 +371,32 @@ export function roomElementsById(room: Room | undefined): Map<string, RoomElemen
  * surfaces on the planes z = 0, x = 0 and y = 0 that meet at the origin (decision 0040). Those coordinates are the
  * corner by how the axes are laid, not a measurement: they are "assumed", with `source` saying so; every size
  * (length, height, thickness) is open until it is measured. Drawn past the model (utils/roomDrawing). `taken`: ids
- * the room has already; a name a new element would take gets a fresh id.
+ * the room has already; a name a new element would take gets a fresh id. The names and the source are the app's words:
+ * given in both languages (`AppText`) with `language`, each is written in both at once (utils/texts withAppText,
+ * decision 0427) — in the project's text language, the other beside it; in `writing` only where the project states none.
  */
-export function cornerRoomElements(names: { back: string; left: string; floor: string }, source: string, taken: ReadonlySet<string> = new Set()): RoomElement[] {
-  const at0 = (at?: 'max'): RoomValue => ({ value: 0, status: 'assumed', source, ...(at ? { at } : {}) })
+export function cornerRoomElements(
+  names: Record<'back' | 'left' | 'floor', string | AppText>, source: string | AppText, taken: ReadonlySet<string> = new Set(),
+  language?: { textLanguage: Lang | undefined; writing: Lang }
+): RoomElement[] {
+  const writing = language?.writing ?? 'de'
+  const plain = (w: string | AppText): string => (typeof w === 'string' ? w : appWordIn(w, writing))
+  const at0 = (at?: 'max'): RoomValue => ({ value: 0, status: 'assumed', source: plain(source), ...(at ? { at } : {}) })
   const open = (): RoomValue => ({ status: 'open' })
   const id = (want: string): string => (taken.has(want) ? crypto.randomUUID() : want)
+  // the name and the source of each corner coordinate in both languages, where they are given so
+  const said = (e: RoomElement, name: string | AppText): RoomElement => {
+    if (!language) return e
+    let out = typeof name === 'string' ? e : withAppText('roomElement', e, 'name', name, language.textLanguage, writing)
+    if (typeof source !== 'string') for (const axis of ['x', 'y', 'z'] as const) out = withAppText('roomElement', out, `position.${axis}.source`, source, language.textLanguage, writing)
+    return out
+  }
   return [
-    { id: id('wall-back'), kind: 'wall', name: names.back, facing: '+z',
-      position: { x: at0(), y: at0(), z: at0('max') }, width: open(), height: open(), depth: open() },
-    { id: id('wall-left'), kind: 'wall', name: names.left, facing: '+x',
-      position: { x: at0('max'), y: at0(), z: at0() }, width: open(), height: open(), depth: open() },
-    { id: id('floor'), kind: 'floor', name: names.floor, facing: '+y',
-      position: { x: at0(), y: at0('max'), z: at0() }, width: open(), height: open(), depth: open() }
+    said({ id: id('wall-back'), kind: 'wall', name: plain(names.back), facing: '+z',
+      position: { x: at0(), y: at0(), z: at0('max') }, width: open(), height: open(), depth: open() }, names.back),
+    said({ id: id('wall-left'), kind: 'wall', name: plain(names.left), facing: '+x',
+      position: { x: at0('max'), y: at0(), z: at0() }, width: open(), height: open(), depth: open() }, names.left),
+    said({ id: id('floor'), kind: 'floor', name: plain(names.floor), facing: '+y',
+      position: { x: at0(), y: at0('max'), z: at0() }, width: open(), height: open(), depth: open() }, names.floor)
   ]
 }

@@ -9,6 +9,7 @@ import './index.css'
 import i18n from './i18n'
 import { installWebFiles } from './services/webFiles'
 import { setWindowLanguageSource } from './store/textSource'
+import { useProjectStore } from './store/useProjectStore'
 import { uiLang } from './utils/localName'
 
 // the web page: what a browser can do about files, in the place of the desktop app's bridge (services/webFiles.ts)
@@ -16,6 +17,9 @@ if (webPage) installWebFiles(window, webPage, (key, values) => i18n.t(key, value
 // a person writes texts in the window's language: an object made in the other language than the project's says so
 // (store/textSource, decision 0422)
 setWindowLanguageSource(() => uiLang(i18n.language))
+// the start project was named before the window's language was known: in another language it starts again named in it
+// (a new project's name is one text in the window's language, decision 0427)
+if (uiLang(i18n.language) !== 'de') useProjectStore.getState().resetProject()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

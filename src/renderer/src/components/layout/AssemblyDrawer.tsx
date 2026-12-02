@@ -29,6 +29,8 @@ import { EyeToggle, HighlightToggle } from '../ui/PartsToggles'
 import { CountsCheck } from '../ui/CountsCheck'
 import { assemblyCounts } from '../../utils/activeParts'
 import { numberFieldValue } from '../../utils/units'
+import { appNamed, appWords, sayIn } from '../../services/appWords'
+import { appText, appWordIn } from '../../utils/texts'
 
 function assemblyStats(boards: Board[], customMaterials?: Material[]) {
   if (boards.length === 0) return null
@@ -181,8 +183,11 @@ export function AssemblyDrawer() {
   }, [presetMenuOpen])
 
 
+  // a new assembly's name, the app's words in both languages (services/appWords, decision 0427): "Baugruppe 3" / "Assembly 3"
+  const newAssemblyWords = () => appText((l) => `${sayIn(l)('sidebar.newAssemblyName')} ${project.assemblies.length + 1}`)
   const handleAddAssembly = () => {
-    const id = addAssembly(t('sidebar.newAssemblyName') + ' ' + (project.assemblies.length + 1))
+    const words = newAssemblyWords()
+    const id = addAssembly(appWordIn(words, tx.lang), undefined, words)
     selectBoard(id, null)
   }
 
@@ -190,15 +195,15 @@ export function AssemblyDrawer() {
     const preset = boardPresets.find((p) => p.id === presetId)
     if (!preset) return
     const boardData = presetToBoard(preset)
-    // text-ok: the name a new part is given, the app's word in the window's language (the store records that language)
-    boardData.name = t(preset.labelKey)
-    const id = addBoard(assemblyId, boardData)
+    // the name a new part is given: the preset's, the app's words in both languages (services/appWords, decision 0427)
+    const id = addBoard(assemblyId, appNamed('board', { ...boardData, name: '' }, appWords(preset.labelKey)))
     selectBoard(assemblyId, id)
     setPresetMenuOpen(null)
   }
 
   const handleAddSubAssembly = (parentId: string) => {
-    const id = addAssembly(t('sidebar.newAssemblyName') + ' ' + (project.assemblies.length + 1), parentId)
+    const words = newAssemblyWords()
+    const id = addAssembly(appWordIn(words, tx.lang), parentId, words)
     setExpandedIds((prev) => new Set(prev).add(parentId))
     if (id) selectBoard(id, null)
     setAssemblyMenu(null)
@@ -220,13 +225,14 @@ export function AssemblyDrawer() {
     const h = numberFieldValue(customH) ?? NaN
     const d = numberFieldValue(customD) ?? NaN
     if (isNaN(w) || isNaN(h) || isNaN(d) || w <= 0 || h <= 0 || d <= 0) return
-    const id = addBoard(assemblyId, {
-      name: t('board.customBoard').replace('...', ''),
+    // its name the app's words in both languages (services/appWords, decision 0427)
+    const id = addBoard(assemblyId, appNamed('board', {
+      name: '',
       width: w, height: h, depth: d,
       materialId: 'buche', color: '#D4A574',
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0 }
-    })
+    }, appText((l) => sayIn(l)('board.customBoard').replace('...', ''))))
     selectBoard(assemblyId, id)
     setCustomFormAssemblyId(null)
     setPresetMenuOpen(null)
