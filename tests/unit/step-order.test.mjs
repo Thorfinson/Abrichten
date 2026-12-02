@@ -60,7 +60,8 @@ test('the supports are read from a run that rates nothing: every part hands its 
   assert.ok([...s.results.values()].every((r) => r.status === 'notChecked'), 'no part is rated in this run')
   const to = (id) => [...new Set(s.results.get(id).reactions.map((x) => x.to))].sort()
   assert.deepEqual(to('schwelle0'), ['fuss0h', 'fuss0m', 'fuss0v', 'pfosten0h', 'pfosten0v'], 'the pads it lies on and the posts it is screwed between')
-  assert.deepEqual(to('fuss0h'), [], 'what stands on the floor hands nothing to a part')
+  // what stands on the floor hands nothing to a part: all of it to the floor (since decision 0411 said as a reaction there)
+  assert.deepEqual(to('fuss0h'), [null], 'what stands on the floor hands nothing to a part')
 })
 
 // ── A kind of work is kept together ─────────────────────────────────────────────

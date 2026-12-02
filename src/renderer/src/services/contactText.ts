@@ -53,7 +53,9 @@ export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) 
   const params = {
     part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100),
     // a block on its screws (decision 0313): what each holds, and how far off the face the load acts
-    each: kg(Math.round((Math.abs(u.kg) / (u.count || 1)) * 10) / 10), mm: Math.round(u.leverMm ?? 0)
+    each: kg(Math.round((Math.abs(u.kg) / (u.count || 1)) * 10) / 10), mm: Math.round(u.leverMm ?? 0),
+    // a share statics does not fix (decision 0411): the most that could come there
+    max: kg(u.maxKg ?? 0)
   }
   const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
     : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`

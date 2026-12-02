@@ -15,6 +15,23 @@ const TOUCH_MM = 0.5
 /** What realContacts reads and changes of a part (services/static-sim Member) */
 interface TurnedMember { index: number; raw: Board; box: StaticBox; supports: (ContactSupport & { by: number; area: number; gap?: number })[] }
 
+/**
+ * Where a load on a part turned at an angle acts on that part (decision 0411): the point in plan of its real box nearest
+ * to where the check puts it, at the box's middle height. What rests on a turned part is taken where its bounding box meets
+ * the other part (decision 0309), a box larger than the part, whose middle can lie beside the part; the part carries the
+ * load where it really is, so its supports share it by statics as for any other part that does not bend.
+ */
+export function onRealPart(raw: Board, p: { x: number; z: number }): { x: number; z: number } {
+  const o = orientedBox(raw)
+  const d = { x: p.x - o.c.x, y: 0, z: p.z - o.c.z }
+  let x = o.c.x, z = o.c.z
+  o.axes.forEach((a, k) => {
+    const t = Math.min(o.half[k], Math.max(-o.half[k], d.x * a.x + d.y * a.y + d.z * a.z))
+    x += t * a.x; z += t * a.z
+  })
+  return { x, z }
+}
+
 const overlapRect = (p: Rect, q: Rect): Rect | null => {
   const r = { x0: Math.max(p.x0, q.x0), x1: Math.min(p.x1, q.x1), z0: Math.max(p.z0, q.z0), z1: Math.min(p.z1, q.z1) }
   return r.x1 >= r.x0 && r.z1 >= r.z0 ? r : null
