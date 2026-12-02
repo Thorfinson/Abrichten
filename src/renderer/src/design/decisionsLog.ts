@@ -63,7 +63,7 @@ function findingText(key: string, w: DesignWords): string {
   const parts = findingKeyParts(key, (id) => w.index.boards.has(id))
   if (!kind || !word || word === `findings.kind.${kind}` || !parts.length) return md(w.t('design.log.finding', { id: key }))
   const code = key.includes('`') ? md(key) : `\`${key}\``
-  return `${md(w.t('design.log.findingOf', { kind: word, parts: parts.map((id) => partTitleOf(w.index, id)).join(', ') }))} (${code})`
+  return `${md(w.t('design.log.findingOf', { kind: word, parts: parts.map((id) => partTitleOf(w.index, id, w.lang)).join(', ') }))} (${code})`
 }
 
 /** What the page prints otherwise than in its language as it is: texts only in the other language (with their tag) and
@@ -98,6 +98,7 @@ function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
     // what replaced it comes first: nobody reads the entry as valid
     const at = (e.history ?? []).map((h, i) => [h, i] as const).reverse().find(([h]) => h.status === 'superseded')
     const record = at?.[0]
+    // text-ok: whether the record gives a reason; said through the log's resolver (`text`)
     const reason = at && record?.reason ? text(`history[${at[1]}].reason`) : ''
     items.push(`- ${[
       r.supersededBy.length ? t('design.log.supersededBy', { ids: r.supersededBy.map(md).join(', ') }) : t('design.log.supersededByNone'),
@@ -120,6 +121,7 @@ function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
   if (p) {
     item(t('design.log.entered'), [
       whoText(p, w),
+      // text-ok: whether a source is given; said as a quote (`quote`)
       [p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: md(quote('provenance.source')) }) : '', p.version ? md(p.version) : ''].filter(Boolean).join(', ')
     ].filter(Boolean).join('; '))
   }
@@ -135,9 +137,11 @@ function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
   if (e.web) {
     const title = translationOf('web.title')
     item(t('design.web.label'), md(webSourceLine(e.web, t) + (title ? ` (${t('texts.entries.quoteTranslation')}: ${title.text}${title.unread ? UNREAD_MARK : ''})` : '')))
+    // text-ok: whether a passage is given; said as a quote (`quote`)
     if (e.web.passage?.trim()) item(t('design.web.passage'), md(quote('web.passage')))
   }
   item(t('design.panel.variants'), (e.variants ?? []).map((v, i) =>
+    // text-ok: whether a variant gives a reason; said through the log's resolver (`text`)
     `${md(text(`variants[${i}].text`))} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(text(`variants[${i}].reason`)) })}` : ''})`).join('; '))
   const relations = e.relations ?? []
   item(t('design.log.supersedes'), relations.filter((x) => x.kind === 'supersedes').map((x) => md(x.to)).join(', '))
@@ -154,8 +158,10 @@ function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
   const blocks = [head, r.superseded ? `~~${statement}~~` : `**${statement}**`]
   if (items.length) blocks.push(items.join('\n'))
   const quoted = (s: string): string => s.trim().split(/\r?\n/).map((line) => (line.trim() ? `> ${md(line)}` : '>')).join('\n')
+  // text-ok: the person's wording as said (decision 0423), its translation beside it below
   if (e.wording?.trim()) {
     // the person's words as said; said in the other language, their translation beside them
+    // text-ok: as above
     blocks.push(`${t('design.panel.wording')}:`, quoted(e.wording))
     const translation = translationOf('wording')
     if (translation) blocks.push(`${t('texts.entries.log.wordingTranslation')}:`, quoted(`${translation.text.trimEnd()}${translation.unread ? UNREAD_MARK : ''}`))

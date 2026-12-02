@@ -288,6 +288,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
           </div>
         )}
         {entryPrint(e, 'reason', lang, tl) && <div className="mt-0.5 whitespace-pre-wrap text-chrome-secondary" data-testid="design-reason-why"><Worded text={said('design.panel.reason')}><EntryText holder={e} path="reason" /></Worded></div>}
+        {/* text-ok: whether the entry has a wording; shown as said, with its translation beside it (EntryQuote) */}
         {e.wording && <div className="mt-0.5 whitespace-pre-wrap italic text-chrome-secondary" data-testid="design-wording">{t('design.panel.wording')}: <EntryQuote holder={e} path="wording" /></div>}
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-chrome-muted">
           {e.date && <span>{t('design.panel.date', { date: e.date })}</span>}
@@ -295,6 +296,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
           {p && (
             <span data-testid="design-provenance">
               {t('design.panel.provenance')}:{' '}
+              {/* text-ok: whether a source is given; said as a quote (quotePrint) */}
               {[p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: quotePrint(e, 'provenance.source', lang, tl, t('texts.entries.quoteTranslation')) }) : '',
                 p.by ? t('design.panel.by', { by: p.by }) : '', p.agent ? `(${t(`design.agent.${p.agent}`)})` : '', p.at ? t('design.panel.at', { at: p.at }) : '',
                 viaWord(p, t), p.version ?? ''].filter(Boolean).join(' ')}
@@ -346,9 +348,11 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
         {e.web && (
           <div className="mt-1" data-testid="design-web">
             <span className="text-chrome-muted">{t('design.web.label')}: </span>
+            {/* text-ok: whether the web source has a title; shown as a quote (EntryQuote) */}
             {e.web.title && <EntryQuote holder={e} path="web.title" className="mr-1.5 text-chrome-secondary" />}
             <ExternalLink href={e.web.url} />
             <span className="ml-1.5 text-chrome-muted" data-testid="design-web-read">{e.web.readAt ? t('design.web.readAt', { date: dayOf(e.web.readAt) }) : t('design.web.readAtUnknown')}</span>
+            {/* text-ok: as above, its passage */}
             {e.web.passage && <div className="mt-0.5 whitespace-pre-wrap break-words border-l-2 border-chrome-divider pl-2 text-chrome-secondary" data-testid="design-web-passage"><EntryQuote holder={e} path="web.passage" /></div>}
           </div>
         )}
@@ -369,6 +373,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
             <span className="text-chrome-muted">{t('design.panel.variants')}: </span>
             {e.variants!.map((v, i) => (
               <span key={i} className="mr-2" data-testid="design-variant" data-rejected={v.rejected ? 'true' : 'false'}>
+                {/* text-ok: whether a variant gives a reason; shown in the window's language (EntryText) */}
                 <EntryText holder={e} path={`variants[${i}].text`} /> ({t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}{v.reason ? <>; <Worded text={said('design.panel.reason')}><EntryText holder={e} path={`variants[${i}].reason`} /></Worded></> : ''})
               </span>
             ))}
@@ -392,6 +397,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
         {(e.history ?? []).length > 0 && (
           <div className="mt-0.5 text-chrome-muted">
             {t('design.panel.history')}:{' '}
+            {/* text-ok: whether a record gives a reason; said in the window's language (entryPrint) */}
             {e.history!.map((h, i) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', viaWord(h, t), h.reason ? `– ${entryPrint(e, `history[${i}].reason`, lang, tl)}` : ''].filter(Boolean).join(' ')).join(' → ')}
           </div>
         )}

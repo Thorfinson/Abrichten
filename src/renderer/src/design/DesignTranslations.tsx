@@ -5,7 +5,7 @@ import type { Translate } from '../services/contactText'
 import { otherLang, TEXT_LANGS, type Lang, type TextRow } from '../utils/texts'
 import { entryShown, entryTextRows, holderLangs, type EntryHolder } from './entryTexts'
 import { writeInWindow } from './designSync'
-import { shownMarks, useEntryLangs } from './EntryText'
+import { marksOfShown, useEntryLangs } from './EntryText'
 
 /*
  * Every text of an entry (or a bundle) in both languages, side by side (spec 13, decision 0423): German and English in
@@ -88,7 +88,8 @@ export function DesignTranslations({ holder, target, writable }: { holder: Entry
           const other = otherLang(base)
           const cell = (l: Lang) => {
             const s = entryShown(holder, r.path, l, tl)
-            const marks = shownMarks(s, t)
+            // its marks in the one key of the marks (utils/textMarks), as every text of the project carries them
+            const marks = marksOfShown(s, base, l, (k, o) => tr(k, o ?? {}))
             if (l === base) {
               return (
                 <div key={l} className={`whitespace-pre-wrap break-words ${s.older ? marks.classes : ''}`} title={s.older ? marks.title : undefined} data-testid="design-translation-own" data-lang={l}>

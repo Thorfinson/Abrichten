@@ -24,7 +24,7 @@ function resultWords(p: PartResult, w: DesignWords): string {
 
 /** A result at the step shown, with its part: "Küche 4 Boden – nicht erfüllt (nach diesem Schritt noch nicht eingebaut)" */
 export function resultAtStep(p: PartResult, w: DesignWords): string {
-  return `${p.partId ? partTitleOf(w.index, p.partId) : w.t('design.why.noPart')} – ${resultWords({ ...p, step: undefined }, w)}`
+  return `${p.partId ? partTitleOf(w.index, p.partId, w.lang) : w.t('design.why.noPart')} – ${resultWords({ ...p, step: undefined }, w)}`
 }
 
 /** The kinds of "not OK yet" of these entries, one line per kind with the entries: "ungeprüft: E1, E3" */

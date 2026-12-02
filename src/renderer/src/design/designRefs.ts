@@ -1,7 +1,8 @@
 import type { AssemblyStep, Board, BoardCutout, Joint, Project, RoomElement } from '../types/furniture'
 import { boardFace } from '../utils/boardFace'
-import { partLabels, partTitle } from '../utils/partLabel'
-import { withoutTranslations } from '../utils/texts'
+import { partLabels, partLabelsIn, partTitle } from '../utils/partLabel'
+import { textsOf, withoutTranslations, type Lang, type Texts } from '../utils/texts'
+import { saidText } from '../utils/saidText'
 import type { FindingsNow } from '../utils/findingStates'
 import type { FindingKind } from '../utils/findings'
 import type { DesignLink, LinkKind, PartField } from './designModel'
@@ -72,6 +73,7 @@ function baseIndex(project: Project): ModelIndex {
   const elements = new Map((project.room?.elements ?? []).map((e) => [e.id, e]))
   // a step is a pointer into the assembly plan: an entry checked as built after it (designChecks.ts)
   const steps = new Map((project.assemblySteps ?? []).map((step, i) => [step.id, { step, index: i }]))
+  // text-ok: the labels as the file holds them: a key, and a part named without a language (partTitleOf)
   const index: ModelIndex = { project, boards, joints, jointsOf, cutouts, elements, steps, labels: partLabels(project.assemblies) }
   cache.set(project, index)
   return index
@@ -133,10 +135,26 @@ export function resolveLink(index: ModelIndex, link: Pick<DesignLink, 'kind' | '
   }
 }
 
-/** A part's title as every list shows it ("Regal 2 Boden"), or its id when it is gone */
-export function partTitleOf(index: ModelIndex, id: string): string {
+/** The project's texts and the parts' labels in a language, made once per index (partTitleOf) */
+const inLang = new WeakMap<ModelIndex, Map<Lang, { tx: Texts; labels: Map<string, string> }>>()
+
+/** A part's title as every list shows it ("Regal 2 Boden"), or its id when it is gone. In `lang` (spec 13): its label's
+ *  word and its name in that language, the name with its tag and "†" where it stands so (utils/saidText) — every
+ *  sentence of the design module that names a part; without a language as the file holds them (a key) */
+export function partTitleOf(index: ModelIndex, id: string, lang?: Lang): string {
   const b = index.boards.get(id)?.board
-  return b ? partTitle(index.labels.get(id), b.name) : id
+  if (!b) return id
+  // text-ok: without a language, the label and the name as the file holds them
+  if (!lang) return partTitle(index.labels.get(id), b.name)
+  let byLang = inLang.get(index)
+  if (!byLang) inLang.set(index, (byLang = new Map()))
+  let w = byLang.get(lang)
+  if (!w) {
+    const tx = textsOf(index.project, lang)
+    w = { tx, labels: partLabelsIn(index.project.assemblies, tx) }
+    byLang.set(lang, w)
+  }
+  return partTitle(w.labels.get(id), saidText(w.tx, 'board', b, 'name'))
 }
 
 // ── Fingerprints ────────────────────────────────────────────────────────────────
@@ -217,6 +235,7 @@ export function fingerprints(index: ModelIndex, link: Pick<DesignLink, 'kind' | 
   }
   if (r.element) {
     // its texts in the other language are in no fingerprint (decision 0419)
+    // text-ok: the fields a room element's fingerprint leaves out (decision 0419)
     const { id: _id, name: _name, note: _note, ...rest } = withoutTranslations(r.element)
     return { self: fingerprint(rest) }
   }

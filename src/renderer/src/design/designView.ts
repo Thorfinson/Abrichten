@@ -101,7 +101,7 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
   // the entries the question hits directly
   if (parts.length) {
     for (const id of parts) for (const r of report.byPart.get(id) ?? []) {
-      if (!paths.has(r.entry.id)) paths.set(r.entry.id, t('design.ai.pathDirect', { object: partTitleOf(w.index, id) }))
+      if (!paths.has(r.entry.id)) paths.set(r.entry.id, t('design.ai.pathDirect', { object: partTitleOf(w.index, id, w.lang) }))
     }
   } else if (topic) {
     // in either language (decision 0423): a hit only in the other language says so
@@ -139,7 +139,7 @@ export function designView(design: DesignFile, project: Project, query: DesignVi
     }
     shown.push(viewEntry(r, path, w))
   }
-  const question = parts.length ? t('design.ai.questionParts', { parts: parts.map((id) => partTitleOf(w.index, id)).join(', ') })
+  const question = parts.length ? t('design.ai.questionParts', { parts: parts.map((id) => partTitleOf(w.index, id, w.lang)).join(', ') })
     : topic ? t('design.ai.questionTopic', { topic: query.topic!.trim() }) : t('design.ai.questionOverview')
   // the decisions in force, in the order written, while they fit the budget; one that does not fit is named
   const budget = query.inForceBudget ?? IN_FORCE_BUDGET
@@ -193,6 +193,7 @@ function viewEntry(r: EntryReport, path: string, w: DesignWords): DesignViewEntr
     ...(e.check ? { criterion: checkText(e.check, w) } : {}),
     results: r.results.map((p) => resultText(p, w)),
     notOk: r.reasons.map((x) => `${t(`design.notOk.${x.kind}`)}: ${reasonText(x, w)}`),
+    // text-ok: a quote, as it was read (decision 0418)
     ...(e.web ? { web: [webSourceLine(e.web, t), ...(e.web.passage?.trim() ? [oneLine(e.web.passage)] : [])] } : {})
   }
 }

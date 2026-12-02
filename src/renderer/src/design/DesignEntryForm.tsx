@@ -80,8 +80,10 @@ function draftOf(e: DesignEntry | null, unit: Parameters<typeof fromMm>[1], hasS
           : c.kind === 'role' ? { ...EMPTY_CHECK, kind: 'role', role: c.role } : { ...EMPTY_CHECK, kind: 'stands' }
   const text = (path: string, own: string | undefined): string => (e && foreign ? inLang(e, path, foreign) : own ?? '')
   return {
+    // text-ok: the form edits the fields as written in the entry's language; in the other one their translations (`text`, inLang); the wording and the source are quotes, kept as said
     kind: e?.kind ?? 'requirement', statement: text('statement', e?.statement), reason: text('reason', e?.reason), wording: e?.wording ?? '', source: e?.provenance?.source ?? '',
     date: e?.date ?? '', known: e?.known ?? '',
+    // text-ok: as above, a variant's fields
     variants: (e?.variants ?? []).map((v, i) => ({ text: text(`variants[${i}].text`, v.text), rejected: !!v.rejected, reason: text(`variants[${i}].reason`, v.reason) })),
     check, linkSelection: hasSelection, step: '', relationKind: 'dependsOn', relationTo: ''
   }
@@ -155,7 +157,9 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
     const patch: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(fields)) if (!sameJson(v, (entry as unknown as Record<string, unknown>)[k])) patch[k] = v ?? null
     // the source is one field of the provenance: the rest of it stays as written
+    // text-ok: the source the form changes, as written (a quote)
     if (source !== (entry.provenance?.source ?? '')) {
+      // text-ok: as above
       const { source: _was, ...rest } = entry.provenance ?? {}
       const provenance = { ...rest, ...(source ? { source } : {}) }
       patch.provenance = Object.keys(provenance).length ? provenance : null
@@ -190,7 +194,9 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
     const fields = { kind: d.kind, wording: d.wording.trim() || undefined, date: d.date.trim() || undefined, known: d.known || undefined, check: check ?? undefined, variants }
     const patch: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(fields)) if (!sameJson(v, (e as unknown as Record<string, unknown>)[k])) patch[k] = v ?? null
+    // text-ok: as above
     if (source !== (e.provenance?.source ?? '')) {
+      // text-ok: as above
       const { source: _was, ...rest } = e.provenance ?? {}
       const provenance = { ...rest, ...(source ? { source } : {}) }
       patch.provenance = Object.keys(provenance).length ? provenance : null
@@ -300,7 +306,7 @@ export function DesignEntryForm({ entry, entries, onDone }: { entry: DesignEntry
       {/* a new entry: the parts selected in the model, a step it is checked at, a relation */}
       {!entry && (
         <div className={row}>
-          <label className={`${row} gap-1`} title={parts.map((id) => partTitleOf(index, id)).join(', ')}>
+          <label className={`${row} gap-1`} title={parts.map((id) => partTitleOf(index, id, lang)).join(', ')}>
             <input type="checkbox" className={CHECK_CLASS} checked={d.linkSelection && parts.length > 0} disabled={!parts.length}
               onChange={(e) => set({ linkSelection: e.target.checked })} data-testid="design-form-link-selection" />
             {t('design.form.linkSelection', { count: parts.length })}

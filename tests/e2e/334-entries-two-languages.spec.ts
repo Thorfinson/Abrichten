@@ -51,7 +51,8 @@ test('in the English window a German entry stands in German with its tag; a pers
   const statement = entry(page, 'E1').getByTestId('design-statement')
   await expect(statement).toHaveAttribute('data-own', 'false')
   await expect(statement).toContainText('Seiten aus 18 mm Multiplex')
-  await expect(statement.getByTestId('entry-text-tag')).toHaveText('DE')
+  // the tag is the mark every text carries (components/ui/ShownText)
+  await expect(statement.locator('[data-text-mark="other"]')).toHaveText('DE')
   // the English entry stands as it is
   await expect(entry(page, 'E2').getByTestId('design-statement')).toHaveAttribute('data-own', 'true')
 
@@ -90,7 +91,7 @@ test('in the German window an English entry is written in German as its translat
   await start(page, 'de', JSON.stringify(ENTRIES(), null, 2))
   const e2 = entry(page, 'E2').getByTestId('design-statement')
   await expect(e2).toHaveAttribute('data-own', 'false')
-  await expect(e2.getByTestId('entry-text-tag')).toHaveText('EN')
+  await expect(e2.locator('[data-text-mark="other"]')).toHaveText('EN')
   // the German entry's wording was said in German: no translation beside it here
   await openEntry(page, 'E1')
   await expect(entry(page, 'E1').getByTestId('design-wording').getByTestId('entry-quote-translation')).toHaveCount(0)
