@@ -6,7 +6,8 @@ import { nestingLayout } from './nestingDocument'
 import { orderList, orderSettingsOf, DEFAULT_ORDER_SETTINGS, type OrderSettings } from './orderList'
 import { dxfDocument } from './dxfDocument'
 import { collectDrillings, DEFAULT_ROWS, type RowSettings } from './drillings'
-import { partLabels, partTitle } from './partLabel'
+import { partLabels, partLabelsIn, partTitle } from './partLabel'
+import { printTextsOf } from './textMarks'
 import { releaseMarkOf } from './releaseText'
 import { isSawn } from './cuttingDims'
 import { clampCutouts } from './geometry'
@@ -317,6 +318,9 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const plan = make.collectDrillings(project, settings.rows)
   const dxf = dxfParts(make.dxfDocument(project, { t, lang, release, rows: settings.rows }))
   const sawn = boards.filter(isSawn)
+  // the DXF names each part by its label in its own language (the word follows the language, the number stays: spec 13):
+  // the label it should carry is the one it prints in that language, not the stored one
+  const dxfLabels = partLabelsIn(project.assemblies, printTextsOf(project, lang))
   const dxfDiff: CrossDifference[] = []
   const outlineDiff: CrossDifference[] = []
   const drillDiff: CrossDifference[] = []
@@ -326,7 +330,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const p = dxf[i]
     const title = titleOf(b)
     if (!p) { if (row) dxfDiff.push({ what: 'missing', part: title, expected: sizeText(row.length, row.width, row.thickness) }); return }
-    const label = labels.get(b.id)
+    const label = dxfLabels.get(b.id)
     if (label && !p.text.startsWith(`${label}  `)) dxfDiff.push({ what: 'missing', part: title, found: p.text.split('  ').slice(0, 2).join(' ') })
     if (row && p.size && (Math.abs(p.size[0] - row.length) > 0.05 || Math.abs(p.size[1] - row.width) > 0.05 || Math.abs(p.size[2] - row.thickness) > 0.05)) {
       dxfDiff.push({ what: 'size', part: title, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(...p.size) })
