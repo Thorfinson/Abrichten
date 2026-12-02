@@ -12,12 +12,16 @@ import { getCsvDelimiter } from '../layout/SettingsDialog'
 import { Button, FIELD_CLASS, LABEL_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { Icon } from '../layout/Icon'
 import { OutputFrame, OutputReleaseMark, useOutputIsDocked } from '../manufacturing/OutputFrame'
+import { useOutputWords } from '../manufacturing/outputWords'
 import { useLinkedPart } from '../manufacturing/partRowLink'
 import { exportFile } from '../../services/exportFile'
 import { numberFieldValue } from '../../utils/units'
 import { useReleaseMark } from '../release/ReleaseMark'
 import type { ReleaseMark as Mark } from '../../utils/releaseText'
-import { diagramScale, drilledParts, drillingDescription, drillingDiagramFile, drillingDiagramFileName, drillingDiagramSvg, drillingListCsv, drillingListFileName, drillingListPrintHtml, drillingParts, partWordOf, type DrillingPart } from '../../utils/drillingDocument'
+import { diagramScale, drilledParts, drillingDescription, drillingDiagramFile, drillingDiagramFileName, drillingDiagramSvg, drillingListCsv, drillingListFileName, drillingListPrintHtml, drillingParts, pairSayOf, partWordOf, type DrillingPart } from '../../utils/drillingDocument'
+import { listTextsLines } from '../../utils/cutListDocument'
+import { printTextsOf } from '../../utils/textMarks'
+import type { Lang } from '../../types/furniture'
 import { drillingTree, holeGroupText, partDiagramScale, worstNote, type DrillingTreePart, type HoleGroup } from '../../utils/drillingTree'
 import { treeStep } from '../../utils/treeKeys'
 import { printHtml } from '../../utils/printHtml'
@@ -37,8 +41,7 @@ type Part = DrillingPart
  * its own, so it is as large as its place allows; below it the part's size and its sides, and its export as a file —
  * the file a script writes, at the one scale all the list's diagrams share, with the release mark.
  */
-function DrillingDiagram({ board, holes, fileScale, describe, fileName, release }: { board: Part; holes: Drilling[]; fileScale: number; describe: (d: Drilling) => string; fileName: string; release: Mark }) {
-  const { t } = useTranslation()
+function DrillingDiagram({ board, holes, fileScale, describe, fileName, release, t }: { board: Part; holes: Drilling[]; fileScale: number; describe: (d: Drilling) => string; fileName: string; release: Mark; t: (key: string, o?: Record<string, unknown>) => string }) {
   const drawn = faceDrawing(board)
   // X runs from the left side of the drawing: say what that side is in the room ("hinten" on a side panel)
   const sides = faceSideNames(board, t)
@@ -51,7 +54,7 @@ function DrillingDiagram({ board, holes, fileScale, describe, fileName, release 
         {/* X from the left side, Y from the bottom side: both named in the room */}
         <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} → · ↓ {sides.bottom}</div>
         <button type="button" className="mt-0.5 text-meta text-chrome-muted underline-offset-2 hover:text-chrome-text hover:underline" data-testid="drilling-diagram-svg"
-          aria-label={`${partTitle(board.label, board.name)}: ${t('boring.exportSvg')}`}
+          aria-label={`${partTitle(board.label, board.shownName)}: ${t('boring.exportSvg')}`}
           onClick={() => void exportFile(drillingDiagramFile(board, holes, fileScale, describe, release), fileName, 'image/svg+xml')}>{t('boring.exportSvg')}</button>
       </figcaption>
     </figure>
@@ -86,9 +89,9 @@ function RowSettings({ open: initial, summary, quiet, note, children }: { open: 
   )
 }
 
-/** Words and parts of a line: the parts as chips (components/ui/PartRef), never as names */
-function Segments({ body }: { body: readonly LineSeg[] }) {
-  return <>{body.map((s, i) => (typeof s === 'string' ? <span key={i}>{s}</span> : <PartRefs key={i} ids={s.parts} />))}</>
+/** Words and parts of a line: the parts as chips (components/ui/PartRef), never as names; in the list's language */
+function Segments({ body, lang }: { body: readonly LineSeg[]; lang: Lang }) {
+  return <>{body.map((s, i) => (typeof s === 'string' ? <span key={i}>{s}</span> : <PartRefs key={i} ids={s.parts} lang={lang} />))}</>
 }
 
 const TREE_ROW = 'flex items-center gap-1.5 rounded px-1 py-0.5 text-xs cursor-pointer outline-none hover:bg-chrome-surface/60 focus-visible:bg-action/30'
@@ -101,17 +104,19 @@ const groupKey = (partId: string, key: string): string => `g:${partId}|${key}`
  * drawings and the DXF read. On the screen it has three levels (utils/drillingTree): its parts, folded; under a part
  * its holes grouped by what is the same, with what is not drilled and the part's diagram beside them; under a group the
  * coordinates of its holes. A tree for the keyboard (utils/treeKeys). The print and the CSV keep every hole as a row.
+ * The list — its parts, holes, notes and legend — is in the outputs' language (outputWords, spec 13), as it prints; the
+ * row settings and filters around it in the window's.
  */
 export function BoringPanel() {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language as 'de' | 'en'
+  const { t } = useTranslation()
+  const { lang, t: ot } = useOutputWords()
   const project = useProjectStore((s) => s.project)
   const showBoringPanel = useUIStore((s) => s.showBoringPanel)
   const setShowBoringPanel = useUIStore((s) => s.setShowBoringPanel)
   // the row settings live in one store, so the shop drawings and the DXF drill the same rows (utils/drillingRows)
   const fields = useRowFields()
   // draft or released for cutting (decision 0080): on the screen and in the CSV
-  const release = useReleaseMark(showBoringPanel)
+  const release = useReleaseMark(showBoringPanel, lang)
   // one part, or all (decision 0270): the list follows
   const [only, setOnly] = useState('')
   // only the parts with a note that asks for attention (what is not drilled, or not fully)
@@ -131,23 +136,33 @@ export function BoringPanel() {
 
   const settings = useMemo(() => rowSettings(fields), [fields])
   const plan = useMemo(() => (showBoringPanel ? collectDrillings(project, settings) : null), [showBoringPanel, project, settings])
-  const parts: Part[] = useMemo(() => (showBoringPanel ? drillingParts(project) : []), [showBoringPanel, project])
-  const listed = useMemo(() => (plan ? drillingTree(parts, plan, t, lang) : []), [parts, plan, t, lang])
+  // the parts and their holes as the print says them, in the list's language (a part's name with its tag or "†")
+  const said = useMemo(() => {
+    if (!showBoringPanel || !plan) return null
+    const tx = printTextsOf(project, lang)
+    const pair = pairSayOf(tx)
+    const parts: Part[] = drillingParts(project, tx)
+    const listed = drillingTree(parts, plan, ot, lang, pair)
+    return { parts, listed, pair, tally: tx.tally() }
+  }, [showBoringPanel, project, plan, ot, lang])
 
-  if (!showBoringPanel || !plan) return null
+  if (!showBoringPanel || !plan || !said) return null
+  const { parts, listed, pair } = said
 
   const partWord = partWordOf(parts)
   const holeCount = listed.reduce((n, p) => n + p.holes.length, 0)
   const rowHoles = listed.reduce((n, p) => n + p.holes.filter((d) => d.source.kind === 'row').length, 0)
-  const describe = (p: Part) => (d: Drilling): string => drillingDescription(p, d, t, lang, partWord)
+  const describe = (p: Part) => (d: Drilling): string => drillingDescription(p, d, ot, lang, partWord, pair)
+  // what the list says in the other language and what no person read, as its print says it (spec 13)
+  const textsLine = listTextsLines(said.tally, ot)
 
   // the list as CSV and each diagram as SVG: one builder for the window and a script (utils/drillingDocument)
   const handleExport = () => {
-    const csv = drillingListCsv(project, plan, { t, lang, release, csvDelimiter: getCsvDelimiter() })
-    void exportFile(csv, drillingListFileName(project, { t, release }), 'text/csv;charset=utf-8;')
+    const csv = drillingListCsv(project, plan, { t: ot, lang, release, csvDelimiter: getCsvDelimiter() })
+    void exportFile(csv, drillingListFileName(project, { t: ot, release }), 'text/csv;charset=utf-8;')
   }
   // the list as a print, grouped by part, the same a script writes (utils/drillingDocument)
-  const handlePrint = () => printHtml(drillingListPrintHtml(project, plan, { t, lang, release }))
+  const handlePrint = () => printHtml(drillingListPrintHtml(project, plan, { t: ot, lang, release }))
 
   const field = (label: string, key: keyof Omit<RowFields, 'mode' | 'fromHardware'>, min?: number) => (
     <label>
@@ -226,27 +241,28 @@ export function BoringPanel() {
             <span className="font-mono font-semibold tabular-nums text-chrome-text" data-col="count">{g.holes.length} ×</span>{' '}
             <span data-col="kind">{g.kind}</span> Ø <span data-col="diameter">{g.diameter}</span>
             {g.extras.map((x) => <span key={x} data-col="extra">, {x}</span>)}, <span data-col="depth">{g.depth}</span>, <span data-col="into">{g.into}</span>
-            <span className="text-chrome-muted"> — </span><span data-col="source"><Segments body={g.from} /></span>
+            <span className="text-chrome-muted"> — </span><span data-col="source"><Segments body={g.from} lang={lang} /></span>
           </span>
         </div>
         {/* its holes as a small table: the number on the part and the place; the other part where the group has several */}
         {unfolded && (
-          <table className="mb-1 ml-9 border-collapse text-xs" data-testid="drilling-holes" title={t('dlg.boringFaceHint')}>
+          <table className="mb-1 ml-9 border-collapse text-xs" data-testid="drilling-holes" title={ot('dlg.boringFaceHint')}>
             <thead>
               <tr>
-                <th className={`${ROW_TH} text-right`}>{t('drilling.col.nr')}</th>
+                <th className={`${ROW_TH} text-right`}>{ot('drilling.col.nr')}</th>
                 <th className={`${ROW_TH} text-right`}>X (mm)</th>
                 <th className={`${ROW_TH} text-right`}>Y (mm)</th>
-                {g.partners.length > 1 && <th className={ROW_TH}>{t('drilling.col.with')}</th>}
+                {g.partners.length > 1 && <th className={ROW_TH}>{ot('drilling.col.with')}</th>}
               </tr>
             </thead>
+            {/* text-ok: the attribute a test finds the part's holes by, its name as the file holds it */}
             <tbody data-part={p.part.label} data-part-name={p.part.name}>
               {g.holes.map((d) => (
                 <tr key={d.n} data-source={d.source.kind} title={describe(p.part)(d)}>
                   <td className={`${ROW_NUM} text-chrome-muted`} data-col="n">{d.n}</td>
                   <td className={ROW_NUM} data-col="x">{d.x}</td>
                   <td className={ROW_NUM} data-col="y">{d.y}</td>
-                  {g.partners.length > 1 && <td className={ROW_TD} data-col="with">{d.source.kind === 'joint' && <PartRef id={d.source.partnerId} />}</td>}
+                  {g.partners.length > 1 && <td className={ROW_TD} data-col="with">{d.source.kind === 'joint' && <PartRef id={d.source.partnerId} lang={lang} />}</td>}
                 </tr>
               ))}
             </tbody>
@@ -262,9 +278,10 @@ export function BoringPanel() {
       titleId="boring-panel-title"
       onClose={() => setShowBoringPanel(false)}
       size="xl"
+      languageSwitch
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" data-testid="boring-total">
-          {t('cutting.total')}: <span className="font-mono text-chrome-text">{holeCount}</span> {t('dlg.holes')} · {t('boring.inParts', { count: drilled.length })}
+          {ot('cutting.total')}: <span className="font-mono text-chrome-text">{holeCount}</span> {ot('dlg.holes')} · {ot('boring.inParts', { count: drilled.length })}
         </span>
         <Button onClick={handleExport} disabled={holeCount === 0 && plan.notes.length === 0}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={holeCount === 0 && plan.notes.length === 0}>{t('cutting.printPdf')}</Button>
@@ -309,7 +326,7 @@ export function BoringPanel() {
                 {t('boring.partFilter')}
                 <select value={chosen} onChange={(e) => setOnly(e.target.value)} className={`${FIELD_CLASS} max-w-[16rem]`} data-testid="boring-part-filter">
                   <option value="">{t('boring.allParts', { count: listed.length })}</option>
-                  {listed.map((p) => <option key={p.part.id} value={p.part.id}>{partTitle(p.part.label, p.part.name)}</option>)}
+                  {listed.map((p) => <option key={p.part.id} value={p.part.id}>{partTitle(p.part.label, p.part.shownName)}</option>)}
                 </select>
               </label>
             )}
@@ -327,34 +344,37 @@ export function BoringPanel() {
           </div>
         )}
 
-        {holeCount === 0 && <p className="text-xs italic text-chrome-hint" data-testid="boring-none">{t('boring.none')}</p>}
+        {/* the language of the list's texts and what it says in the other one, as its print's head line (spec 13) */}
+        {textsLine.head && <p className="text-meta text-chrome-muted" data-testid="boring-texts-line" data-lang={lang}>{textsLine.head}</p>}
+        {holeCount === 0 && <p className="text-xs italic text-chrome-hint" data-testid="boring-none">{ot('boring.none')}</p>}
         {shown.length > 0 && (
-          <ol ref={tree} role="tree" aria-label={t('boring.title')} className="border-t border-chrome-border" data-testid="drilling-tree" onKeyDown={onTreeKey} onFocus={onTreeFocus}>
+          <ol ref={tree} role="tree" aria-label={ot('boring.title')} className="border-t border-chrome-border" data-testid="drilling-tree" onKeyDown={onTreeKey} onFocus={onTreeFocus}>
             {shown.map((p, i) => {
               const { part, holes, groups, notes } = p
               const unfolded = partOpen(part.id)
               const worst = worstNote(notes)
-              const title = `${partTitle(part.label, part.name)} · ${part.assemblyName}`
+              const title = `${partTitle(part.label, part.shownName)} · ${part.assemblyName}`
               return (
+                // text-ok: data-part-name, the attribute a test finds the part by, its name as the file holds it
                 <li key={part.id} role="none" className="border-b border-chrome-border" data-part={part.label} data-part-name={part.name} data-tree-part={part.id} data-testid="drilling-part-block">
                   {/* a part: its number as a chip, its name, how many holes, and the state of its worst note. It names
                       its part for the row-to-part link of the docked list (data-part-id, decision 0328) */}
                   <div role="treeitem" aria-level={1} aria-posinset={i + 1} aria-setsize={shown.length} aria-expanded={unfolded}
                     {...(docked ? {} : { tabIndex: stopId === part.id ? 0 : -1 })}
-                    aria-label={[title, t('boring.holesOfPart', { count: holes.length }), worst.count ? t('boring.notesOfPart', { count: worst.count }) : ''].filter(Boolean).join(' – ')}
+                    aria-label={[title, ot('boring.holesOfPart', { count: holes.length }), worst.count ? ot('boring.notesOfPart', { count: worst.count }) : ''].filter(Boolean).join(' – ')}
                     data-part-id={part.id} data-part-head="" data-tree-key={partKey(part.id)} data-testid="drilling-part" title={title}
                     className={`${TREE_ROW} text-chrome-text data-part-selected:bg-action/20`}
                     onClick={(e) => { if (!(e.target as HTMLElement).closest('button')) toggle(partKey(part.id)) }}>
                     <span className="w-3 shrink-0 text-chrome-muted"><Icon name={unfolded ? 'chevronDown' : 'chevronRight'} className="h-3 w-3" strokeWidth={2.25} /></span>
-                    <PartRef id={part.id} />
-                    {/* part-name-ok: the chip in front of it is the part's label */}
-                    <span className="min-w-0 flex-1 truncate">{part.name}</span>
+                    <PartRef id={part.id} lang={lang} />
+                    {/* the name in the list's language (part-name-ok: the chip in front of it is the part's label) */}
+                    <span className="min-w-0 flex-1 truncate">{part.shownName}</span>
                     {worst.state && (
-                      <span className="flex shrink-0 items-center gap-1 font-mono text-meta tabular-nums text-chrome-secondary" title={t('boring.notesOfPart', { count: worst.count })} data-testid="drilling-part-notes" data-state={worst.state}>
+                      <span className="flex shrink-0 items-center gap-1 font-mono text-meta tabular-nums text-chrome-secondary" title={ot('boring.notesOfPart', { count: worst.count })} data-testid="drilling-part-notes" data-state={worst.state}>
                         <StateDot state={worst.state} />{worst.count}
                       </span>
                     )}
-                    <span className="w-20 shrink-0 text-right tabular-nums text-chrome-muted" data-testid="drilling-part-holes">{t('boring.holesOfPart', { count: holes.length })}</span>
+                    <span className="w-20 shrink-0 text-right tabular-nums text-chrome-muted" data-testid="drilling-part-holes">{ot('boring.holesOfPart', { count: holes.length })}</span>
                   </div>
                   {unfolded && (
                     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 pb-2 pl-4 pt-0.5">
@@ -364,13 +384,13 @@ export function BoringPanel() {
                         {notes.map((n, ni) => (
                           <li key={`n${ni}`} role="none" className="flex items-baseline gap-1.5 py-0.5 pl-6 text-xs text-chrome-secondary" data-testid="drilling-note" data-source={n.note.source} data-state={n.state}>
                             <span className="w-2 shrink-0 text-center">{n.state ? <StateDot state={n.state} className="align-middle" /> : null}</span>
-                            <span className="min-w-0 flex-1 break-words"><Segments body={n.body} /></span>
+                            <span className="min-w-0 flex-1 break-words"><Segments body={n.body} lang={lang} /></span>
                           </li>
                         ))}
                       </ol>
                       {holes.length > 0 && (
                         <DrillingDiagram board={part} holes={holes} fileScale={fileScale} describe={describe(part)}
-                          fileName={drillingDiagramFileName(project, part, { t, release })} release={release} />
+                          fileName={drillingDiagramFileName(project, part, { t: ot, release })} release={release} t={ot} />
                       )}
                     </div>
                   )}
@@ -385,18 +405,19 @@ export function BoringPanel() {
         <div className="space-y-1 text-meta text-chrome-muted" data-testid="boring-legend">
           {holeCount > 0 && (
             <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {([['rowLeft', t('drilling.source.row', { side: t('dlg.rowLeft') })], ['rowRight', t('drilling.source.row', { side: t('dlg.rowRight') })],
-                ['hardware', t('dlg.rowHardware')], ['joint', t('joints.list')]] as const).map(([k, label]) => (
+              {([['rowLeft', ot('drilling.source.row', { side: ot('dlg.rowLeft') })], ['rowRight', ot('drilling.source.row', { side: ot('dlg.rowRight') })],
+                ['hardware', ot('dlg.rowHardware')], ['joint', ot('joints.list')]] as const).map(([k, label]) => (
                 <span key={k} className="flex items-center gap-1.5">
                   <span className="inline-block h-2 w-2 rounded-full" style={{ background: SOURCE_COLOR[k] }} />
                   {label}
                 </span>
               ))}
-              <span>{t('drilling.hidden')}</span>
-              <span>{t('dlg.boringFaceHint')}</span>
+              <span>{ot('drilling.hidden')}</span>
+              <span>{ot('dlg.boringFaceHint')}</span>
             </div>
           )}
-          <p>{t('drilling.sourceGuide')}</p>
+          <p>{ot('drilling.sourceGuide')}</p>
+          {textsLine.foot && <p data-testid="boring-texts-foot">{textsLine.foot}</p>}
         </div>
       </div>
     </OutputFrame>

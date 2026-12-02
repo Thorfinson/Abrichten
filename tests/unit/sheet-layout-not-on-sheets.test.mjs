@@ -128,7 +128,7 @@ test('the panel: the lines outside the list\'s scroll box, folded by a button, t
   // no paragraph of names any more
   assert.doesNotMatch(panel, /partTitle\(labels\.get\(p\.boardId\), p\.name\)\)\.join\(', '\)/)
   // the parts that fit no sheet are no such list: a warning on their material, in the list, as before
-  assert.match(panel.slice(nav, navEnd), /data-testid="nesting-unplaced">⚠ \{t\('dlg\.unplaced', \{ count: g\.unplacedCount \}\)\}: \{unplacedNames\(g\)\}/)
+  assert.match(panel.slice(nav, navEnd), /data-testid="nesting-unplaced">⚠ \{ot\('dlg\.unplaced', \{ count: g\.unplacedCount \}\)\}: \{unplacedNames\(g\)\}/)
 })
 
 test('every German text about what is not on sheets calls the sheet layout "Plattenbelegung", and no bar a "Stab"', () => {

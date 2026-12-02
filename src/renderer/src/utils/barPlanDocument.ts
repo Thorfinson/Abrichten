@@ -3,10 +3,11 @@ import { activeAssemblies } from './activeParts'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { planBars, rawSection, type Bar, type BarGroup, type BarPart, type BarSettings } from './barCutting'
 import { hasEndCuts } from './endCuts'
-import { doubledWords, partLabels } from './partLabel'
+import { doubledWordsIn, partLabelsIn } from './partLabel'
 import { csvCell } from './textSafety'
 import { markCsv, markFileName, type ReleaseMark } from './releaseText'
-import { lengthFormat, type LengthFormat, type T } from './cutListDocument'
+import { printTextsOf, type PrintTally } from './textMarks'
+import { documentTally, lengthFormat, listTextsLines, recordingTexts, type LengthFormat, type ListTexts, type SaidText, type T } from './cutListDocument'
 
 /**
  * The bar plan as a workshop output of its own (decision 0383): every sawn part that counts and is cut from bar stock
@@ -15,6 +16,9 @@ import { lengthFormat, type LengthFormat, type T } from './cutListDocument'
  * the workshop binder's section (utils/binder, which is also the plan's print: utils/documentSet barPlanPrintHtml), the
  * CSV, the cross-checks of the outputs (utils/outputCrossCheck) and a script (scripts/export-documents.mjs): the same
  * bars, the same pieces and the same words everywhere. Nothing here reads React or the window.
+ *
+ * In two languages (spec 13, decision 0425): a piece is named by its label and name in the plan's language, as its
+ * resolver says them; the bars are packed by the names the file holds, so the plan is the same in both languages.
  */
 
 export interface BarPlan {
@@ -28,29 +32,44 @@ export interface BarPlan {
    *  labels — said on the screen and in the CSV */
   scopeNotes: string[]
   hiddenCount: number
-  /** Two counting assemblies with the same short word give the same labels (utils/partLabel doubledWords) */
+  /** Two counting assemblies with the same short word give the same labels (utils/partLabel doubledWordsIn) */
   doubled: string[]
+  /** What the plan said in the other language and what no person read (the line its CSV says, listTextsLines) */
+  tally: PrintTally
+  /** The texts the plan said: what a document that prints it says again through its own resolver (sayAgain) */
+  said: SaidText[]
 }
 
 /**
  * The bar plan of the parts that count, for these bars. A piece carries its part's id and label, and says when its
  * length is the length over the long points of ends sawn at an angle (decision 0379), as the cut list's row does.
+ * `tx`: the resolver the plan says its texts with, in its language (spec 13); missing: the texts as the file holds them,
+ * with no tag (an output not yet in two languages). The bars are packed by the names the file holds: one plan in both.
  */
-export function barPlan(project: Project, bars: BarSettings, t: T): BarPlan {
-  const labels = partLabels(project.assemblies)
+export function barPlan(project: Project, bars: BarSettings, t: T, tx: ListTexts = printTextsOf({}, 'de')): BarPlan {
+  const labels = partLabelsIn(project.assemblies, tx)
   const counting = activeAssemblies(project)
   const parts: BarPart[] = counting.flatMap((a) => a.boards.filter(isSawn).map((b) => {
     const d = cuttingDims(b)
     return {
+      // text-ok: the name the pieces are packed by (utils/barCutting sorts by it): the same bars in both languages
       id: b.id, name: b.name, labels: [labels.get(b.id) ?? ''], materialId: b.materialId, role: b.role, origin: b.origin, // part-name-ok: the labels go with it
       length: d.length, width: d.width, thickness: d.thickness,
       ...(hasEndCuts(b) ? { lengthNote: t('endCut.longPoint') } : {})
     }
   }))
   // on the material's own bar length where the project states one (Project.materialStock, decision 0134)
-  const groups = planBars(parts, bars, project.customMaterials, project.materialStock)
+  const planned = planBars(parts, bars, project.customMaterials, project.materialStock)
+  // then each piece named as the plan says it, in its language
+  const boards = new Map(counting.flatMap((a) => a.boards).map((b) => [b.id, b]))
+  const { say, take } = recordingTexts(tx)
+  const said = (p: BarPart): BarPart => { const b = p.id ? boards.get(p.id) : undefined; return b ? { ...p, name: say('board', b, 'name') } : p }
+  const groups = planned.map((g) => ({ ...g, bars: g.bars.map((bar) => ({ ...bar, pieces: bar.pieces.map(said) })), tooLong: g.tooLong.map(said) }))
   const hiddenCount = project.assemblies.length - counting.length
-  const doubled = doubledWords(counting)
+  const doubled = doubledWordsIn(counting, tx)
+  // the materials' names the plan's groups are titled with, counted as the plan says them
+  const f = lengthFormat(project, tx.lang, say)
+  for (const g of groups) f.materialName(g.materialId)
   return {
     groups, bars,
     pieces: groups.reduce((n, g) => n + g.count, 0),
@@ -58,7 +77,7 @@ export function barPlan(project: Project, bars: BarSettings, t: T): BarPlan {
       ...(doubled.length ? [t('partLabel.doubledList', { words: doubled.join(', ') })] : []),
       ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : [])
     ],
-    hiddenCount, doubled
+    hiddenCount, doubled, tally: tx.tally(), said: take()
   }
 }
 
@@ -118,6 +137,9 @@ export interface BarPlanContext {
   release: ReleaseMark
   /** The CSV delimiter of the settings (';' unless chosen otherwise) */
   csvDelimiter: string
+  /** The resolver of the document the plan is printed in (spec 13): the plan's texts are said again through it, and its
+   *  head line is what it counted; missing: the plan's own (BarPlan.tally) */
+  tx?: ListTexts
 }
 
 /**
@@ -141,10 +163,14 @@ export function barPlanCsv(project: Project, plan: BarPlan, ctx: BarPlanContext)
     )
   }
   if (plan.scopeNotes.length > 0) rows.push('', ...plan.scopeNotes.map((n) => row([n])))
+  // what the plan said in the other language and what no person read (decision 0425)
+  const texts = listTextsLines(documentTally(() => plan.said, plan.tally, ctx.tx), t)
+  if (texts.head) rows.push('', row([texts.head]), ...(texts.foot ? [row([texts.foot])] : []))
   return markCsv(rows.join('\n'), ctx.release)
 }
 
 /** The file name of the bar plan ("Regal_bar_plan_Entwurf.csv" while not released): the name a script's set has
  *  always given its print */
 export const barPlanFileName = (project: Pick<Project, 'name'>, ext: 'csv' | 'html', ctx: Pick<BarPlanContext, 't' | 'release'>): string =>
+  // text-ok: a file name, as the project's file names it
   markFileName(`${project.name}_bar_plan.${ext}`, ctx.release, ctx.t)
