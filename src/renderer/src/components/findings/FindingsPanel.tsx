@@ -13,9 +13,11 @@ import { oldNotes, type OldNote } from '../../utils/findingNotes'
 import { findingsHtml } from '../../utils/findingsDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { printTextsOf } from '../../utils/textMarks'
+import { recordingTexts, sayAgain, type SaidText } from '../../utils/cutListDocument'
+import { outputT, useOutputLang } from '../manufacturing/outputWords'
 import { FIELD_CLASS, CHECK_CLASS, CloseButton, segmentClass } from '../ui/Dialog'
 import { findingsIn, useFindings } from './useFindings'
-import { acceptFinding, useAcceptBlocked } from './designFindings'
+import { acceptFinding, designFindingsIn, useAcceptBlocked } from './designFindings'
 import { StateDot } from '../panels/StepLines'
 import { SeverityDot } from './FindingMarks'
 import { FindingTree, type FindingTreeHandle, type TreeGroup } from './FindingTree'
@@ -62,6 +64,8 @@ export function FindingsPanel() {
   const selected = useUIStore((s) => s.selectedBoardIds)
   const project = useProjectStore((s) => s.project)
   const list = useFindings()
+  // the print is an output: in the outputs' language, chosen in an output's frame, else the window's (spec 13)
+  const printLang = useOutputLang()
 
   const [severity, setSeverity] = useState<SeverityChoice>('attention')
   const [state, setState] = useState<StateChoice>('any')
@@ -111,9 +115,10 @@ export function FindingsPanel() {
 
   const print = (): void => {
     if (!list) return
-    // with the project's release mark, as every workshop document (utils/findingsDocument): the export command's page
-    const lang = i18n.language === 'en' ? 'en' : 'de'
-    const tr = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
+    // with the project's release mark, as every workshop document (utils/findingsDocument): the export command's page,
+    // in the outputs' language
+    const lang = printLang
+    const tr = outputT(lang)
     // what the filters of the checks show — check, severity, certainty, part — wherever the person stands with a
     // finding: one marked seen or accepted is printed like any other, so neither takes a finding off the page
     const printed = filterFindings(all, {
@@ -123,12 +128,17 @@ export function FindingsPanel() {
       partId
     })
     // the same findings said as a print says the texts a person wrote (spec 13): the newer side of an older text with
-    // its tag, "†" where no person read one, counted in the page's head line. Their keys are the window's (no key reads
-    // a text), so the filters' findings are picked by key
-    const said = printTextsOf(project, lang)
-    const inPrint = findingsIn(project, lang, tr, said, list) ?? list
+    // its tag, "†" where no person read one; the entries' findings in the same language. Their keys are the window's
+    // (no key reads a text), so the filters' findings are picked by key; each finding notes what it said, and the page
+    // says again those of the findings it prints, so its head line counts what it printed and no more
+    const rec = recordingTexts(printTextsOf(project, lang))
+    const heard = { take: rec.take, by: new Map<string, SaidText[]>() }
+    const inPrint = findingsIn(project, lang, tr, rec.say, list, { heard, design: designFindingsIn(lang, tr) }) ?? list
     const keys = new Set(printed.map((f) => f.key))
-    printHtml(findingsHtml(project, inPrint, inPrint.findings.filter((f) => keys.has(f.key)), { t: tr, lang, release: releaseMarkOf(project, tr, lang), tx: said }))
+    const onPage = inPrint.findings.filter((f) => keys.has(f.key))
+    const page = printTextsOf(project, lang)
+    sayAgain(onPage.flatMap((f) => heard.by.get(f.key) ?? []), page)
+    printHtml(findingsHtml(project, inPrint, onPage, { t: tr, lang, release: releaseMarkOf(project, tr, lang), tx: page }))
   }
   // what an acceptance says, without a value: the finding's own words are read from the list, live
   const statement = (f: Pick<Finding, 'kind'>): string => t('findings.accept.statement', { kind: t(`findings.kind.${f.kind}`) })

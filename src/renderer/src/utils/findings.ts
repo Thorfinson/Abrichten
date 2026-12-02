@@ -4,9 +4,9 @@ import { notCheckedText, pieceName } from '../services/contactText'
 import { problemPlaces } from './staticLevels'
 import { shownPercent } from '../services/static-calc'
 import { overlapDepth, projectCollisionUnknowns, projectCollisions } from './collision'
-import { isCutoutProblem, isCutoutUnknown, roomReport, type CutoutCheck, type RoomFinding } from './roomChecks'
+import { isCutoutProblem, isCutoutUnknown, roomReport } from './roomChecks'
 import { cutoutCheckText, roomFindingText } from './roomText'
-import { drillingNoteText } from './drillingText'
+import { drillingNoteText, pairSayOf } from './drillingText'
 import type { DrillingPlan, DrillingNote } from './drillings'
 import { describeMachining, jointMachining, machiningRefs } from './machining'
 import { cutoutWarnings } from './geometry'
@@ -18,7 +18,7 @@ import type { BuildState } from './buildStates'
 import { keyDimensionChecks, keyDimensionLine, keyDimName } from './keyDims'
 import { installationChecks, unjoinedFixings, type InstallationCheck } from './installation'
 import { installationEstimatedText } from './installationText'
-import { estimatedValues } from './estimatedValues'
+import { ESTIMATED_SOURCE, estimatedValues } from './estimatedValues'
 import { hardwareById } from '../data/hardware'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from './compensation'
 import { chainText, isChainProblem, toleranceChains } from './toleranceChains'
@@ -35,12 +35,12 @@ import { groupFindings } from './findingGroups'
 import { BODY_SEVERITY, bodyProblemKey, fastenerBodyCheck } from './fastenerBodyCheck'
 import { bodyProblemText } from './fastenerBodyText'
 import { textsOf, type TextHolder, type TextOwner, type Texts } from './texts'
+import type { SaidText } from './cutListDocument'
 import { isPrintTexts, saidPair, saidText } from './saidText'
 import { printTextsFoot, printTextsLine } from './textMarks'
 import { zoneName, type InstallationTexts } from './installationText'
 import { partLabels, partTitle } from './partLabel'
 import { sortedPartIds } from './partRef'
-import { roomElementsById } from './roomModel'
 
 /**
  * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
@@ -199,6 +199,13 @@ export interface FindingWords {
    * and counts them for its head line. Missing: the resolver of `lang` (utils/texts textsOf).
    */
   tx?: Texts
+  /**
+   * What each finding said, for a print of some of them (the findings panel's print with its filters, decision 0446):
+   * `take` hands the texts said through `tx` since it was last called (a recording resolver, utils/cutListDocument
+   * recordingTexts), and the list notes them under the finding's key in `by`; the print says those of the findings it
+   * prints again through its own resolver, so its head line counts what it printed. Missing: nothing noted.
+   */
+  heard?: { take: () => SaidText[]; by: Map<string, SaidText[]> }
 }
 
 /**
@@ -355,10 +362,13 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     const f: Finding = { ...g, certainty: g.certainty ?? (g.severity === 'unknown' || g.severity === 'notChecked' ? 'open' : 'decided') }
     const n = (keys.get(f.key) ?? 0) + 1
     keys.set(f.key, n)
-    if (n === 1) { firstOf.set(f.key, f); out.push(f); orderOf.set(f, order); return }
+    // the texts said for this finding since the one before (FindingWords.heard)
+    const said = w.heard?.take()
+    if (n === 1) { firstOf.set(f.key, f); out.push(f); orderOf.set(f, order); if (said) w.heard!.by.set(f.key, said); return }
     // told apart by a count: both are findings by their place in the check's list
     firstOf.get(f.key)!.byPlace = true
     const counted: Finding = { ...f, key: `${f.key}#${n}`, byPlace: true }
+    if (said) w.heard!.by.set(counted.key, said)
     out.push(counted)
     orderOf.set(counted, order)
   }
@@ -434,23 +444,17 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // in both languages: a further zone's name and a cut-out's purpose are said here from the element and the part
   if (project.room) {
     const report = roomReport(project)
-    const words = { t, unit: w.unit, lang, part: w.part, room: project.room, tx }
-    const elements = roomElementsById(project.room)
+    // the room's words with the list's texts and the parts that hold them: an element's and a further zone's name, a
+    // cut-out's purpose said by the one rule of the room's words (utils/roomText), in the list's language
+    const words = { t, unit: w.unit, lang, part: w.part, room: project.room, tx, board: (id: string) => boardOf.get(id) }
     for (const f of report.findings) {
       const severity: Severity = f.state === 'conflict' ? 'critical' : f.state === 'tolerance' ? 'warning' : 'unknown'
-      const element = f.zone !== undefined ? elements.get(f.elementId) : undefined
-      const zone = element ? say('roomElement', element, `keepFreeZones[${f.zone}].name`) : ''
-      const said: RoomFinding = element ? { ...f, ...(zone ? { zoneName: zone } : {}) } : f
-      add({ key: `room:${f.boardId}:${f.elementId}:${f.kind}:${f.zone ?? ''}`, kind: 'room', severity, partIds: [f.boardId], text: roomFindingText(said, words), detail: { view: 'room' } })
+      add({ key: `room:${f.boardId}:${f.elementId}:${f.kind}:${f.zone ?? ''}`, kind: 'room', severity, partIds: [f.boardId], text: roomFindingText(f, words), detail: { view: 'room' } })
     }
     for (const c of report.purposes) {
       const severity: Severity | null = isCutoutUnknown(c) ? 'unknown' : !isCutoutProblem(c) ? null : c.state === 'blocked' ? 'critical' : 'warning'
       if (!severity) continue
-      // the cut-out by its number in the part's list (utils/geometry numberedCutouts), its purpose by the cut-out's id
-      const board = boardOf.get(c.boardId), cut = board?.cutouts?.[c.n - 1]
-      const purpose = board && cut?.id ? say('board', board, `cutouts[id:${cut.id}].purpose`) : ''
-      const said: CutoutCheck = purpose ? { ...c, purpose } : c
-      add({ key: `room-cutout:${c.boardId}:${cutoutRef(c.boardId, c.n)}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(said, words), detail: { view: 'room' } })
+      add({ key: `room-cutout:${c.boardId}:${cutoutRef(c.boardId, c.n)}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(c, words), detail: { view: 'room' } })
     }
   }
 
@@ -458,9 +462,11 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   const drillings = sources.drillings
   if (drillings === undefined) pending.push('drilling')
   else if (drillings) {
+    // a fitting's name in the list's language, counted once (utils/drillingText pairSayOf)
+    const pair = pairSayOf(tx)
     for (const n of drillings.notes) {
       add({ key: `drilling:${n.boardId}:${n.jointId ?? n.hardwareId ?? n.source}:${n.reason}`, kind: 'drilling', severity: drillingSeverity(n),
-        partIds: n.partnerId ? [n.boardId, n.partnerId] : [n.boardId], text: `${w.part(n.boardId)}: ${drillingNoteText(n, t, lang, w.part)}`, detail: { view: 'drillings' } })
+        partIds: n.partnerId ? [n.boardId, n.partnerId] : [n.boardId], text: `${w.part(n.boardId)}: ${drillingNoteText(n, t, lang, w.part, pair)}`, detail: { view: 'drillings' } })
     }
   }
 
@@ -552,7 +558,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   const keyChecks = keyDimensionChecks(project)
   for (const c of keyChecks) {
     const severity: Severity | null = c.state === 'out' ? 'critical' : c.state === 'unknown' ? 'unknown' : c.state === 'mark' ? 'info' : null
-    if (severity) add({ key: `keyDimension:${c.dim.id}`, kind: 'keyDimension', severity, partIds: [c.dim.a.boardId, c.dim.b.boardId], text: keyDimensionLine(c, t, lang, w.part), detail: { view: 'keyDimensions' } }, dimOrder(c.n))
+    if (severity) add({ key: `keyDimension:${c.dim.id}`, kind: 'keyDimension', severity, partIds: [c.dim.a.boardId, c.dim.b.boardId], text: keyDimensionLine(c, t, tx, w.part), detail: { view: 'keyDimensions' } }, dimOrder(c.n))
   }
 
   // compensation (decision 0153): a key dimension whose compensating part is missing, does not count, is not marked,
@@ -580,10 +586,12 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // the installation check says it of its requirements, below
   for (const v of estimatedValues(project)) {
     if (!v.counts || v.kind === 'installation') continue
-    // where the value comes from, as its part or hardware item holds it (a citation: a quote, said as the resolver says one)
+    // where the value comes from, as its part or hardware item holds it (a citation: a quote, said as the resolver says
+    // one), at the place the one table names (utils/estimatedValues ESTIMATED_SOURCE)
     const board = v.kind === 'weight' ? boardOf.get(v.id) : undefined
     const item = v.kind === 'hardware' ? hardwareById(v.id, project.customHardware) : undefined
-    const source = board ? say('board', board, 'weightBasis.source') : item ? say('hardware', item, 'basis.source') : ''
+    const at = ESTIMATED_SOURCE[v.kind]
+    const source = board ? say('board', board, at.path) : item ? say('hardware', item, at.path) : ''
     const from = source ? t('findings.text.estimatedFrom', { source }) : t('findings.text.estimatedNoSource')
     if (v.kind === 'weight') {
       add({ key: `statics:weightEstimated:${v.id}`, kind: 'statics', severity: 'warning', certainty: 'unsure', partIds: [v.id],

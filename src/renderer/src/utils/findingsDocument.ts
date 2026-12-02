@@ -47,12 +47,13 @@ export const DEFAULT_FINDINGS_SETTINGS: FindingsSettings = { payloadKg: 20 }
  * says it, and counted). Missing: the resolver of `lang`. A part's name is said when the list first names the part, so
  * a print counts only what it names.
  */
-export function findingWords(project: Project, t: T, lang: 'de' | 'en', tx: Texts = textsOf(project, lang)): FindingWords {
+export function findingWords(project: Project, t: T, lang: 'de' | 'en', tx: Texts = textsOf(project, lang), heard?: FindingWords['heard']): FindingWords {
   const labels = partLabelsIn(project.assemblies, tx)
   const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const names = new Map<string, string>()
   const part = (id: string): string => {
-    let name = names.get(id)
+    // noting what each finding said (heard): a part's name is said again for each, so a finding notes it too
+    let name = heard ? undefined : names.get(id)
     if (name === undefined) {
       const b = boards.get(id)
       // part-name-ok: partTitle puts the label in front
@@ -61,7 +62,7 @@ export function findingWords(project: Project, t: T, lang: 'de' | 'en', tx: Text
     }
     return name
   }
-  return { t, lang, unit: project.displayUnit, part, tx }
+  return { t, lang, unit: project.displayUnit, part, tx, ...(heard ? { heard } : {}) }
 }
 
 /**

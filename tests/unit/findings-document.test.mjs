@@ -195,6 +195,9 @@ test('where a person stands with a finding is in no document: the window\'s list
   // the same findings said as a print says the texts (spec 13, decision 0434): picked by key from the list said for the
   // print, which has the window's keys
   assert.match(print, /const keys = new Set\(printed\.map\(\(f\) => f\.key\)\)/)
-  assert.match(print, /printHtml\(findingsHtml\(project, inPrint, inPrint\.findings\.filter\(\(f\) => keys\.has\(f\.key\)\), /)
+  // the page prints those findings and counts what they said, no more (decision 0446: each finding notes its texts)
+  assert.match(print, /const onPage = inPrint\.findings\.filter\(\(f\) => keys\.has\(f\.key\)\)/)
+  assert.match(print, /sayAgain\(onPage\.flatMap\(\(f\) => heard\.by\.get\(f\.key\) \?\? \[\]\), page\)/)
+  assert.match(print, /printHtml\(findingsHtml\(project, inPrint, onPage, /)
   assert.doesNotMatch(print, /states:|needsAttention|\bshown\b/)
 })
