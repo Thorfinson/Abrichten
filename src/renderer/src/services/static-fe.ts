@@ -4,7 +4,7 @@ import { solvePlaneStress, isotropicPlane, orthotropicPlane, type LineLoad, type
 import { buildLines, ELEMENTS_ALONG_LONGEST, MIN_ELEMENT_MM } from '../utils/fe/grid'
 import { alongSections, uprightSections, type LevelForce, type SpanForce } from '../utils/fe/sections'
 import { DEFLECTION_LIMITS, type DeflectionLimits } from './static-calc'
-import { grainDependent } from '../data/materials'
+import { grainDependent, timberValues } from '../data/materials'
 
 /*
  * The finite-element model of one board in the load simulation (services/static-sim.ts):
@@ -24,18 +24,12 @@ import { grainDependent } from '../data/materials'
 /** Material axes and strengths: mean E, characteristic strengths (data/materials.ts). */
 /** Poisson's ratio per category: wood-based panels and metal ≈ 0.3, stone 0.25, glass 0.22. */
 const POISSON: Record<MaterialCategory, number> = { solid_wood: 0.3, panel: 0.3, stone: 0.25, glass: 0.22, metal: 0.3 }
-/** Stiffness across the grain of solid wood that gives no value across: EN 338 gives E90,mean = E0,mean / 30. */
+/** Stiffness across the grain of solid wood that gives no value across: EN 338 gives E90,mean = E0,mean / 30 (softwood). */
 const CROSS_GRAIN_E_DIVISOR = 30
-/** Bending across the grain is tension perpendicular to it: f_t,90,k = 0.4 vs f_m,k = 24 (C24, EN 338). */
-const CROSS_GRAIN_STRENGTH_DIVISOR = 60
-/** Compression across the grain: f_c,90,k / f_c,0,k = 2.5 / 21 (C24, EN 338). */
-const CROSS_GRAIN_COMPRESSION_SHARE = 0.12
 /** Solid wood, major Poisson's ratio ν_LT (strain across per strain along the grain); typical 0.4–0.5. */
 const NU_ALONG_GRAIN = 0.4
 /** In-plane shear modulus of solid wood: G ≈ E0 / 16 (EN 338: C24 G = 690 = 11000 / 16). */
 const SHEAR_MODULUS_DIVISOR = 16
-/** Shear strength of solid wood: f_v,k ≈ f_m,k / 6 (EN 338: C24 f_v,k = 4.0). */
-const SHEAR_STRENGTH_DIVISOR = 6
 /** Node selection tolerance, mm (feature lines closer than 1.5 mm are merged). */
 const TOL = 1.6
 /**
@@ -188,9 +182,10 @@ interface InPlane {
  * Stiffness and strength in the plane spanned by world axes a and b (decision 0060). A material that is the same in
  * every direction (data/materials grainDependent: one value, as metal, stone, glass and most panels) is isotropic.
  * A direction-dependent one with its grain in that plane is orthotropic:
- *  - solid wood: E/30 and f/60 across the grain (EN 338, as before for a beam bent across its grain), or its own
- *    values across (Material.eModulAcross, bendingStrengthAcross); G = E/16, f_v = f/6, ν = 0.4 along the grain;
- *    in its plane 0.12 of the compressive strength across;
+ *  - solid wood: E/30 across the grain (EN 338), or its own value across (Material.eModulAcross); across the grain in
+ *    tension (a beam bent across its grain) and in compression, and in shear, the values of its class of EN 338, shear
+ *    with the crack factor, or the safe side of the table where its class is not known (data/materials timberValues,
+ *    decision 0399), or its own bending strength across (bendingStrengthAcross); G = E/16, ν = 0.4 along the grain;
  *  - any other material: its values across (a plywood across the face grain, an OSB along its minor axis), its
  *    Poisson's ratio along, G = √(E·E_across) / (2(1 + ν)), and a compressive strength across in the ratio of the
  *    bending strengths. With the same values both ways this is the isotropic material exactly.
@@ -208,12 +203,13 @@ function inPlane(mat: Material, grain: WorldAxis | undefined, a: WorldAxis, b: W
     return { orthotropic: false, wood: false, Ea: E, Eb: E, nuAB: nu, G: E / (2 * (1 + nu)), fa: along, fb: along, fv: fm }
   }
   if (mat.category === 'solid_wood') {
-    const fAcross = mat.bendingStrengthAcross ?? fm / CROSS_GRAIN_STRENGTH_DIVISOR
-    const across = { t: fAcross, c: bending ? fAcross : fc * CROSS_GRAIN_COMPRESSION_SHARE }
+    const tv = timberValues(mat)
+    const fAcross = mat.bendingStrengthAcross ?? tv.tensionAcross
+    const across = { t: fAcross, c: bending ? fAcross : tv.compressionAcross }
     const Eacross = mat.eModulAcross ?? E / CROSS_GRAIN_E_DIVISOR
     // the minor Poisson's ratio ν_TL = ν_LT · E_T / E_L (exactly as before with the EN 338 ratio)
     const nuMinor = mat.eModulAcross === undefined ? NU_ALONG_GRAIN / CROSS_GRAIN_E_DIVISOR : (NU_ALONG_GRAIN * Eacross) / E
-    const G = E / SHEAR_MODULUS_DIVISOR, fv = fm / SHEAR_STRENGTH_DIVISOR
+    const G = E / SHEAR_MODULUS_DIVISOR, fv = tv.shear
     return grain === a
       ? { orthotropic: true, wood: true, Ea: E, Eb: Eacross, nuAB: NU_ALONG_GRAIN, G, fa: along, fb: across, fv }
       : { orthotropic: true, wood: true, Ea: Eacross, Eb: E, nuAB: nuMinor, G, fa: across, fb: along, fv }
@@ -1186,7 +1182,7 @@ function loadNodes(loads: { from: string; a0: number; a1: number; b: number; F: 
 }
 
 /** How far beyond its contact timber pressed across the grain bears on each side, mm (EN 1995-1-1 6.1.5: l + 2 × 30 mm) */
-const BEARING_SPREAD_MM = 30
+export const BEARING_SPREAD_MM = 30
 
 /**
  * The bearing stress of each part resting on a standing board's top edge, as a utilisation at the top nodes it covers: what
@@ -1330,7 +1326,12 @@ function sectionUtilisation(
     const cuts = [...new Set([...xa, ...pieces.flatMap((f) => [f.a0, f.a1, (f.a0 + f.a1) / 2]), ...Array.from({ length: SECTION_CUTS + 1 }, (_, k) => (La * k) / SECTION_CUTS)])]
       .filter((x) => x >= 0 && x <= La).sort((p, q) => p - q)
     const sM = alongSections(cuts, La, [...pieces, ...reactions], weightN)
-    const sV = alongSections(cuts, La, [...sheared, ...reactions], weightN)
+    // and what a bearing carries goes in where it takes its load: between the nodes of one bearing there is no shear to read
+    const lumped = reactions.map((f) => {
+      const b = bearings.find((g) => f.a0 >= g.r0 - TOL && f.a0 <= g.r1 + TOL)
+      return b ? { a0: b.at, a1: b.at, F: f.F } : f
+    })
+    const sV = alongSections(cuts, La, [...sheared, ...lumped], weightN)
     const W = (t * H * H) / 6, A = t * H
     let k = 0
     for (let i = 0; i < na; i++) {

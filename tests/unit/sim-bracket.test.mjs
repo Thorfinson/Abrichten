@@ -91,8 +91,9 @@ test('0313: a seat block on two screws is carried in shear by its joint: ok, and
   assert.equal(block.bracket.screws, 2)
   assert.ok(Math.abs(block.bracket.kg - kgTo(block, 'post1')) < 0.1)
   assert.ok(block.bracket.leverMm > 25 && block.bracket.leverMm <= 50, `the load acts ${block.bracket.leverMm} mm off the face`)
-  // rated by the shear through it: τ = 1.5 V / A against f_v = f_m / 6 under a permanent load, and by the bearing on its top
-  const V = block.totalLoadN, shear = (1.5 * V) / (40 * 100) / ((24 * 0.6) / 6), bearing = kgTo(s.results.get('rail'), 'block') * 9.81 / (40 * 50) / (21 * 0.6)
+  // rated by the shear through it: τ = 1.5 V / A against k_cr · f_v,k of its class under a permanent load (spruce, C24:
+  // 0.67 × 4.0 × 0.6, decision 0399; it was f_m / 6 without k_cr, 0.048 where this is 0.072), and by the bearing on its top
+  const V = block.totalLoadN, shear = (1.5 * V) / (40 * 100) / (0.67 * 4.0 * 0.6), bearing = kgTo(s.results.get('rail'), 'block') * 9.81 / (40 * 50) / (21 * 0.6)
   assert.ok(Math.abs(block.uMax - Math.max(shear, bearing)) < 0.005, `${block.uMax} against shear ${shear}, bearing ${bearing}`)
   // its support: a joint whose strength is not checked
   assert.deepEqual(block.carriedBy.map((c) => [c.to, c.by, c.proof, c.basis]), [['post1', 'joint', 'assumed', 'joint']])

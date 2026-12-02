@@ -501,14 +501,14 @@ Every load is taken as permanent (EN 1995-1-1, service class 1: indoors, heated)
 
 | Material | Bending strength f_m,k (N/mm²) | E (N/mm²) | k_mod / k_def | Source of the strength |
 |---|---|---|---|---|
-| Beech (Buche) | 35 | 14000 | 0.6 / 0.6 | EN 338 D35 |
-| Oak (Eiche) | 30 | 12000 | 0.6 / 0.6 | EN 338 D30 |
+| Beech (Buche) | 35 | 12000 | 0.6 / 0.6 | EN 338 D35 |
+| Oak (Eiche) | 30 | 11000 | 0.6 / 0.6 | EN 338 D30 |
 | Spruce (Fichte) | 24 | 11000 | 0.6 / 0.6 | EN 338 C24 |
-| Birch (Birke) | 35 | 15000 | 0.6 / 0.6 | EN 338 D35, assumed |
-| Pine (Kiefer) | 24 | 12000 | 0.6 / 0.6 | EN 338 C24 |
+| Birch (Birke) | 35 | 12000 | 0.6 / 0.6 | EN 338 D35, assumed |
+| Pine (Kiefer) | 24 | 11000 | 0.6 / 0.6 | EN 338 C24 |
 | MDF, lacquered MDF | 20 | 2200 | 0.2 / 2.25 | EN 622-5, 12–19 mm |
 | Chipboard (Spanplatte) | 11 | 1600 | 0.3 / 2.25 | EN 312 P2, 13–20 mm |
-| HDF | 23 | 2700 | 0.3 / 2.25 | EN 622-5, 4–6 mm |
+| HDF | 23 | 2700 | 0.2 / 2.25 | EN 622-5, 4–6 mm (a dry-process board: k_mod of MDF.LA) |
 | Birch plywood (Multiplex Birke) | 40, across the face grain 34.1 | 10000, across 7452 | 0.6 / 0.8 | Handbook of Finnish Plywood, along the face grain, 15–21 mm; across: UPM declaration of performance UPM007CPR, 18 mm, 13 plies |
 | OSB | 16.4, across the major axis 8.2 | 4930, across 1980 | 0.4 / 1.5 | EN 12369-1 OSB/3, >10 to <18 mm, as in West Fraser's declaration of performance UKOSB3DoPv1 |
 | Oak or beech veneer plywood | 30 | 9000 / 10000 | 0.6 / 0.8 | EN 636 F30, assumed |
@@ -520,7 +520,7 @@ Every load is taken as permanent (EN 1995-1-1, service class 1: indoors, heated)
 
 Values across the grain are given only where a public source gives them ([decision 0060](../decisions-log/0060-values-along-and-across-the-grain.md)); the other materials have one value. A plywood's values change with its thickness and ply count: the catalogue takes 18 mm, and a thin plywood (UPM007CPR, 6.5 mm with 5 plies: 4270 and 18.5 across) is computed too stiff and too strong across. A project material can give its own values across ("E-modulus across the grain", "Bending strength across the grain" in the materials panel: both or neither, and "Grain" ticked).
 
-The solid-wood E values are mean values along the grain for clear wood (DIN 68364). Strengths are characteristic values (what 95 % of real boards reach), not laboratory means. Spruce weighs 420 kg/m³, the mean density of C24. A project material gets the k_mod and k_def of its category: solid wood 0.6 / 0.6, panels 0.3 / 2.25, stone, glass and metal 1 / 0. The materials panel has no field for them; a file may give them, and a value outside 0 < k_mod ≤ 1 or 0 ≤ k_def ≤ 10 is dropped (the load report says so).
+The solid-wood E values are the mean modulus along the grain of the EN 338 class whose strength they take, so that a catalogue wood is that class ([decision 0399](../decisions-log/0399-solid-wood-takes-the-values-of-its-en-338-class-and-shear-the-crack-factor.md)); clear wood is stiffer (beech 14000, birch 15000). Strengths are characteristic values (what 95 % of real boards reach), not laboratory means. Spruce weighs 420 kg/m³, the mean density of C24. A project material gets the k_mod and k_def of its category: solid wood 0.6 / 0.6, panels 0.3 / 2.25, stone, glass and metal 1 / 0. The materials panel has no field for them; a file may give them, and a value outside 0 < k_mod ≤ 1 or 0 ≤ k_def ≤ 10 is dropped (the load report says so).
 
 A new project material starts without density, E-modulus and bending strength, and is saved only with all three ([decision 0024](../decisions-log/0024-unknown-is-not-checked.md)): the check computes with no stand-in value. In a file, a missing or unusable value is kept as "not given" (0), and parts of that material are not checked. The list of default thicknesses is separated by ";"; a comma between digits is a decimal comma ("18,5; 22").
 
@@ -543,7 +543,7 @@ The unit tests check the plate model against textbook plate and beam results, th
 
 The grain direction is set in the properties card, along one of the two sides of the part's face. Whether the check uses it depends on the material ([decision 0060](../decisions-log/0060-values-along-and-across-the-grain.md)):
 
-- **Solid wood** always differs along and across the grain. Without values of its own across, it has E/30 and a strength of f/60 across the grain (in a standing board, 0.12 of its compressive strength for compression); its shear strength is f/6 and its shear modulus E/16. Its utilisation is the quadratic interaction of stress along the grain, across it and in shear (Norris).
+- **Solid wood** always differs along and across the grain. Without values of its own across, it has E/30 across the grain; its strength across the grain in tension and compression and its shear strength are those of its strength class of EN 338:2009 (a grade, or the class a catalogue wood is taken from), the shear strength with the crack factor k_cr = 0.67 of EN 1995-1-1 6.1.7; of a solid wood whose class is not known, the safe side of the table: f_v at most 4.0 and f_m / 6 below, f_t,90 at most 0.4 and f_m / 60 below, f_c,90 0.11 of f_c,0 ([decision 0399](../decisions-log/0399-solid-wood-takes-the-values-of-its-en-338-class-and-shear-the-crack-factor.md)). Its shear modulus is E/16. Its utilisation is the quadratic interaction of stress along the grain, across it and in shear (Norris).
 - **A material with values across the grain** that differ from those along (birch plywood, OSB, a project material with its own values) is computed with each set in its direction. Its shear modulus is √(E·E_across) / (2(1 + ν)), and each direction is held against its own strength: the stress across counts in proportion to the strength across.
 - **Every other material** has one value and is the same in every direction. Its grain direction changes nothing in the check.
 

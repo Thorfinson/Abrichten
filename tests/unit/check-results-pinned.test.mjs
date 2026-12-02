@@ -47,14 +47,14 @@ const statics = (p, payloadKg = 20) => { const { boards, options } = staticInput
 
 const PINNED = {
   // the statics changed on purpose with decisions 0397 (a joint's row of fasteners) and 0398 (a part bears at the middle of
-  // what it rests on), and a member's moment read where it peaks, before: 62151b257dbf498b, 92a6e863d83f21c4,
+  // what it rests on), a member's moment read where it peaks, and 0399 (solid wood's values of its class), before: 62151b257dbf498b, 92a6e863d83f21c4,
   // 2549f9527e9803ce, 12404f8e975feb38, 2680019982a18850
-  'statics small': 'b873105d7bc7e87f',
-  'statics large': 'b3d33c72c4139afd',
-  'statics large again': 'b3d33c72c4139afd',
-  'statics nudged': '9b543dfe68996abc',
-  'statics loose': 'dc93d36063700cc4',
-  'statics large, empty': 'ed01baf16bcee65a',
+  'statics small': 'c4c909288bd5c775',
+  'statics large': '2530b69ce86eba69',
+  'statics large again': '2530b69ce86eba69',
+  'statics nudged': '7c3247617c21048d',
+  'statics loose': '935fc22ef13bfdca',
+  'statics large, empty': '2a54ac8858b13165',
   // a build state has one field more, the parts that rest on a part not installed yet (decision 0339): empty in every
   // state of these models, and without it the fingerprints are those of before (3c12428ddf79f315, fd664b979fb0b189)
   'build states small': 'b6579ba551351548',
