@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### A glued pair sags as one (statics/section-sag)
+- **Battens lying side by side and glued along their length sag as one** ([decision 0436](docs/decisions-log/0436-a-lying-section-sags-as-one-its-parts-read-its-sag-where-they-are-joined.md)). Each read its own cells of the pair's plate. Where the load lay on one batten and the supports were under the other, the pair turned about its length, and the loaded batten read the drop of its outer edge as its sag. Invented: a twin glued beside a beam that rests on two posts read 1.07 mm, a warning against a stone limit of 1.03 mm, where the pair sags 0.91 mm (by hand 0.86 mm). Now each reads the pair's sag where they are joined, the mean across its width, and its own sag only where it reaches beyond the other. The same holds for a pair screwed closely side by side. **Reads better:** the batten away from the supports. **Reads a little worse:** its partner under them. In the published example two carrier pairs change: their twins 2.94 → 2.74 mm and 3.27 → 2.99 mm, their partners 2.67 → 2.74 mm and 2.88 → 2.99 mm, and no rating changes. Boards wide enough to bend across as a plate keep their own sag, and the strength stays each part's own.
+- Written down: the turn of such a pair about its length is not checked ([known defects](docs/known-defects.md) S73).
+- For other code: `sectionSag` in `services/static-fe.ts`.
+
 ### The structural check hands every load on and checks what bears it (statics/loads)
 From an audit of the structural check with invented models against hand calculations: loads that were handed on wrongly or not at all, and a bearing that was rated in two places only.
 - **A load that enters a part at the bottom of a notch is handed on** ([decision 0413](docs/decisions-log/0413-a-load-enters-a-part-where-it-touches-material-and-what-a-solution-hands-on-nowhere-never-reaches-the-floor.md)). A post with a rail laid into a notch at its top counted the rail but handed on its own weight only, so what it stood on was rated without the rail: battens under two such posts read ok at 1.6 % where they break at 187 %. **Parts under a notched part can now read much worse**, as they are. Load a part's calculation hands on nowhere is never sent to the floor in the load balance any more: it counts as not arriving, and the part says so.

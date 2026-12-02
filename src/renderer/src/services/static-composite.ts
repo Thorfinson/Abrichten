@@ -4,7 +4,8 @@
  * (decision 0166); a pair joined so is computed as one member instead: one finite-element model over the parts together,
  * each cell with the parts over it (services/static-fe StandingInput.parts, a plate over their outline for lying parts),
  * so the load is shared by stiffness and a glued pair one on the other is the deeper section it is. Each part is then
- * rated from its own cells of that model.
+ * rated from its own cells of that model; lying parts side by side that are beams across sag as one there, the mean over
+ * the section's width at each line along it (services/static-fe sectionSag, decision 0436).
  *
  * What makes one section, and why only this:
  *  - glued (with or without screws or nails), touching over the whole length of the shorter part: a glue line holds the
