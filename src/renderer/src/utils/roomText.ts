@@ -1,12 +1,19 @@
-import type { BoardCutout, Room, RoomValueRecord, Unit } from '../types/furniture'
+import type { Board, BoardCutout, Room, RoomValueRecord, Unit } from '../types/furniture'
 import type { CutoutCheck, RoomFinding, WallGap } from './roomChecks'
 import { largestTolerance, roomElementsById } from './roomModel'
+import { numberedCutouts } from './geometry'
+import type { Texts } from './texts'
 import { formatValue } from './units'
 
 /**
  * The words for the room (spec 07), the same in the HUD, the properties card, the room list and the outputs:
  * a value with how it is known ("1.200 mm (gemessen)", an open one "offen", never 0), a finding with both
  * names (the part with its label, the element by its name), a cutout's answer, a gap.
+ *
+ * The texts a person wrote — an element's name, a further zone's name, a cut-out's purpose — are said in the language of
+ * `tx` as running text says them (spec 13: with its tag where one stands in the other language, "†" where no person
+ * read it; a print's counted, utils/textMarks printTextsOf). Words without `tx` say them as the file holds them: a
+ * caller not converted to the resolver yet.
  */
 export type T = (key: string, values?: Record<string, unknown>) => string
 
@@ -17,6 +24,10 @@ export interface RoomWords {
   /** The part as the app names it: label and name (utils/partLabel partTitle) */
   part: (boardId: string) => string
   room: Room | undefined
+  /** The project's texts in the language of these words (hooks/useTexts, utils/textMarks printTextsOf) */
+  tx?: Texts
+  /** A part by its id, for the texts it holds (a cut-out's purpose) */
+  board?: (boardId: string) => Board | undefined
 }
 
 const FIELD_KEY: Record<string, string> = {
@@ -47,9 +58,20 @@ export function roomValueText(v: RoomValueRecord, w: Pick<RoomWords, 't' | 'unit
   return `${formatValue(v.value, w.unit, w.lang)}${at} (${w.t(`room.status.${v.status}`)})${life}`
 }
 
-/** An element by its name, or the id when the room does not have it */
-export function elementName(room: Room | undefined, id: string): string {
-  return roomElementsById(room).get(id)?.name ?? id
+/** An element by its name, or the id when the room does not have it: in the language of `tx`, else as the file holds it */
+export function elementName(room: Room | undefined, id: string, tx?: Texts): string {
+  const e = roomElementsById(room).get(id)
+  if (!e) return id
+  // text-ok: a caller that names no resolver reads the name as the file holds it (to be converted by its part)
+  return tx ? tx.print('roomElement', e, 'name') || e.name : e.name
+}
+
+/** A further zone of an element by its name (RoomFinding.zone, its place in keepFreeZones), in the language of `tx`;
+ *  the zone's name as the finding holds it without; "Freiraum 2" for one without a name */
+export function zoneName(f: Pick<RoomFinding, 'elementId' | 'zone' | 'zoneName'>, w: Pick<RoomWords, 't' | 'room' | 'tx'>): string {
+  const fallback = w.t('room.zone', { n: (f.zone ?? 0) + 2 })
+  const e = w.tx && f.zone !== undefined ? roomElementsById(w.room).get(f.elementId) : undefined
+  return (e && w.tx ? w.tx.print('roomElement', e, `keepFreeZones[${f.zone}].name`) : f.zoneName) || fallback
 }
 
 const openList = (open: string[] | undefined, t: T): string => (open ?? []).map((f) => roomFieldWord(f, t)).join(', ')
@@ -58,8 +80,8 @@ const openList = (open: string[] | undefined, t: T): string => (open ?? []).map(
 export function roomFindingText(f: RoomFinding, w: RoomWords): string {
   const mm = (n: number | undefined): string => formatValue(n ?? 0, w.unit, w.lang)
   // a further zone is named after the element ("Steckdose · Kabel", decision 0133)
-  const zone = f.zone === undefined ? '' : ` · ${f.zoneName ?? w.t('room.zone', { n: f.zone + 2 })}`
-  const element = elementName(w.room, f.elementId) + zone
+  const zone = f.zone === undefined ? '' : ` · ${zoneName(f, w)}`
+  const element = elementName(w.room, f.elementId, w.tx) + zone
   // the tolerance on the side the part is on, else the element's largest
   const found = roomElementsById(w.room).get(f.elementId)
   const tol = f.tol ?? (found ? largestTolerance(found) : 0)
@@ -67,9 +89,13 @@ export function roomFindingText(f: RoomFinding, w: RoomWords): string {
   return w.t(`room.finding.${f.kind}${suffix}`, { part: w.part(f.boardId), element, depth: mm(f.depth), gap: mm(f.gap), tol: mm(tol), open: openList(f.open, w.t) })
 }
 
-/** A cutout by its number, with its purpose when it has one */
-export function cutoutName(c: Pick<CutoutCheck, 'n' | 'purpose'>, t: T): string {
-  return c.purpose ? t('room.cutout.nameFor', { n: c.n, purpose: c.purpose }) : t('room.cutout.name', { n: c.n })
+/** A cutout by its number, with its purpose when it has one: in the language of the words' `tx` where they name the
+ *  part (`board`), else as the check holds it */
+export function cutoutName(c: Pick<CutoutCheck, 'n' | 'purpose'> & Partial<Pick<CutoutCheck, 'boardId'>>, t: T, w?: Pick<RoomWords, 'tx' | 'board'>): string {
+  const board = c.boardId && w?.board?.(c.boardId)
+  const cut = board ? numberedCutouts(board).find((x) => x.n === c.n)?.cut : undefined
+  const purpose = (board && cut && w?.tx ? w.tx.print('board', board, `cutouts[id:${cut.id}].purpose`) : '') || c.purpose
+  return purpose ? t('room.cutout.nameFor', { n: c.n, purpose }) : t('room.cutout.name', { n: c.n })
 }
 
 /** One cutout's answer: the element it frees and the parts directly behind it */
@@ -81,8 +107,8 @@ export function cutoutCheckText(c: CutoutCheck, w: RoomWords): string {
   const tol = owner ? largestTolerance(owner) : 0
   const key = c.rotated ? 'rotated' : c.state
   return w.t(`room.cutout.${key}`, {
-    cutout: `${w.part(c.boardId)}, ${cutoutName(c, w.t)}`,
-    element: c.elementId ? elementName(w.room, c.elementId) : '',
+    cutout: `${w.part(c.boardId)}, ${cutoutName(c, w.t, w)}`,
+    element: c.elementId ? elementName(w.room, c.elementId, w.tx) : '',
     id: c.elementId ?? '', parts, open: openList(c.open, w.t), tol: formatValue(tol, w.unit, w.lang)
   })
 }
@@ -90,7 +116,7 @@ export function cutoutCheckText(c: CutoutCheck, w: RoomWords): string {
 /** One gap of the selected part to a wall surface */
 export function wallGapText(g: WallGap, w: RoomWords): string {
   const side = g.side ? w.t(`cutout.edge.${g.side}`) : w.t('room.gap.noSide')
-  const element = elementName(w.room, g.elementId)
+  const element = elementName(w.room, g.elementId, w.tx)
   const mm = (n: number): string => formatValue(n, w.unit, w.lang)
   if (g.gap === null) return w.t('room.gap.unknown', { side, element, open: openList(g.open, w.t) })
   if (g.state === 'conflict') return w.t('room.gap.conflict', { side, element, depth: mm(-g.gap) })
@@ -100,10 +126,13 @@ export function wallGapText(g: WallGap, w: RoomWords): string {
 
 /**
  * What a cutout is for, as the cut list and the DXF print it: its purpose and the room element it frees
- * ("für Steckdose (Steckdose links)"); undefined when it names neither.
+ * ("für Steckdose (Steckdose links)"); undefined when it names neither. `say`: the print's texts and the part that holds
+ * the cut-out — then both are said in the print's language with their tags (spec 13); without it as the file holds them.
  */
-export function cutoutPurposeText(c: Pick<BoardCutout, 'purpose' | 'roomElementId'>, room: Room | undefined, t: T): string | undefined {
-  const element = c.roomElementId ? elementName(room, c.roomElementId) : undefined
-  const what = c.purpose && element && element !== c.purpose ? `${c.purpose} (${element})` : c.purpose || element
+export function cutoutPurposeText(c: Pick<BoardCutout, 'purpose' | 'roomElementId'> & Partial<Pick<BoardCutout, 'id'>>, room: Room | undefined, t: T, say?: { tx: Texts; board: Board }): string | undefined {
+  const element = c.roomElementId ? elementName(room, c.roomElementId, say?.tx) : undefined
+  // text-ok: without the print's texts the purpose as the file holds it (a caller not converted yet)
+  const purpose = (say && c.id && c.purpose ? say.tx.print('board', say.board, `cutouts[id:${c.id}].purpose`) : '') || c.purpose
+  const what = purpose && element && element !== purpose ? `${purpose} (${element})` : purpose || element
   return what ? t('room.purpose.print', { what }) : undefined
 }
