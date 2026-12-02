@@ -8,7 +8,8 @@
 //    not written, both files byte-identical;
 //  - the main process reads the file beside the held project file ('none', 'same', 'file') and writes it only
 //    over the version read;
-//  - --show prints the view an AI assistant gets.
+//  - --show prints the view an AI assistant gets;
+//  - --texts lists what is to be translated, and the filled-in listing comes back through translateEntry (decision 0423).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'

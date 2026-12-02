@@ -272,5 +272,6 @@ test('the door is said by the code path: the window says "window", the script sa
   assert.equal(sync.match(/windowContext\(/g).length, 1, 'with that one context')
   assert.match(script, /const ctx = \{.*\bvia: 'script' \}/, 'the script names its door where it builds the context')
   assert.equal(script.match(/\bvia: '/g).length, 1, 'and nowhere takes one from a request')
-  assert.match(script, /\['expectedSha256', 'agent', 'by', 'at', 'payloadKg', 'actions'\]/, 'the request\'s fields: no door among them')
+  // (the language the texts of new entries are in, decision 0423, is a request's to say: it is no door)
+  assert.match(script, /\['expectedSha256', 'agent', 'by', 'at', 'payloadKg', 'writtenIn', 'actions'\]/, 'the request\'s fields: no door among them')
 })
