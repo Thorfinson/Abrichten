@@ -1,6 +1,6 @@
 # 0309. A part turned at an angle touches by its real box, and is not rated from its bounding box
 
-- **Status:** Accepted, 2026-11-30
+- **Status:** Accepted, 2026-11-30. Superseded in part by [0411](0411-a-part-that-does-not-bend-shares-its-load-by-statics-and-an-appliance-placeholder-has-a-row-of-its-own.md): its load goes on to the parts it touches by statics, not by their contact areas, acting where the part really is; where statics does not hold it on its contacts, it is held as it is and unsure.
 - **Code:** `utils/orientedBox.ts` (`orientedBox`, `turnedAtAngle`, `boxGap`, `turnedGap`, `clipToBox`); `services/static-turned.ts` (`realContacts`); `services/static-sim.ts` (the gap in `findSupports` and `applyJoints`, the turned part in `solveMember`, `notChecked` reason `turned`, the unsure note `schief` on what rests on it); the words `services/contactText.ts` (`notCheckedText`, `unsureText`)
 - **Guard:** `tests/unit/sim-turned.test.mjs`, `tests/unit/sim-loadpath.test.mjs`, `tests/unit/sim-spec10.test.mjs` (S48, still open)
 
