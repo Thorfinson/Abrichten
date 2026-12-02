@@ -4,6 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { stepIsEmpty, type AssemblyPlan } from '../../utils/assemblySteps'
 import type { InsertWay } from '../../utils/insertionPaths'
 import { partRefs, shortPartName } from '../../utils/partRef'
+import { useTexts } from '../../hooks/useTexts'
 import type { Project } from '../../types/furniture'
 import { CHECK_CLASS, FIELD_SM_CLASS } from '../ui/Dialog'
 import { PartRef } from '../ui/PartRef'
@@ -57,11 +58,12 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
   onOpen: (id: string) => void
 }) {
   const { t } = useTranslation()
+  const tx = useTexts()
   // the row whose menu is open: one at a time
   const [menu, setMenu] = useState<string | null>(null)
   const current = plan.steps[index]
   if (!current) return null
-  const refs = partRefs(project.assemblies)
+  const refs = partRefs(project.assemblies, tx)
   const ids = current.boards.map((p) => p.board.id)
   const isChecked = new Set(checked)
   const all = ids.length > 0 && ids.every((id) => isChecked.has(id))

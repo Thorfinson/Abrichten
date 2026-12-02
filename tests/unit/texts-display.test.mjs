@@ -1,6 +1,10 @@
 // Every text in German and English, as the window shows it and a print says it (spec 13; decisions 0420, 0431): the
 // display primitives on the one rule of utils/texts.ts. Known answers on an invented shelf "Musterregal", its texts
 // written in German, some of them in English beside them:
+//  - a part's chip and label through the resolver (utils/partRef, utils/partLabel): the label's word follows the
+//    language and the number stays ("Regal 2" / "Shelf 2"); a name without English stands in German, with its tag
+//    where it is plain text; the order of a list is the same in both languages; a project that states no language
+//    reads as before;
 //  - the marks of a text (utils/textMarks): one per state — not translated, older, both changed, not read, the
 //    translation of a quote —, each in its colour; the plain form with its tag and "†";
 //  - a print in one language: its tags [DE]/[EN] and "†", counted once per text, its head line and foot note in the
@@ -17,6 +21,8 @@ globalThis.document ??= { querySelector: () => null }
 globalThis.window ??= { location: { search: '' }, document: globalThis.document, addEventListener() {}, removeEventListener() {} }
 
 const { textHash, textsOf, printText, printedText, TEXT_LANGS } = await app('renderer/src/utils/texts.ts')
+const { partRefs, sortedPartIds } = await app('renderer/src/utils/partRef.ts')
+const { partLabel, partLabelsIn, shortNameIn, doubledWords, doubledWordsIn } = await app('renderer/src/utils/partLabel.ts')
 const M = await app('renderer/src/utils/textMarks.ts')
 const { STATE_CLASSES, knownClass } = await app('renderer/src/utils/stateColors.ts')
 const { useProjectStore } = await app('renderer/src/store/useProjectStore.ts')
@@ -69,6 +75,43 @@ const P = musterregal()
 const A = P.assemblies
 const b = (id) => A.flatMap((a) => a.boards).find((x) => x.id === id)
 const draw = (el) => renderToStaticMarkup(el)
+
+// ── A part's chip and label ──────────────────────────────────────────────────────
+
+test('a part\'s label follows the language and keeps its number; a name without English stands in German with its tag', () => {
+  const inDe = partRefs(A, textsOf(P, 'de')), inEn = partRefs(A, textsOf(P, 'en'))
+  assert.equal(inDe.get('b1').label, 'Regal 1')
+  assert.equal(inEn.get('b1').label, 'Shelf 1', 'the short word in English')
+  assert.equal(inEn.get('k1').label, 'Chest 1', 'no English short word: the first word of the English name')
+  assert.equal(inEn.get('u1').label, 'Unterbau 1', 'no English at all: the word as stored, with no tag (it is written on the part)')
+  assert.equal(inEn.get('b1').title, 'Shelf 1 Side left')
+  assert.equal(inDe.get('b1').title, 'Regal 1 Seite links')
+  assert.equal(inEn.get('b3').name, 'Rückwand')
+  assert.equal(inEn.get('b3').title, 'Shelf 3 Rückwand [DE]', 'plain text: the other language with its tag')
+  assert.equal(inEn.get('b2').title, 'Shelf 2 Bottom†', 'what a script wrote and no person read carries "†"')
+  assert.equal(inEn.get('b3').shown.own, false)
+  assert.equal(partRefs(A, textsOf(P, 'en')), inEn, 'worked out once per version of the parts and language')
+  assert.notEqual(inDe, inEn)
+  // the order of a list is the fields' order: the same in both languages
+  assert.deepEqual(sortedPartIds(A, ['k1', 'b3', 'u1', 'b1', 'f1']), ['k1', 'b1', 'b3', 'f1', 'u1'])
+})
+
+test('labels in a language, and the short words two assemblies share in that language only', () => {
+  const en = textsOf(P, 'en')
+  assert.deepEqual([...partLabelsIn(A, en)].slice(0, 3), [['b1', 'Shelf 1'], ['b2', 'Shelf 2'], ['b3', 'Shelf 3']])
+  assert.equal(shortNameIn(A[3], en), 'Shelf')
+  assert.equal(shortNameIn(A[0], textsOf(P, 'de')), 'Regal')
+  assert.deepEqual(doubledWords(A), [], 'in German "Regal" and "Regalfach" differ')
+  assert.deepEqual(doubledWordsIn(A, en), ['Shelf'], 'in English both are "Shelf"')
+})
+
+test('a project that states no language for its texts reads as before: stored labels and names, no tags', () => {
+  const plain = musterregal(null)
+  const refs = partRefs(plain.assemblies, textsOf(plain, 'en'))
+  assert.equal(refs.get('b1').label, partLabel(plain.assemblies[0], plain.assemblies[0].boards[0]))
+  assert.equal(refs.get('b1').title, 'Regal 1 Seite links')
+  assert.equal(refs.get('b3').title, 'Regal 3 Rückwand')
+})
 
 // ── The marks of a text ──────────────────────────────────────────────────────────
 

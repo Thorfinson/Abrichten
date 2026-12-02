@@ -90,8 +90,9 @@ test('the numbers are the step view\'s alone, they are the cutting list\'s label
   ])
   const picture = await readFile(`${root}/components/views3d/StepPicture3D.tsx`, 'utf8')
   // the number is the one the cutting list and the print call the part by, with the part's name on hover: taken from
-  // the one place a reference to a part takes it from (utils/partRef), so it is the number of the step panel's chip
-  assert.match(picture, /const refs = partRefs\(assemblies\)/)
+  // the one place a reference to a part takes it from (utils/partRef), so it is the number of the step panel's chip, in
+  // the window's language (spec 13)
+  assert.match(picture, /const refs = partRefs\(assemblies, tx\)/)
   assert.match(picture, /text: ref\.label, hint: ref\.title/)
   assert.doesNotMatch(picture, /\bpartLabel\(|\bpartTitle\(/, 'no label made beside utils/partRef')
   // a click selects, as a click on the part does (with Ctrl it adds to the selection)

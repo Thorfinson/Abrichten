@@ -1,5 +1,6 @@
 import type { Assembly, Board } from '../types/furniture'
 import { treeOrder } from './assemblyTree'
+import type { Texts } from './texts'
 
 /*
  * Part labels for the workshop: the assembly's short word plus the part's number
@@ -34,16 +35,48 @@ export function cleanShortName(v: unknown, max = MAX_SHORT_NAME): string {
 export const defaultShortName = (name: string): string =>
   (name.replace(CONTROL_CHARS, ' ').split(/\s+/).find(Boolean) ?? '').trim()
 
-/** The assembly's short word: set by the user, else the first word of its name. */
+/** The assembly's short word as the file holds it: set by the user, else the first word of its name — in the language
+ *  its fields are written in. For what is kept as it is (a release's record, the order of a list: the same in both
+ *  languages); a label a person reads takes shortNameIn. */
 export const shortNameOf = (a: Pick<Assembly, 'name' | 'shortName'>): string =>
+  // text-ok: the stored word, in the fields' language: records and sort keys, and the stand-in of shortNameIn
   cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) || defaultShortName(a.name)
 
 /** A usable part number: a whole number from 1 to 99 999. */
 export const isPartNo = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 99_999
 
-/** "Regal 2"; a part without a number yet shows "Regal –". */
+/** "Regal 2"; a part without a number yet shows "Regal –". The label as the file holds it (shortNameOf); a label a
+ *  person reads takes partLabelIn. */
 export const partLabel = (a: Pick<Assembly, 'name' | 'shortName'>, b: Pick<Board, 'partNo'>): string =>
   `${shortNameOf(a)} ${isPartNo(b.partNo) ? b.partNo : '–'}`
+
+/**
+ * The assembly's short word in a language (spec 13, the owner's word; decision 0431): the word follows the language,
+ * the number stays — "Regal 2" / "Shelf 2". Its short word in that language; else the first word of its name in that
+ * language; else the word as stored (the other language's: a label carries no tag, it is written on the part). A
+ * project that states no language for its texts: the stored word, as before.
+ */
+export function shortNameIn(a: Assembly, tx: Texts): string {
+  const short = tx.shown('assembly', a, 'shortName')
+  if (short.own && short.text) return cleanShortName(short.text, MAX_STORED_SHORT_NAME)
+  const name = tx.shown('assembly', a, 'name')
+  return (name.own && defaultShortName(name.text)) || shortNameOf(a)
+}
+
+/** "Shelf 2": a part's label in the resolver's language (shortNameIn); the number is the same in both */
+export const partLabelIn = (a: Assembly, b: Pick<Board, 'partNo'>, tx: Texts): string =>
+  `${shortNameIn(a, tx)} ${isPartNo(b.partNo) ? b.partNo : '–'}`
+
+/** The label of every numbered part in the resolver's language, by board id (as partLabels) */
+export function partLabelsIn(assemblies: Assembly[], tx: Texts): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const a of assemblies) {
+    if (!a.boards.some((b) => isPartNo(b.partNo))) continue
+    const word = shortNameIn(a, tx)
+    for (const b of a.boards) if (isPartNo(b.partNo)) out.set(b.id, `${word} ${b.partNo}`)
+  }
+  return out
+}
 
 /**
  * How a part is named in running text, options and tooltips: label and name,
@@ -155,25 +188,29 @@ export function renumberParts(assemblies: Assembly[]): Assembly[] {
 }
 
 /** The short words, as shown, that more than one of these assemblies with parts uses (doubledShortNames):
- *  the lists and prints name them, since their labels are not unique. */
-export function doubledWords(assemblies: Assembly[]): string[] {
-  const doubled = doubledShortNames(assemblies)
+ *  the lists and prints name them, since their labels are not unique. As the file holds them; in a language: doubledWordsIn. */
+export function doubledWords(assemblies: Assembly[], word: (a: Assembly) => string = shortNameOf): string[] {
+  const doubled = doubledShortNames(assemblies, word)
   const out: string[] = []
   for (const a of assemblies) {
-    const w = shortNameOf(a)
+    const w = word(a)
     const key = w.toLocaleLowerCase('de')
     if (a.boards.length && doubled.has(key) && !out.some((o) => o.toLocaleLowerCase('de') === key)) out.push(w)
   }
   return out
 }
 
+/** The short words in the resolver's language that more than one of these assemblies with parts uses: two
+ *  assemblies may share a word in one language and not in the other */
+export const doubledWordsIn = (assemblies: Assembly[], tx: Texts): string[] => doubledWords(assemblies, (a) => shortNameIn(a, tx))
+
 /** Short words (lower case) that more than one assembly with parts uses: their labels would be ambiguous. */
-export function doubledShortNames(assemblies: Assembly[]): Set<string> {
+export function doubledShortNames(assemblies: Assembly[], word: (a: Assembly) => string = shortNameOf): Set<string> {
   const seen = new Set<string>()
   const doubled = new Set<string>()
   for (const a of assemblies) {
     if (a.boards.length === 0) continue
-    const key = shortNameOf(a).toLocaleLowerCase('de')
+    const key = word(a).toLocaleLowerCase('de')
     if (seen.has(key)) doubled.add(key)
     seen.add(key)
   }
