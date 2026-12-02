@@ -6,14 +6,14 @@ This folder is produced by `node scripts/publish-example.mjs` and is never edite
 
 | File | What it is | SHA-256 |
 |---|---|---|
-| `example-kitchen.abrichten.json` | the project file, byte for byte as it was read | `fa8dc367a01b3af4ebb030405795f9c6a5648ab6ff9e0cbbc16f3cf5830570cd` |
-| `example-kitchen.abrichten.entwurf.json` | the entries beside it (decisions, requirements, questions, findings), without provenance | `50d977029d9e0f84b69e6df5df879087641ae2f8157d1fd43ba51b28a186c742` |
-| `decisions-log.md` | the entries as a page to read, without provenance (de) | `dd85a3713fd47e2647c5cd4770079ed5f72f39abecb0d5b695cc8fa640a34e59` |
+| `example-kitchen.abrichten.json` | the project file, byte for byte as it was read | `4490ef4a79c8ed35940b196ba5b703a5a1659996af79edbb68c22e5cbac21609` |
+| `example-kitchen.abrichten.entwurf.json` | the entries beside it (decisions, requirements, questions, findings), without provenance | `9e7fed5ba0b2a375fe04ff451e526bd536b2d8962de7ab0bda033a58de83d6e4` |
+| `decisions-log.md` | the entries as a page to read, without provenance (de) | `4c81f1857d7c586a72a00320d37c230e6911670683605e39688b5a38693a9725` |
 
 Made from:
 
-- the project file with SHA-256 `fa8dc367a01b3af4ebb030405795f9c6a5648ab6ff9e0cbbc16f3cf5830570cd`
-- the entries file with SHA-256 `d0f5954cf7d3528d22c9501eac64cfbb55b67a5219ddfc6d5ef14a7957892f9e`, as it was before its provenance was left out
+- the project file with SHA-256 `4490ef4a79c8ed35940b196ba5b703a5a1659996af79edbb68c22e5cbac21609`
+- the entries file with SHA-256 `7f7d637c9222c50fad7f52c230ddf0be650e2a55f3f73c64c73c19862e5a044b`, as it was before its provenance was left out
 - by Abrichten 1.0.0
 
 What counts as provenance is one rule of the app: `docs/dev/design-module-format.md`, section "Without provenance", in the repository of Abrichten.
