@@ -8,6 +8,8 @@ import { SEVERITY_STATE, type Finding, type FindingKind } from '../../utils/find
 import { crossCheckCounts, crossCheckSettingsOf, crossCheckSettingsText } from '../../utils/outputCrossCheck'
 import { releaseCardState } from './releaseCard'
 import { dxfDocument, dxfFileName } from '../../utils/dxfDocument'
+import { releaseMarkOf } from '../../utils/releaseText'
+import { outputLang, outputT } from './outputWords'
 import { currentRowSettings } from '../../utils/drillingRows'
 import { exportFile } from '../../services/exportFile'
 import { useReleaseMark } from '../release/ReleaseMark'
@@ -91,9 +93,12 @@ export function ManufacturingColumn() {
   /** The state of the worst of them: the colour of an output's dot */
   const worst = (list: Finding[]): UiState => list.map((f) => SEVERITY_STATE[f.severity]).reduce((a, b) => (STATE_RANK[b] < STATE_RANK[a] ? b : a))
   const exportDxf = (): void => {
-    // the same builder and settings as the cut list's "Export DXF" (utils/dxfDocument): the same bytes
-    const file = dxfFileName(project, 'cutList', { t, release: mark })
-    void exportFile(dxfDocument(project, { t, lang, release: mark, rows: currentRowSettings() }), file, 'application/dxf')
+    // the same builder and settings as the cut list's "Export DXF" (utils/dxfDocument): the same bytes, in the outputs'
+    // language as every output (spec 13, decision 0433), with the release mark in its words
+    const dxfLang = outputLang(lang), dxfT = outputT(dxfLang)
+    const dxfMark = releaseMarkOf(project, dxfT, dxfLang)
+    const file = dxfFileName(project, 'cutList', { t: dxfT, release: dxfMark })
+    void exportFile(dxfDocument(project, { t: dxfT, lang: dxfLang, release: dxfMark, rows: currentRowSettings() }), file, 'application/dxf')
       .then((done) => { if (done) setExported(file) })
   }
   // the outputs of the one list, in its order: one with a panel opens it (docked here), the one without — the DXF —
