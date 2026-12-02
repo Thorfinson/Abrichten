@@ -235,15 +235,17 @@ test('6. joints across air whose parts are of an unknown material: the parts are
   assert.match(ctx, /joint of type screw across 3\.0 mm of air/)
 })
 
-// Today: an appliance placeholder gets no result row, and what is said of air is said on rows. A joint across air between
-// two placeholders is said nowhere; between a placeholder and a rated part, on the rated part's row only.
-test('6. a joint across air between two appliance placeholders is said, though neither gets a row', { todo: 'open, S57: air is reported on result rows only' }, () => {
+// Fixed (S57, decision 0411): an appliance placeholder has a row of its own, not rated, and what is said of air is said
+// there. Before, it had none, and a joint across air between two placeholders was said nowhere.
+test('6. a joint across air between two appliance placeholders is said on their rows', () => {
   // two placeholders standing on the floor side by side, 3 mm apart, with a screw joint between them
   const body = (id, x) => board(id, 500, 300, 500, [x, 0, 0], { materialId: 'stahl', role: 'appliance', weightKg: 20 })
   const s = run([body('ofen', 0), body('spueler', 503)], [joint('spueler', 'ofen')])
-  assert.equal(s.results.has('ofen') || s.results.has('spueler'), false, 'placeholders that stand get no row')
-  const said = JSON.stringify([...s.results.values()].map((r) => r.air ?? [])) + JSON.stringify(s.contacts) + JSON.stringify(s.airWithoutRow ?? [])
-  assert.match(said, /spueler|ofen/)
+  for (const [id, other] of [['ofen', 'spueler'], ['spueler', 'ofen']]) {
+    const r = s.results.get(id)
+    assert.equal(r.appliance, true, id)
+    assert.deepEqual((r.air ?? []).map((a) => [a.kind, a.by, a.mm]), [['joint', other, 3]], id)
+  }
 })
 
 // ── 7. A joint without a place, joints without ids ──────────────────────────────────────────────────────────────

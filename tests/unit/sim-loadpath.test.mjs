@@ -230,7 +230,12 @@ test('appliance placeholders (thick steel / glass bodies) are not rated and weig
   const oven = board('oven', 600, 850, 600, [0, 0, 0], { materialId: 'stahl' })
   const shelfOnOven = board('onOven', 600, 19, 600, [0, 850, 0])
   const sim = run([oven, shelfOnOven], 0)
-  assert.equal(sim.results.has('oven'), false)
+  // its row is not rated: it says that it is an appliance and where its weight goes (decision 0411; before, it had none)
+  const row = sim.results.get('oven')
+  assert.equal(row.appliance, true)
+  assert.equal(row.model, 'none')
+  assert.equal(row.uMax, 0)
+  assert.deepEqual(row.carriedBy.map((c) => [c.to, c.by]), [[null, 'floor']])
   // a steel sheet stays a rated part
   const sheet = board('sheet', 600, 2, 300, [0, 0, 0], { materialId: 'stahl' })
   assert.equal(run([sheet]).results.has('sheet'), true)

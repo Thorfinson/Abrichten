@@ -259,9 +259,10 @@ test('an appliance resting only on air does not lose its weight silently: it is 
   const r = sim.results.get('oven')
   assert.equal(r.status, 'unsupported')
   assert.deepEqual(r.air.map((a) => [a.kind, a.mm, a.by]), [['below', 2, 'shelf']])
-  // an appliance standing on it is not rated and hands its weight on, as before
+  // an appliance standing on it is not rated and hands its weight on, as before; its row says so (decision 0411)
   const on = run([...sides, shelf, { ...oven, position: { x: 2, y: 418, z: 0 } }], { payloadKg: 0 })
-  assert.equal(on.results.get('oven'), undefined)
+  assert.equal(on.results.get('oven').appliance, true)
+  assert.equal(on.results.get('oven').status, 'ok')
   assert.ok(on.results.get('shelf').totalLoadN > r.totalLoadN * 0 + 300, 'the shelf carries the oven')
 })
 

@@ -11,7 +11,7 @@ import { PartName } from '../ui/PartName'
 import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { GRAVITY, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -214,6 +214,8 @@ function useStaticWords(sim: StaticSimulation) {
       add('pl', r.pinLoad.kg > r.pinLoad.capacityKg ? 'critical' : null, 'text-chrome-muted', 'static-pin-load', t('sim.pinLoadNote', { kg: mmText(r.pinLoad.kg), cap: mmText(r.pinLoad.capacityKg) }))
     }
     if (r.notChecked) add('nc', 'notChecked', '', 'static-not-checked', notCheckedText(r, tr))
+    // an appliance placeholder: not rated itself, asked whether its supports hold it (decision 0411)
+    if (r.appliance && r.status !== 'unsupported') add('ap', null, 'text-chrome-muted', 'static-appliance', t('sim.applianceNote'))
     // why it has no support, and where a load ends with the chain to it (decision 0164): the rating says the state
     if (r.unsupported && r.status === 'unsupported') add('us', null, 'text-chrome-secondary', 'static-unsupported-why', unsupportedText(r, tr, title), { 'data-why': r.unsupported })
     // its load does not reach the floor: it fails (utils/staticLevels staticAnswer), so critical
@@ -237,6 +239,9 @@ function useStaticWords(sim: StaticSimulation) {
     if (r.section) add('se', null, 'text-chrome-muted', 'static-section', sectionText(r, tr, title))
     // lies on the parts below over its whole face: pressed, not bent (decision 0306); a pressure not checked is not known
     if (r.bearing && r.status !== 'notChecked') add('be', r.bearing.strength ? null : 'unknown', 'text-chrome-muted', 'static-bearing', bearingText(r, tr, title))
+    // a standing part presses it across its plane, and that bearing governs its rating (decision 0412)
+    const pressed = pressedText(r, tr, title)
+    if (pressed) add('pr', null, 'text-chrome-muted', 'static-pressed', pressed)
     return out
   }
   const notes = (r: BoardStatic): ReactNode => noteList(r).map((n) => n.el)
@@ -336,7 +341,8 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
 
   const close = (): void => setShowStaticSummary(false)
   const num = (v: number, digits = 1): string => formatPlain(v, lang, { digits, minDigits: digits })
-  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
+  // an appliance placeholder is not rated itself (decision 0411): no utilisation, no place
+  const rated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked' && !r.appliance
   // Where it is used most, on the board's face from its min corner: x / z on a lying
   // board (left, back), along / height on a standing one
   const location = (r: BoardStatic): string => {
@@ -707,7 +713,7 @@ function PathLevel({ sim, boardId, w }: { sim: StaticSimulation; boardId: string
 function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Words }) {
   const { t, lang, tr, title, mmText } = w
   const kg = (v: number): string => kgText(v, lang)
-  const rated = r.status !== 'unsupported' && r.status !== 'notChecked'
+  const rated = r.status !== 'unsupported' && r.status !== 'notChecked' && !r.appliance
   const to = useMemo(() => loadChain(sim, r.boardId).links[0]?.to ?? [], [sim, r.boardId])
   const contacts = w.contactsOf.get(r.boardId) ?? []
   const numbers: [string, string][] = [

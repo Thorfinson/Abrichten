@@ -35,6 +35,70 @@ export function orthotropicPlane(Ea: number, Eb: number, nuAB: number, G: number
 /** A downward force F (N) spread along [a0, a1] at height b (a point when a0 = a1). */
 export interface LineLoad { a0: number; a1: number; b: number; F: number }
 
+/**
+ * One piece of a line or point load in the cell (i, j) where it enters material: its share of the load (its length `len` of
+ * all the pieces' `of`, taken as F · len / of, as the shares were always taken), where it lies along the cell (s0 to s1, the
+ * same for a point) and its height in the cell (eta: −1 the cell's bottom edge, 1 its top edge).
+ */
+export interface LoadPiece { i: number; j: number; eta: number; s0: number; s1: number; share: number; len: number; of: number }
+
+/**
+ * Where a line or point load enters the board's material (loadPieces): the cells along it at its height, each with its
+ * share by length. A load at the height of a hole enters the material under it in that column, on that cell's top edge: a
+ * rail laid into a notch at the top of a post bears on the notch's bottom, whether its line is the bottom's grid line or lies
+ * a little above it. A load with no material under it in any of its columns enters the nearest material as a point. The
+ * shares add up to 1: the whole load is always on the board. Before, the pieces over a notch were dropped, and a post that
+ * carried a rail in its notch handed on its own weight only (C1 of the audit of 2 Dec 2026).
+ */
+export function loadPieces(g: GridSpec, l: LineLoad): LoadPiece[] {
+  const { xa, xb, cells } = g
+  const na = xa.length, nb = xb.length
+  const La = xa[na - 1], Lb = xb[nb - 1]
+  const a0 = Math.min(La, Math.max(0, Math.min(l.a0, l.a1))), a1 = Math.min(La, Math.max(0, Math.max(l.a0, l.a1)))
+  const y = Math.min(Lb, Math.max(0, l.b))
+  const j = locate(xb, y)
+  const eta = (2 * (y - xb[j])) / (xb[j + 1] - xb[j]) - 1
+  const solid = (i: number, k: number): boolean => cells[k * (na - 1) + i] === 1
+  // the row of column i where the load enters material: its own row, else the first cell with material under it, at its top
+  const entry = (i: number): { j: number; eta: number } | null => {
+    if (solid(i, j)) return { j, eta }
+    for (let k = j - 1; k >= 0; k--) if (solid(i, k)) return { j: k, eta: 1 }
+    return null
+  }
+  if (a1 - a0 < 1e-9) {
+    const i = locate(xa, a0)
+    // a point on the line between two columns belongs to both: the one with material at its height, else under it
+    const cols = Math.abs(a0 - xa[i]) < 1e-9 && i > 0 ? [i, i - 1] : [i]
+    for (const c of [...cols.filter((k) => solid(k, j)), ...cols]) {
+      const e = entry(c)
+      if (e) return [{ i: c, j: e.j, eta: e.eta, s0: a0, s1: a0, share: 1, len: 1, of: 1 }]
+    }
+  } else {
+    const pieces: LoadPiece[] = []
+    for (let i = 0; i < na - 1; i++) {
+      if (!(xa[i + 1] > a0 && xa[i] < a1)) continue
+      const e = entry(i)
+      if (!e) continue
+      const s0 = Math.max(a0, xa[i]), s1 = Math.min(a1, xa[i + 1])
+      pieces.push({ i, j: e.j, eta: e.eta, s0, s1, share: 0, len: s1 - s0, of: 0 })
+    }
+    const sum = pieces.reduce((s, p) => s + p.len, 0)
+    if (sum > 0) return pieces.map((p) => ({ ...p, share: p.len / sum, of: sum }))
+  }
+  // no material under it in its columns: the nearest material takes it, as a point at the closest place of the closest cell
+  let best: (LoadPiece & { d: number }) | null = null
+  const am = (a0 + a1) / 2
+  for (let k = 0; k < nb - 1; k++) {
+    for (let i = 0; i < na - 1; i++) {
+      if (!solid(i, k)) continue
+      const pa = Math.min(xa[i + 1], Math.max(xa[i], am)), pb = Math.min(xb[k + 1], Math.max(xb[k], y))
+      const d = Math.hypot(pa - am, pb - y)
+      if (!best || d < best.d) best = { i, j: k, eta: (2 * (pb - xb[k])) / (xb[k + 1] - xb[k]) - 1, s0: pa, s1: pa, share: 1, len: 1, of: 1, d }
+    }
+  }
+  return best ? [{ i: best.i, j: best.j, eta: best.eta, s0: best.s0, s1: best.s1, share: 1, len: 1, of: 1 }] : []
+}
+
 /** Nodes held vertically (v = 0); a unilateral support only pushes up. */
 export interface PlaneSupport {
   nodes: number[]
@@ -242,34 +306,20 @@ export function solvePlaneStress(input: PlaneInput): PlaneResult | null {
       }
     }
   }
-  // Line and point loads: bilinear shape functions along the line at height b
+  // Line and point loads: bilinear shape functions along the line at height b, every newton of each on the board
   for (const l of input.loads) {
     if (l.F === 0) continue
     total += Math.abs(l.F)
-    const La = xa[na - 1], Lb = xb[nb - 1]
-    const a0 = Math.min(La, Math.max(0, Math.min(l.a0, l.a1))), a1 = Math.min(La, Math.max(0, Math.max(l.a0, l.a1)))
-    const y = Math.min(Lb, Math.max(0, l.b))
-    const j = locate(xb, y)
-    const eta = (2 * (y - xb[j])) / (xb[j + 1] - xb[j]) - 1
-    const cellsAlong = a1 - a0 < 1e-9
-      ? [locate(xa, a0)]
-      : Array.from({ length: na - 1 }, (_, i) => i).filter((i) => xa[i + 1] > a0 && xa[i] < a1)
-    const pieces = cellsAlong.flatMap((i) => {
-      if (!cells[j * (na - 1) + i]) return []
-      const s0 = Math.max(a0, xa[i]), s1 = Math.min(a1, xa[i + 1])
-      return [{ i, s0, s1, len: a1 - a0 < 1e-9 ? 1 : s1 - s0 }]
-    })
-    const sum = pieces.reduce((s, p) => s + p.len, 0)
-    for (const p of pieces) {
-      const share = (l.F * p.len) / sum
+    for (const p of loadPieces(input, l)) {
+      const share = (l.F * p.len) / p.of
       const a = xa[p.i + 1] - xa[p.i]
       const xi = (s: number): number => (2 * (s - xa[p.i])) / a - 1
-      const pts = a1 - a0 < 1e-9 ? [{ x: xi(a0), w: 1 }] : [-G2, G2].map((g) => ({ x: xi((p.s0 + p.s1) / 2 + ((p.s1 - p.s0) / 2) * g), w: 0.5 }))
-      const dofs = dofsOf(p.i, j)
+      const pts = p.s1 - p.s0 < 1e-9 ? [{ x: xi(p.s0), w: 1 }] : [-G2, G2].map((g) => ({ x: xi((p.s0 + p.s1) / 2 + ((p.s1 - p.s0) / 2) * g), w: 0.5 }))
+      const dofs = dofsOf(p.i, p.j)
       for (const pt of pts) {
         for (let k = 0; k < 4; k++) {
           const [xk, yk] = CORNER_XI[k]
-          F[dofs[2 * k + 1]] -= share * pt.w * ((1 + pt.x * xk) * (1 + eta * yk)) / 4
+          F[dofs[2 * k + 1]] -= share * pt.w * ((1 + pt.x * xk) * (1 + p.eta * yk)) / 4
         }
       }
     }
