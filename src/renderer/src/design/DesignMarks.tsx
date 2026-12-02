@@ -7,6 +7,8 @@ import { NotOkMarks, StatusChip, resultTone, worstNotOk, NOT_OK_STATE, RESULT_SI
 import { STATE_CLASSES } from '../utils/stateColors'
 import { checkText, reasonText } from './designText'
 import { designShown, useDesignStore } from './useDesignStore'
+import { EntryText, useEntryLangs } from './EntryText'
+import { entryPrint } from './entryTexts'
 
 /*
  * The design module in the outputs that list parts and in the assembly workspace (spec 06 item 5, spec 09 part 4):
@@ -29,14 +31,16 @@ export function usePartNotes(): PartNotesInput | null {
     [shown, status, name, reason, report, words.lang, words.unit, words.index, t]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** An entry's statement by its id, for the state chips of the cut list and the order list (components/ui/StateChip
- *  titleOf); undefined for an id the entries file does not hold, or without one */
+/** An entry's statement by its id, in the window's language as a print says it (decision 0423), for the state chips of
+ *  the cut list and the order list (components/ui/StateChip titleOf); undefined for an id the entries file does not
+ *  hold, or without one */
 export function useEntryTitle(): (id: string) => string | undefined {
   const design = useDesignStore((s) => s.design)
+  const { lang, tl } = useEntryLangs()
   return useMemo(() => {
-    const byId = new Map((design?.entries ?? []).map((e) => [e.id, e.statement]))
+    const byId = new Map((design?.entries ?? []).map((e) => [e.id, entryPrint(e, 'statement', lang, tl)]))
     return (id: string) => byId.get(id)
-  }, [design])
+  }, [design, lang, tl])
 }
 
 /** The lines a printed step page carries for the entries that name the step (by its id); null: no module */
@@ -66,7 +70,7 @@ export function DesignStepSection({ stepId }: { stepId: string }) {
           data-testid="assembly-step-design-entry" data-id={r.entry.id} data-not-ok={r.notOk.join(' ')} data-result={r.result ?? ''}>
           <span className="flex items-start gap-1">
             <span className="font-mono text-chrome-hint shrink-0">{r.entry.id}</span>
-            <span className="flex-1 min-w-0 text-white/80 break-words">{r.entry.statement}</span>
+            <span className="flex-1 min-w-0 text-white/80 break-words"><EntryText holder={r.entry} path="statement" testId="assembly-step-design-statement" /></span>
             <StatusChip status={r.entry.status} t={words.t} />
             <NotOkMarks kinds={r.notOk} t={words.t} />
           </span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Dialog, Button, CHECK_CLASS, FIELD_CLASS, segmentClass } from '../components/ui/Dialog'
 import { useDesignLocked } from '../hooks/useDesignLocked'
@@ -6,7 +6,7 @@ import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { DESIGN_FILTERS, NOT_OK_KINDS, filterEntries, type DesignFilter, type EntryReport } from './designChecks'
 import { checkText, dayOf, doorText, linkTitle, linkValueText, problemText, reasonText, resultText, viaWord, type DesignWords } from './designText'
-import { ENTRY_STATUSES, RELATION_KINDS, unconfirmedDoor, type DesignEntry, type EntryStatus, type RelationKind } from './designModel'
+import { ENTRY_STATUSES, RELATION_KINDS, unconfirmedDoor, type DesignEntry, type DesignFile, type EntryStatus, type RelationKind } from './designModel'
 import { NotOkMarks, StatusChip, notOkTone, resultTone, RESULT_SIGN, useDesignReport, useDesignWords } from './designUi'
 import { STATE_CLASSES, knownClass } from '../utils/stateColors'
 import { applyInWindow, notWritable } from './designSync'
@@ -18,6 +18,10 @@ import { decisionsLogMarkdown } from './decisionsLog'
 import { exportFile } from '../services/exportFile'
 import { DECISIONS_LOG_FILE } from '../../../shared/designFile'
 import { ExternalLink } from '../components/ai/ExternalLink'
+import { printText } from '../utils/texts'
+import { EntryQuote, EntryText, useEntryLangs } from './EntryText'
+import { DesignTranslations } from './DesignTranslations'
+import { entryPrint, quotePrint } from './entryTexts'
 
 /**
  * The entries panel (spec 06 item 4, spec 09): every entry with its status, statement, reason, wording and date, the
@@ -37,6 +41,10 @@ import { ExternalLink } from '../components/ai/ExternalLink'
  * A project without entries gets its first one here (decision 0362): the panel then says that there are none yet and
  * offers the form; writing the entry makes the entries file beside the project file. Without a project file it says
  * that the entries lie beside one.
+ * Every text of an entry stands in the window's language, with the marks of the one rule (EntryText, decision 0423): the
+ * other language's text with its tag where it has none, an older side, a translation no person has read; a quote as
+ * said, its translation beside it. "Both languages" shows an entry's texts side by side, where a person writes the other
+ * language and confirms what a script or the assistant translated (DesignTranslations).
  */
 export function DesignPanel() {
   const show = useDesignStore((s) => s.showPanel)
@@ -180,8 +188,9 @@ function DesignDialog() {
             <div className={heading}>{t('design.panel.bundles')}</div>
             {s.design!.bundles!.map((b) => (
               <div key={b.id} className="text-xs" data-testid="design-bundle" data-id={b.id} data-released={b.released ? 'true' : 'false'}>
-                <span className="font-mono text-chrome-muted">{b.id}</span> {b.title} · {b.entries.join(', ')} ·{' '}
+                <span className="font-mono text-chrome-muted">{b.id}</span> <EntryText holder={b} path="title" /> · {b.entries.join(', ')} ·{' '}
                 <span className={b.released ? '' : STATE_CLASSES.warning.soft}>{b.released ? [t('design.panel.bundleReleased', { at: b.released.at ?? '—' }), viaWord(b.released, t)].filter(Boolean).join(', ') : t('design.panel.bundleOpen')}</span>
+                <BothLanguages holder={b} target={{ bundle: b.id }} writable={!why} />
               </div>
             ))}
           </>
@@ -193,6 +202,27 @@ function DesignDialog() {
 
 /** How sure a value the entry rests on is known, as every view shows it (decision 0218): assumed with care, open not known */
 const knownTone = (known: NonNullable<DesignEntry['known']>): string => knownClass(known === 'open' ? 'open' : known === 'assumed' ? 'estimated' : 'known')
+
+/** "Both languages": a button that opens an entry's or a bundle's texts side by side (DesignTranslations) */
+function BothLanguages({ holder, target, writable }: { holder: DesignEntry | NonNullable<DesignFile['bundles']>[number]; target: string | { bundle: string }; writable: boolean }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" aria-pressed={open} onClick={() => setOpen((o) => !o)} title={t('texts.entries.panel.bothTitle')}
+        className="ml-2 rounded border border-chrome-divider px-1 text-[11px] text-chrome-muted hover:text-chrome-text" data-testid="design-both-languages">
+        DE · EN
+      </button>
+      {open && <DesignTranslations holder={holder} target={target} writable={writable} />}
+    </>
+  )
+}
+
+/** A sentence of the panel's words with an entry's text inside it, where the words put it ("Grund: …") */
+function Worded({ text, children }: { text: string; children: ReactNode }) {
+  const [before, after = ''] = text.split('\u0000')
+  return <>{before}{children}{after}</>
+}
 
 /**
  * One entry: a line — id, kind, statement, status, the marks of what is not OK yet — that opens on a click to the rest
@@ -212,6 +242,10 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
   const steps = useProjectStore((st) => st.project.assemblySteps) ?? []
   const [relating, setRelating] = useState<{ kind: Exclude<RelationKind, 'supersedes'>; to: string } | null>(null)
   const edit = writable && !r.superseded
+  // every text in the window's language (decision 0423); in a sentence of the panel's words as a print says it
+  const { lang, tl } = useEntryLangs()
+  const said = (key: string): string => t(key, { reason: '\u0000' })
+  const stepTitle = (st: (typeof steps)[number]): string => printText('step', st, 'title', lang, tl)
   // the parts selected in the model that the entry does not point at yet
   const toLink = selected.filter((id) => words.index.boards.has(id) && !(e.links ?? []).some((l) => l.kind === 'part' && l.id === id && !l.field))
   const linkSelection = async (): Promise<void> => {
@@ -239,11 +273,11 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
       data-testid="design-entry" data-id={e.id} data-status={e.status} data-not-ok={r.notOk.join(' ')}
       data-open={r.open ? 'true' : 'false'} data-to-check={r.toCheck ? 'true' : 'false'} data-missing={r.missing ? 'true' : 'false'}>
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded px-2 py-1 outline-none hover:bg-chrome-surface/40 focus-visible:ring-2 focus-visible:ring-action [&::-webkit-details-marker]:hidden"
-        data-testid="design-entry-row" title={e.statement}>
+        data-testid="design-entry-row" title={entryPrint(e, 'statement', lang, tl)}>
         <span aria-hidden="true" className="w-2 shrink-0 text-chrome-hint">{open ? '▾' : '▸'}</span>
         <span className="shrink-0 font-mono text-chrome-muted">{e.id}</span>
         <span className="shrink-0 text-chrome-muted">{t(`design.kind.${e.kind}`)}</span>
-        <span className="min-w-0 flex-1 truncate font-semibold">{e.statement}</span>
+        <EntryText holder={e} path="statement" className="min-w-0 flex-1 truncate font-semibold" testId="design-statement" />
         <StatusChip status={e.status} t={t} />
         <NotOkMarks kinds={r.notOk} t={t} />
       </summary>
@@ -253,15 +287,15 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
             {t('design.panel.superseded')} · {r.supersededBy.length ? t('design.panel.supersededBy', { ids: r.supersededBy.join(', ') }) : t('design.panel.supersededByNone')}
           </div>
         )}
-        {e.reason && <div className="mt-0.5 whitespace-pre-wrap text-chrome-secondary" data-testid="design-reason-why">{t('design.panel.reason', { reason: e.reason })}</div>}
-        {e.wording && <div className="mt-0.5 whitespace-pre-wrap italic text-chrome-secondary" data-testid="design-wording">{t('design.panel.wording')}: {e.wording}</div>}
+        {entryPrint(e, 'reason', lang, tl) && <div className="mt-0.5 whitespace-pre-wrap text-chrome-secondary" data-testid="design-reason-why"><Worded text={said('design.panel.reason')}><EntryText holder={e} path="reason" /></Worded></div>}
+        {e.wording && <div className="mt-0.5 whitespace-pre-wrap italic text-chrome-secondary" data-testid="design-wording">{t('design.panel.wording')}: <EntryQuote holder={e} path="wording" /></div>}
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-chrome-muted">
           {e.date && <span>{t('design.panel.date', { date: e.date })}</span>}
           {e.known && <span className={knownTone(e.known)} data-testid="design-known" data-known={e.known}>{t('design.panel.known', { known: t(`design.known.${e.known}`) })}</span>}
           {p && (
             <span data-testid="design-provenance">
               {t('design.panel.provenance')}:{' '}
-              {[p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: p.source }) : '',
+              {[p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: quotePrint(e, 'provenance.source', lang, tl, t('texts.entries.quoteTranslation')) }) : '',
                 p.by ? t('design.panel.by', { by: p.by }) : '', p.agent ? `(${t(`design.agent.${p.agent}`)})` : '', p.at ? t('design.panel.at', { at: p.at }) : '',
                 viaWord(p, t), p.version ?? ''].filter(Boolean).join(' ')}
             </span>
@@ -312,10 +346,10 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
         {e.web && (
           <div className="mt-1" data-testid="design-web">
             <span className="text-chrome-muted">{t('design.web.label')}: </span>
-            {e.web.title && <span className="mr-1.5 text-chrome-secondary">{e.web.title}</span>}
+            {e.web.title && <EntryQuote holder={e} path="web.title" className="mr-1.5 text-chrome-secondary" />}
             <ExternalLink href={e.web.url} />
             <span className="ml-1.5 text-chrome-muted" data-testid="design-web-read">{e.web.readAt ? t('design.web.readAt', { date: dayOf(e.web.readAt) }) : t('design.web.readAtUnknown')}</span>
-            {e.web.passage && <div className="mt-0.5 whitespace-pre-wrap break-words border-l-2 border-chrome-divider pl-2 text-chrome-secondary" data-testid="design-web-passage">{e.web.passage}</div>}
+            {e.web.passage && <div className="mt-0.5 whitespace-pre-wrap break-words border-l-2 border-chrome-divider pl-2 text-chrome-secondary" data-testid="design-web-passage"><EntryQuote holder={e} path="web.passage" /></div>}
           </div>
         )}
         {/* the files it rests on; a superseded entry keeps naming its own and takes no new one */}
@@ -335,7 +369,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
             <span className="text-chrome-muted">{t('design.panel.variants')}: </span>
             {e.variants!.map((v, i) => (
               <span key={i} className="mr-2" data-testid="design-variant" data-rejected={v.rejected ? 'true' : 'false'}>
-                {v.text} ({t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}{v.reason ? `; ${t('design.panel.reason', { reason: v.reason })}` : ''})
+                <EntryText holder={e} path={`variants[${i}].text`} /> ({t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}{v.reason ? <>; <Worded text={said('design.panel.reason')}><EntryText holder={e} path={`variants[${i}].reason`} /></Worded></> : ''})
               </span>
             ))}
           </div>
@@ -358,9 +392,12 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
         {(e.history ?? []).length > 0 && (
           <div className="mt-0.5 text-chrome-muted">
             {t('design.panel.history')}:{' '}
-            {e.history!.map((h) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', viaWord(h, t), h.reason ? `– ${h.reason}` : ''].filter(Boolean).join(' ')).join(' → ')}
+            {e.history!.map((h, i) => [t(`design.status.${h.status}`), h.at, h.by, h.agent ? `(${t(`design.agent.${h.agent}`)})` : '', viaWord(h, t), h.reason ? `– ${entryPrint(e, `history[${i}].reason`, lang, tl)}` : ''].filter(Boolean).join(' ')).join(' → ')}
           </div>
         )}
+        {/* every text of the entry in both languages, side by side: the other one written and confirmed here; a
+            superseded entry is read too, so its texts are translated as well */}
+        <div className="mt-1 -ml-2"><BothLanguages holder={e} target={e.id} writable={writable} /></div>
         {edit && relating && (
           <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="design-relate">
             <select className={FIELD_CLASS} value={relating.kind} onChange={(ev) => setRelating({ ...relating, kind: ev.target.value as typeof relating.kind })} aria-label={t('design.form.relationKind')} data-testid="design-relate-kind">
@@ -368,7 +405,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
             </select>
             <select className={FIELD_CLASS} value={relating.to} onChange={(ev) => setRelating({ ...relating, to: ev.target.value })} aria-label={t('design.form.relationTo')} data-testid="design-relate-to">
               <option value="">—</option>
-              {entries.filter((x) => x.id !== e.id && x.status !== 'superseded').map((x) => <option key={x.id} value={x.id}>{`${x.id} ${x.statement}`.slice(0, 60)}</option>)}
+              {entries.filter((x) => x.id !== e.id && x.status !== 'superseded').map((x) => <option key={x.id} value={x.id}>{`${x.id} ${entryPrint(x, 'statement', lang, tl)}`.slice(0, 60)}</option>)}
             </select>
             <Button size="sm" disabled={!relating.to} data-testid="design-relate-add"
               onClick={() => { void applyInWindow('relate', [e.id, relating.kind, relating.to]).then((ok) => { if (ok) setRelating(null) }) }}>{t('design.form.saveEdit')}</Button>
@@ -385,7 +422,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
               <select className={FIELD_CLASS} value="" aria-label={t('design.action.linkStep')} title={t('design.action.linkStep')} data-testid="design-link-step"
                 onChange={(ev) => { if (ev.target.value) void applyInWindow('link', [e.id, { kind: 'step', id: ev.target.value }]) }}>
                 <option value="">{t('design.action.linkStep')}</option>
-                {steps.filter((st) => !(e.links ?? []).some((l) => l.kind === 'step' && l.id === st.id)).map((st) => <option key={st.id} value={st.id}>{`${steps.indexOf(st) + 1} · ${st.title}`}</option>)}
+                {steps.filter((st) => !(e.links ?? []).some((l) => l.kind === 'step' && l.id === st.id)).map((st) => <option key={st.id} value={st.id}>{`${steps.indexOf(st) + 1} · ${stepTitle(st)}`}</option>)}
               </select>
             )}
             {!relating && entries.length > 1 && <Button size="sm" onClick={() => setRelating({ kind: 'dependsOn', to: '' })} data-testid="design-relate-open">{t('design.action.relate')}</Button>}
