@@ -345,7 +345,8 @@ export function substructureBays(boards: Board[]): string[][] {
  * carries, and whether the part can be rated or not (supportStatics). Where it is fastened to some of them (a joint
  * that counts), those fastened ones, since a contact beside them only shares the load. A part without any support (a
  * front on hinges the statics reads no joint from) hangs on the parts it is joined to. The floor and a wall are no
- * part: what stands on the floor or hangs on a wall needs nothing before it.
+ * part: what stands on the floor or hangs on a wall needs nothing before it. Parts that go in as one piece — glued along
+ * their length (utils/restingOn builtAsOne), or one drawer box (decision 0437) — each need the others.
  */
 export interface SupportGraph {
   /** Per part that counts: the parts it needs installed to rest on or hang from (never itself) */
@@ -479,6 +480,13 @@ export function supportGraph(project: Project, supports: StaticSimulation = supp
   // as the parts of a loop of carriers do (carrierLoops)
   for (const piece of builtAsOne(project)) {
     for (const a of piece) for (const b of piece) if (a !== b && carriers.has(a) && carriers.has(b)) carriers.get(a)!.add(b)
+  }
+  // so do the parts of a drawer box (decision 0437): put together on the bench and hung on its runners as one. They are
+  // the parts the statics binds to one runner pair (services/static-sim bindRunners, RunnerStatic.parts); each hangs
+  // there on the side of its own runner, so a box side would otherwise go in alone as soon as the carcass side beside it is in
+  for (const r of supports.results.values()) {
+    const box = r.runner?.parts ?? []
+    for (const a of box) for (const b of box) if (a !== b && carriers.has(a) && carriers.has(b)) carriers.get(a)!.add(b)
   }
   return { carriers }
 }
