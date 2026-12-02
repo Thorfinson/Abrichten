@@ -1982,6 +1982,9 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   const payload: EnteringLoad[] = own.payloadN > 0
     ? [{ rect: footprint(box), y: box.y1, F: own.payloadN, from: m.raw.id }]
     : []
+  // a post is read in the plane its loads come from, in both where they may come from either, and rated by the worse,
+  // whichever of its sides the thickness tie-break names (standingPlanes, decision 0409)
+  const inPlane = (along: HAxis): Outcome => {
   const input = {
     limits: limitsOf(base),
     box,
@@ -2006,6 +2009,40 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
     return fe ? fromFe(m, fe, base, members, heldByCouple(m, fe, totalN, loads, [along]))
       : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
+  }
+  return worsePlane(standingPlanes(m, along).map(inPlane))
+}
+
+/** A post's horizontal section is no longer than this many times its width: it bends either way under a load off its axis */
+const POST_SECTION_RATIO = 4
+
+/**
+ * The planes a standing part is read in (decision 0409). A panel, a rail on edge, a block: its own plane (`along`, from
+ * the side the thickness tie-break names). A post, upright with a section no longer than POST_SECTION_RATIO times its
+ * width, and no section of several parts: both upright planes, as a load off its axis bends it in the plane it comes from
+ * (a rail screwed to one of its faces), and a square post's own plane is only the tie-break's choice.
+ */
+function standingPlanes(m: Member, along: HAxis): HAxis[] {
+  if (!m.vertical || m.section || m.inSection !== undefined) return [along]
+  const dx = m.box.x1 - m.box.x0, dz = m.box.z1 - m.box.z0
+  return Math.max(dx, dz) <= POST_SECTION_RATIO * Math.min(dx, dz) ? [along, other(along)] : [along]
+}
+
+/**
+ * The result of a standing part read in several planes (standingPlanes), its own plane first: its rating, numbers and
+ * field from the worse of those it is rated in (worseWay); what it hands on, and to whom, from its own plane, as before,
+ * so how its load splits between its supports does not change with the plane it is rated in. A plane in which it finds
+ * no state is not taken over one that rates it.
+ */
+function worsePlane(ways: Outcome[]): Outcome {
+  const own = ways[0]
+  const rated = ways.filter((w) => w.result && RANK[w.result.status] !== undefined && w.result.status !== 'unsupported')
+  if (ways.length === 1 || rated.length < 2 || !own.result) return own
+  const worse = rated[worseWay(rated.map((w) => w.result!))]
+  if (worse === own) return own
+  const { reactions, pulls, pinLoad, wallLoad } = own.result
+  const { pulls: _p, pinLoad: _q, wallLoad: _w, ...rating } = worse.result!
+  return { ...own, result: { ...rating, reactions, ...(pulls ? { pulls } : {}), ...(pinLoad ? { pinLoad } : {}), ...(wallLoad ? { wallLoad } : {}) } }
 }
 
 /**
