@@ -1,6 +1,6 @@
 # 0120. Small changes give small changes: a layer carries no moment at its own ends, and a joint's area presses only at its nodes
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0398](0398-a-part-bears-at-the-middle-of-what-it-rests-on-and-spans-between-those-middles.md): a joint's area that presses holds the nodes of its bearing (the middle of what the part rests on), not all of its nodes.
 - **Code:** `services/static-fe.ts` (`layerShare`, `layerShareAlong`, `LAYER_TRANSFER_THICKNESSES`, `layerCurvature`, `hostMoments`, `layerField`; `isLine` and `acrossShare`, `BEAM_ACROSS_FROM` in `solveLyingWith`), `utils/fe/plate.ts` (`PlateResult.cornerK`), `services/static-sim.ts` (`layerResult`)
 - **Guard:** `tests/unit/sim-smooth.test.mjs`
 

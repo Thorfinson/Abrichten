@@ -144,6 +144,11 @@ export interface FeOutcome {
   /** How its joints held it (JointMode) */
   jointMode?: JointMode
   /**
+   * Where its joints held it beyond a hinge (jointMode fastenedArea or clamped): per such joint its pull, its push and the
+   * moment it holds (JointCouple). Missing in the modes contact and fastened: there no joint holds a moment.
+   */
+  couples?: JointCouple[]
+  /**
    * Lying boards: per layer resting on it (in the order of LyingInput.layers), the common curvature over the cells that
    * layer covers, and where the layer ends (layerEdges): for the layer's share of the moment (layerField)
    */
@@ -399,6 +404,100 @@ function plateRefs(xa: number[], xb: number[], held: Uint8Array, active: Uint8Ar
 export type JointMode = 'contact' | 'fastened' | 'fastenedArea' | 'clamped'
 const JOINT_MODES: JointMode[] = ['contact', 'fastened', 'fastenedArea', 'clamped']
 
+/**
+ * Whether the row of fasteners of a joint over a region `ea` × `eb` runs along a (else along b), on a part `La` × `Lb`
+ * (decision 0397): the way the region spans more of the part. A batten crossing a post is screwed across itself, a
+ * hinge about the post's middle, whichever way it lies in the room and whether the post is 1 mm narrower or wider than
+ * the batten; a shelf screwed at its back edge along that edge; a timber screwed along its length along it. Before, the
+ * row ran the long way of the region itself: over a square region (a 55 mm batten on a 55 mm post) it ran along the
+ * batten in one orientation and clamped it inside the post's width, and a post 1 mm wider did the same. A tie (a region
+ * as long relative to the part both ways) keeps the long way of the region, then a.
+ */
+export function rowAlongA(ea: number, eb: number, La: number, Lb: number): boolean {
+  const sa = La > 0 ? ea / La : 0, sb = Lb > 0 ? eb / Lb : 0
+  if (Math.abs(sa - sb) > 1e-9) return sa > sb
+  return ea >= eb
+}
+
+/** A region in a board's own coordinates, mm from its min corner: along a, along b */
+interface Region { a0: number; a1: number; b0: number; b1: number }
+const regionOf = (r: Rect, box: StaticBox): Region => ({ a0: r.x0 - box.x0, a1: r.x1 - box.x0, b0: r.z0 - box.z0, b1: r.z1 - box.z0 })
+
+/**
+ * The stretch [lo, hi] of a board's length L over which it bears on a support that only pushes (decision 0398): from an
+ * edge of the support that faces a span (`spanLo`, `spanHi`: another support lies beyond that edge) it bears the
+ * bearing's middle in, but no more than `depth` (the member's depth). So a batten on two posts spans between the posts'
+ * middles, as EN practice and a hand calculation take a span; a wide support (a shelf on a block much wider than the
+ * shelf is thick) keeps an area, a depth in from its edges. An edge that faces an overhang, or lies on the board's
+ * outline, stays where it is: a part tips about the edge of what it rests on, not about its middle.
+ */
+export function bearingSpan(lo: number, hi: number, L: number, depth: number, spanLo = true, spanHi = true, share = 1): [number, number] {
+  const inset = share * Math.max(0, Math.min((hi - lo) / 2, depth))
+  const out: [number, number] = [spanLo && lo > TOL ? lo + inset : lo, spanHi && hi < L - TOL ? hi - inset : hi]
+  // a bearing narrower than the grid can hold apart (its lines merge within 1.5 mm) is the middle of its support
+  return out[1] - out[0] > 0 && out[1] - out[0] < BEARING_RESOLUTION_MM ? [(lo + hi) / 2, (lo + hi) / 2] : out
+}
+/** The narrowest bearing the grid keeps apart: grid lines closer than 1.5 mm merge (utils/fe/grid) */
+const BEARING_RESOLUTION_MM = 1.5
+
+/** A support of a lying board that only pushes over an area in this mode: a resting contact, the floor, a joint that presses */
+function pushesOver(s: ContactSupport, mode: JointMode): boolean {
+  if (s.pins || s.kind === 'end') return false
+  if (s.rect.x1 - s.rect.x0 < TOL || s.rect.z1 - s.rect.z0 < TOL) return false
+  return s.kind !== 'joint' || mode === 'contact' || !pulls(s)
+}
+
+/** A row of fasteners that holds as a hinge (the fastened mode): the joint's region and its line, along a at b or along b at a */
+interface HingeRow { r: Region; alongA: boolean; at: number }
+
+/** The rows of a lying board's joints that hold it as hinges in the fastened mode (decision 0397), in its own coordinates */
+function hingeRows(supports: ContactSupport[], box: StaticBox, La: number, Lb: number): HingeRow[] {
+  return supports.flatMap((s) => {
+    if (!pulls(s) || s.pins) return []
+    const r = regionOf(s.rect, box)
+    const lineA = r.a1 - r.a0 < TOL, lineB = r.b1 - r.b0 < TOL
+    if (lineA && lineB) return []
+    if (lineA || lineB) {
+      const onEndA = r.a1 - r.a0 < r.b1 - r.b0
+      return [{ r, alongA: !onEndA, at: onEndA ? r.a0 : r.b0 }]
+    }
+    const alongA = rowAlongA(r.a1 - r.a0, r.b1 - r.b0, La, Lb)
+    return [{ r, alongA, at: alongA ? (r.b0 + r.b1) / 2 : (r.a0 + r.a1) / 2 }]
+  })
+}
+
+/**
+ * Where a lying board bears on a support that only pushes over the region `r` (decision 0398), in its own coordinates:
+ *  - where the support touches a joint that holds the board as a hinge (the fastened mode), on that joint's row and
+ *    nowhere else: a beam screwed to a post and resting on a block beside it bears on one line across its end, a hinge;
+ *    the row's pull and the block's push a few millimetres apart would clamp it, with a pull of several times its weight
+ *    (decision 0027 assumes no such couple where a hinge holds). null: the row does not cross the region, the row holds;
+ *  - else its bearing (bearingSpan) along each axis.
+ */
+function bearingOf(r: Region, hinges: HingeRow[], others: Region[], La: number, Lb: number, depth: number): Region | null {
+  const mid = (h: HingeRow): number => Math.abs(h.at - (h.alongA ? (r.b0 + r.b1) / 2 : (r.a0 + r.a1) / 2))
+  const touching = hinges.filter((h) => h.r.a0 <= r.a1 + TOL && r.a0 <= h.r.a1 + TOL && h.r.b0 <= r.b1 + TOL && r.b0 <= h.r.b1 + TOL)
+    .sort((p, q) => mid(p) - mid(q) || p.at - q.at || Number(p.alongA) - Number(q.alongA))[0]
+  if (touching) {
+    const { at } = touching
+    if (touching.alongA) return at >= r.b0 - TOL && at <= r.b1 + TOL ? { a0: r.a0, a1: r.a1, b0: at, b1: at } : null
+    return at >= r.a0 - TOL && at <= r.a1 + TOL ? { a0: at, a1: at, b0: r.b0, b1: r.b1 } : null
+  }
+  // an edge faces a span where another support of the board lies further that way, with a gap between them (a plate spans
+  // to it, also diagonally); a support that touches this one makes one bearing with it, not a span
+  const [a0, a1] = bearingSpan(r.a0, r.a1, La, depth, others.some((q) => q.a1 < r.a0 - TOL), others.some((q) => q.a0 > r.a1 + TOL))
+  const [b0, b1] = bearingSpan(r.b0, r.b1, Lb, depth, others.some((q) => q.b1 < r.b0 - TOL), others.some((q) => q.b0 > r.b1 + TOL))
+  return { a0, a1, b0, b1 }
+}
+
+/**
+ * What a joint held a board with beyond a hinge (FeOutcome.couples, decision 0397), in the modes fastenedArea and clamped:
+ * per joint (by index into the input's supports), the pull its row of fasteners carries and the push of its region, N,
+ * and the moment the joint holds about its row, N·mm: the couple of the two, and in the clamped mode the moment the clamp
+ * holds besides, which no node force shows (the board's moment balance about the row: its loads against its supports).
+ */
+export interface JointCouple { support: number; pullN: number; pushN: number; momentNmm: number }
+
 /** An unbraced stretch shorter than this many thicknesses does not buckle as a column. */
 const BRACED_GAP = 2
 
@@ -438,13 +537,43 @@ function collectReactions(
   piece: (n: number, support: number) => { rect: Rect; y: number },
   canPull: (support: number) => boolean
 ): FeOutcome['reactions'] {
-  const out: FeOutcome['reactions'] = []
+  return nodeForces(R, held, cover, canPull).map((f) => ({ support: f.support, ...piece(f.n, f.support), F: f.F }))
+}
+
+/** The reaction of each held node split between the supports covering it, as collectReactions hands them on */
+function nodeForces(R: Float64Array, held: Uint8Array, cover: number[][], canPull: (support: number) => boolean): { n: number; support: number; F: number }[] {
+  const out: { n: number; support: number; F: number }[] = []
   for (let n = 0; n < R.length; n++) {
     if (!held[n] || R[n] === 0 || cover[n].length === 0) continue
     const pulling = R[n] < 0 ? cover[n].filter(canPull) : []
     const by = pulling.length ? pulling : cover[n]
     const share = R[n] / by.length
-    for (const s of by) out.push({ support: s, ...piece(n, s), F: share })
+    for (const s of by) out.push({ n, support: s, F: share })
+  }
+  return out
+}
+
+/**
+ * The couples of the joints that held a board beyond a hinge (JointCouple): per joint with a row, its node forces' pull,
+ * push and moment about its row (`arm`: a node's lever about the row of support si), and in the clamped mode the moment
+ * the clamps hold besides, from the board's balance about the same row (`balance`: Σ load × lever − Σ node force × lever,
+ * which is 0 where nothing is clamped), shared evenly between the clamped joints whose rows lie the same way.
+ */
+function jointCouples(
+  forces: { n: number; support: number; F: number }[], rows: Map<number, { alongA: boolean; at: number }>,
+  arm: (si: number, n: number) => number, balance: (si: number) => number, clamped: boolean
+): JointCouple[] {
+  const out: JointCouple[] = []
+  for (const [si, row] of [...rows].sort((p, q) => p[0] - q[0])) {
+    let pullN = 0, pushN = 0, moment = 0
+    for (const f of forces) {
+      if (f.support !== si) continue
+      if (f.F < 0) pullN -= f.F; else pushN += f.F
+      moment += f.F * arm(si, f.n)
+    }
+    const alike = [...rows.values()].filter((r) => r.alongA === row.alongA).length
+    if (clamped) moment += balance(si) / alike
+    out.push({ support: si, pullN, pushN, momentNmm: Math.abs(moment) })
   }
   return out
 }
@@ -513,9 +642,22 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     if (l.rect.z1 < box.z1 - TOL) fb.push(l.rect.z1 - len - box.z0)
   }
   inp.placed.forEach((p) => feature(p.rect))
-  for (const s of inp.supports) {
+  // where each support that only pushes over an area holds the board (decision 0398): its bearing, or the row of a joint
+  // that holds as a hinge beside it; null: it holds nowhere in this mode
+  const hinges = mode === 'fastened' ? hingeRows(inp.supports, box, La, Lb) : []
+  const regions = inp.supports.map((s) => (s.pins
+    ? s.pins.map((p) => ({ a0: p.x - box.x0, a1: p.x - box.x0, b0: p.z - box.z0, b1: p.z - box.z0 }))
+    : [regionOf(s.rect, box)]))
+  const bears = inp.supports.map((s, si) => (pushesOver(s, mode)
+    ? bearingOf(regionOf(s.rect, box), hinges, regions.flatMap((r, k) => (k === si ? [] : r)), La, Lb, t)
+    : undefined))
+  for (const [si, s] of inp.supports.entries()) {
+    const b = bears[si]
+    // a support that bears inside its region has the edges of its bearing as grid lines, not its own: a line a few
+    // millimetres from another (a cut-out beside a batten) would leave a sliver of cells whose curvature reads as a peak
     if (s.pins) for (const p of s.pins) { fa.push(p.x - box.x0); fb.push(p.z - box.z0) }
-    else feature(s.rect)
+    else if (b) { fa.push(b.a0, b.a1); fb.push(b.b0, b.b1) }
+    else if (b === undefined) feature(s.rect)
     if (s.kind === 'joint') { fa.push((s.rect.x0 + s.rect.x1) / 2 - box.x0); fb.push((s.rect.z0 + s.rect.z1) / 2 - box.z0) }
   }
   // a board under layers (a carrier under a stone top) is held along each support at least every SUPPORT_HELD_ELEMENTS base
@@ -591,6 +733,8 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
   const nearest = (lines: number[], p: number): number => lines.reduce((best, v, k) => (Math.abs(v - p) < Math.abs(lines[best] - p) ? k : best), 0)
   // Nodes on a fastened joint's row of fasteners: they hold both ways
   const fastener = new Uint8Array(na * nb)
+  // per joint held over an area in a fastened mode, its row of fasteners: along a at b (else along b at a), local mm
+  const rows = new Map<number, { alongA: boolean; at: number }>()
   inp.supports.forEach((s, si) => {
     const r = { a0: s.rect.x0 - box.x0, a1: s.rect.x1 - box.x0, b0: s.rect.z0 - box.z0, b1: s.rect.z1 - box.z0 }
     if (s.pins) {
@@ -599,29 +743,28 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     }
     const lineA = r.a1 - r.a0 < TOL, lineB = r.b1 - r.b0 < TOL
     const fastened = pulls(s) && mode !== 'contact'
+    // the row of fasteners: the middle line of the region, the way the region spans more of the board (rowAlongA)
+    const row = (mark: (n: number) => void): void => {
+      if (rowAlongA(r.a1 - r.a0, r.b1 - r.b0, La, Lb)) {
+        const j = nearest(xb, (r.b0 + r.b1) / 2)
+        rows.set(si, { alongA: true, at: xb[j] })
+        for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) mark(nodeAt(i, j))
+      } else {
+        const i = nearest(xa, (r.a0 + r.a1) / 2)
+        rows.set(si, { alongA: false, at: xa[i] })
+        for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) mark(nodeAt(i, j))
+      }
+    }
     if (fastened && !lineA && !lineB && mode !== 'fastened') {
-      // fastened over an area (fastenedArea, clamped): the area still pushes (covered below), and its middle line
-      // the long way (the row of fasteners) also pulls
-      if (r.a1 - r.a0 >= r.b1 - r.b0) {
-        const j = nearest(xb, (r.b0 + r.b1) / 2)
-        for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) fastener[nodeAt(i, j)] = 1
-      } else {
-        const i = nearest(xa, (r.a0 + r.a1) / 2)
-        for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) fastener[nodeAt(i, j)] = 1
-      }
+      // fastened over an area (fastenedArea, clamped): the area still pushes (covered below), and its row of
+      // fasteners also pulls
+      row((n) => { fastener[n] = 1 })
     } else if (fastened && !lineA && !lineB) {
-      // fastened over an area: its middle line the long way (the row of fasteners) holds, both ways, and only it: a
-      // hinge, not a clamp. Had the area pushed beside a pulling row, a 40 mm rail would clamp a screwed overhang
-      // inside its own width, with a pull several times the load, and the rail at the other end would get almost
-      // nothing instead of the lever law's pull (the fasteners' strength is not checked, so no such couple is assumed)
-      const hold = (n: number): void => { cover[n].push(si); fastener[n] = 1 }
-      if (r.a1 - r.a0 >= r.b1 - r.b0) {
-        const j = nearest(xb, (r.b0 + r.b1) / 2)
-        for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) hold(nodeAt(i, j))
-      } else {
-        const i = nearest(xa, (r.a0 + r.a1) / 2)
-        for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) hold(nodeAt(i, j))
-      }
+      // fastened over an area: its row of fasteners holds, both ways, and only it: a hinge, not a clamp. Had the area
+      // pushed beside a pulling row, a 40 mm rail would clamp a screwed overhang inside its own width, with a pull
+      // several times the load, and the rail at the other end would get almost nothing instead of the lever law's
+      // pull (the fasteners' strength is not checked, so no such couple is assumed)
+      row((n) => { cover[n].push(si); fastener[n] = 1 })
       return
     } else if (s.kind === 'end' || (s.kind === 'joint' && (lineA || lineB) && !(lineA && lineB))) {
       // the line on the end face, over the contact length
@@ -629,15 +772,22 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       const hold = (n: number): void => { cover[n].push(si); if (fastened) fastener[n] = 1 }
       if (onEndA) {
         const i = nearest(xa, r.a0)
+        if (fastened) rows.set(si, { alongA: false, at: xa[i] })
         for (let j = 0; j < nb; j++) if (inside(xb[j], r.b0, r.b1)) hold(nodeAt(i, j))
       } else {
         const j = nearest(xb, r.b0)
+        if (fastened) rows.set(si, { alongA: true, at: xb[j] })
         for (let i = 0; i < na; i++) if (inside(xa[i], r.a0, r.a1)) hold(nodeAt(i, j))
       }
       return
     }
+    // a support that only pushes holds where the board bears on it (bearingOf); a joint pushing beside its pulling row
+    // (fastenedArea, clamped) over its whole region, the couple of decision 0027
+    const b = bears[si]
+    if (b === null) return
+    const h = b ?? r
     for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
-      if (!inside(xa[i], r.a0, r.a1) || !inside(xb[j], r.b0, r.b1)) continue
+      if (!inside(xa[i], h.a0, h.a1) || !inside(xb[j], h.b0, h.b1)) continue
       cover[nodeAt(i, j)].push(si)
       if (fastened && lineA && lineB) fastener[nodeAt(i, j)] = 1
     }
@@ -715,11 +865,27 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
       y
     }
   }, (si) => pulls(inp.supports[si]))
+  // where a joint held it beyond a hinge: the couple of its push and pull, and a clamp's moment (decision 0397)
+  let couples: JointCouple[] | undefined
+  if ((mode === 'fastenedArea' || mode === 'clamped') && rows.size) {
+    const loads: { a: number; b: number; F: number }[] = []
+    for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+      const c = j * (na - 1) + i
+      if (pressure[c] !== 0) loads.push({ a: (xa[i] + xa[i + 1]) / 2, b: (xb[j] + xb[j + 1]) / 2, F: pressure[c] * cellArea(i, j) })
+    }
+    for (const p of patches) loads.push({ a: (p.a0 + p.a1) / 2, b: (p.b0 + p.b1) / 2, F: p.F })
+    const lever = (si: number, a: number, b: number): number => { const r = rows.get(si)!; return r.alongA ? b - r.at : a - r.at }
+    couples = jointCouples(nodeForces(res.R, res.held, cover, (si) => pulls(inp.supports[si])), rows,
+      (si, n) => lever(si, xa[n % na], xb[Math.floor(n / na)]),
+      (si) => loads.reduce((m, l) => m + l.F * lever(si, l.a, l.b), 0) - Array.from(res.R).reduce((m, R, n) => m + (res.held[n] ? R * lever(si, xa[n % na], xb[Math.floor(n / na)]) : 0), 0),
+      mode === 'clamped')
+  }
   return {
     field: { axes: ['x', 'z'], a: ax, b: bz, cells, u, sag: s.sag, w: Float32Array.from(res.w), held },
     uMax, uNode, sagNode: s.node, uStress: uMax, uBuckling: 0,
     ratio: s.ratio, deflectionMm: s.deflectionMm, allowableMm: s.allowableMm, spanMm: s.spanMm, cantilever: s.cantilever,
     reactions,
+    ...(couples ? { couples } : {}),
     ...(layerK ? { layerCurvature: layerK } : {})
   }
 }
@@ -1111,18 +1277,50 @@ export function beamShare(La: number, H: number): number {
  * them the stresses a hand calculation takes: bending M / W and shear 1.5 V / A in a member lying along (EN 1995-1-1
  * 6.1.6, 6.1.7), compression N / A with bending M / W in an upright one (6.2.4). Every node of a cut has its value.
  */
-function sectionUtilisation(props: InPlane, xa: number[], xb: number[], t: number, loads: LineLoad[], weightN: number, R: Float64Array): Float64Array {
+function sectionUtilisation(
+  props: InPlane, xa: number[], xb: number[], t: number, loads: LineLoad[], weightN: number, R: Float64Array,
+  bearings: { r0: number; r1: number; at: number }[] = []
+): Float64Array {
   const na = xa.length, nb = xb.length, La = xa[na - 1], H = xb[nb - 1]
   const out = new Float64Array(na * nb)
   const within = (p: number): number => Math.min(La, Math.max(0, p))
   if (La >= H) {
-    const forces: SpanForce[] = loads.filter((l) => l.F !== 0).map((l) => ({ a0: within(l.a0), a1: within(l.a1), F: l.F }))
-    for (let n = 0; n < R.length; n++) if (R[n] !== 0) forces.push({ a0: xa[n % na], a1: xa[n % na], F: -R[n] })
-    const s = alongSections(xa, La, forces, weightN)
+    const pieces: SpanForce[] = loads.filter((l) => l.F !== 0).map((l) => ({ a0: within(l.a0), a1: within(l.a1), F: l.F }))
+    const reactions: SpanForce[] = []
+    for (let n = 0; n < R.length; n++) if (R[n] !== 0) reactions.push({ a0: xa[n % na], a1: xa[n % na], F: -R[n] })
+    // for the shear, a load on the top within the member's depth of the edge of what it rests on goes straight into that
+    // support (EN 1995-1-1 6.1.7(3)): a post standing over a pad is no shear in the batten between them
+    const onTop = loads.filter((l) => l.F !== 0 && l.b >= H - TOL)
+    const sheared: SpanForce[] = loads.filter((l) => l.F !== 0 && l.b < H - TOL).map((l) => ({ a0: within(l.a0), a1: within(l.a1), F: l.F }))
+    for (const l of onTop) {
+      let p0 = within(Math.min(l.a0, l.a1)), p1 = within(Math.max(l.a0, l.a1)), F = l.F
+      for (const b of bearings) {
+        const q0 = Math.max(p0, b.r0 - H), q1 = Math.min(p1, b.r1 + H)
+        if (p1 - p0 < TOL ? p0 >= b.r0 - H && p0 <= b.r1 + H : q1 > q0) {
+          const share = p1 - p0 < TOL ? F : (F * (q1 - q0)) / (p1 - p0)
+          sheared.push({ a0: b.at, a1: b.at, F: share })
+          // what is left of the piece beside that stretch stays where it is
+          if (p1 - p0 >= TOL) {
+            if (q0 > p0 + TOL) sheared.push({ a0: p0, a1: q0, F: (F * (q0 - p0)) / (p1 - p0) })
+            if (q1 < p1 - TOL) sheared.push({ a0: q1, a1: p1, F: (F * (p1 - q1)) / (p1 - p0) })
+          }
+          F = 0
+          break
+        }
+      }
+      if (F !== 0) sheared.push({ a0: p0, a1: p1, F })
+    }
+    const cuts = xa
+    const sM = alongSections(cuts, La, [...pieces, ...reactions], weightN)
+    const sV = alongSections(cuts, La, [...sheared, ...reactions], weightN)
     const W = (t * H * H) / 6, A = t * H
+    let k = 0
     for (let i = 0; i < na; i++) {
-      const bend = s.M[i] / W
-      const u = Math.max(utilisationAt(props, bend, 0, 0), utilisationAt(props, -bend, 0, 0), utilisationAt(props, 0, 0, (1.5 * s.V[i]) / A))
+      const hiEdge = i < na - 1 ? (xa[i] + xa[i + 1]) / 2 : La
+      let M = 0, V = 0
+      while (k < cuts.length && cuts[k] <= hiEdge + 1e-9) { M = Math.max(M, sM.M[k]); V = Math.max(V, sV.V[k]); k++ }
+      const bend = M / W
+      const u = Math.max(utilisationAt(props, bend, 0, 0), utilisationAt(props, -bend, 0, 0), utilisationAt(props, 0, 0, (1.5 * V) / A))
       for (let j = 0; j < nb; j++) out[j * na + i] = u
     }
     return out
@@ -1196,9 +1394,37 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const fa: number[] = [], fb: number[] = []
   // heights where load enters and where supports hold, kept off thin rows next to a stronger load line (rowSnap, S14)
   const snap = rowSnap(inp.received.map((l) => ({ y: l.y - box.y0, F: l.F })), H, Math.max(La, H))
-  for (const s of inp.supports) {
+  // where it bears along each support that only pushes (decision 0398): a resting contact or a pressing joint at its
+  // bearing (bearingSpan, the member's depth its height), as far as the board is rated as a beam by its sections
+  // (beamShare): a panel, a block, a section of several parts and a part with a cutout are read from their grid, where a
+  // reaction held on one column of nodes reads as a stress without limit, so they keep the whole of what they rest on;
+  // beside the column of a joint that holds it as a hinge (the fastened mode) at that column only, or nowhere (null). The
+  // floor under a part holds all of it, as before
+  const asBeam = (inp.cutouts ?? []).length || (inp.parts ?? []).length || mode === 'clamped' ? 0 : beamShare(La, H)
+  const span = (s: ContactSupport): [number, number] => (s.kind === 'floor' ? [0, La] : [lo(s.rect, along) - a0, hi(s.rect, along) - a0])
+  const height = (s: ContactSupport): [number, number] =>
+    s.kind === 'joint' ? [snap(Math.max(s.y0, box.y0) - box.y0), snap(Math.min(s.y1, box.y1) - box.y0)] : [s.y0 - box.y0, s.y0 - box.y0]
+  const columns = mode === 'fastened' ? inp.supports.flatMap((s) => {
+    if (!pulls(s)) return []
+    const [p0, p1] = span(s), [q0, q1] = height(s)
+    return rowAlongA(p1 - p0, q1 - q0, La, H) ? [] : [{ p0, p1, q0, q1, at: (p0 + p1) / 2 }]
+  }) : []
+  const bears = inp.supports.map((s): [number, number] | null | undefined => {
+    if (!(s.kind === 'below' || (s.kind === 'joint' && (mode === 'contact' || s.pushOnly === true)))) return undefined
+    const [r0, r1] = span(s), [h0, h1] = height(s)
+    const col = columns.filter((c) => c.p0 <= r1 + TOL && r0 <= c.p1 + TOL && c.q0 <= h1 + TOL && h0 <= c.q1 + TOL)
+      .sort((p, q) => Math.abs(p.at - (r0 + r1) / 2) - Math.abs(q.at - (r0 + r1) / 2) || p.at - q.at)[0]
+    if (col) return col.at >= r0 - TOL && col.at <= r1 + TOL ? [col.at, col.at] : null
+    // an edge faces a span where another support lies beyond it along the board, with a gap between them
+    const others = inp.supports.filter((q) => q !== s).map(span)
+    return asBeam > 0 ? bearingSpan(r0, r1, La, H, others.some((q) => q[1] < r0 - TOL), others.some((q) => q[0] > r1 + TOL), asBeam) : undefined
+  })
+  for (const [si, s] of inp.supports.entries()) {
+    const b = bears[si]
     if (s.kind === 'end' || s.kind === 'joint') fb.push(snap(s.y0 - box.y0), snap(s.y1 - box.y0))
-    if (s.kind !== 'end') fa.push(lo(s.rect, along) - a0, hi(s.rect, along) - a0)
+    // a support that bears inside its region: the edges of its bearing are grid lines, not its own (see solveLyingWith)
+    if (b) fa.push(b[0], b[1])
+    else if (s.kind !== 'end' && b === undefined) fa.push(lo(s.rect, along) - a0, hi(s.rect, along) - a0)
     if (s.kind === 'joint') { fa.push((lo(s.rect, along) + hi(s.rect, along)) / 2 - a0); fb.push(snap((s.y0 + s.y1) / 2 - box.y0)) }
   }
   // Where the loads come in: per giving board its extent along and its height
@@ -1240,6 +1466,12 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   const cover: number[][] = Array.from({ length: na * nb }, () => [])
   // Nodes on a fastened joint's row of fasteners: they hold both ways
   const fastener = new Uint8Array(na * nb)
+  // per fastened joint its row of fasteners (decision 0397): a row along the board at a height (alongA, `at` the row's
+  // middle along it) or a column at `at` along it; its forces turn the board in its plane about that point's vertical
+  const rows = new Map<number, { alongA: boolean; at: number }>()
+  // the nodes of a bearing held as one column (decision 0398): its reaction is concentrated there as a narrow load's is,
+  // and the stresses there are read at the cells' centres (loadNodes)
+  const column = new Uint8Array(na * nb)
   inp.supports.forEach((s, si) => {
     if (s.kind === 'joint') {
       // the joint's region in the board's plane pushes like a contact; fastened, its middle
@@ -1248,19 +1480,30 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       const q0 = snap(Math.max(s.y0, box.y0) - box.y0), q1 = snap(Math.min(s.y1, box.y1) - box.y0)
       const near = (lines: number[], v: number): number => lines.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(lines[best] - v) ? k : best), 0)
       if (mode !== 'fastened' || s.pushOnly) {
-        for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
-          if (inside(xa[i], p0, p1) && inside(xb[j], q0, q1)) cover[j * na + i].push(si)
+        // pressing, at its bearing (bears); beside a pulling row (fastenedArea, clamped) over its whole region
+        const b = bears[si]
+        if (b !== null) {
+          const [c0, c1] = b ?? [p0, p1]
+          for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
+            if (!inside(xa[i], c0, c1) || !inside(xb[j], q0, q1)) continue
+            cover[j * na + i].push(si)
+            if (b && b[1] - b[0] < TOL) column[j * na + i] = 1
+          }
         }
         if (mode === 'contact' || s.pushOnly) return
       }
       // fastened: the row of fasteners alone holds, both ways (a hinge, not a clamp inside the region: see
       // solveLyingWith); fastenedArea and clamped: the region pushes and the row also pulls
       const hold = (n: number): void => { if (mode === 'fastened') cover[n].push(si); fastener[n] = 1 }
-      if (p1 - p0 >= q1 - q0) {
+      // the way the region spans more of the board (rowAlongA): a rail on edge screwed to a post's face is held by a
+      // column of screws, a hinge, however wide the post; a panel screwed at its foot by a row along it
+      if (rowAlongA(p1 - p0, q1 - q0, La, H)) {
         const j = near(xb, (q0 + q1) / 2)
+        rows.set(si, { alongA: true, at: (Math.max(0, p0) + Math.min(La, p1)) / 2 })
         for (let i = 0; i < na; i++) if (inside(xa[i], p0, p1)) hold(j * na + i)
       } else {
         const i = near(xa, (p0 + p1) / 2)
+        rows.set(si, { alongA: false, at: xa[i] })
         for (let j = 0; j < nb; j++) if (inside(xb[j], q0, q1)) hold(j * na + i)
       }
       return
@@ -1273,9 +1516,21 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       for (let j = 0; j < nb; j++) if (inside(xb[j], y0, y1)) cover[j * na + i].push(si)
       return
     }
-    const r0 = s.kind === 'floor' ? 0 : lo(s.rect, along) - a0, r1 = s.kind === 'floor' ? La : hi(s.rect, along) - a0
-    const row = parts.length ? lineAt(xb, s.y0 - box.y0) * na : 0
+    const b = bears[si]
+    if (b === null) return
+    const [r0, r1] = b ?? span(s)
+    const j0 = parts.length ? lineAt(xb, s.y0 - box.y0) : 0, row = j0 * na
     for (let i = 0; i < na; i++) if (inside(xa[i], r0, r1)) cover[row + i].push(si)
+    // a bearing at one point (its middle, decision 0398) holds the column of nodes above it up to the bearing's width: a
+    // node alone would press into the plane as a point load and sink it there, more as the cells there get smaller
+    if (b && b[1] - b[0] < TOL) {
+      const [w0, w1] = span(s), top = xb[j0] + Math.min(H, w1 - w0)
+      const i = xa.findIndex((x) => inside(x, r0, r1))
+      if (i >= 0) {
+        column[row + i] = 1
+        for (let j = j0 + 1; j < nb; j++) if (xb[j] <= top + TOL) { cover[j * na + i].push(si); column[j * na + i] = 1 }
+      }
+    }
   })
   for (let n = 0; n < cover.length; n++) if (cover[n].length && !solidNode(n)) cover[n] = []
   const supportNodes = cover.flatMap((c, n) => (c.length ? [n] : []))
@@ -1324,13 +1579,22 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   // top edge at least the bearing stress of what rests there (bearingOnTop)
   const entering = loadNodes(inp.received.map((l) => ({ from: l.from, a0: lo(l.rect, along) - a0, a1: hi(l.rect, along) - a0, b: snap(l.y - box.y0), F: l.F })),
     xa, xb, Math.max(MIN_ELEMENT_MM, Math.max(La, H) / ELEMENTS_ALONG_LONGEST))
+  for (let n = 0; n < nodes; n++) if (column[n]) entering[n] = 0
   const bearing = bearingOnTop(inp, xa, xb)
   // a slender board (a batten on edge, a rail, a post) is rated as a beam: by the forces in its sections and by its
   // bearings, not by the local stress of its grid, which is singular at the edge of a rigid support and under a
   // concentrated piece and grows as the cells there get smaller (decision 0314). Not where the grid knows what the cut
   // does not: a cutout, a section of several parts, a joint that holds the board sideways
   const beam = holes.length || parts.length || mode === 'clamped' ? 0 : beamShare(La, H)
-  const cuts = beam > 0 ? sectionUtilisation(props, xa, xb, t, loads, inp.weightN, res.R) : null
+  // what it rests on, for the shear near a support: the region of each support under it and where it takes its load
+  const bearings = inp.supports.flatMap((s, si) => {
+    if (!(s.kind === 'floor' || s.kind === 'below' || (s.kind === 'joint' && s.y1 - s.y0 < TOL && Math.abs(s.y0 - box.y0) < TOL))) return []
+    let F = 0, Fa = 0
+    cover.forEach((c, n) => { if (c.includes(si) && res.R[n] > 0) { F += res.R[n] / c.length; Fa += (res.R[n] / c.length) * xa[n % na] } })
+    const [r0, r1] = span(s)
+    return F > 0 ? [{ r0, r1, at: Fa / F }] : []
+  })
+  const cuts = beam > 0 ? sectionUtilisation(props, xa, xb, t, loads, inp.weightN, res.R, bearings) : null
   const resting = beam > 0 ? bearingOnSupports(inp, props, cover, res.R, xa) : null
   const u = new Float32Array(nodes)
   let uMax = 0, uNode = 0, uStress = 0
@@ -1376,6 +1640,21 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       y: parts.length ? sup.y0 : box.y0
     }
   }, (si) => inp.fastened === true || pulls(inp.supports[si]))
+  // where a joint held it beyond a hinge: the couple of its push and pull in the plane, and a clamp's moment (decision 0397)
+  let couples: JointCouple[] | undefined
+  if ((mode === 'fastenedArea' || mode === 'clamped') && rows.size) {
+    const acting: { a: number; F: number }[] = loads.map((l) => ({ a: (l.a0 + l.a1) / 2, F: l.F }))
+    const perArea = solidArea > 0 ? inp.weightN / solidArea : 0
+    for (let j = 0; j < nb - 1; j++) for (let i = 0; i < na - 1; i++) {
+      const c = j * (na - 1) + i
+      if (cells[c]) acting.push({ a: (xa[i] + xa[i + 1]) / 2, F: perArea * (xa[i + 1] - xa[i]) * (xb[j + 1] - xb[j]) * (cellT ? cellT[c] / t : 1) })
+    }
+    const lever = (si: number, a: number): number => a - rows.get(si)!.at
+    couples = jointCouples(nodeForces(res.R, res.held, cover, (si) => inp.fastened === true || pulls(inp.supports[si])), rows,
+      (si, n) => lever(si, xa[n % na]),
+      (si) => acting.reduce((m, l) => m + l.F * lever(si, l.a), 0) - Array.from(res.R).reduce((m, R, n) => m + (res.held[n] ? R * lever(si, xa[n % na]) : 0), 0),
+      mode === 'clamped')
+  }
   return {
     field: {
       axes: along === 'x' ? ['x', 'y'] : ['z', 'y'],
@@ -1384,6 +1663,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     uMax, uNode, sagNode: s.node, uStress, uBuckling,
     ratio: s.ratio, deflectionMm: s.deflectionMm, allowableMm: s.allowableMm, spanMm: s.spanMm, cantilever: s.cantilever,
     reactions,
+    ...(couples ? { couples } : {}),
     fastened: inp.fastened === true
   }
 }
