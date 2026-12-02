@@ -9,18 +9,21 @@ import { findingCounts, withDesignFindings, type Finding, type FindingKind, type
 import { applyStates, boardsById, needsAttention, stateCounts, type StatedList } from '../utils/findingStates'
 import { impactLines, impactReport } from '../utils/impactReport'
 import { installationChecks } from '../utils/installation'
-import { installationCheckLines, installationEstimatedText } from '../utils/installationText'
+import { installationCheckLines, installationEstimatedText, installationSource } from '../utils/installationText'
 import { keyDimCounts } from '../utils/keyDimView'
 import { keyDimensionChecks, keyDimensionLine, keyDimName, type KeyDimCheck } from '../utils/keyDims'
-import { partLabels, partTitle } from '../utils/partLabel'
+import { partLabelsIn, partTitle } from '../utils/partLabel'
 import { isCutoutProblem, isCutoutUnknown, roomCounts, roomReport } from '../utils/roomChecks'
 import { roomValues } from '../utils/roomModel'
 import { cutoutCheckText, roomFieldWord, roomFindingText, roomValueText, type RoomWords } from '../utils/roomText'
+import { saidPair, saidText } from '../utils/saidText'
 import type { SpatialQuery } from '../utils/spatialQuery'
 import { hudStaticCounts } from '../utils/staticLevels'
+import { otherLang, ownerTextRows, textsOf, type Texts } from '../utils/texts'
 import { TOOL_BUDGET, withinBudget } from './budget'
 import { entriesAnswer, entriesCounts, entriesRead, entriesStatus } from './entries'
 import { useProposals } from './proposals'
+import { bothLanguages, partTitles, saidRoom, textsLine, toldTexts } from './toldTexts'
 import { payloadNow, projectNow, staticsOf, windowFindings, words, type Words } from './window'
 
 /*
@@ -31,9 +34,10 @@ import { payloadNow, projectNow, staticsOf, windowFindings, words, type Words } 
  * value is open, and a check that was not worked out is named, never read as "nothing found". Each keeps to a stated
  * budget and names what it left out (./budget).
  *
- * The lines are data for the assistant: labels in English, the app's own sentences in the language the window shows.
- * `data` is what an answer was made from, whole, for whoever compares it (a test, the next tool); `text` is what the
- * model is handed.
+ * The lines are data for the assistant: labels in English, the app's own sentences in the language the window shows,
+ * and every text a person wrote in that language as the assistant is told it (./toldTexts: with its tag where it stands
+ * in the other language, "†" where no person read it; spec 13, decision 0440). `data` is what an answer was made from,
+ * whole, for whoever compares it (a test, the next tool); `text` is what the model is handed.
  */
 
 export interface Reading {
@@ -46,12 +50,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const strings = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : undefined)
 const refuse = (text: string): Reading => ({ ok: false, text })
 
-/** A part as the app names it, by id: its label and name; the id for one that is not there */
-function titles(project: Project): (id: string) => string {
-  const labels = partLabels(project.assemblies)
-  const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  return (id) => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
-}
+/** A part as the assistant names it, by id: its label and name in the window's language; the id for one that is not there */
+const titles = (project: Project, w: Words): ((id: string) => string) => partTitles(project.assemblies, toldTexts(project, w.lang))
 
 const round = (v: number): number => Math.round(v * 1000) / 1000
 
@@ -72,7 +72,7 @@ export async function findingsRead(project: Project, w: Words): Promise<Findings
   const shown = await windowFindings(project)
   if (shown) return { source: 'window', list: shown }
   const sim = await staticsOf(project)
-  const ev = evaluate(project, sim, { ...w, payloadKg: payloadNow() })
+  const ev = evaluate(project, sim, { ...w, tx: toldTexts(project, w.lang), payloadKg: payloadNow() })
   const entries = entriesRead(project, ev.now, w)
   const found = withDesignFindings(ev.checked, entries.read.findings)
   const list = entries.read.unread ? { ...found, pending: [...found.pending, 'design' as FindingKind], absent: found.absent.filter((k) => k !== 'design') } : found
@@ -112,14 +112,16 @@ export async function outline(): Promise<Reading> {
     room,
     entries: entriesCounts(project)
   }
+  const tx = toldTexts(project, w.lang)
   const data = {
-    name: project.name, unit: project.displayUnit, language: w.lang, workspace: ui.workspace,
-    assemblies: project.assemblies.map((a) => ({ id: a.id, name: a.name, parentId: a.parentId ?? null, counts: assemblyCounts(a), parts: a.boards.length })),
+    name: tx('project', project, 'name'), unit: project.displayUnit, language: w.lang, textLanguage: tx.textLanguage ?? null, workspace: ui.workspace,
+    assemblies: project.assemblies.map((a) => ({ id: a.id, name: tx('assembly', a, 'name'), parentId: a.parentId ?? null, counts: assemblyCounts(a), parts: a.boards.length })),
     parts: { counting: counting.length, all: all.length }, joints: joints.length, steps: project.assemblySteps?.length ?? 0,
     keyDimensions: keyDims.length, roomElements: project.room?.elements.length ?? null, entries, lights
   }
   const head = [
-    `project: "${project.name}" · unit ${project.displayUnit} · workspace: ${ui.workspace}${ui.workspace === 'design' ? '' : ' (the design is read only here: no change can be proposed)'}`,
+    `project: "${data.name}" · unit ${project.displayUnit} · workspace: ${ui.workspace}${ui.workspace === 'design' ? '' : ' (the design is read only here: no change can be proposed)'}`,
+    textsLine(project.textLanguage, w.lang),
     `parts: ${counting.length} counting, ${all.length} in all · joints: ${joints.length} · assembly steps: ${data.steps} · key dimensions: ${keyDims.length} · room: ${project.room ? `${project.room.elements.length} ${project.room.elements.length === 1 ? 'element' : 'elements'}` : 'none'} · entries: ${entries.status === 'loaded' ? `${entries.count} (${entries.name})` : entries.status === 'unusable' ? 'a file that cannot be used' : 'none'}`,
     `assemblies (${project.assemblies.length}; an unticked one is a variant: it counts in no list, total or check):`
   ]
@@ -136,25 +138,28 @@ export async function outline(): Promise<Reading> {
     lights.entries ? `- entries: ${lights.entries.notOk} not OK yet, ${lights.entries.open} decided and not in the model, of ${lights.entries.total} in use` : `- entries: ${entries.status === 'unusable' ? 'a file that cannot be used' : 'none'}`,
     'Grey or 0 is "nothing found by this check", never a proof; "open" and "not known" are never OK.'
   ]
-  const items = project.assemblies.map((a) => `- ${a.name} [id ${a.id}]: ${a.boards.length} ${a.boards.length === 1 ? 'part' : 'parts'}${assemblyCounts(a) ? '' : ', unticked'}${a.parentId ? `, inside ${a.parentId}` : ''}`)
+  const items = data.assemblies.map((a) => `- ${a.name} [id ${a.id}]: ${a.parts} ${a.parts === 1 ? 'part' : 'parts'}${a.counts ? '' : ', unticked'}${a.parentId ? `, inside ${a.parentId}` : ''}`)
   return { ok: true, data, text: withinBudget(head, items, { what: 'assemblies', narrow: 'Ask find_parts with an assembly_id.', tail }).text }
 }
 
 // ── Parts ───────────────────────────────────────────────────────────────────
 
-function materialName(project: Project, id: string, lang: 'de' | 'en'): string {
+/** A material by its name in the resolver's language (its two names: utils/texts TEXT_PAIRS); its id where it is none */
+function materialName(project: Project, id: string, tx: Texts): string {
   const m = getMaterialById(id, project.customMaterials)
-  return m ? (lang === 'de' ? m.name : m.nameEn) : id
+  return m ? saidPair(tx, m) : id
 }
 
 const boxLine = (p: Pick<QueriedPart, 'box' | 'turned'>): string =>
   `box x ${round(p.box.min.x)}–${round(p.box.max.x)}, y ${round(p.box.min.y)}–${round(p.box.max.y)}, z ${round(p.box.min.z)}–${round(p.box.max.z)}${p.turned ? ' (turned: the box around it)' : ''}`
 
-function partLine(project: Project, b: Board, found: QueriedPart, w: Words): string {
+/** One part found, as the reading interface names it in the told language (QueriedPart's label and name, utils/evaluation
+ *  queriedParts with the resolver); `other`: its name matched the question only in the other language */
+function partLine(project: Project, b: Board, found: QueriedPart, tx: Texts, other = false): string {
   const rot = b.rotation && (b.rotation.x || b.rotation.y || b.rotation.z) ? ` · turned (${b.rotation.x}, ${b.rotation.y}, ${b.rotation.z})°` : ''
   // its ends sawn at an angle (decision 0379): the box is then the stock piece, its length the length over the long points
   const cuts = b.endCuts?.length ? ` · end cuts at ${b.endCuts.map((c) => `"${c.end}"`).join(' and ')} (the box is the stock piece; part_details gives them)` : ''
-  return `- ${partTitle(found.label, b.name)} [id ${b.id}] · assembly ${found.assemblyId}${b.role ? ` · role ${b.role}` : ''} · ${b.width} × ${b.height} × ${b.depth} mm · ${materialName(project, b.materialId, w.lang)} [${b.materialId}] · at (${b.position.x}, ${b.position.y}, ${b.position.z})${rot} · ${boxLine(found)}${cuts}`
+  return `- ${partTitle(found.label || undefined, found.name)}${other ? ` (the name matched in ${otherLang(tx.lang) === 'de' ? 'German' : 'English'})` : ''} [id ${b.id}] · assembly ${found.assemblyId}${b.role ? ` · role ${b.role}` : ''} · ${b.width} × ${b.height} × ${b.depth} mm · ${materialName(project, b.materialId, tx)} [${b.materialId}] · at (${b.position.x}, ${b.position.y}, ${b.position.z})${rot} · ${boxLine(found)}${cuts}`
 }
 
 const asAxes = (v: unknown): Partial<Record<'x' | 'y' | 'z', number>> | undefined => {
@@ -181,6 +186,7 @@ export async function findParts(input: unknown): Promise<Reading> {
   const w = words()
   const all = q.all === true
   const project = inScope(projectNow(), all)
+  const tx = toldTexts(project, w.lang)
   const ids = strings(q.ids)
   const name = typeof q.name === 'string' ? q.name.trim().toLowerCase() : ''
   const assemblyId = typeof q.assembly_id === 'string' ? q.assembly_id : undefined
@@ -190,17 +196,28 @@ export async function findParts(input: unknown): Promise<Reading> {
   let head: string
   let answer: ReturnType<typeof queryAnswer> = null
   if (spatial) {
-    answer = queryAnswer(project, spatial, all)
+    answer = queryAnswer(project, spatial, all, tx)
     if (!answer) return refuse('The query names no region and no plane.')
     found = answer.parts
     head = queryHead(answer)
   } else {
-    found = queriedParts(project)
+    found = queriedParts(project, {}, tx)
     head = `parts: ${found.length} · scope: ${all ? 'all' : 'counting'}`
   }
   const total = found.length
   if (ids) found = found.filter((p) => ids.includes(p.id))
-  if (name) found = found.filter((p) => p.name.toLowerCase().includes(name) || partTitle(p.label, p.name).toLowerCase().includes(name))
+  // a word of the name in either language, or of the label in either (decision 0420): a hit only in the other says so
+  const otherLabels = name ? partLabelsIn(project.assemblies, textsOf(project, otherLang(w.lang))) : new Map<string, string>()
+  const matchedIn = new Map<string, 'own' | 'other'>()
+  if (name) {
+    for (const p of found) {
+      const b = byId.get(p.id)!
+      const own = partTitle(p.label || undefined, p.name).toLowerCase().includes(name)
+      const hit = own ? 'own' : tx.matches('board', b, 'name', name) ?? ((otherLabels.get(p.id) ?? '').toLowerCase().includes(name) ? 'other' : null)
+      if (hit) matchedIn.set(p.id, hit)
+    }
+    found = found.filter((p) => matchedIn.has(p.id))
+  }
   if (assemblyId) found = found.filter((p) => p.assemblyId === assemblyId)
   const missing = (ids ?? []).filter((id) => !found.some((p) => p.id === id))
   const unticked = missing.filter((id) => projectNow().assemblies.some((a) => !assemblyCounts(a) && a.boards.some((b) => b.id === id)))
@@ -208,7 +225,7 @@ export async function findParts(input: unknown): Promise<Reading> {
     ids || name || assemblyId ? `${head} · ${found.length} of them match` : head,
     ...(missing.length ? [`not among them: ${missing.join(', ')}${unticked.length ? ` (${unticked.join(', ')}: in an unticked assembly; ask with all: true)` : ''}`] : [])
   ]
-  const items = found.map((p) => partLine(project, byId.get(p.id)!, p, w))
+  const items = found.map((p) => partLine(project, byId.get(p.id)!, p, tx, matchedIn.get(p.id) === 'other'))
   return {
     ok: true, data: { ...(answer ? { scope: answer.scope, query: answer.query } : { scope: { kind: all ? 'all' : 'counting', parts: total } }), parts: found, missing },
     text: withinBudget(lines, items, { what: 'parts', narrow: 'Narrow the question: by assembly_id, by name, by a region, or by ids.' }).text
@@ -218,13 +235,17 @@ export async function findParts(input: unknown): Promise<Reading> {
 /** How much one part's own fields may take in part_details, in characters */
 const PART_JSON_BUDGET = 2500
 
-/** Up to five parts in full: every field the project file holds of each, its joints, and the key dimensions that name it */
+/**
+ * Up to five parts in full: every field the project file holds of each, each of its texts in both languages with how
+ * they stand (where the project states the language of its texts), its joints, and the key dimensions that name it
+ */
 export async function partDetails(input: unknown): Promise<Reading> {
   const ids = strings(isObj(input) ? input.ids : undefined)
   if (!ids?.length) return refuse('ids: a list of part ids is needed.')
   const w = words()
   const project = projectNow()
-  const title = titles(project)
+  const tx = toldTexts(project, w.lang)
+  const title = partTitles(project.assemblies, tx)
   const keyDims = keyDimensionChecks(project)
   const counting = countingJoints(project.assemblies)
   const blocks: string[][] = []
@@ -239,9 +260,12 @@ export async function partDetails(input: unknown): Promise<Reading> {
     const names = keyDims.filter((c) => c.dim.a.boardId === id || c.dim.b.boardId === id)
     const json = JSON.stringify(board)
     data.push({ assemblyId: assembly.id, board, joints, keyDimensions: names.map((c) => c.dim.id) })
+    // its texts in both languages: what a translation is written against (setTexts with { board: id })
+    const texts = tx.textLanguage ? bothLanguages(ownerTextRows('board', board, board.id, tx.textLanguage)) : []
     blocks.push([
-      `${title(id)} [id ${id}] · assembly ${assembly.name} [id ${assembly.id}]${assemblyCounts(assembly) ? '' : ' (unticked: counts in no list or check)'}`,
+      `${title(id)} [id ${id}] · assembly ${tx('assembly', assembly, 'name')} [id ${assembly.id}]${assemblyCounts(assembly) ? '' : ' (unticked: counts in no list or check)'}`,
       json.length > PART_JSON_BUDGET ? `  fields (cut after ${PART_JSON_BUDGET} of ${json.length} characters): ${json.slice(0, PART_JSON_BUDGET)} …` : `  fields: ${json}`,
+      ...(texts.length ? ['  texts in both languages (setTexts with { "board": id } writes one; the language its fields are in first):', ...texts.map((l) => `  ${l}`)] : []),
       ...(joints.length ? [`  joints that count (${joints.length}):`, ...joints.map((j) => `  - ${j.type} [id ${j.id}] with ${title(j.boardA === id ? j.boardB : j.boardA)} [id ${j.boardA === id ? j.boardB : j.boardA}], ${j.fasteners?.length ?? 0} fastener kinds`)] : ['  joints that count: none']),
       ...(names.length ? ['  key dimensions that name it:', ...names.map((c) => `  - ${keyDimensionLine(c, w.t, w.lang, title)}`)] : [])
     ])
@@ -270,7 +294,8 @@ export async function statics(input: unknown): Promise<Reading> {
   } catch (err) {
     return refuse(`statics: not worked out (${err instanceof Error ? err.message : String(err)}). This is not "holds".`)
   }
-  const ev = evaluate(project, sim, { ...w, all, payloadKg })
+  // the parts and the texts the checks name, in the window's language as the assistant is told them
+  const ev = evaluate(project, sim, { ...w, tx: toldTexts(project, w.lang), all, payloadKg })
   const ids = strings(q.part_ids)
   const verdict = VERDICTS.find((v) => v === q.verdict)
   // without a question: the parts that are not ok — to look at, and not known
@@ -314,7 +339,7 @@ export async function findings(input: unknown): Promise<Reading> {
   const partId = typeof q.part_id === 'string' ? q.part_id : undefined
   const state = typeof q.state === 'string' ? q.state : undefined
   const info = q.include_info === true || !!severities?.includes('info')
-  const title = titles(project)
+  const title = titles(project, w)
   const wanted = (f: Finding): boolean =>
     (info || f.severity !== 'info') && (!severities || severities.includes(f.severity)) && (!kinds || kinds.includes(f.kind)) &&
     (!partId || f.partIds.includes(partId)) && (!state || (f.state ?? 'open') === state)
@@ -354,7 +379,8 @@ export async function findings(input: unknown): Promise<Reading> {
 export async function keyDimensions(): Promise<Reading> {
   const w = words()
   const project = projectNow()
-  const title = titles(project)
+  const tx = toldTexts(project, w.lang)
+  const title = partTitles(project.assemblies, tx)
   const checks = keyDimensionChecks(project)
   if (!checks.length) return { ok: true, data: [], text: 'key dimensions: none' }
   const c = keyDimCounts(checks)
@@ -362,7 +388,7 @@ export async function keyDimensions(): Promise<Reading> {
   const head = [`key dimensions: ${checks.length} · ${c.out.length} out of their limits, ${c.unknown.length} not checked, ${c.mark.length} to mark (✓ within its limits, ✗ out, ✎ to mark at the bench, "not checked" is never ok):`]
   return {
     ok: true,
-    data: checks.map((k) => ({ id: k.dim.id, n: k.n, name: keyDimName(k, w.lang), state: k.state, actual: k.actual, target: k.dim.target, minus: k.dim.minus ?? null, plus: k.dim.plus ?? null })),
+    data: checks.map((k) => ({ id: k.dim.id, n: k.n, name: keyDimName(k, tx), state: k.state, actual: k.actual, target: k.dim.target, minus: k.dim.minus ?? null, plus: k.dim.plus ?? null })),
     text: withinBudget(head, checks.map(line), { what: 'key dimensions', narrow: 'Ask part_details for the key dimensions that name a part.' }).text
   }
 }
@@ -372,24 +398,42 @@ export async function room(): Promise<Reading> {
   const w = words()
   const project = projectNow()
   if (!project.room) return { ok: true, data: null, text: 'room: none (the project describes no room)' }
-  const rw: RoomWords = { t: w.t, unit: project.displayUnit, lang: w.lang, part: titles(project), room: project.room }
+  const tx = toldTexts(project, w.lang)
+  // the room's sentences name an element by the room they are handed: its names said in the told language; a further
+  // zone's name and a cut-out's purpose are said here, from the element and the part (as utils/findings says them)
+  const rw: RoomWords & { tx: Texts } = { t: w.t, unit: project.displayUnit, lang: w.lang, part: partTitles(project.assemblies, tx), room: saidRoom(project.room, tx), tx }
+  const elements = new Map(project.room.elements.map((e) => [e.id, e]))
+  const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const report = roomReport(project)
   const counts = roomCounts(report)
+  const finding = (f: (typeof report.findings)[number]): string => {
+    const element = f.zone !== undefined ? elements.get(f.elementId) : undefined
+    const zone = element ? saidText(tx, 'roomElement', element, `keepFreeZones[${f.zone}].name`) : ''
+    return roomFindingText(zone ? { ...f, zoneName: zone } : f, rw)
+  }
+  const cutout = (c: (typeof report.purposes)[number]): string => {
+    const board = boards.get(c.boardId), cut = board?.cutouts?.[c.n - 1]
+    const purpose = board && cut?.id ? saidText(tx, 'board', board, `cutouts[id:${cut.id}].purpose`) : ''
+    return cutoutCheckText(purpose ? { ...c, purpose } : c, rw)
+  }
   const found = [
-    ...report.findings.filter((f) => f.state !== 'unknown').map((f) => roomFindingText(f, rw)),
-    ...report.purposes.filter(isCutoutProblem).map((c) => cutoutCheckText(c, rw)),
-    ...report.findings.filter((f) => f.state === 'unknown').map((f) => roomFindingText(f, rw)),
-    ...report.purposes.filter(isCutoutUnknown).map((c) => cutoutCheckText(c, rw))
+    ...report.findings.filter((f) => f.state !== 'unknown').map(finding),
+    ...report.purposes.filter(isCutoutProblem).map(cutout),
+    ...report.findings.filter((f) => f.state === 'unknown').map(finding),
+    ...report.purposes.filter(isCutoutUnknown).map(cutout)
   ]
   const head = [
     `room: ${project.room.elements.length} ${project.room.elements.length === 1 ? 'element' : 'elements'} · ${counts.problems} findings against the room, ${counts.unknown} not known because a value is open`,
     'Each value says how it is known: measured, decided and computed are known; from a photo, estimated and assumed are to be taken with care; open is no value, and a check that needs it answers "not known".'
   ]
-  const items = project.room.elements.map((e) => [
-    `- ${e.name} [id ${e.id}] · ${w.t(`room.kind.${e.kind}`)}${e.facing ? ` · ${roomFieldWord('facing', w.t)} ${e.facing}` : ''}${e.tolerance !== undefined ? ` · ± ${e.tolerance} mm` : ''}`,
-    `  ${roomValues(e).map(({ field, value }) => `${roomFieldWord(field, w.t)}: ${roomValueText(value, rw, field)}`).join(' · ')}`,
-    ...(e.note ? [`  ${e.note.replace(/\s+/g, ' ').trim()}`] : [])
-  ])
+  const items = project.room.elements.map((e) => {
+    const note = saidText(tx, 'roomElement', e, 'note')
+    return [
+      `- ${saidText(tx, 'roomElement', e, 'name')} [id ${e.id}] · ${w.t(`room.kind.${e.kind}`)}${e.facing ? ` · ${roomFieldWord('facing', w.t)} ${e.facing}` : ''}${e.tolerance !== undefined ? ` · ± ${e.tolerance} mm` : ''}`,
+      `  ${roomValues(e).map(({ field, value }) => `${roomFieldWord(field, w.t)}: ${roomValueText(value, rw, field)}`).join(' · ')}`,
+      ...(note ? [`  ${note.replace(/\s+/g, ' ').trim()}`] : [])
+    ]
+  })
   const tail = found.length ? ['what the room check finds:', ...found.map((l) => `- ${l}`)] : ['what the room check finds: nothing']
   return {
     ok: true, data: { elements: project.room.elements, counts },
@@ -402,20 +446,29 @@ export async function applianceInstallation(input: unknown): Promise<Reading> {
   const partId = isObj(input) && typeof input.part_id === 'string' ? input.part_id : undefined
   const w = words()
   const project = projectNow()
-  const title = titles(project)
+  const tx = toldTexts(project, w.lang)
+  const title = partTitles(project.assemblies, tx)
+  const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const checks = installationChecks(project).filter((c) => !partId || c.boardId === partId)
   if (!checks.length) {
-    const board = partId ? project.assemblies.flatMap((a) => a.boards).find((b) => b.id === partId) : undefined
+    const board = partId ? boards.get(partId) : undefined
     if (partId && !board) return refuse(`not in the project: ${partId}`)
     return { ok: true, data: [], text: partId ? `${title(partId)} states no installation requirements, or its assembly is unticked: nothing is checked.` : 'No part that counts states installation requirements: nothing is checked.' }
   }
-  const items = checks.map((c) => [
-    `${title(c.boardId)} [id ${c.boardId}]${c.source ? ` · ${w.t('keyDims.sourceShort', { source: c.source })}` : ''}`,
-    // estimated requirements: every line below is a result against values nobody has confirmed (decision 0364)
-    ...(installationEstimatedText(c, w.t) ? [`  [estimated] ${installationEstimatedText(c, w.t)}`] : []),
-    ...(c.turned ? [`  [unknown] ${w.t('install.turned')}`] : []),
-    ...installationCheckLines(c, w.t, title).map((l) => `  [${l.state}] ${l.text}`)
-  ])
+  const items = checks.map((c) => {
+    // the requirements' texts — their source, a zone's name, a note — in the told language, from the part
+    const board = boards.get(c.boardId)
+    const from = board ? { tx, board } : undefined
+    const source = installationSource(c, from)
+    const estimated = installationEstimatedText(c, w.t, from)
+    return [
+      `${title(c.boardId)} [id ${c.boardId}]${source ? ` · ${w.t('keyDims.sourceShort', { source })}` : ''}`,
+      // estimated requirements: every line below is a result against values nobody has confirmed (decision 0364)
+      ...(estimated ? [`  [estimated] ${estimated}`] : []),
+      ...(c.turned ? [`  [unknown] ${w.t('install.turned')}`] : []),
+      ...installationCheckLines(c, w.t, title, from).map((l) => `  [${l.state}] ${l.text}`)
+    ]
+  })
   const head = [`installation checks: ${checks.length} (each line: ok — met, out — not met, unknown — cannot be measured in the model; the requirements are the maker's, entered per project; "estimated": filled in by the assistant and confirmed by no person yet, so a result against them is not known for sure):`]
   return { ok: true, data: checks, text: withinBudget(head, items, { what: 'appliances', narrow: 'Ask with a part_id.' }).text }
 }
@@ -425,7 +478,7 @@ export async function applianceInstallation(input: unknown): Promise<Reading> {
 /** The entries: the decisions in force, those around the parts named or about a topic, or those open or not OK yet */
 export async function entries(input: unknown): Promise<Reading> {
   const q = isObj(input) ? input : {}
-  return entriesAnswer({ partIds: strings(q.part_ids), topic: typeof q.topic === 'string' ? q.topic : undefined }, words())
+  return entriesAnswer({ partIds: strings(q.part_ids), topic: typeof q.topic === 'string' ? q.topic : undefined, withTexts: q.with_texts === true }, words())
 }
 
 /** What a proposal would move: the impact report between the model as it is and as proposed (utils/impactReport) */

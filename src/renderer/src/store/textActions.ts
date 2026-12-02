@@ -408,7 +408,8 @@ export function withUnreadMarks(project: Project, door: TextDoor, marks: readonl
       const before: Translations = { ...t }
       for (const m of own) {
         const r = t[m.lang]?.[m.path]
-        if (!r || r.unread) continue
+        // one marked by the other door (a copy of a script's translation in the assistant's run) takes this door's mark
+        if (!r || r.unread === door) continue
         const { [m.path]: _r, ...others } = before[m.lang] ?? {}
         before[m.lang] = others
       }

@@ -3,13 +3,14 @@ import type { ApplianceInstallation, Board } from '../types/furniture'
 import { PART_FACES } from '../types/furniture'
 import { useUIStore } from '../store/useUIStore'
 import { HARDWARE_CATEGORIES } from '../data/hardware'
-import { partLabels, partTitle } from '../utils/partLabel'
+import type { Lang } from '../types/furniture'
 import { withinBudget } from './budget'
 import { canAttach, dryRunEntries, isSourceAddress, tryEntries } from './entries'
 import type { ProposalFile } from './proposals'
 import { researchNotes } from './proposalNotes'
-import { entryLines, makeDesignProposal } from './propose'
+import { appTextInBoth, entryLines, makeDesignProposal, stringsIn, writtenInOf } from './propose'
 import { handedFile, handedFiles, readSources, sourcesOf, wasRead, type ReadSource } from './sources'
+import { partTitles, toldTexts } from './toldTexts'
 import type { AssistantToolResult } from './toolTypes'
 import { projectNow, words, type Words } from './window'
 
@@ -50,14 +51,16 @@ function webOf(read: readonly ReadSource[], url: string): { url: string; title?:
   return { url, ...(title ? { title } : {}), readAt, ...(passage ? { passage } : {}) }
 }
 
-/** The value's source line for a result from the web: its title, its address and the day it was read, in the app's words */
-const sourceLine = (web: { url: string; title?: string; readAt: string }, w: Words, place = ''): string =>
-  [web.title ? w.t('design.web.titled', { title: web.title }) : '', web.url, place, w.t('design.web.readAt', { date: day(web.readAt) })].filter(Boolean).join(' · ')
+/** The value's source line for a result from the web: its title, its address and the day it was read, in the app's words
+ *  (of `lng`, else the window's); the page's title as it was read */
+const sourceLine = (web: { url: string; title?: string; readAt: string }, w: Words, place = '', lng?: Lang): string =>
+  [web.title ? w.t('design.web.titled', { title: web.title, ...(lng ? { lng } : {}) }) : '', web.url, place, w.t('design.web.readAt', { date: day(web.readAt), ...(lng ? { lng } : {}) })].filter(Boolean).join(' · ')
 
 const listed = (items: readonly string[], none: string): string => (items.length ? items.slice(0, 12).map((x) => `- ${x}`).join('\n') : none)
 
-/** Where a result is from, as a tool's input names it: an address the conversation read, or a file the person handed over */
-type From = { kind: 'web'; web: ReturnType<typeof webOf>; line: string } | { kind: 'file'; name: string; line: string; file: NonNullable<ReturnType<typeof handedFile>> }
+/** Where a result is from, as a tool's input names it: an address the conversation read, or a file the person handed over.
+ *  `line` in the window's words; `lineIn` in a language's (the file's name and the place as given in both) */
+type From = ({ kind: 'web'; web: ReturnType<typeof webOf> } | { kind: 'file'; name: string; file: NonNullable<ReturnType<typeof handedFile>> }) & { line: string; lineIn: (lng: Lang) => string }
 
 /**
  * The source a tool's input names, held against what the conversation read. `hint`: words of the passage meant, where
@@ -70,7 +73,8 @@ function sourceOf(q: Record<string, unknown>, w: Words, hint = ''): From | { ref
   if (fileName) {
     const file = handedFile(fileName)
     if (!file) return { refused: `No file "${fileName}" was handed over in this conversation. A file of a conversation kept from an earlier start is no longer held: the person hands it over again at the attach control. Files held:\n${listed(handedFiles().map((f) => f.name), '- none')}` }
-    return { kind: 'file', name: file.name, file, line: [file.name, place].filter(Boolean).join(', ') }
+    const line = [file.name, place].filter(Boolean).join(', ')
+    return { kind: 'file', name: file.name, file, line, lineIn: () => line }
   }
   if (!isSourceAddress(url)) return { refused: `"${url}" is no web address (http or https).` }
   const given = sourcesOf(url)
@@ -83,7 +87,7 @@ function sourceOf(q: Record<string, unknown>, w: Words, hint = ''): From | { ref
     if (!chosen.length) return { refused: `No passage of ${url} that this conversation was given holds "${hint}". Its passages:\n${listed(given.map((s) => s.passage.replace(/\s+/g, ' ').trim()), '- none')}` }
   }
   const web = webOf(chosen, url)
-  return { kind: 'web', web, line: sourceLine(web, w, place) }
+  return { kind: 'web', web, line: sourceLine(web, w, place), lineIn: (lng) => sourceLine(web, w, place, lng) }
 }
 
 const linksOf = (ids: readonly string[]): { kind: 'part'; id: string }[] => [...new Set(ids)].map((id) => ({ kind: 'part' as const, id }))
@@ -176,13 +180,13 @@ export function takeOverSource(source: Source): AssistantToolResult {
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 
-/** A part of the project by id, with its assembly and with its label and name, as the app names a part */
-function partOf(id: unknown): { board: Board; assemblyId: string; title: string } | null {
+/** A part of the project by id, with its assembly and with its label and name as the assistant is told them (./toldTexts) */
+function partOf(id: unknown, w: Words): { board: Board; assemblyId: string; title: string } | null {
   if (typeof id !== 'string') return null
   const project = projectNow()
   for (const a of project.assemblies) {
     const board = a.boards.find((b) => b.id === id)
-    if (board) return { board, assemblyId: a.id, title: partTitle(partLabels(project.assemblies).get(board.id), board.name) }
+    if (board) return { board, assemblyId: a.id, title: partTitles(project.assemblies, toldTexts(project, w.lang))(board.id) }
   }
   return null
 }
@@ -218,18 +222,24 @@ export async function proposeValues(input: unknown): Promise<AssistantToolResult
   const q = isObj(input) ? input : {}
   const from = sourceOf(isObj(q.source) ? q.source : {}, w)
   if ('refused' in from) return refuse(from.refused)
-  const actions: { action: string; args: unknown[] }[] = []
+  const actions: { action: string; args?: unknown[] }[] = []
   const said: string[] = []
+  // the texts the model gave (a gap's or a fixing's note, a zone's name): in the language the proposal writes in
+  // ("written_in", else the window's); the source line is the app's words, written in both languages
+  const given = new Set<string>()
   if (isObj(q.installation)) {
-    const part = partOf(q.installation.part_id)
+    const part = partOf(q.installation.part_id, w)
     if (!part) return refuse(`installation: not a part of the project: ${String(q.installation.part_id)}`)
     const requirements = requirementsOf(q.installation)
     if (!Object.keys(requirements).length) return refuse('installation: no requirement that can be used (a niche range in mm, a gap with its side and mm, a connection zone as a box, a fixing side).')
-    actions.push({ action: 'updateBoard', args: [part.assemblyId, part.board.id, { installation: { source: from.line, status: 'estimated', ...requirements } }] })
+    const source = appTextInBoth(projectNow(), part.board, { board: part.board.id }, 'installation.source', from.lineIn, w)
+    actions.push({ action: 'updateBoard', args: [part.assemblyId, part.board.id, { installation: { source: source.text, status: 'estimated', ...requirements } }] }, ...source.actions)
+    const field = (list: unknown, key: string): unknown[] => (Array.isArray(list) ? list.map((x) => (isObj(x) ? x[key] : undefined)) : [])
+    stringsIn([field(q.installation.gaps, 'note'), field(q.installation.connections, 'name'), field(q.installation.fixings, 'note')], given)
     said.push(`installation requirements of ${part.title} [id ${part.board.id}]${part.board.installation ? ' (they replace the ones it states now)' : ''}`)
   }
   if (isObj(q.weight)) {
-    const part = partOf(q.weight.part_id)
+    const part = partOf(q.weight.part_id, w)
     const kg = num(q.weight.kg)
     if (!part) return refuse(`weight: not a part of the project: ${String(q.weight.part_id)}`)
     if (kg === undefined || kg <= 0) return refuse('weight: kg must be a number above 0.')
@@ -255,7 +265,7 @@ export async function proposeValues(input: unknown): Promise<AssistantToolResult
   }
   if (!actions.length) return refuse('Name what to fill in: "installation", "weight" or "hardware".')
   const title = text(q.title) || w.t('proposal.valuesTitle', { source: from.kind === 'web' ? from.web.title ?? from.web.url : from.name })
-  const out = await makeDesignProposal({ title, actions }, { notes: [w.t('proposal.estimatedValues', { source: from.line })] })
+  const out = await makeDesignProposal({ title, actions, written_in: writtenInOf(q, w) }, { notes: [w.t('proposal.estimatedValues', { source: from.line })], given })
   if (!out.ok) return out
   return { ...out, text: [`filled in from ${from.line}, each marked estimated until the person confirms it in the window (the assistant cannot): ${said.join('; ')}`, out.text].join('\n') }
 }

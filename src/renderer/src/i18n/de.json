@@ -4923,6 +4923,11 @@
     "room": {
       "importLanguage": "Die Texte der Beschreibung sind auf"
     },
+    "assistant": {
+      "stray": "Diese Texte stünden auf {{lang}} dort, wo die Texte eines Objekts in der anderen Sprache geschrieben sind. Ein Text von etwas, das es schon gibt, wird mit setTexts in der Sprache geschrieben, in der er steht: in der eigenen Sprache des Objekts ist das sein Text, sonst seine Übersetzung daneben. Oder der Vorschlag nennt mit \"written_in\" die Sprache, in der seine Texte geschrieben sind.",
+      "strayEntry": "Aktion {{n}} (updateEntry): {{id}} ist auf {{lang}} geschrieben; {{fields}} stünde dort auf {{written}}. Was ein Eintrag in der anderen Sprache sagt, schreibt translateEntry.",
+      "translations": "Übersetzungen, die er schreibt – von keiner Person gelesen, bis du sie bestätigst:"
+    },
     "load": {
       "gone": "der Text, zu dem diese Übersetzung gehört, ist nicht mehr da – sie bleibt unverändert erhalten und wird nicht gezeigt",
       "path": "kein Text, den diese App kennt – bleibt unverändert erhalten und wird nicht gezeigt",

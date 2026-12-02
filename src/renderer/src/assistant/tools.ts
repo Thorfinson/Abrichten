@@ -38,6 +38,8 @@ const read = (name: string, description: string, inputSchema: Schema): Assistant
 
 // design-lock-ok: the descriptions below only name actions; a proposal is made and accepted in ./propose, which reads the lock
 const ACTIONS_NOTE = 'Each action is { "action": name, "args": [...] } with the arguments the app\'s store action takes; call actions_reference for the names and argument kinds. Ids are the ones the reading tools give in square brackets. A new part, joint, key dimension or room element may name its own "id" (1 to 64 letters, digits, - or _) in the object given, so that a later action of the same proposal can use it.'
+/** The language the texts of a proposal are written in (spec 13): what it adds is taken as written in it */
+const WRITTEN_IN = { type: 'string', enum: ['de', 'en'], description: 'The language the texts you give are written in ("de" or "en"); missing: the language of the window. A text of something that is there is written with setTexts in its language, not with this.' }
 
 const TOOLS: AssistantTool[] = [
   read('project_outline',
@@ -47,7 +49,7 @@ const TOOLS: AssistantTool[] = [
     'Parts with their id, label and name, assembly, role, size, material, position and the box around them (mm, room axes: x right, y up, z to the front). Filter by ids, by a word in the name, by assembly_id, and spatially: in a region (min/max per axis; "inside": wholly in it), at a plane ("at": {"y": 720}), at one plane and not another ("not_at"). Without "all" only the parts that count are searched.',
     object({ ids: IDS, name: { type: 'string' }, assembly_id: { type: 'string' }, region: object({ min: AXES, max: AXES }), inside: { type: 'boolean' }, at: AXES, not_at: AXES, all: { type: 'boolean' } })),
   read('part_details',
-    'Up to five parts in full: every field the project file holds of each (cut-outs, hardware, loads, installation requirements, formulas …), its joints, and the key dimensions that name it.',
+    'Up to five parts in full: every field the project file holds of each (cut-outs, hardware, loads, installation requirements, formulas …), each of its texts in German and English with how they stand (where the project states the language of its texts), its joints, and the key dimensions that name it.',
     object({ ids: IDS }, ['ids'])),
   read('statics',
     'The structural check as the window shows it (its payload per shelf): the answer, the counts, the "problems only" list, and per part a verdict — ok, look, or unknown — with the reasons. Read a part by its verdict, never by its status alone: a part rated ok whose numbers are unsure is unknown. Without arguments: the parts that are not ok. A planning aid, not a certificate.',
@@ -65,8 +67,8 @@ const TOOLS: AssistantTool[] = [
     'An appliance\'s installation check against the parts around it: its niche sizes, free gaps, connection zones and fixing sides, each met, not met or not known. The requirements are the maker\'s, entered per project. Without part_id: every appliance that states requirements.',
     object({ part_id: { type: 'string' } })),
   read('entries',
-    'The entries beside the project — decisions, requirements, questions, findings, measurements, sources: always the decisions in force, then the entries around the parts named (part_ids), or about a topic, or without a question those that are open or not OK yet; each with why it is shown and what it points at. A suggestion that goes against a decision in force must say so and name the entry; only the person supersedes one.',
-    object({ part_ids: IDS, topic: { type: 'string' } })),
+    'The entries beside the project — decisions, requirements, questions, findings, measurements, sources: always the decisions in force, then the entries around the parts named (part_ids), or about a topic (found in German or English), or without a question those that are open or not OK yet; each with why it is shown and what it points at. With with_texts: each text of the entries shown in German and English with how they stand, to translate them (translateEntry). A suggestion that goes against a decision in force must say so and name the entry; only the person supersedes one.',
+    object({ part_ids: IDS, topic: { type: 'string' }, with_texts: { type: 'boolean' } })),
   read('proposal_impact',
     'What a proposal that waits would move, before it is accepted: the impact report between the model as it is and as proposed — the design, every workshop output (cut list, sheets, order list, DXF, drillings, assembly) and every check. Costly: ask it when the effect on the outputs matters. Without proposal_id: the newest proposal of a change.',
     object({ proposal_id: { type: 'string' } })),
@@ -93,13 +95,14 @@ const TOOLS: AssistantTool[] = [
     description: `Proposes a change to the design as a list of actions. Nothing is changed: the actions are tried on a copy, and the person sees the proposal — what would change, in the 3D view and as a list, and its effect on the checks — and accepts or discards it. ${ACTIONS_NOTE} Refused where the design is read only (the assembly and the manufacturing workspace), and for what only a person may do: releasing, accepting a finding.`,
     inputSchema: object({
       title: { type: 'string', description: 'One line that says what the change is for, shown to the person' },
-      actions: { type: 'array', minItems: 1, items: object({ action: { type: 'string' }, args: { type: 'array' }, id: { type: 'string' }, ids: IDS }, ['action']) }
+      actions: { type: 'array', minItems: 1, items: object({ action: { type: 'string' }, args: { type: 'array' }, id: { type: 'string' }, ids: IDS }, ['action']) },
+      written_in: WRITTEN_IN
     }, ['title', 'actions']),
     run: async (input) => (await propose()).proposeChanges(input)
   },
   {
     name: 'propose_entries', kind: 'propose',
-    description: 'Proposes entries of the design module as a list of the module\'s actions (addEntry, updateEntry, link, unlink, relate, unrelate, markToCheck, addBundle). Nothing is written: the person accepts or discards the proposal. An entry the assistant writes is proposed, by an AI, and reads "not confirmed" until the person confirms it; it sets no status, supersedes nothing, confirms nothing and accepts no finding. An entry points at parts by id ({ "kind": "part", "id": … }) and copies no values.',
+    description: 'Proposes entries of the design module as a list of the module\'s actions (addEntry, updateEntry, link, unlink, relate, unrelate, markToCheck, addBundle, translateEntry). Nothing is written: the person accepts or discards the proposal. An entry the assistant writes is proposed, by an AI, and reads "not confirmed" until the person confirms it; it sets no status, supersedes nothing, confirms nothing and accepts no finding. An entry points at parts by id ({ "kind": "part", "id": … }) and copies no values. translateEntry writes an entry\'s texts in the other language, also of a decided entry; the translation reads "not read by a person" until the person confirms it.',
     inputSchema: object({
       title: { type: 'string', description: 'One line that says what the entries are for, shown to the person' },
       actions: { type: 'array', minItems: 1, items: object({ action: { type: 'string' }, args: { type: 'array' } }, ['action']) }
@@ -136,7 +139,8 @@ const TOOLS: AssistantTool[] = [
         unit_price: { type: 'number' }, manufacturer: { type: 'string' }, article_no: { type: 'string' }, drilling_diameter: { type: 'number' },
         nominal_length_mm: { type: 'number' }, load_capacity_kg: { type: 'number' }, bridges_mm: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }
       }, ['name']),
-      title: { type: 'string' }
+      title: { type: 'string' },
+      written_in: WRITTEN_IN
     }, ['source']),
     run: async (input) => (await research()).proposeValues(input)
   },
@@ -157,8 +161,9 @@ const TOOLS: AssistantTool[] = [
     description: `Proposes an option as a variant, to try something without changing what counts: a copy of the assembly "assembly_id" (its parts, cut-outs and joints; an assembly without sub-assemblies) that is unticked, so it counts in no list and no check, with "changes" made on the copy. Write the changes with the ids of the original: they are read for the copy. ${ACTIONS_NOTE} The proposal shows what the checks would say if the variant stood in place of the original, each copy read as the part it copies — findings that would go and come, key dimensions, the statics — so the option is compared by the checks. Accepting adds the variant; choosing it is the person's. To change the design itself use propose_changes, whose card shows the effect of the change. A suggestion that goes against a decision in force must say so and name the entry.`,
     inputSchema: object({
       title: { type: 'string', description: 'One line that says what the option tries, shown to the person' },
-      assembly_id: { type: 'string' }, name: { type: 'string', description: 'The variant\'s name; missing: the original\'s with "variant"' },
-      changes: { type: 'array', minItems: 1, items: object({ action: { type: 'string' }, args: { type: 'array' }, id: { type: 'string' }, ids: IDS }, ['action']) }
+      assembly_id: { type: 'string' }, name: { type: 'string', description: 'The variant\'s name; missing: the original\'s with "variant", in German and English' },
+      changes: { type: 'array', minItems: 1, items: object({ action: { type: 'string' }, args: { type: 'array' }, id: { type: 'string' }, ids: IDS }, ['action']) },
+      written_in: WRITTEN_IN
     }, ['assembly_id', 'changes']),
     run: async (input) => (await build()).proposeVariant(input)
   },
