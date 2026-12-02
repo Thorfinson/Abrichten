@@ -11,12 +11,12 @@ import { pieceStability, type OutsideLoad, type StabilityInput, type StabilityRe
 import { fastenerPath, pathReached, passesThrough } from '../utils/fastenerPath'
 import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, deflectionLimitsOf, isDeflectionLimit, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
-  solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
+  solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM, BEARING_SPREAD_MM,
   type ContactSupport, type EnteringLoad, type FeOutcome, type Rect, type StaticBox, type StaticField, type WorldAxis
 } from './static-fe'
 import { bindSections, partReactions, partResult, planSections, sectionOwn, type SectionOf } from './static-composite'
 import { bodiesOf, type Bodies } from './static-bodies'
-import { bearingResult, bearingStrength, beddedOn, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
+import { bearingResult, bearingStrength, beddedOn, coveredArea, flattenLayers, stoneCarriers, stoneTop } from './static-layers'
 import { turnedGap } from '../utils/orientedBox'
 import { onRealPart, realContacts } from './static-turned'
 import { bracketOf, bracketResult, type Bracket } from './static-bracket'
@@ -592,6 +592,13 @@ export interface BoardStatic {
    */
   bearing?: { pressure: number; strength?: number; on: string[] }
   /**
+   * A standing part presses it across its plane where it lies (decision 0412): the part that presses most (`by`), its
+   * pressure over its contact (N/mm²; timber across its grain over the contact and up to 30 mm on each side along its
+   * grain) and the long-term compressive strength across its plane it is held against (missing: not given, the part is
+   * unsure 'druck'). Set where that bearing governs its utilisation, or where it is not known. Missing: none.
+   */
+  pressed?: { by: string; pressure: number; strength?: number }
+  /**
    * It is a block fixed to the side of another part (services/static-bracket, decision 0313): carried in shear by its joint
    * to `to`, not bent as a cantilever, and rated by its shear and the bearing on it. What that joint has to hold: `kg` on
    * `screws` screws, acting `leverMm` off the face; their strength is not checked (unsure 'konsole'). `momentTaken`: the
@@ -723,9 +730,11 @@ export interface GrainWay {
  *           hands withId kg, and withId could take up to maxKg
  *  anteil   it carries kg of withId, a part that does not bend whose supports are more than statics fixes: up to maxKg could
  *           come here
+ *  druck    withId, standing on it, presses it across its plane with `pressure` (N/mm², kg in all; count parts stand on it),
+ *           and its material gives no compressive strength there: the bearing is not checked (decision 0412)
  */
-export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt' | 'konsole' | 'konsolmoment' | 'verloren' | 'teilung' | 'anteil'
-export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number; leverMm?: number; maxKg?: number }
+export type UnsureReason = 'kreis' | 'wahl' | 'folge' | 'schief' | 'gewicht' | 'bett' | 'kippen' | 'eingespannt' | 'einspannung' | 'wand' | 'zug' | 'schiene' | 'spalt' | 'konsole' | 'konsolmoment' | 'verloren' | 'teilung' | 'anteil' | 'druck'
+export interface StaticUnsure { reason: UnsureReason; withId: string; kg: number; role?: 'gab' | 'fehlt'; uOther?: number; count?: number; leverMm?: number; maxKg?: number; pressure?: number }
 
 /**
  * Where every newton put into the structure ends up (self-check):
@@ -2088,11 +2097,12 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   ]
 
   if (m.lying) {
-    if (m.supports.some((s) => s.kind === 'floor')) return { result: base, transfers: [] }
+    // what stands on it presses it across its plane, wherever it lies: on the floor, on a block, spanning (decision 0412)
+    if (m.supports.some((s) => s.kind === 'floor')) return pressedAcross(m, members, { result: base, transfers: [] })
 
     // a small block passes its load on without bending: by statics, held or not as any part that does not bend
     const t = m.face.thickness
-    if (m.box.x1 - m.box.x0 < MIN_SLENDERNESS * t && m.box.z1 - m.box.z0 < MIN_SLENDERNESS * t) return rigidOutcome(m, own, totalN, members, { status: 'ok' })
+    if (m.box.x1 - m.box.x0 < MIN_SLENDERNESS * t && m.box.z1 - m.box.z0 < MIN_SLENDERNESS * t) return pressedAcross(m, members, rigidOutcome(m, own, totalN, members, { status: 'ok' }))
     const fastened = m.supports.some((s) => s.kind === 'joint' && !s.pushOnly)
     const why = fastened ? null : whyNotHeld(m, m.supports, loads, ['x', 'z'])
     if (why) return { result: { ...base, status: 'unsupported', unsupported: why }, transfers: [] }
@@ -2108,8 +2118,9 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
       const unknown = k.grainUse === 'missing' || k.grainUse === 'thickness'
       return { rect: l.rect, t: k.face.thickness, D: unknown ? plateRigidityEitherWay(k.longTerm!, k.face.thickness) : plateRigidity(k.longTerm ?? m.longTerm!, k.grain, k.face.thickness) }
     })
-    // a part that lies on the parts below over its whole face is pressed, not bent (decision 0306)
-    return bedded(m, own, members, grainWays(m, ['x', 'z'], (grain) => {
+    // a part that lies on the parts below over its whole face is pressed, not bent (decision 0306); what stands on it
+    // presses it across its plane (decision 0412)
+    return pressedAcross(m, members, bedded(m, own, members, grainWays(m, ['x', 'z'], (grain) => {
       const fe = solveLying({
         limits: limitsOf(base),
         box,
@@ -2126,7 +2137,7 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
         ...(m.section?.shape.across !== undefined ? { partsAcross: m.section.shape.across } : {})
       })
       return fe ? fromFe(m, fe, base, members) : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
-    }))
+    })))
   }
 
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
@@ -2339,6 +2350,102 @@ function bedded(m: Member, own: OwnLoads, members: Member[], solved: Outcome): O
   const on = beddedOn(m.box, m.supports, ownCuts, (by) => members[by].cuts.map(footprint))
   if (!on) return solved
   return { ...solved, result: bearingResult(r, m.received, own, ownCuts, bearingStrength(m.longTerm!), on.map((i) => members[i].raw.id)) }
+}
+
+/** A standing part at least this many times as high as its larger side in plan is a post (pressedAcross) */
+const POST_SLENDERNESS = 3
+
+/**
+ * The bearing of each standing part on a lying part, across the lying part's plane (decision 0412; N6 of the audit of
+ * 2 Dec 2026), wherever the lying part lies: on the floor, on blocks, spanning, on a board. Per standing part that rests on
+ * its top, what it hands there in all, pushes and pulls together, over the region it touches the face in (static-fe
+ * EnteringLoad.contact), against the part's compressive strength across its plane under a permanent load (static-layers
+ * bearingStrength: across the grain for solid wood; a sheet's own value where its material gives one). Timber pressed across
+ * its grain bears over the contact and up to BEARING_SPREAD_MM on each side along its grain where it goes on, the effective
+ * length of EN 1995-1-1 6.1.5 with k_c,90 = 1, as on the top edge of a standing part (static-fe bearingOnTop); with no grain
+ * direction set, the worse way. The worst of them counts where it is higher than the part's bending: its utilisation, its
+ * rating, `pressed`. Where the material gives no compressive strength (a sheet), the pressure under a post (POST_SLENDERNESS)
+ * is not checked and the part is unsure ('druck'). Before, the pressure under a post was rated only where the part under
+ * it stood on edge or lay on a board over its whole face: a sill flat on the floor read 0 %, a sill spanning between blocks
+ * 2.3 % (its bending) where the post presses it at 28 %. A section, a pin, a line and an appliance are no such load.
+ */
+function pressedAcross(m: Member, members: Member[], solved: Outcome): Outcome {
+  const r = solved.result
+  if (!r || !m.longTerm || m.section || (r.status !== 'ok' && r.status !== 'warning' && r.status !== 'critical')) return solved
+  const byId = new Map(members.map((x) => [x.raw.id, x]))
+  const givers = new Map<string, { F: number; rects: Rect[] }>()
+  for (const l of m.received) {
+    const g = byId.get(l.from)
+    // what stands on its top: not a lying part (a layer, a bed), not an appliance, not what hangs under it
+    if (!g || g.lying || g.body || Math.abs(l.y - m.box.y1) > MIN_OVERLAP_MM) continue
+    const region = clip(l.contact && rectArea(l.contact) > 0 ? l.contact : l.rect, m.box)
+    if (!region || !(rectArea(region) > 0)) continue
+    const e = givers.get(l.from) ?? { F: 0, rects: [] }
+    e.F += l.F
+    if (!e.rects.some((x) => x.x0 === region.x0 && x.x1 === region.x1 && x.z0 === region.z0 && x.z1 === region.z1)) e.rects.push(region)
+    givers.set(l.from, e)
+  }
+  if (!givers.size) return solved
+  const face = footprint(m.box)
+  const strength = bearingStrength(m.longTerm)
+  // timber across its grain spreads along its grain, the worse way where the grain is not known
+  const wood = m.material?.category === 'solid_wood'
+  const ways: (HAxis | null)[] = !wood ? [null] : m.grain === 'x' || m.grain === 'z' ? [m.grain] : ['x', 'z']
+  const effective = (rects: Rect[], a: HAxis | null): number => {
+    const area = coveredArea(face, rects)
+    if (a === null) return area
+    const a0 = Math.min(...rects.map((x) => lo(x, a))), a1 = Math.max(...rects.map((x) => hi(x, a)))
+    const len = a1 - a0
+    if (!(len > 0)) return area
+    const grown = len + Math.min(BEARING_SPREAD_MM, a0 - lo(m.box, a)) + Math.min(BEARING_SPREAD_MM, hi(m.box, a) - a1)
+    return (area * grown) / len
+  }
+  // where its material gives no compressive strength across its plane, the bearing under a post is not known (a post: a
+  // standing part at least three times as high as its larger side in plan); a panel or a rail standing on it spreads its
+  // load along its length, and is not asked
+  const post = (id: string): boolean => {
+    const b = byId.get(id)!.box
+    return b.y1 - b.y0 >= POST_SLENDERNESS * Math.max(b.x1 - b.x0, b.z1 - b.z0)
+  }
+  let worst: { by: string; F: number; pressure: number; rects: Rect[] } | null = null
+  for (const [by, g] of [...givers].sort((p, q) => byKey(p, q, (x) => x[0]))) {
+    if (!(g.F > 0) || (!strength && !post(by))) continue
+    const pressure = Math.max(...ways.map((a) => g.F / effective(g.rects, a)))
+    if (!worst || pressure > worst.pressure) worst = { by, F: g.F, pressure, rects: g.rects }
+  }
+  if (!worst) return solved
+  const pressed = { by: worst.by, pressure: worst.pressure, ...(strength ? { strength } : {}) }
+  if (!strength) {
+    const count = [...givers.keys()].filter(post).length
+    const doubt: [string, StaticUnsure] = [m.raw.id, { reason: 'druck', withId: worst.by, kg: Math.round((worst.F / GRAVITY) * 10) / 10, pressure: worst.pressure, count }]
+    return { ...solved, result: { ...r, pressed }, assumed: [...(solved.assumed ?? []), doubt] }
+  }
+  const u = worst.pressure / strength
+  if (!(u > r.uMax)) return solved
+  // the field shows it where it presses: the nodes in its region, else the nearest; a part not bent shows it all over
+  const f = r.field, na = f.a.length
+  const field = { ...f, u: Float32Array.from(f.u) }
+  const inside = (n: number): boolean => worst!.rects.some((x) => f.a[n % na] >= x.x0 - MIN_OVERLAP_MM && f.a[n % na] <= x.x1 + MIN_OVERLAP_MM && f.b[Math.floor(n / na)] >= x.z0 - MIN_OVERLAP_MM && f.b[Math.floor(n / na)] <= x.z1 + MIN_OVERLAP_MM)
+  const mid = { x: (worst.rects[0].x0 + worst.rects[0].x1) / 2, z: (worst.rects[0].z0 + worst.rects[0].z1) / 2 }
+  let nearest = 0
+  for (let n = 0; n < field.u.length; n++) {
+    if (r.model === 'none' || inside(n)) field.u[n] = Math.max(field.u[n], u)
+    if (Math.hypot(f.a[n % na] - mid.x, f.b[Math.floor(n / na)] - mid.z) < Math.hypot(f.a[nearest % na] - mid.x, f.b[Math.floor(nearest / na)] - mid.z)) nearest = n
+  }
+  field.u[nearest] = Math.max(field.u[nearest], u)
+  const ratio = r.allowableDeflectionMm > 0 ? r.deflectionMm / (r.allowableDeflectionMm * r.deflectionLimit) : 0
+  const status = rateMember(u, ratio, r.gammaM, limitsOf(r))
+  const rank = (s: StaticStatus): number => RANK[s] ?? 0
+  return {
+    ...solved,
+    result: {
+      ...r, field, uMax: u, governing: 'stress', status: rank(status) > rank(r.status) ? status : r.status,
+      maxAt: { x: mid.x, y: m.box.y1, z: mid.z }, maxLocal: { a: mid.x - m.box.x0, b: mid.z - m.box.z0 },
+      // a thicker part is pressed as much: thicker does not help
+      minThicknessMm: status === 'ok' ? r.minThicknessMm : Infinity,
+      pressed
+    }
+  }
 }
 
 /** Each part's result from its section's (`whole`, the result of the part it is computed with; decision 0305) */

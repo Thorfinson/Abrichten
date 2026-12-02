@@ -11,7 +11,7 @@ import { PartName } from '../ui/PartName'
 import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { GRAVITY, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partTitle } from '../../utils/partLabel'
 import type { Assembly, Board } from '../../types/furniture'
@@ -239,6 +239,9 @@ function useStaticWords(sim: StaticSimulation) {
     if (r.section) add('se', null, 'text-chrome-muted', 'static-section', sectionText(r, tr, title))
     // lies on the parts below over its whole face: pressed, not bent (decision 0306); a pressure not checked is not known
     if (r.bearing && r.status !== 'notChecked') add('be', r.bearing.strength ? null : 'unknown', 'text-chrome-muted', 'static-bearing', bearingText(r, tr, title))
+    // a standing part presses it across its plane, and that bearing governs its rating (decision 0412)
+    const pressed = pressedText(r, tr, title)
+    if (pressed) add('pr', null, 'text-chrome-muted', 'static-pressed', pressed)
     return out
   }
   const notes = (r: BoardStatic): ReactNode => noteList(r).map((n) => n.el)

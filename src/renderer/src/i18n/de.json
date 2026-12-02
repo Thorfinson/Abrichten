@@ -2808,7 +2808,8 @@
       "konsolmoment": "unsicher: {{part}} sitzt als Klotz daran; das Moment aus der Last dieses Klotzes wirkt quer zur Ebene dieses Teils und ist in seiner Rechnung nicht enthalten",
       "verloren": "unsicher: seine eigene Rechnung gibt {{kg}} kg weniger weiter, als es trägt; was es trägt, ist ohne diese Last bewertet, und die Lastbilanz zählt sie als nicht am Boden angekommen",
       "teilung": "unsicher: es biegt sich nicht und liegt auf {{count}} Teilen, mehr als die Statik festlegt; seine Last ist wie auf gleichen Federn verteilt, {{kg}} kg auf {{part}}, das bis zu {{max}} kg bekommen könnte",
-      "anteil": "unsicher: trägt {{kg}} kg von {{part}}, das sich nicht biegt und auf mehr Teilen liegt, als die Statik festlegt; bis zu {{max}} kg davon könnten hierher kommen"
+      "anteil": "unsicher: trägt {{kg}} kg von {{part}}, das sich nicht biegt und auf mehr Teilen liegt, als die Statik festlegt; bis zu {{max}} kg davon könnten hierher kommen",
+      "druck": "unsicher: {{part}} steht darauf und drückt es quer zu seiner Ebene mit {{p}} N/mm²; sein Werkstoff gibt dafür keine Druckfestigkeit an, diese Pressung wird nicht geprüft"
 
     },
     "countNotChecked": "{{count}} nicht geprüft",
@@ -2854,7 +2855,7 @@
     "balanceOk": "Lastbilanz: alle {{total}} kg kommen am Boden an (oder in einer Wandbefestigung).",
     "balanceUnknownWeight": "Unsicher: das Gewicht von {{count}} Teil(en) ist unbekannt (Werkstoff oder Dichte fehlt) und in keiner Zahl enthalten.",
     "unsureShort": "unsicher: {{why}}",
-    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "auf einem schräg gedrehten Teil", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft", "konsole": "Klotz an seinen Schrauben, nicht geprüft", "konsolmoment": "trägt einen Klotz, dessen Moment nicht gerechnet", "verloren": "Last nicht weitergegeben", "teilung": "Verteilung auf seine Auflager nicht festgelegt", "anteil": "Anteil eines Teils darüber nicht festgelegt" },
+    "unsureWhy": { "kreis": "Teile tragen sich gegenseitig", "wahl": "hängt von der Rechenfolge ab", "folge": "Last darüber unsicher", "gewicht": "Gewicht darüber unbekannt", "eingespannt": "hängt als Kragarm", "einspannung": "trägt einen Kragarm", "kippen": "Kippen nicht geprüft", "bett": "elastisches Bett", "schief": "auf einem schräg gedrehten Teil", "wand": "Wandbefestigung nicht geprüft", "zug": "Zug nicht gehalten", "schiene": "Auszug nicht geprüft", "spalt": "Auszugsspalt nicht geprüft", "konsole": "Klotz an seinen Schrauben, nicht geprüft", "konsolmoment": "trägt einen Klotz, dessen Moment nicht gerechnet", "verloren": "Last nicht weitergegeben", "teilung": "Verteilung auf seine Auflager nicht festgelegt", "anteil": "Anteil eines Teils darüber nicht festgelegt", "druck": "Pressung nicht geprüft" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "Klick wählt das Bauteil aus; alle Hinweise stehen in der Statik-Übersicht.",
     "unprovenShort": "Kontakt: {{class}}",
@@ -2894,6 +2895,7 @@
     },
     "balanceShort": "Unsicher: {{lost}} von {{total}} kg kommen nicht am Boden an",
     "applianceNote": "Geräte-Platzhalter: selbst nicht bewertet; ob seine Auflager ihn halten, wird geprüft, und sein Gewicht geht nach der Statik an sie weiter",
+    "pressedNote": "{{part}} drückt es quer zu seiner Ebene mit {{p}} N/mm² (Holz quer zur Faser: über die Auflagefläche und bis zu 30 mm daneben in Faserrichtung), gegen {{f}} N/mm²: diese Pressung bestimmt seine Bewertung",
     "noBoards": "Keine Bauteile vorhanden.",
     "colPart": "Bauteil",
     "colGroup": "Gruppe",

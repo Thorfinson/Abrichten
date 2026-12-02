@@ -1008,7 +1008,7 @@ function loadNodes(loads: { from: string; a0: number; a1: number; b: number; F: 
 }
 
 /** How far beyond its contact timber pressed across the grain bears on each side, mm (EN 1995-1-1 6.1.5: l + 2 × 30 mm) */
-const BEARING_SPREAD_MM = 30
+export const BEARING_SPREAD_MM = 30
 
 /**
  * The bearing stress of each part resting on a standing board's top edge, as a utilisation at the top nodes it covers: what
