@@ -1,4 +1,4 @@
-import type { Board, BoardCutout, BoardRole, PartOrigin, Project } from '../types/furniture'
+import type { Assembly, Board, BoardCutout, BoardRole, PartOrigin, Project, Room } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { getMaterialById } from '../data/materials'
 import { assemblyPath } from './assemblyTree'
@@ -8,8 +8,10 @@ import { csvCell, escapeHtml } from './textSafety'
 import { formatNumber } from './units'
 import { groupByRole, roleKey, type RoleGroup } from './boardRole'
 import { cutoutPurposeText } from './roomText'
-import { finishOf, finishText } from './surfaceFinish'
-import { doubledWords, joinLabels, partLabels, partOrder, partTitle } from './partLabel'
+import { finishNoteOf, finishOf, finishText } from './surfaceFinish'
+import { doubledWordsIn, joinLabels, partLabels, partLabelsIn, partOrder, partTitle } from './partLabel'
+import { isLang, otherLang, printedText, printText, textsOf, type Lang, type TextHolder, type TextOwner, type TextPair } from './texts'
+import { printTextsFoot, printTextsLine, printTextsOf, type PrintTally, type PrintTexts } from './textMarks'
 import { describeCutouts } from './cutoutText'
 import { cutoutProblemKey, cutoutWarnings, type CutoutProblem } from './geometry'
 import { bandedEdges } from './faceDrawing'
@@ -29,9 +31,22 @@ import { partNoteChipItems, type ChipItem } from './stateChipItems'
  * and what the list leaves out. It lists what is sawn (decision 0384): the bar plan is an output of its own
  * (utils/barPlanDocument, decision 0383), and the fasteners stand in the order list (utils/orderList). Nothing here
  * reads React or the window.
+ *
+ * In two languages (spec 13, decision 0425): the list is said in one language, the output's — every text a person
+ * wrote through a print's resolver (utils/textMarks printTextsOf: its tag where it stands in the other language, "†"
+ * where no person read it), a part's label in that language (utils/partLabel partLabelsIn), a material's name as its
+ * two names say it — and is the same list in both: its rows, groups, order and counts come from the fields' texts as
+ * the file holds them (`keys`, the group key), never from the words a language gives them. The print and the CSV say
+ * in a line what the list printed in the other language and what no person read (printTextsLine, printTextsFoot).
  */
 
 export type T = (key: string, options?: Record<string, unknown>) => string
+
+/** The resolver a list says its texts with: a print's (utils/textMarks printTextsOf), which also counts what it marked */
+export type ListTexts = PrintTexts
+
+/** The words a filter is held against in one language: a part's name, its assembly's path, its label */
+interface FindWords { name: (b: Board) => string; path: (assemblyId: string) => string; labels: Map<string, string> }
 
 export type CutSortCol = 'nr' | 'assemblyName' | 'name' | 'material' | 'length' | 'width' | 'thickness'
 export type CutSortDir = 'asc' | 'desc'
@@ -65,10 +80,17 @@ export interface CutRow {
   /** The part(s) of the row by id, in the order of `labels`: what a document reads to find a part's own row
    *  (cutListOfPart). Two parts can share a label (`doubled`); an id is one part */
   ids: string[]
+  /** The assembly's path, the part's name and its material's, as the list says them in its language (with a tag or
+   *  "†" where a print marks them) */
   assemblyName: string
   name: string
   materialId: string
   material: string
+  /** What the columns sort by: the fields' texts as the file holds them (a material by its name of the field `name`),
+   *  so the list has the same order in both languages */
+  keys: { assemblyName: string; name: string; material: string }
+  /** The text filter found the row only in the other language: its words in that language hold the filter's text */
+  foundIn?: Lang
   role?: BoardRole
   /** Where the part comes from (Board.origin) */
   origin?: PartOrigin
@@ -115,6 +137,8 @@ export const cutRowHasOpen = (r: Pick<CutRow, 'designItems' | 'designWarn'>): bo
 
 /** A part that is not sawn (an appliance, a bought part): listed as an item, with its size as modelled */
 export interface ItemRow {
+  /** The part, by its id: what the outputs are compared by (utils/outputCrossCheck), never its words */
+  id: string
   label: string
   name: string
   assemblyName: string
@@ -132,14 +156,33 @@ export interface LengthFormat {
   materialName: (materialId: string) => string
 }
 
-/** Lengths in the project's display unit (status bar), as plain numbers: the headers name the unit */
-export function lengthFormat(project: Pick<Project, 'displayUnit' | 'customMaterials'>, lang: 'de' | 'en'): LengthFormat {
+/** Lengths in the project's display unit (status bar), as plain numbers: the headers name the unit. A material by its
+ *  name in the language, as its two names say it (`tx.printPair`: the other's with its tag where it has none). */
+export function lengthFormat(project: Pick<Project, 'displayUnit' | 'customMaterials' | 'textLanguage'>, lang: 'de' | 'en', tx: ListTexts = printTextsOf(project, lang)): LengthFormat {
   return {
     fmt: (mm) => formatNumber(mm, project.displayUnit, lang), unit: project.displayUnit, lang,
     materialName: (id) => {
       const m = getMaterialById(id, project.customMaterials)
-      return m ? (lang === 'de' ? m.name : m.nameEn) : id
+      return m ? tx.printPair(m) : id
     }
+  }
+}
+
+/** A cut-out's path among its part's texts; null for a cut-out the rule cannot address (no usable id, known defect E55) */
+const cutoutPath = (c: Pick<BoardCutout, 'id'>): string | null => (typeof c.id === 'string' && c.id && !/[.[\]]/.test(c.id) ? `cutouts[id:${c.id}].purpose` : null)
+
+/**
+ * What a cut-out is for, in the output's language (spec 07, spec 13): its purpose and the room element it frees as the
+ * resolver says them, put in words by the one rule (utils/roomText cutoutPurposeText), which is handed the words said —
+ * the cut-out's purpose, and a room whose elements carry their said names and no translations.
+ */
+function purposeSaid(room: Room | undefined, say: ListTexts, t: T): (b: Board) => (c: BoardCutout) => string | undefined {
+  const said: Room | undefined = room && { ...room, elements: room.elements.map((e) => ({ ...e, name: say('roomElement', e, 'name'), translations: undefined })) }
+  return (b) => (c) => {
+    const path = cutoutPath(c)
+    // text-ok: a cut-out the rule cannot address keeps its purpose as the file holds it (known defect E55)
+    const purpose = path ? say('board', b, path) : c.purpose
+    return cutoutPurposeText({ roomElementId: c.roomElementId, purpose }, said, t)
   }
 }
 
@@ -200,6 +243,10 @@ export interface CutList {
   scopeNotes: string[]
   /** Columns of the table and the print: the role column only once roles are used */
   columnCount: number
+  /** What the list said in the other language and what no person read, counted once per text over the rows as listed
+   *  (a filter's hidden rows not) and the items: the line the print and the CSV say about its texts (listTextsLines).
+   *  Taken when the list was made; with a resolver passed in, what that resolver had counted by then. */
+  tally: PrintTally
 }
 
 /**
@@ -208,14 +255,32 @@ export interface CutList {
  * design/DesignMarks usePartNotes, the command's entries file beside the project): without it the list is as before.
  * With it a column appears once a part has lines (table, print, CSV), identical parts with other lines are not grouped
  * together, and `problem` is said with the scope notes.
+ *
+ * `tx`: the resolver the list says its texts with, in its language (spec 13; missing: a print's in `lang`). A document
+ * that holds several lists (the workshop binder) passes its one resolver, so its head line counts them all. The rows,
+ * their order and groups, the filter's hits and the counts are the same in both languages (decision 0425).
  */
-export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 'en', notes?: PartNotesInput): CutList {
+export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 'en', notes?: PartNotesInput, tx: ListTexts = printTextsOf(project, lang)): CutList {
+  // Every text of a row is said through `say`, which notes it for the row's part: the list's own resolver (tx) then
+  // counts the texts of the rows as listed, once each, and none of a row a filter hides (its head line, printTextsLine)
+  const quiet = printTextsOf(project, lang)
+  type Said = [TextOwner, TextHolder & object, string] | TextPair
+  let heard: Said[] = []
+  const saidBy = new Map<string, Said[]>()
+  const say = Object.assign((kind: TextOwner, owner: TextHolder & object, path: string): string => { heard.push([kind, owner, path]); return quiet(kind, owner, path) }, quiet, {
+    print: (kind: TextOwner, owner: TextHolder & object, path: string): string => { heard.push([kind, owner, path]); return quiet(kind, owner, path) },
+    printPair: (item: TextPair): string => { heard.push(item); return quiet.printPair(item) }
+  }) as ListTexts
+  const sayFor = <R>(id: string, make: () => R): R => { heard = []; const r = make(); saidBy.set(id, heard); return r }
+  const tt = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
+
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
-  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  const purposeOf = purposeSaid(project.room, say, t)
   // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
-  const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, (k, v) => t(k, v ?? {}), b)}` : '' }
-  const labels = partLabels(project.assemblies)
+  const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, tt, b, finishNoteOf(b, project, say))}` : '' }
+  const labels = partLabelsIn(project.assemblies, tx)
   const words = partNoteWords(t)
+  const pathOf = (id: string): string => assemblyPath(project.assemblies, id, (a) => say('assembly', a, 'name'))
 
   // Build raw rows: length × width × thickness, the way the part is cut
   const rawRows: CutRow[] = []
@@ -223,55 +288,75 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   // what the joints ask of the parts (a dado's groove, a miter), and the other part by its label
   const joints = jointMachining(project)
   const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  const partWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
+  const partWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), say('board', b, 'name')) : id }
   // the pieces of several plates among the parts that count (utils/pieces): each plate's row says so
   const onePiece = pieces(activeAssemblies(project).flatMap((a) => a.boards)).pieces
+  // identical parts are grouped by what their cells say in the words of the fields as the file holds them, so the same
+  // parts are one row in both languages (decision 0425): only worked out when the list groups
+  const groupKeys = new Map<string, string>()
+  // text-ok: the group key, the labels as the file holds them
+  const storedLabels = view.groupIdentical ? partLabels(project.assemblies) : new Map<string, string>()
+  // text-ok: the group key, the words of the fields as the file holds them (part-name-ok: the label goes with it)
+  const storedWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(storedLabels.get(id), b.name) : id }
+  const storedFinish = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? finishText(f, tt, b) : '' }
+  const storedPurpose = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  const assemblyOf = new Map<string, Assembly>()
   for (const assembly of activeAssemblies(project)) {
     for (const board of assembly.boards) {
       if (!isSawn(board)) continue   // appliances and bought parts: listed as items below (itemRows)
+      assemblyOf.set(board.id, assembly)
       const mat = getMaterialById(board.materialId, project.customMaterials)
       const dims = cuttingDims(board, mat)
-      const machining = describeMachining(board, joints, t, partWord)
       const cutProblems = cutoutWarnings(board)
       const note = notes?.notes.get(board.id)
-      rawRows.push({
-        nr: order.get(board.id) ?? 0,
-        labels: [labels.get(board.id) ?? ''],
-        ids: [board.id],
-        assemblyName: assemblyPath(project.assemblies, assembly.id),
-        name: board.name, // part-name-ok: the label has its own column (labels)
-        materialId: board.materialId,
-        material: mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId,
-        role: board.role,
-        origin: board.origin,
-        length: dims.length,
-        width: dims.width,
-        thickness: dims.thickness,
-        grain: dims.grain,
-        grainRequired: dims.grainRequired,
-        ebLabel: edgeBandingLabel(board, t),
-        // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
-        // each with what it is for (spec 07)
-        cutLabel: [...describeCutouts(board, t, purposeOf).map((c) => c.text), ...cutProblems.map((w) => cutoutWarningText(w, t))].join('; '),
-        cutWarn: cutProblems.length > 0,
-        // its surface finish first (decision 0136), then the machining
-        // that it is one piece with other plates (decision 0223), then its surface finish, then the machining
-        machLabel: [pieceNote(onePiece, board.id, t, partWord), finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
-        machWarn: machining.some((m) => m.warn),
-        designLines: partNoteLines(note, words),
-        designWarn: partNoteWarn(note),
-        designItems: partNoteChipItems(note, (k) => t(`design.notOk.${k}`), true),
-        ebMm: edgeBandingLengthMm(board),
-        bandMissing: dims.bandMissing,
-        ...(hasEndCuts(board) ? { lengthNote: t('endCut.longPoint') } : {})
+      const row = sayFor(board.id, (): CutRow => {
+        const machining = describeMachining(board, joints, t, partWord)
+        return {
+          nr: order.get(board.id) ?? 0,
+          labels: [labels.get(board.id) ?? ''],
+          ids: [board.id],
+          assemblyName: pathOf(assembly.id),
+          name: say('board', board, 'name'), // part-name-ok: the label has its own column (labels)
+          materialId: board.materialId,
+          material: mat ? say.printPair(mat) : board.materialId,
+          // text-ok: the sort keys, the fields' texts as the file holds them (part-name-ok: the label has its own column)
+          keys: { assemblyName: assemblyPath(project.assemblies, assembly.id), name: board.name, material: mat ? mat.name : board.materialId },
+          role: board.role,
+          origin: board.origin,
+          length: dims.length,
+          width: dims.width,
+          thickness: dims.thickness,
+          grain: dims.grain,
+          grainRequired: dims.grainRequired,
+          ebLabel: edgeBandingLabel(board, t),
+          // what is built, then what a resize cut back or left out (geometry cutoutWarnings): never silently;
+          // each with what it is for (spec 07)
+          cutLabel: [...describeCutouts(board, t, purposeOf(board)).map((c) => c.text), ...cutProblems.map((w) => cutoutWarningText(w, t))].join('; '),
+          cutWarn: cutProblems.length > 0,
+          // that it is one piece with other plates (decision 0223), then its surface finish (decision 0136), then the machining
+          machLabel: [pieceNote(onePiece, board.id, t, partWord), finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
+          machWarn: machining.some((m) => m.warn),
+          designLines: partNoteLines(note, words),
+          designWarn: partNoteWarn(note),
+          designItems: partNoteChipItems(note, (k) => t(`design.notOk.${k}`), true),
+          ebMm: edgeBandingLengthMm(board),
+          bandMissing: dims.bandMissing,
+          ...(hasEndCuts(board) ? { lengthNote: t('endCut.longPoint') } : {})
+        }
       })
+      if (view.groupIdentical) {
+        const cutKey = [...describeCutouts(board, t, storedPurpose).map((c) => c.text), ...cutProblems.map((w) => cutoutWarningText(w, t))].join('; ')
+        const machKey = [pieceNote(onePiece, board.id, t, storedWord), storedFinish(board), ...describeMachining(board, joints, t, storedWord).map((m) => m.text)].filter(Boolean).join('; ')
+        groupKeys.set(board.id, `${row.materialId}|${row.length}|${row.width}|${row.thickness}|${row.grain}|${row.ebLabel}|${cutKey}|${machKey}|${row.designLines.join('|')}|${row.role ?? ''}`)
+      }
+      rawRows.push(row)
     }
   }
 
-  const itemRows: ItemRow[] = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => ({
-    label: labels.get(b.id) ?? '', name: b.name, assemblyName: assemblyPath(project.assemblies, a.id), role: b.role, // part-name-ok: the label has its own column
+  const itemRows: ItemRow[] = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => sayFor(b.id, () => ({
+    id: b.id, label: labels.get(b.id) ?? '', name: say('board', b, 'name'), assemblyName: pathOf(a.id), role: b.role, // part-name-ok: the label has its own column
     width: b.width, height: b.height, depth: b.depth
-  })))
+  }))))
 
   // The role column and controls appear once a part has a role; until then the list is as before
   // (and a filter or grouping left over from then does nothing)
@@ -286,11 +371,17 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   let filtered = rawRows
   if (view.filterText.trim()) {
     const q = view.filterText.trim().toLowerCase()
-    // name, assembly or part label: "regal 2" finds exactly Regal 2 (not Regal 20), "regal" every Regal part
+    // name, assembly or part label: "regal 2" finds exactly Regal 2 (not Regal 20), "regal" every Regal part — in
+    // either language (spec 13): a row found only in the other language says so (foundIn), and the rows found are the
+    // same whichever language the list is in
     const labelHit = (l: string): boolean => (/\d$/.test(q) ? l.toLowerCase() === q : l.toLowerCase().includes(q))
-    filtered = filtered.filter((r) =>
-      r.name.toLowerCase().includes(q) || r.assemblyName.toLowerCase().includes(q) || r.labels.some(labelHit)
-    )
+    const there = otherLang(lang)
+    const findIn: Record<Lang, FindWords> = { de: findWords(project, 'de'), en: findWords(project, 'en') }
+    const hit = (w: FindWords, r: CutRow): boolean => {
+      const b = byId.get(r.ids[0]), a = assemblyOf.get(r.ids[0])
+      return !!b && (w.name(b).toLowerCase().includes(q) || (!!a && w.path(a.id).toLowerCase().includes(q)) || labelHit(w.labels.get(b.id) ?? ''))
+    }
+    filtered = filtered.flatMap((r) => (hit(findIn[lang], r) ? [r] : hit(findIn[there], r) ? [{ ...r, foundIn: there }] : []))
   }
   if (view.filterMaterial) filtered = filtered.filter((r) => r.materialId === view.filterMaterial)
   if (filterRole) filtered = filtered.filter((r) => (r.role ?? 'none') === filterRole)
@@ -298,12 +389,13 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   const designOpen = { parts: filtered.filter(cutRowHasOpen).length, of: filtered.length }
   if (view.filterOpen) filtered = filtered.filter(cutRowHasOpen)
 
-  // Group identical parts (same material, L × B × D, grain, edge banding, role)
+  // Group identical parts (same material, L × B × D, grain, edge banding, cut-outs, machining, check list, role), by
+  // their key in the fields' own words (groupKeys): the same groups in both languages
   let grouped: CutRow[] = filtered
   if (view.groupIdentical) {
     const map = new Map<string, CutRow & { qty: number }>()
     for (const r of filtered) {
-      const key = `${r.materialId}|${r.length}|${r.width}|${r.thickness}|${r.grain}|${r.ebLabel}|${r.cutLabel}|${r.machLabel}|${r.designLines.join('|')}|${r.role ?? ''}`
+      const key = groupKeys.get(r.ids[0]) ?? r.ids[0]
       const prev = map.get(key)
       map.set(key, prev
         ? { ...prev, qty: prev.qty + 1, ebMm: prev.ebMm + r.ebMm, nr: Math.min(prev.nr, r.nr), labels: [...prev.labels, ...r.labels], ids: [...prev.ids, ...r.ids] }
@@ -312,11 +404,12 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
     grouped = Array.from(map.values())
   }
 
-  // Sort
+  // Sort: the names by the fields' texts as the file holds them (keys), so the order is the same in both languages
+  const sortValue = (r: CutRow): string | number => (view.sortCol === 'assemblyName' || view.sortCol === 'name' || view.sortCol === 'material' ? r.keys[view.sortCol] : r[view.sortCol])
   const sorted = [...grouped]
   sorted.sort((a, b) => {
-    const va = a[view.sortCol]
-    const vb = b[view.sortCol]
+    const va = sortValue(a)
+    const vb = sortValue(b)
     if (typeof va === 'string' && typeof vb === 'string') {
       const cmp = va.localeCompare(vb)
       return view.sortDir === 'asc' ? cmp : -cmp
@@ -342,7 +435,8 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   }
 
   const hiddenCount = project.assemblies.length - activeAssemblies(project).length
-  const doubled = doubledWords(activeAssemblies(project))
+  // two assemblies may share a label's word in one language and not in the other: said as the labels read
+  const doubled = doubledWordsIn(activeAssemblies(project), tx)
   const roleLabel = (role: BoardRole | undefined): string => t(roleKey(role))
   const filterParts = [
     ...(view.filterText.trim() ? [`„${view.filterText.trim()}“`] : []),
@@ -358,13 +452,45 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
     ...(filterParts.length ? [t('cutting.filterNote', { filter: filterParts.join(', ') })] : [])
   ]
 
+  // the list's resolver counts what the rows as listed said, and the items (always printed): once per text
+  for (const id of [...shown.flatMap((r) => r.ids), ...itemRows.map((r) => r.id)]) {
+    for (const s of saidBy.get(id) ?? []) {
+      if (Array.isArray(s)) tx(s[0], s[1], s[2])
+      else tx.printPair(s)
+    }
+  }
+
   return {
     rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, designOpen, filterRole, groupRole, groupIdentical: view.groupIdentical,
     filtered, sorted, roleGroups, shown, uniqueMaterials,
     totalEdgeBandingMm, bandMissing, totalPieces: sorted.reduce((s, r) => s + (r.qty ?? 1), 0),
     hiddenCount, doubled, scopeNotes,
-    columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0)
+    columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0),
+    tally: tx.tally()
   }
+}
+
+/** The words a filter holds a row against in one language (spec 13): the part's name and its assembly's path as they
+ *  stand in that language, and its label in it */
+function findWords(project: Project, lang: Lang): FindWords {
+  const x = textsOf(project, lang)
+  return { name: (b) => x('board', b, 'name'), path: (id) => assemblyPath(project.assemblies, id, (a) => x('assembly', a, 'name')), labels: partLabelsIn(project.assemblies, x) }
+}
+
+/** The line a print and a CSV of a list say about its texts (utils/textMarks printTextsLine), and its foot note; none
+ *  for a project that states no language for its texts */
+export function listTextsLines(tally: PrintTally, t: T): { head: string | null; foot: string | null } {
+  return { head: printTextsLine(tally, t), foot: printTextsFoot(tally, t) }
+}
+
+/**
+ * A list print's title: the project's name as the print says it, in its language (with its tag, or "†"), and the tally
+ * of the list with the name counted in — without changing the list's own tally, which its CSV says as it is.
+ */
+export function listTitle(project: Pick<Project, 'name' | 'translations' | 'textLanguage'>, lang: Lang, tally: PrintTally): { name: string; tally: PrintTally } {
+  const tl = isLang(project.textLanguage) ? project.textLanguage : undefined
+  const p = printedText('project', project, 'name', lang, tl)
+  return { name: printText('project', project, 'name', lang, tl), tally: { ...tally, tagged: tally.tagged + (p.tag ? 1 : 0), unread: tally.unread + (p.unread ? 1 : 0) } }
 }
 
 /** What a cut list document needs besides the project and the list: the words, the release mark, the CSV delimiter */
@@ -433,6 +559,10 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
     csvRows.push([t('cutting.items'), t('cutting.assembly'), t('board.name'), t('cutting.itemSize', { unit }), t('role.label')].map(csvCell).join(sep))
     for (const r of list.itemRows) csvRows.push([r.label, r.assemblyName, r.name, itemSizeOf(r, f), roleLabel(r.role)].map(csvCell).join(sep))
   }
+  // what the list said in the other language and what no person read: below the rows, so the first row stays the
+  // columns' heads a spreadsheet reads (decision 0425)
+  const texts = listTextsLines(list.tally, t)
+  if (texts.head) csvRows.push('', csvCell(texts.head), ...(texts.foot ? [csvCell(texts.foot)] : []))
   return markCsv(csvRows.join('\n'), ctx.release)
 }
 
@@ -511,22 +641,35 @@ export const cutListBodyStyle = (scope: string): string => [
   'td.d{white-space:pre-line}', `td.d.w{color:${STATE_COLORS.warning.print}}`
 ].map((rule) => `${scope} ${rule}`).join('')
 
+/** A list print's head and foot about its texts (listTextsLines) as HTML: the line under the title, the note at the
+ *  end; '' for none */
+export function listTextsHtml(tally: PrintTally, t: T): { head: string; foot: string } {
+  const { head, foot } = listTextsLines(tally, t)
+  return { head: head ? `<p data-texts-line>${escapeHtml(head)}</p>` : '', foot: foot ? `<p data-texts-foot><small>${escapeHtml(foot)}</small></p>` : '' }
+}
+
 /** The printed cut list (utils/printHtml), with the release mark on top and at the foot of every page; every text escaped */
 export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListContext): string {
   const { t } = ctx
   const title = t('cutting.title')
+  // the project's name in the list's language, counted with the list's texts in the head line
+  const { name, tally } = listTitle(project, ctx.lang, list.tally)
+  const texts = listTextsHtml(tally, t)
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${escapeHtml(project.name)} - ${escapeHtml(title)}</title>
+<title>${escapeHtml(name)} - ${escapeHtml(title)}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}
 td.n{text-align:right;font-variant-numeric:tabular-nums}td:first-child{white-space:nowrap;font-weight:bold}th{background:#f0f0f0}tr.g td{background:#f7f7f7;font-weight:bold}h2{font-size:13px;margin:18px 0 4px}h3{font-size:12px;margin:12px 0 4px}small{color:#666}td.d{white-space:pre-line;font-size:11px}td.d.w{color:${STATE_COLORS.warning.print}}
 @media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${escapeHtml(title)}</h1>
-${cutListBodyHtml(project, list, ctx)}
-</body></html>`
+<body><h1>${escapeHtml(name)} — ${escapeHtml(title)}</h1>
+${texts.head}${cutListBodyHtml(project, list, ctx)}
+${texts.foot}</body></html>`
   return withReleaseMark(html, ctx.release)
 }
 
-/** The file name of the cut list ("Regal_zuschnittliste_Entwurf.csv" while not released), as the window suggests it */
+/** The file name of the cut list ("Regal_zuschnittliste_Entwurf.csv" while not released), as the window suggests it.
+ *  The project's name as the file holds it: a file name carries no tag, and a set's files keep their names in both
+ *  languages but for the app's own words */
 export const cutListFileName = (project: Pick<Project, 'name'>, ext: 'csv' | 'html', ctx: Pick<CutListContext, 't' | 'release'>): string =>
+  // text-ok: a file name, as the project's file names it
   markFileName(`${project.name}${ctx.t('cutting.csvSuffix')}.${ext}`, ctx.release, ctx.t)

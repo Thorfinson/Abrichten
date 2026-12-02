@@ -6,8 +6,11 @@ import { nestingLayout } from './nestingDocument'
 import { orderList, orderSettingsOf, DEFAULT_ORDER_SETTINGS, type OrderSettings } from './orderList'
 import { dxfDocument } from './dxfDocument'
 import { collectDrillings, DEFAULT_ROWS, type RowSettings } from './drillings'
-import { partLabels, partTitle } from './partLabel'
+import { partLabels, partLabelsIn, partOrder, partTitle } from './partLabel'
 import { releaseMarkOf } from './releaseText'
+import { getMaterialById } from '../data/materials'
+import { printTextsOf } from './textMarks'
+import { textsOf } from './texts'
 import { isSawn } from './cuttingDims'
 import { clampCutouts } from './geometry'
 import { barSummary, sheetSummary } from './workshopSettings'
@@ -26,6 +29,11 @@ import { fastenerSummary } from './usage'
  * The outputs are made as they are printed (decision 0330): with the project's workshop settings — its sheet, kerf,
  * rotation and grain, its bars (utils/workshopSettings) — not with the panels' start values. The report keeps the
  * settings it compared at, and the window names them.
+ *
+ * An output may be printed in either language (spec 13, decision 0425): the outputs are compared by their parts' ids
+ * and their keys, never by the words a language gives them, so two outputs printed in different languages differ in
+ * nothing. A part's label a DXF writes counts in either language. The report names a part by its label and name in
+ * the report's language.
  */
 
 /** An output, or — for the fasteners, which one output lists — the joints of the model it is held against */
@@ -128,6 +136,13 @@ function multiset(a: string[], b: string[]): CrossDifference[] {
   return out.sort((p, q) => p.part.localeCompare(q.part))
 }
 
+/** Two lists of parts by id compared as multisets (multiset), each difference naming its part in words (`name`), in
+ *  the order of the parts (`order`): the same differences in the same order in both languages */
+function multisetIds(a: string[], b: string[], name: (id: string) => string, order: Map<string, number>): CrossDifference[] {
+  const rank = (id: string): number => order.get(id) ?? Number.MAX_SAFE_INTEGER
+  return multiset(a, b).sort((p, q) => rank(p.part) - rank(q.part) || p.part.localeCompare(q.part)).map((d) => ({ ...d, part: name(d.part) }))
+}
+
 /** One entity of a DXF: its type, layer and group codes */
 interface DxfEntity { type: string; layer: string; codes: Map<string, string>; vertices: [number, number][] }
 
@@ -204,10 +219,15 @@ export function dxfParts(dxf: string): DxfPart[] {
  */
 export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', settings: CrossCheckSettings = crossCheckSettingsOf(project), builders: Partial<OutputBuilders> = {}): CrossCheckReport {
   const make = { ...BUILDERS, ...builders }
-  const labels = partLabels(project.assemblies)
+  // the report's words: a part by its label and name in the report's language, as a print says them (with its tag)
+  const say = printTextsOf(project, lang)
+  const labels = partLabelsIn(project.assemblies, say)
+  const order = partOrder(project.assemblies)
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
-  const titleOf = (b: Pick<Board, 'id' | 'name'>): string => partTitle(labels.get(b.id), b.name)
+  const titleOf = (b: Board): string => partTitle(labels.get(b.id), say('board', b, 'name'))
   const byId = new Map(boards.map((b) => [b.id, b]))
+  const nameOf = (id: string): string => { const b = byId.get(id); return b ? titleOf(b) : id }
+  const materialOf = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? say.printPair(m) : id }
   const o = settings.order
   const list = make.cutList(project, DEFAULT_CUT_LIST_VIEW, t, lang)
   // the bar plan from its own builder (utils/barPlanDocument, decision 0383), at the bars the order list plans with
@@ -219,14 +239,9 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     checks.push({ id, a, b, compared, differences })
   }
 
-  // the cut list's sawn parts, matched to the boards by their labels (in list order: a label two parts share is taken in turn)
-  const rowsByLabel = new Map<string, CutRow[]>()
-  for (const r of list.rawRows) rowsByLabel.set(r.labels[0], [...(rowsByLabel.get(r.labels[0]) ?? []), r])
+  // the cut list's sawn parts, matched to the boards by their ids (a row of one part names it), never by their words
   const rowOf = new Map<string, CutRow>()
-  for (const b of boards) {
-    const row = rowsByLabel.get(labels.get(b.id) ?? '')?.shift()
-    if (row) rowOf.set(b.id, row)
-  }
+  for (const r of list.rawRows) for (const id of r.ids) if (byId.has(id) && !rowOf.has(id)) rowOf.set(id, r)
 
   // ── the cut list and the sheet layout: every sawn part once, laid out at its cut size, or left out with a reason ──
   const nest = make.nestingLayout(project, { widthMm: o.sheetWidthMm, heightMm: o.sheetHeightMm, kerfMm: o.kerfMm, allowRotation: o.allowRotation, grain: o.sheetGrain })
@@ -262,7 +277,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   for (const g of nest?.groups ?? []) {
     const key = `${g.fromStock ? 'stock:' : ''}sheet:${g.materialId}:${g.thickness}`
     const line = lineOf.get(key)
-    const part = `${g.materialName} ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
+    const part = `${materialOf(g.materialId)} ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
     if (!line) { sheets.push({ what: 'missing', part, expected: String(g.sheets.length) }); continue }
     // a line with stock on hand set against it orders the rest: what the plan takes is its need (decision 0203)
     if ((line.need ?? line.qty) !== g.sheets.length) sheets.push({ what: 'count', part, expected: String(g.sheets.length), found: String(line.need ?? line.qty) })
@@ -279,7 +294,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const key = `${g.fromStock ? 'stock:' : ''}bar:${g.materialId}:${g.width}:${g.thickness}`
     barKeys.add(key)
     const line = lineOf.get(key)
-    const part = `${line?.name ?? g.materialId} ${g.width} × ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
+    const part = `${materialOf(g.materialId)} ${g.width} × ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
     if (!line) { bars.push({ what: 'missing', part, expected: String(g.bars.length) }); continue }
     if ((line.need ?? line.qty) !== g.bars.length) bars.push({ what: 'count', part, expected: String(g.bars.length), found: String(line.need ?? line.qty) })
     if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
@@ -288,19 +303,19 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   add('bars', barGroups.length, bars)
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──
-  const onBars = barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap((p) => p.labels ?? [])
-  const leftToBars = (nest?.leftOut ?? []).filter((p) => p.reason === 'barStock').map((p) => labels.get(p.boardId) ?? p.boardId)
-  add('barParts', leftToBars.length, multiset(leftToBars, onBars))
+  const onBars = barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap((p) => (p.id ? [p.id] : []))
+  const leftToBars = (nest?.leftOut ?? []).filter((p) => p.reason === 'barStock').map((p) => p.boardId)
+  add('barParts', leftToBars.length, multisetIds(leftToBars, onBars, nameOf, order))
 
   // ── the sheet layout and the order list: what neither sheets nor bars take is in a cut order, by the piece, after a survey ──
   const cutOrder = new Set(['supplierCut', 'piece', 'survey'])
   const notNested = (nest?.leftOut ?? []).filter((p) => cutOrder.has(p.reason)).map((p) => byId.get(p.boardId)).filter((b): b is Board => !!b)
   const orderedParts = ordered.lines.filter((l) => l.group === 'supplier' || l.group === 'survey' || l.group === 'piece' || (l.group === 'stock' && l.unit.kind === 'cut'))
-  const cutOrders = multiset(notNested.map(titleOf), orderedParts.flatMap((l) => l.parts ?? []))
+  const cutOrders = multisetIds(notNested.map((b) => b.id), orderedParts.flatMap((l) => l.partIds ?? []), nameOf, order)
   // and each at its cut size
   for (const b of notNested) {
     const row = rowOf.get(b.id)
-    const line = orderedParts.find((l) => l.parts?.includes(titleOf(b)))
+    const line = orderedParts.find((l) => l.partIds?.includes(b.id))
     if (!row || !line || line.unit.kind !== 'cut') continue
     if (!sameFace(face(line.unit.lengthMm, line.unit.widthMm), face(row.length, row.width)) || Math.abs(line.unit.thicknessMm - row.thickness) > 0.05) {
       cutOrders.push({ what: 'size', part: titleOf(b), expected: sizeText(row.length, row.width, row.thickness), found: sizeText(line.unit.lengthMm, line.unit.widthMm, line.unit.thicknessMm) })
@@ -308,8 +323,8 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   }
   add('cutOrders', notNested.length, cutOrders)
 
-  // ── the cut list and the order list: what is not sawn is bought as an item ──
-  const items = multiset(list.itemRows.map((r) => partTitle(r.label, r.name)), ordered.lines.filter((l) => l.group === 'item').flatMap((l) => l.parts ?? []))
+  // ── the cut list and the order list: what is not sawn is bought as an item (by the parts' ids, decision 0425) ──
+  const items = multisetIds(list.itemRows.map((r) => r.id), ordered.lines.filter((l) => l.group === 'item').flatMap((l) => l.partIds ?? []), nameOf, order)
   add('items', list.itemRows.length, items)
 
   // ── the cut list and the DXF: the same sawn parts, at the same size, each outline as large as the part ──
@@ -320,14 +335,17 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const dxfDiff: CrossDifference[] = []
   const outlineDiff: CrossDifference[] = []
   const drillDiff: CrossDifference[] = []
+  // the label a DXF writes on a part, in whichever language it was made: each counts (decision 0425); and the label as
+  // the file holds it (text-ok: a DXF of an output that writes the stored label)
+  const labelsAny = [partLabelsIn(project.assemblies, textsOf(project, 'de')), partLabelsIn(project.assemblies, textsOf(project, 'en')), partLabels(project.assemblies)]
   // exportDxf lays the sawn parts in the order of the parts that count, one after the other
   sawn.forEach((b, i) => {
     const row = rowOf.get(b.id)
     const p = dxf[i]
     const title = titleOf(b)
     if (!p) { if (row) dxfDiff.push({ what: 'missing', part: title, expected: sizeText(row.length, row.width, row.thickness) }); return }
-    const label = labels.get(b.id)
-    if (label && !p.text.startsWith(`${label}  `)) dxfDiff.push({ what: 'missing', part: title, found: p.text.split('  ').slice(0, 2).join(' ') })
+    const named = labelsAny.map((m) => m.get(b.id)).filter((l): l is string => !!l)
+    if (named.length && !named.some((l) => p.text.startsWith(`${l}  `))) dxfDiff.push({ what: 'missing', part: title, found: p.text.split('  ').slice(0, 2).join(' ') })
     if (row && p.size && (Math.abs(p.size[0] - row.length) > 0.05 || Math.abs(p.size[1] - row.width) > 0.05 || Math.abs(p.size[2] - row.thickness) > 0.05)) {
       dxfDiff.push({ what: 'size', part: title, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(...p.size) })
     }

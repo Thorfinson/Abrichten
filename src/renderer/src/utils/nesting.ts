@@ -219,6 +219,7 @@ export function nestBoards(
     const supply = isSawn(b) ? boardSupply(b, cuttingDims(b), customMaterials, options.stock) : { kind: 'ready' as const }
     if (supply.kind !== 'sheet') {
       const reason: LeftOutReason = supply.kind === 'ready' ? 'notSawn' : supply.kind === 'bar' ? 'barStock' : supply.kind
+      // text-ok: the name as the file holds it; the sheet layout's documents say it in their language (utils/nestingDocument)
       leftOut.push({ boardId: b.id, name: b.name, reason }) // part-name-ok: the panel adds the label
       continue
     }
@@ -237,6 +238,7 @@ export function nestBoards(
     if (!groupMap.has(key)) {
       groupMap.set(key, { materialId: b.materialId, thickness: thickKey, rects: [], w, h, ownSize, fromStock: supply.fromStock, oneOff: !!supply.form.oneOff, allowanceMm: supply.form.allowanceMm ?? 0, trimMm: trim })
     }
+    // text-ok: the name as the file holds it; the sheet layout's documents say it in their language (utils/nestingDocument)
     groupMap.get(key)!.rects.push({ boardId: b.id, name: b.name, ...rect }) // part-name-ok: nestingToSvg adds the label
   }
 

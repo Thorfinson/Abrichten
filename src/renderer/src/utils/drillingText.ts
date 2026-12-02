@@ -2,13 +2,23 @@ import type { Board } from '../types/furniture'
 import type { Drilling, DrillingNote } from './drillings'
 import { edgeRoomNames } from './faceDrawing'
 import { faceRoomName } from './machiningFace'
+import { pairText, type TextPair } from './texts'
+import { plainShown } from './textMarks'
 
 type T = (key: string, options?: Record<string, unknown>) => string
+
+/** How a hardware item's name is said: its two names in a language (a print's resolver: `tx.printPair`, which counts
+ *  a name it says in the other language) */
+export type PairSay = (item: TextPair) => string
+
+/** A hardware item's name in a language as its two names hold it, with its tag where it has none in that language */
+const pairIn = (lang: 'de' | 'en'): PairSay => (item) => plainShown(pairText(item, lang))
 
 /**
  * A drilling in words, the same in the drilling list, its CSV, the shop drawing and the DXF: what it is, where it
  * goes in (a face named in the room, or an edge "E3 links"), how deep, and where it comes from. `label`: a part's
- * label and name by id, for the other part of a joint.
+ * label and name by id, for the other part of a joint. `pair`: how a fitting's name is said (spec 13; missing: in
+ * `lang`, as its two names hold it).
  */
 export function drillingKindText(d: Drilling, t: T): string {
   return [t(`drilling.kind.${d.kind}`), ...drillingExtras(d, t)].join(', ')
@@ -29,16 +39,16 @@ export function drillingIntoText(board: Board, d: Drilling, t: T): string {
 /** The depth as the list writes it: a number, "durch", or "?" when the source gives none. */
 export const drillingDepthText = (d: Drilling, t: T): string => (d.through ? `${t('drilling.through')} (${d.depth})` : d.depth === null ? '?' : String(d.depth))
 
-export function drillingSourceText(d: Drilling, t: T, lang: 'de' | 'en', label: (id: string) => string): string {
+export function drillingSourceText(d: Drilling, t: T, lang: 'de' | 'en', label: (id: string) => string, pair: PairSay = pairIn(lang)): string {
   const s = d.source
   if (s.kind === 'row') return t('drilling.source.row', { side: t(s.side === 'left' ? 'dlg.rowLeft' : 'dlg.rowRight') })
-  if (s.kind === 'hardware') return lang === 'de' ? s.name : s.nameEn
+  if (s.kind === 'hardware') return pair(s)
   return t('drilling.source.joint', { fastener: t(`joints.f_${s.fastenerType}`), type: t(`joints.${s.jointType}`), part: label(s.partnerId) })
 }
 
 /** A note on what is not drilled, in words, without the part it belongs to (the list puts that in front). */
-export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label: (id: string) => string): string {
-  if (n.source === 'hardware') return `${lang === 'de' ? n.name : n.nameEn}: ${t(`boring.note.${n.reason}`)}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
+export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label: (id: string) => string, pair: PairSay = pairIn(lang)): string {
+  if (n.source === 'hardware') return `${pair({ name: n.name ?? '', nameEn: n.nameEn })}: ${t(`boring.note.${n.reason}`)}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
   if (n.source === 'row') return `${t('hardware.shelfPins')}: ${t(`boring.note.${n.reason}`)}`
   const joint = t('drilling.jointWith', { type: t(`joints.${n.jointType}`), part: label(n.partnerId ?? '') })
   const fastener = n.fastenerType ? `${t(`joints.f_${n.fastenerType}`)}: ` : ''
@@ -51,6 +61,6 @@ export const drillingSizeText = (d: Drilling, t: T): string =>
   [`${t(`drilling.kind.${d.kind}`)} Ø ${d.diameter} × ${drillingDepthText(d, t)}`, ...drillingExtras(d, t)].join(', ')
 
 /** One line for a drilling, for the shop drawing and the DXF: "3 Durchgangsloch Ø 4 × durch (18), Senkung Ø 8 · X 50 Y 9 · Fläche links · …". */
-export function drillingLine(board: Board, d: Drilling, t: T, lang: 'de' | 'en', label: (id: string) => string): string {
-  return `${d.n} ${drillingSizeText(d, t)} · X ${d.x} Y ${d.y} · ${drillingIntoText(board, d, t)} · ${drillingSourceText(d, t, lang, label)}`
+export function drillingLine(board: Board, d: Drilling, t: T, lang: 'de' | 'en', label: (id: string) => string, pair: PairSay = pairIn(lang)): string {
+  return `${d.n} ${drillingSizeText(d, t)} · X ${d.x} Y ${d.y} · ${drillingIntoText(board, d, t)} · ${drillingSourceText(d, t, lang, label, pair)}`
 }
