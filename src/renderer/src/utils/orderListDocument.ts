@@ -3,7 +3,7 @@ import { ORDER_GROUPS, orderCsvRows, orderPrintParts, orderTotalIncomplete, orde
 import { fastenerRowText, roundedText } from './usage'
 import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
-import type { T } from './cutListDocument'
+import { listTextsHtml, listTextsLines, listTitle, type T } from './cutListDocument'
 import { consumableText } from './consumables'
 import { gradeText } from './materialGrades'
 import { STATE_COLORS } from './stateColors'
@@ -106,7 +106,10 @@ export function orderListCsv(list: OrderList, fields: OrderFields, ctx: OrderCon
     group: t('order.col.group'), articleNo: t('hardware.articleNo'), name: t('hardware.name'), qty: t('order.col.qty'),
     unit: t('order.col.unit'), unitPrice: t('order.col.unitPrice'), total: t('cost.total'), state: t('order.col.state')
   }, t('order.totalKnown'))
-  return markCsv([...rows, [orderSettingsLine(t, fields)], [orderModelLine(t, list)]].map((r) => r.map(csvCell).join(ctx.csvDelimiter)).join('\n'), ctx.release)
+  // what the list said in the other language and what no person read (decision 0425)
+  const texts = listTextsLines(list.tally, t)
+  const textRows = texts.head ? [[''], [texts.head], ...(texts.foot ? [[texts.foot]] : [])] : []
+  return markCsv([...rows, [orderSettingsLine(t, fields)], [orderModelLine(t, list)], ...textRows].map((r) => r.map(csvCell).join(ctx.csvDelimiter)).join('\n'), ctx.release)
 }
 
 /**
@@ -139,17 +142,21 @@ export const orderListBodyStyle = (scope: string): string => [
 ].map((rule) => `${scope} ${rule}`).join('')
 
 /** The printed order list (utils/printHtml), with the release mark on top and at the foot of every page */
-export function orderListPrintHtml(project: Pick<Project, 'name'>, list: OrderList, fields: OrderFields, ctx: OrderContext): string {
+export function orderListPrintHtml(project: Pick<Project, 'name' | 'translations' | 'textLanguage'>, list: OrderList, fields: OrderFields, ctx: OrderContext): string {
   const { t } = ctx
+  // the project's name in the list's language, counted with its texts in the head line (decision 0425)
+  const title = listTitle(project, ctx.lang, list.tally)
+  const texts = listTextsHtml(title.tally, t)
   return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${escapeHtml(project.name)} - ${escapeHtml(t('order.title'))}</title>
+<title>${escapeHtml(title.name)} - ${escapeHtml(t('order.title'))}</title>
 <style>body{font:12px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:4px}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}
 th{background:#f0f0f0}td.r{text-align:right;white-space:nowrap}td.o{font-weight:bold}tfoot td.u{color:${STATE_COLORS.unknown.print}}tr.g td{font-weight:bold;background:#f7f7f7}tfoot td{font-weight:bold;background:#e8f0fe}p{color:#666;font-size:10px}
 @media print{@page{size:A4;margin:15mm}}</style></head>
-<body><h1>${escapeHtml(project.name)} — ${escapeHtml(t('order.title'))}</h1>${orderListBodyHtml(list, fields, ctx)}</body></html>`, ctx.release)
+<body><h1>${escapeHtml(title.name)} — ${escapeHtml(t('order.title'))}</h1>${texts.head}${orderListBodyHtml(list, fields, ctx)}${texts.foot}</body></html>`, ctx.release)
 }
 
 /** "Regal_order_Entwurf.csv", as the window suggests it */
 export const orderListFileName = (project: Pick<Project, 'name'>, ext: 'csv' | 'html', ctx: { t: T; release: ReleaseMark }): string =>
+  // text-ok: a file name, as the project's file names it
   markFileName(`${project.name}_order.${ext}`, ctx.release, ctx.t)

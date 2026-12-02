@@ -1,6 +1,6 @@
 import type { Board } from '../types/furniture'
 import type { Drilling, DrillingNote, DrillingPlan } from './drillings'
-import { drillingDepthText, drillingExtras, drillingIntoText, drillingNoteText } from './drillingText'
+import { drillingDepthText, drillingExtras, drillingIntoText, drillingNoteText, drillingSourceText, type PairSay } from './drillingText'
 import { partsMark, segments, type LineSeg } from './assemblyInstructions'
 import { drillingSeverity } from './findings'
 import { faceDrawing } from './faceDrawing'
@@ -55,7 +55,7 @@ export const holeDepthWords = (d: Drilling, t: T): string =>
  * are one group. A group's joints are of one kind with one fastener; the parts they join are listed with it. The groups
  * stand in the order of their first hole.
  */
-export function holeGroups(part: Board, holes: readonly Drilling[], t: T, lang: 'de' | 'en'): HoleGroup[] {
+export function holeGroups(part: Board, holes: readonly Drilling[], t: T, lang: 'de' | 'en', pair?: PairSay): HoleGroup[] {
   const out = new Map<string, HoleGroup>()
   for (const d of holes) {
     const key = [d.kind, d.diameter, d.countersink ?? '', d.slotLength ?? '', d.through ? 'through' : 'blind', d.depth ?? '?', intoKey(d), sourceKey(d)].join('|')
@@ -73,7 +73,7 @@ export function holeGroups(part: Board, holes: readonly Drilling[], t: T, lang: 
   for (const g of out.values()) {
     const s = g.holes[0].source
     g.from = s.kind === 'row' ? [t('drilling.source.row', { side: t(s.side === 'left' ? 'dlg.rowLeft' : 'dlg.rowRight') })]
-      : s.kind === 'hardware' ? [lang === 'de' ? s.name : s.nameEn]
+      : s.kind === 'hardware' ? [drillingSourceText(g.holes[0], t, lang, () => '', pair)]
         : segments(t('drilling.source.joint', { fastener: t(`joints.f_${s.fastenerType}`), type: t(`joints.${s.jointType}`), part: partsMark(g.partners) }))
   }
   return [...out.values()]
@@ -110,7 +110,7 @@ const noteKey = (n: DrillingNote): string =>
 
 /** The notes of a part (what is not drilled, or not fully, and why), each with its state, the worst first; notes
  *  that differ only in the other part of their joint are one line that names those parts */
-export function partHoleNotes(plan: Pick<DrillingPlan, 'notes'>, partId: string, t: T, lang: 'de' | 'en'): PartHoleNote[] {
+export function partHoleNotes(plan: Pick<DrillingPlan, 'notes'>, partId: string, t: T, lang: 'de' | 'en', pair?: PairSay): PartHoleNote[] {
   const rank = (n: PartHoleNote): number => (n.state === 'critical' ? 0 : n.state === 'warning' ? 1 : 2)
   const groups = new Map<string, { note: DrillingNote; partners: string[]; count: number }>()
   for (const note of plan.notes) {
@@ -125,7 +125,7 @@ export function partHoleNotes(plan: Pick<DrillingPlan, 'notes'>, partId: string,
     const severity = drillingSeverity(note)
     return {
       note, count, ...(severity === 'critical' || severity === 'warning' ? { state: severity } : {}),
-      body: segments(drillingNoteText(note, t, lang, () => partsMark(partners)))
+      body: segments(drillingNoteText(note, t, lang, () => partsMark(partners), pair))
     }
   }).sort((a, b) => rank(a) - rank(b))
 }
@@ -146,11 +146,11 @@ export interface DrillingTreePart {
 }
 
 /** The list's parts in list order: every part with a hole, and every part without one that has a note (said, not dropped) */
-export function drillingTree(parts: readonly DrillingPart[], plan: DrillingPlan, t: T, lang: 'de' | 'en'): DrillingTreePart[] {
+export function drillingTree(parts: readonly DrillingPart[], plan: DrillingPlan, t: T, lang: 'de' | 'en', pair?: PairSay): DrillingTreePart[] {
   return parts.flatMap((part) => {
     const holes = plan.byBoard.get(part.id) ?? []
-    const notes = partHoleNotes(plan, part.id, t, lang)
-    return holes.length || notes.length ? [{ part, holes, groups: holeGroups(part, holes, t, lang), notes }] : []
+    const notes = partHoleNotes(plan, part.id, t, lang, pair)
+    return holes.length || notes.length ? [{ part, holes, groups: holeGroups(part, holes, t, lang, pair), notes }] : []
   })
 }
 
