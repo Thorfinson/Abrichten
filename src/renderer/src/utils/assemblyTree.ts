@@ -43,14 +43,15 @@ export function subtreeIds(assemblies: Assembly[], id: string): Set<string> {
   return ids
 }
 
-/** Names from the top level down, e.g. "Küche 1 › Backofen". */
-export function assemblyPath(assemblies: Assembly[], id: string): string {
+/** Names from the top level down, e.g. "Küche 1 › Backofen". `name`: how an assembly is named — in a language, through
+ *  the resolver of utils/texts (spec 13); without it, as the file holds it. */
+export function assemblyPath(assemblies: Assembly[], id: string, name: (a: Assembly) => string = (a) => a.name): string {
   const byId = new Map(assemblies.map((a) => [a.id, a]))
   const names: string[] = []
   const seen = new Set<string>()
   for (let a = byId.get(id); a && !seen.has(a.id); a = a.parentId ? byId.get(a.parentId) : undefined) {
     seen.add(a.id)
-    names.unshift(a.name)
+    names.unshift(name(a))
   }
   return names.join(PATH_SEP)
 }

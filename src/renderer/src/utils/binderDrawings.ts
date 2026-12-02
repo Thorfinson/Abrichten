@@ -5,8 +5,10 @@ import { escapeHtml } from './textSafety'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
 import { cuttingDims, grainText as grainWords, isSawn } from './cuttingDims'
-import { doubledWords, partLabels, partTitle } from './partLabel'
+import { doubledWordsIn, partLabelsIn, partTitle } from './partLabel'
 import type { Board, BoardCutout, Material, Project } from '../types/furniture'
+import { plainShown, printTextsFoot, printTextsLine, printTextsOf, type PrintTexts } from './textMarks'
+import { textsOf, type Texts } from './texts'
 import { clampCutouts, cutoutProblemKey, cutoutWarnings, numberedCutouts } from './geometry'
 import { describeCutouts, faceSideNames } from './cutoutText'
 import { cutoutPurposeText } from './roomText'
@@ -16,7 +18,7 @@ import type { Drilling } from './drillings'
 import { drillingColor, drillingMarks } from './drillingDiagram'
 import { drillingIntoText, drillingLine, drillingSizeText, drillingSourceText } from './drillingText'
 import { isBuilt, partMachining, type JointMachining, type MiterMark } from './machining'
-import type { workshopOutput } from './machiningOutput'
+import { workshopFor, type WorkshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
 import { clipOutline, faceCuts } from './endCuts'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
@@ -31,10 +33,15 @@ import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, cutL
  * part with its outline, cutouts, drillings, machining, grain, edges, label and key dimensions, and the parts list,
  * which is the cut list's (partsListSection).
  * Moved here from components/panels/ShopDrawingsPanel.tsx so both documents draw a part the same way.
+ *
+ * In one language (spec 13, decision 0433): every text a person wrote — the project's and a part's name, an assembly's,
+ * what a cutout is for — through the print's resolver (utils/textMarks printTextsOf), with its tag where it stands in
+ * the other language and "†" where no person read it; a part's label in that language, its number the same; the
+ * material's name in that language. The document says in its head line the language of its texts and what it marked.
  */
 
 type T = (key: string, options?: Record<string, unknown>) => string
-export type WorkshopOutput = ReturnType<typeof workshopOutput>
+export type { WorkshopOutput }
 
 const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
 const MAX_BOARD_PX = 200    // max rendered board face in px
@@ -43,10 +50,21 @@ const MAX_BOARD_PX = 200    // max rendered board face in px
 const SHEET_BOARD_PX = 620
 const SHEET_SCALE = 1
 
-/** Material name for print; unknown ids fall back to the raw id. Not escaped. */
-function materialName(board: Board, lang: 'de' | 'en', customMaterials?: Material[]): string {
+/** Material name for print, in the print's language (its tag where it has none there); unknown ids fall back to the raw
+ *  id. Not escaped. */
+export function materialName(board: Pick<Board, 'materialId'>, tx: PrintTexts, customMaterials?: Material[]): string {
   const mat = getMaterialById(board.materialId, customMaterials)
-  return mat ? (lang === 'de' ? mat.name : mat.nameEn) : board.materialId
+  return mat ? tx.printPair(mat) : board.materialId
+}
+
+/**
+ * What a cutout is for, in the print's language: its purpose through the resolver (path "cutouts[id:c1].purpose"). A
+ * cutout whose id a text's path cannot name (known defect E55) keeps its purpose as written.
+ */
+export function cutoutPurposeIn(tx: Texts, board: Board, c: BoardCutout): string | undefined {
+  // text-ok: a cutout whose id no path can name (E55) is said as written, not left out
+  if (!c.id || /[.[\]]/.test(c.id)) return c.purpose
+  return tx('board', board, `cutouts[id:${c.id}].purpose`) || undefined
 }
 
 /** Shorten text to roughly fit widthPx at fontPx (SVG text does not wrap). Not escaped. */
@@ -55,13 +73,14 @@ function fitText(text: string, widthPx: number, fontPx: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text
 }
 
-/** `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column;
+/** `names`: the part's, the project's and the material's names as the print says them (in its language, its tags);
+ *  `label`: the part label ("Regal 2", utils/partLabel), in the title block's right column;
  *  `drillings`: its drillings from the one list (utils/drillings), numbered as in the drilling list;
  *  `joints`: the machining its joints ask for (a dado's groove, a miter), with its own steps;
  *  `keys`: the key dimensions that name the part (utils/keyDims), drawn as toleranced dimensions where they lie
  * *  `mark`: the release mark of the title block (utils/releaseText, decision 0080), whatever its state;
  *  `day`: the date in the title block, as the reader's language writes it */
-function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMaterials?: Material[], label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], mark?: ReleaseMark, day = drawingDay(new Date(), lang), sheet = false): string {
+function boardSvg(board: Board, names: { part: string; project: string; material: string }, lang: 'de' | 'en', label = '', sides?: { left: string; right: string; top: string; bottom: string }, drillings: Drilling[] = [], joints?: JointMachining, keys: { check: KeyDimCheck; text: string }[] = [], mark?: ReleaseMark, day = drawingDay(new Date(), lang), sheet = false): string {
   // Show the face (boardFace): the two dimensions besides the thickness
   const face = boardFace(board)
   // the sides are named only where they are read: on parts with cutouts ("0 von oben")
@@ -94,7 +113,7 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   const colB = svgW * 0.25 - 8
   // the part label as large as the narrow column allows
   const labelPx = Math.max(5, Math.min(9, colB / (Math.max(1, label.length) * 0.56)))
-  const matLine = `${materialName(board, lang, customMaterials)} · t=${face.thickness}mm · ${face.u} × ${face.v} mm`
+  const matLine = `${names.material} · t=${face.thickness}mm · ${face.u} × ${face.v} mm`
 
   // Grain arrow along the face axis it follows, on the sheet across or up and down
   let grainLine = ''
@@ -230,10 +249,10 @@ function boardSvg(board: Board, projectName: string, lang: 'de' | 'en', customMa
   <line x1="${svgW * 0.75}" y1="${tbY}" x2="${svgW * 0.75}" y2="${tbY + tbH}" stroke="#ccc" stroke-width="0.4"/>
   <text x="4" y="${tbY + 8}" font-size="6" fill="#666">${lang === 'de' ? 'Bauteil' : 'Part'}</text>
   <!-- part-name-ok: the label stands in the right column of the title block -->
-  <text x="4" y="${tbY + 18}" font-size="7.5" font-weight="bold" fill="#1e3a5f">${escapeHtml(fitText(board.name, colA, 7.5))}</text>
+  <text x="4" y="${tbY + 18}" font-size="7.5" font-weight="bold" fill="#1e3a5f">${escapeHtml(fitText(names.part, colA, 7.5))}</text>
   <text x="${svgW * 0.75 + 4}" y="${tbY + 8}" font-size="6" fill="#666">${lang === 'de' ? 'Nr.' : 'No.'}</text>
   <text x="${svgW * 0.75 + 4}" y="${tbY + 18}" font-size="${labelPx.toFixed(1)}" font-weight="bold" fill="#111">${escapeHtml(fitText(label, colB, labelPx))}</text>
-  <text x="4" y="${tbY + 30}" font-size="6" fill="#1e3a5f">${escapeHtml(fitText(projectName, colA, 6))}</text>
+  <text x="4" y="${tbY + 30}" font-size="6" fill="#1e3a5f">${escapeHtml(fitText(names.project, colA, 6))}</text>
   <text x="4" y="${tbY + 39}" font-size="6" fill="#666">${escapeHtml(fitText(matLine, colA, 6))}</text>
   <text x="${svgW * 0.75 + 4}" y="${tbY + 30}" font-size="6" fill="#666">${dateStr}</text>
   ${mark ? markSvgText(mark, svgW * 0.75 + 4, tbY + 39, 4.5, (text) => fitText(text, colB, 4.5)) : ''}
@@ -292,6 +311,24 @@ export interface DrawingContext {
   /** Part sheets (decision 0207): one part a page, drawn at a larger scale, its lines below in a readable size.
    *  Missing: a sheet when one part is drawn alone, cards side by side for all parts, as before. */
   sheets?: boolean
+  /** The print's texts in `lang` (utils/textMarks printTextsOf), handed in by a document that holds the drawings (the
+   *  binder) or counts its texts (utils/documentSet), so each text is counted once for the whole document; missing:
+   *  the drawings make their own */
+  tx?: PrintTexts
+}
+
+/** The print's texts of a drawing: the ones handed in, else its own in the drawing's language */
+const textsOfDrawing = (project: Project, ctx: Pick<DrawingContext, 'lang' | 'tx'>): PrintTexts => ctx.tx ?? printTextsOf(project, ctx.lang)
+
+/** The head line of a print about its texts and its foot note for "†", as paragraphs (utils/textMarks); '' for none:
+ *  a project that states no language for its texts prints them as written, and says nothing */
+export function printTextsHtml(tx: PrintTexts, t: T, style: string): { head: string; foot: string } {
+  const tally = tx.tally()
+  const head = printTextsLine(tally, t), foot = printTextsFoot(tally, t)
+  return {
+    head: head ? `<p style="${style}" data-texts>${escapeHtml(head)}</p>` : '',
+    foot: foot ? `<p style="${style}" data-texts-foot>${escapeHtml(foot)}</p>` : ''
+  }
 }
 
 /** The design module's lines for a part (utils/partNotes), in the drawing's words; none without the module */
@@ -309,13 +346,18 @@ export const drawingDay = (date: Date, lang: 'de' | 'en'): string => date.toLoca
  * string is escaped; the fragment needs no scripts or external resources (printHtml, preview iframe).
  */
 export function partDrawingsSection(project: Project, ctx: DrawingContext, only?: string): string {
-  const { lang, workshop, release } = ctx
+  const { lang, release } = ctx
   // one part drawn alone is its part sheet; all parts are cards unless sheets are asked for
   const sheet = ctx.sheets ?? only !== undefined
   const day = drawingDay(ctx.date ?? new Date(), lang)
   const t = ctx.t as TFunction
-  // what a cutout is for, with the room element it frees (spec 07)
-  const purposeOf = (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t)
+  // every text in the print's language, counted with the document's (spec 13); the lines' part names too
+  const tx = textsOfDrawing(project, ctx)
+  const workshop = workshopFor(ctx.workshop, project, t, lang, tx)
+  const projectName = tx('project', project, 'name')
+  // what a cutout is for, with the room element it frees (spec 07), its purpose in the print's language
+  const purposeOf = (b: Board) => (c: BoardCutout): string | undefined =>
+    cutoutPurposeText({ purpose: cutoutPurposeIn(tx, b, c), roomElementId: c.roomElementId }, project.room, t)
   // "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
   const grainText = (b: Board): string =>
     grainWords(cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)), (key, params) => t(key, params ?? {}))
@@ -323,16 +365,19 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
   // sawn parts only: an appliance or bought part gets no part drawing (utils/cuttingDims isSawn), it is named below
   // `only`: the drawing of that one part
   const allBoards: { board: Board; assemblyName: string }[] = activeAssemblies(project).flatMap((a) =>
-    a.boards.filter((b) => isSawn(b) && (only === undefined || b.id === only)).map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id) }))
+    a.boards.filter((b) => isSawn(b) && (only === undefined || b.id === only))
+      .map((b) => ({ board: b, assemblyName: assemblyPath(project.assemblies, a.id, (x) => tx('assembly', x, 'name')) }))
   )
   // the key dimensions, checked against the model, and the part words they name
   const keyChecks = keyDimensionChecks(project)
-  const labels = partLabels(project.assemblies)
+  const labels = partLabelsIn(project.assemblies, tx)
   const glueAll = glueProblems(project)
   return allBoards.map(({ board, assemblyName }) => {
     const drillings = workshop.plan.byBoard.get(board.id) ?? []
     const keys = keyDimensionsOf(keyChecks, board.id).map((check) => ({ check, text: `K${check.n} ${toleranceText(check.dim, t, lang)}` }))
-    const svg = boardSvg(board, project.name, lang, project.customMaterials, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, release, day, sheet)
+    const material = materialName(board, tx, project.customMaterials)
+    const names = { part: tx('board', board, 'name'), project: projectName, material }
+    const svg = boardSvg(board, names, lang, labels.get(board.id), faceSideNames(board, t), drillings, workshop.fromJoints, keys, release, day, sheet)
     // its machining (own steps, what its joints ask for, miters) and its drillings, as numbered on the drawing
     const machining = workshop.machiningText(board.id)
     // its drillings, as numbered on the drawing: on a part sheet a compact table — number, hole, X, Y, where, source —
@@ -341,12 +386,12 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
       ? holeTable(drillings.map((d) => ({ d, size: drillingSizeText(d, t), into: drillingIntoText(board, d, t), source: drillingSourceText(d, t, lang, workshop.name) })),
         [t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', t('drilling.col.into'), t('drilling.col.source')])
       : drillings.map((d) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(drillingLine(board, d, t, lang, workshop.name))}</div>`).join('')
-    const cuts = describeCutouts(board, t, purposeOf)
+    const cuts = describeCutouts(board, t, purposeOf(board))
     // cutouts a resize cut back or left out: said under the drawing, not dropped silently
     const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
     // the hinge side, named in the room ("Anschlag links (E3)"), or that it is missing
     const hinge = hingeSideText(board, project, t)
-    const matName = escapeHtml(materialName(board, lang, project.customMaterials))
+    const matName = escapeHtml(material)
     const face = boardFace(board)
     // each banded edge with its name in the room, as on the drawing's sides: "E1 hinten · E3 links"
     const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
@@ -392,7 +437,10 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
 export function partsListSection(project: Project, ctx: DrawingContext, only?: string): string {
   const t = ctx.t as T
   const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, ctx.lang, ctx.notes)
-  return `<div data-parts-list>${cutListBodyHtml(project, only === undefined ? list : cutListOfPart(list, only), { t, lang: ctx.lang })}</div>`
+  // the cut list's words, and the print's texts for the cut list's builder to say its texts through (part P3c1 of
+  // spec 13), so the drawings count them once with their own
+  const words = { t, lang: ctx.lang, tx: textsOfDrawing(project, ctx) }
+  return `<div data-parts-list>${cutListBodyHtml(project, only === undefined ? list : cutListOfPart(list, only), words)}</div>`
 }
 
 /** The styles the part drawings need, for the shop drawings and the binder alike; they set the tables of the parts list too. */
@@ -425,16 +473,24 @@ export const HOLE_TABLE_STYLE = `
 export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: string): string {
   const { lang } = ctx
   const t = ctx.t as TFunction
-  // two assemblies with the same short word: their labels are not unique, said on top
-  const doubled = doubledWords(activeAssemblies(project))
+  // one resolver for the whole document: its drawings and its parts list say their texts through it, and its head line
+  // counts them once
+  const tx = textsOfDrawing(project, ctx)
+  const inner: DrawingContext = { ...ctx, tx }
+  // two assemblies with the same short word in this language: their labels are not unique, said on top
+  const doubled = doubledWordsIn(activeAssemblies(project), tx)
   const part = only === undefined ? undefined : project.assemblies.flatMap((a) => a.boards).find((b) => b.id === only)
-  const partName = part ? partTitle(partLabels(project.assemblies).get(part.id), part.name) : ''
+  const partName = part ? partTitle(partLabelsIn(project.assemblies, tx).get(part.id), tx('board', part, 'name')) : ''
+  const projectName = tx('project', project, 'name')
+  const drawings = partDrawingsSection(project, inner, only)
+  const list = partsListSection(project, inner, only)
+  const texts = printTextsHtml(tx, t, 'color:#666;font-size:9px')
 
   return withReleaseMark(`<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>${escapeHtml(project.name)} – ${escapeHtml(t('shopDrawings.title'))}${partName ? ` – ${escapeHtml(partName)}` : ''}</title>
+<title>${escapeHtml(projectName)} – ${escapeHtml(t('shopDrawings.title'))}${partName ? ` – ${escapeHtml(partName)}` : ''}</title>
 <style>
   body{font-family:Arial,sans-serif;font-size:10px;margin:20px;color:#222;background:#fff}
   h1{font-size:16px;margin-bottom:4px}
@@ -444,26 +500,33 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
 </style>
 </head>
 <body>
-<h1>${escapeHtml(project.name)}${partName ? ` – ${escapeHtml(partName)}` : ''}</h1>
-<p style="color:#666;font-size:9px">${drawingDay(ctx.date ?? new Date(), lang)}</p>
+<h1>${escapeHtml(projectName)}${partName ? ` – ${escapeHtml(partName)}` : ''}</h1>
+<p style="color:#666;font-size:9px">${drawingDay(ctx.date ?? new Date(), lang)}</p>${texts.head ? `\n${texts.head}` : ''}
 ${doubled.length ? `<p style="color:${STATE_COLORS.critical.print};font-weight:bold" data-doubled>${escapeHtml(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 ${ctx.notes?.problem ? `<p style="color:${STATE_COLORS.unknown.print};font-weight:bold" data-design-problem>${escapeHtml(ctx.notes.problem)}</p>` : ''}
 <h2>${escapeHtml(ctx.sheets ?? only !== undefined ? t('shopDrawings.partSheets') : t('shopDrawings.title'))}</h2>
 <p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
-<div>${partDrawingsSection(project, ctx, only)}</div>
+<div>${drawings}</div>
 ${ctx.sheets ?? only !== undefined ? '' : '<div style="page-break-before:always"></div>'}
 <h2>${escapeHtml(t('cutting.title'))}</h2>
-${partsListSection(project, ctx, only)}
+${list}${texts.foot ? `\n${texts.foot}` : ''}
 </body>
 </html>`, ctx.release)
 }
 
-/** The parts that get a shop drawing (sawn parts that count), in list order, with their labels */
-export function drawnParts(project: Project): { id: string; label: string; name: string }[] {
-  const labels = partLabels(project.assemblies)
-  return activeAssemblies(project).flatMap((a) => a.boards.filter(isSawn).map((b) => ({ id: b.id, label: labels.get(b.id) ?? '', name: b.name }))) // part-name-ok: the label goes with it
+/**
+ * The parts that get a shop drawing (sawn parts that count), in list order, with their labels and names in the
+ * resolver's language — the window's for the panel's choice of a part, a print's for the files of a set; without one, in
+ * the language the project's texts are written in. The name as plain text, with its tag and "†" (utils/textMarks
+ * plainShown): it stands where no mark can.
+ */
+export function drawnParts(project: Project, tx: Texts = textsOf(project, project.textLanguage ?? 'de')): { id: string; label: string; name: string }[] {
+  const labels = partLabelsIn(project.assemblies, tx)
+  return activeAssemblies(project).flatMap((a) => a.boards.filter(isSawn).map((b) => ({ id: b.id, label: labels.get(b.id) ?? '', name: plainShown(tx.shown('board', b, 'name')) })))
 }
 
-/** "Regal_shop_drawings_Entwurf.html", or for one part "Regal_shop_drawing_Regal 2_Entwurf.html" */
+/** "Regal_shop_drawings_Entwurf.html", or for one part "Regal_shop_drawing_Regal 2_Entwurf.html": the project's name as
+ *  the file holds it, the part by its label in the document's language */
 export const shopDrawingsFileName = (project: Pick<Project, 'name'>, ctx: { t: T; release: ReleaseMark }, part?: { label: string; id: string }): string =>
+  // text-ok: a file name: the project's name as written, whatever the language of the document
   markFileName(part ? `${project.name}_shop_drawing_${part.label || part.id}.html` : `${project.name}_shop_drawings.html`, ctx.release, ctx.t)
