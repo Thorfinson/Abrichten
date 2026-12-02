@@ -25,7 +25,7 @@ const board = (id, w, h, d, pos, extra = {}) => ({
 })
 const weightN = (b) => (b.width * b.height * b.depth / 1e9) * getMaterialById(b.materialId).density * GRAVITY
 // a screw joint holds only with its screw entered (services/static-sim fastenedJoint): the screws are given
-const SCREWS = [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }]
+const SCREWS = [{ id: 'screw', type: 'wood_screw', diameter: 4, length: 100, quantity: 4, headType: 'countersunk', material: 'steel' }]
 const joint = (a, b, type = 'screw', fasteners = type === 'screw' ? SCREWS : []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 // a butt joint holds only with fasteners: nailed, it is a connection
 const nail = { id: 'n', type: 'nail', diameter: 2, length: 30, quantity: 6, headType: 'countersunk' }
@@ -178,11 +178,12 @@ test('a board hanging under another by a joint passes its load up to it', () => 
 
 test('joints are directed from the floor up: a chain and a loop of joints have no cycle', () => {
   // chain: post on the floor → arm → bracket → tag, each held only by its joint (the
-  // bracket hangs from the arm's edge, the tag under the bracket)
+  // bracket hangs from the arm's side face, the tag under the bracket; meeting the arm along its edge only, the bracket
+  // would hold nothing, decision 0406)
   const chain = [
     board('post', 40, 800, 40, [0, 0, 0], { materialId: 'fichte' }),
     board('arm', 400, 40, 40, [40, 700, 0], { materialId: 'fichte' }),
-    board('bracket', 40, 200, 40, [400, 500, 40], { materialId: 'fichte' }),
+    board('bracket', 40, 240, 40, [400, 500, 40], { materialId: 'fichte' }),
     board('tag', 200, 19, 100, [380, 481, 40])
   ]
   const links = [joint('arm', 'post'), joint('bracket', 'arm'), joint('tag', 'bracket')]
@@ -192,13 +193,13 @@ test('joints are directed from the floor up: a chain and a loop of joints have n
   assert.deepEqual([...new Set(sim.get('arm').reactions.map((r) => r.to))], ['post'])
   const all = chain.reduce((s, b) => s + weightN(b), 0)
   near(sim.get('post').totalLoadN, all, 1e-6, 'everything reaches the post')
-  // loop: two posts with a top and a bottom rail, and a plate joined to both rails
+  // loop: two posts with a top and a bottom rail, and a plate joined to the faces of both rails
   const loop = [
     board('pL', 40, 800, 40, [0, 0, 0], { materialId: 'fichte' }),
     board('pR', 40, 800, 40, [540, 0, 0], { materialId: 'fichte' }),
     board('top', 500, 40, 40, [40, 700, 0], { materialId: 'fichte' }),
     board('low', 500, 40, 40, [40, 200, 0], { materialId: 'fichte' }),
-    board('plate', 500, 460, 6, [40, 240, 40], { materialId: 'mdf' })
+    board('plate', 500, 540, 6, [40, 200, 40], { materialId: 'mdf' })
   ]
   const ring = [joint('top', 'pL'), joint('pR', 'top'), joint('low', 'pL'), joint('low', 'pR'), nailed('plate', 'top'), nailed('low', 'plate')]
   const r = run(loop, ring, 0).results
@@ -253,8 +254,9 @@ test('a glue line in a panel\'s own plane does not brace it: two panels glued ed
   assert.equal(loose.governing, 'buckling')
   assert.equal(glued.governing, 'buckling')
   near(glued.uMax, loose.uMax, 0.02, 'the joint in its plane holds nothing sideways')
-  // a batten across its face does brace it (the nailed panel case above), and so does a panel across its edge
-  const side = board('side', 6, 2000, 300, [600, 0, 106], { materialId: 'mdf' })
+  // a batten across its face does brace it (the nailed panel case above), and so does a panel across its edge (its end
+  // against the panel's face; meeting it along an edge line only, the glue would hold nothing, decision 0406)
+  const side = board('side', 6, 2000, 300, [600, 0, 100], { materialId: 'mdf' })
   const corner = run([a, side], [joint('a', 'side', 'glued')]).results.get('a')
   assert.ok(corner.uMax < loose.uMax, `across its edge: ${corner.uMax} vs ${loose.uMax}`)
 })

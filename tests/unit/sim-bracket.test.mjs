@@ -168,4 +168,39 @@ test('0313: what a block is: its supports, its proportions and its screws', () =
   assert.ok(bracketOf(part(), () => [{ type: 'wood_screw', quantity: 1 }, { type: 'confirmat', quantity: 1 }], post))
   // the part it is fixed to lies, stands across, or is not rated: its moment is not taken there
   for (const c of [{ lying: true }, { along: 'x' }, { rated: false }]) assert.equal(bracketOf(part(), two, () => ({ ...post(), ...c })).inPlane, false)
+  // the same block turned, its broad face on the post (decision 0408): it reaches out across its own plane
+  const flat = { box: { x0: 0, x1: 50, y0: 420, y1: 520, z0: 60, z1: 100 }, lying: false, along: 'x', supports: [{ ...jointAt, rect: { x0: 0, x1: 50, z0: 60, z1: 60 } }] }
+  const f = bracketOf(flat, two, post)
+  assert.deepEqual([f.axis, f.side, f.face, f.reach, f.across, f.inPlane], ['z', -1, 60, 40, [0, 50], true])
+  assert.equal(b.axis, 'z', 'edge on it reaches along its plane')
+})
+
+test('0408: a seat block with its broad face on the post is a block, with its doubt and its lever in the post', () => {
+  // two posts 60 × 60 along x, a rail with 60 kg between them, lying with one end on a block 35 × 100 × 55 cut from a
+  // batten: edge on (35 across the post's face, reaching 55 from it) or flat on (55 across, reaching 35: its broad face
+  // on the post)
+  const boards = (flat) => [board('post1', 60, 800, 60, [0, 0, 0], { grainDirection: 'height' }), board('post2', 60, 800, 60, [1000, 0, 0], { grainDirection: 'height' }),
+    flat ? board('block', 35, 100, 55, [60, 420, 2.5], { grainDirection: 'height' }) : board('block', 55, 100, 35, [60, 420, 12.5], { grainDirection: 'height' }),
+    board('rail', 940, 60, 60, [60, 520, 0], { grainDirection: 'width', loadKg: 60 })]
+  for (const flat of [false, true]) {
+    const s = run(boards(flat), [joint('block', 'post1'), joint('rail', 'post2')])
+    const block = s.results.get('block'), post = s.results.get('post1')
+    // before, flat on: "ok" without a note, read in its plane as resting over its whole broad face; the post had no lever
+    assert.deepEqual(reasons(block), ['konsole'], `flat: ${flat}`)
+    assert.ok(Math.abs(block.bracket.leverMm - (flat ? 35 : 55)) < 0.5, `flat: ${flat}, lever ${block.bracket.leverMm}`)
+    assert.equal(block.bracket.momentTaken, true, `flat: ${flat}`)
+    const share = (block.totalLoadN * block.bracket.leverMm) / ((60 * 60 ** 2) / 6) / (24 * 0.6)
+    assert.ok(post.uMax >= share, `flat: ${flat}: the post is at ${post.uMax}, of which the block's moment is ${share}`)
+  }
+  // a door hung by a joint along one edge of its broad face on a side is no block: a cantilever in its own plane
+  const door = run([board('seite', 18, 720, 500, [0, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height' }),
+    board('tuer', 596, 716, 19, [2, 2, -19], { materialId: 'mdf' })], [joint('tuer', 'seite', screws(4))]).results.get('tuer')
+  assert.equal(door.bracket, undefined)
+  assert.ok(reasons(door).includes('eingespannt'), JSON.stringify(door.unsure))
+  // one screw, glue alone, two nails: a cantilever either way, the post carries one
+  for (const blockJoint of [joint('block', 'post1', screws(1)), joint('block', 'post1', [], 'glued'), joint('block', 'post1', [{ id: 'n', type: 'nail', diameter: 2.8, length: 65, quantity: 2, headType: 'flat', material: 'steel' }], 'butt')]) {
+    const s = run(boards(true), [blockJoint, joint('rail', 'post2')])
+    assert.ok(reasons(s.results.get('block')).includes('eingespannt'), `${blockJoint.type}: ${reasons(s.results.get('block'))}`)
+    assert.ok(reasons(s.results.get('post1')).includes('einspannung'), `${blockJoint.type}`)
+  }
 })

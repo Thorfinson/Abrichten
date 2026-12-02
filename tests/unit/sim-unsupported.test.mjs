@@ -23,7 +23,7 @@ const en = translateFrom(JSON.parse(readFileSync(new URL('../../src/renderer/src
 
 const bd = (id, x0, x1, y0, y1, z0, z1, extra = {}) => ({ id, name: id, width: x1 - x0, height: y1 - y0, depth: z1 - z0,
   position: { x: x0, y: y0, z: z0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#fff', ...extra })
-const F = (type, extra = {}) => ({ id: type, type, diameter: 4, length: 50, quantity: 4, headType: 'countersunk', material: 'steel', ...extra })
+const F = (type, extra = {}) => ({ id: type, type, diameter: 4, length: 100, quantity: 4, headType: 'countersunk', material: 'steel', ...extra })
 const j = (a, b, type = 'screw', fasteners = type === 'screw' ? [F('wood_screw')] : []) => ({ id: `${a}-${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 const GY = { grainDirection: 'height' }, GX = { grainDirection: 'width' }, GZ = { grainDirection: 'depth' }
 /** An invented push-on fitting of the project (category of its own: the app keeps it as "other") */
@@ -97,8 +97,9 @@ test('a kitchen bay of that construction, modelled with its connections, has no 
     ...frame(),
     bd('endPanel', -19, 0, 20, 900, 0, 600, { materialId: 'multiplex-birke', grainDirection: 'height' }),
     bd('cladding', 0, 960, 10, 300, -16, 0, { materialId: 'mdf' }),
-    // a drawer on runners between two carcass sides screwed to the rails
-    bd('sideL', 300, 319, 400, 860, 60, 540, { materialId: 'spanplatte' }), bd('sideR', 881, 900, 400, 860, 60, 540, { materialId: 'spanplatte' }),
+    // a drawer on runners between two carcass sides screwed to the rails, their ends against the rails' faces (decision
+    // 0406: up to the rails' underside only, they met them along an edge line, which holds nothing)
+    bd('sideL', 300, 319, 400, 900, 60, 540, { materialId: 'spanplatte' }), bd('sideR', 881, 900, 400, 900, 60, 540, { materialId: 'spanplatte' }),
     bd('drawerL', 331.7, 347.7, 600, 750, 80, 520, { materialId: 'multiplex-birke', role: 'drawer', grainDirection: 'depth' }),
     bd('drawerR', 852.3, 868.3, 600, 750, 80, 520, { materialId: 'multiplex-birke', role: 'drawer', grainDirection: 'depth' }),
     bd('drawerBottom', 347.7, 852.3, 600, 616, 80, 520, { materialId: 'multiplex-birke', role: 'drawer', grainDirection: 'width', hardware: [{ hardwareId: 'runner', quantity: 1 }] }),

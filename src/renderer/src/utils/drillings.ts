@@ -1,5 +1,5 @@
 import type { Board, CustomHardwareItem, Fastener, FastenerType, Joint, JointType, Project, Vec3 } from '../types/furniture'
-import { NEEDS_FASTENER, fastenerRule, fastenerSized, type FastenerProblem, type HoleKind, type HoleSpec, type PartAt } from '../data/fasteners'
+import { NEEDS_FASTENER, fastenerRule, fastenerSized, reachRest, type FastenerProblem, type HoleKind, type HoleSpec, type PartAt } from '../data/fasteners'
 import { hardwareById, hasShelfPins } from '../data/hardware'
 import { hardwareBoring, shelfPinPanels, systemBoringRows, type BoringNoteReason } from '../services/boring-calc'
 import { activeAssemblies, countingJoints } from './activeParts'
@@ -179,6 +179,38 @@ export function jointContact(a: Board, b: Board): Contact | 'noContact' | 'turne
   if (m.gap > 0) return 'noContact'
   const { gap: _gap, ...contact } = m
   return contact
+}
+
+/**
+ * Which of a joint's two touching parts a driven fastener goes in through (decision 0130): the part that touches with its
+ * face into the other's edge; where both touch face to face (or edge to edge), the part the fastener names
+ * (Fastener.fastenFrom), else the one the joint names (Joint.fastenFrom). 'edge': the part named touches with an edge
+ * where the other touches with its face (not drilled so); null: not given.
+ */
+export function firstOf(f: Partial<Pick<Fastener, 'fastenFrom'>>, jointFrom: Joint['fastenFrom'], contact: Pick<Contact, 'faceA' | 'faceB'>): 'a' | 'b' | 'edge' | null {
+  const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : jointFrom
+  const named = from === 'a' || from === 'b' ? from : undefined
+  const face = contact.faceA && !contact.faceB ? 'a' : contact.faceB && !contact.faceA ? 'b' : undefined
+  if (face && named && named !== face) return 'edge'
+  return face ?? named ?? null
+}
+
+/**
+ * Whether a fastener of a joint between two parts that touch reaches from the part it goes in through into the other
+ * (decision 0406): the drilling list's own rule, the part it goes in through (firstOf) and what is left of the fastener
+ * after it (data/fasteners reachRest), read by the statics as well, so a screw the drilling list does not place ("too
+ * short") holds nothing there either. Where the drilling list cannot tell the part it goes in through, it reaches when it
+ * would from either. Undefined where it is not judged: a fastener that is not driven through a part (a pocket screw, a
+ * dowel, a bracket's own screws: utils/fastenerPath passesThrough), one without a length, parts turned or apart.
+ */
+export function fastenerReaches(f: Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'fastenFrom' | 'length'>>, jointFrom: Joint['fastenFrom'], a: Board, b: Board): boolean | undefined {
+  if (!passesThrough(f) || typeof f.length !== 'number' || !Number.isFinite(f.length)) return undefined
+  const contact = jointContact(a, b)
+  if (typeof contact === 'string') return undefined
+  const along = (bd: Board): number => { const x = boardBox(bd); return x.max[contact.normal] - x.min[contact.normal] }
+  const first = firstOf(f, jointFrom, contact)
+  const from = first === 'a' ? [a] : first === 'b' ? [b] : [a, b]
+  return from.some((bd) => reachRest(f.length!, along(bd)) > 0)
 }
 
 /** Whether a fastener is fixed into each part on its own from outside the joint (Fastener.fastenFrom 'each'): a
@@ -561,13 +593,10 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     // joint says
     let first = a, second = b
     if (rule.driven) {
-      const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : joint.fastenFrom
-      const named = from === 'a' ? a : from === 'b' ? b : undefined
-      const facePart = contact.faceA && !contact.faceB ? a : contact.faceB && !contact.faceA ? b : undefined
-      if (facePart && named && named !== facePart) { note('driveThroughEdge', fx); continue }
-      const pick = facePart ?? named
+      const pick = firstOf(f, joint.fastenFrom, contact)
+      if (pick === 'edge') { note('driveThroughEdge', fx); continue }
       if (!pick) { note('directionMissing', fx); continue }
-      first = pick; second = pick === a ? b : a
+      first = pick === 'a' ? a : b; second = pick === 'a' ? b : a
     }
     // stated positions (from a named end of the contact), or the count spread evenly. A bracket or plate is placed
     // along the seam of its own seat: an angle on the short side of the contact runs across the contact's line
@@ -590,6 +619,13 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: placeAt(s),
       normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, length: f.length, placed
     })
+    // a nail too short to reach into the second part holds nothing: the rule of a screw, which the statics reads too
+    // (fastenerReaches, decision 0406)
+    if (rule.drilling === 'none' && passesThrough(f) && fastenerSized(f) && reachRest(f.length, along(first)) <= 0) {
+      note('tooShort', fx)
+      for (const s of spread.at) places.push(place(s, false))
+      continue
+    }
     if (rule.drilling === 'none') {
       note('noDrilling', { ...fx, count: spread.at.length })
       for (const s of spread.at) places.push(place(s, true))
@@ -715,6 +751,12 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
       jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: point(s, exit.plane),
       normal: n, firstSide: sideOf(first, exit.plane), firstAlong: stack, line, length: f.length, placed
     })
+    // a nail too short to reach through the part between into the far part (decision 0406)
+    if (rule.drilling === 'none' && fastenerSized(f) && reachRest(f.length, stack) <= 0) {
+      note('tooShort', fx)
+      for (const s of spread.at) places.push(place(s, false))
+      continue
+    }
     if (rule.drilling === 'none') {
       note('noDrilling', { ...fx, count: spread.at.length })
       for (const s of spread.at) places.push(place(s, true))

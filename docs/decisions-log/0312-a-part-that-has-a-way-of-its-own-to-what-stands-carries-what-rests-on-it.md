@@ -1,6 +1,6 @@
 # 0312. A part that has a way of its own to what stands carries what lies on it and needs it, and does not hang on it
 
-- **Status:** Accepted, 2026-11-30. Adds to the rule of who carries whom of two joined parts ([0027](0027-joints-hinge-first-the-pull-is-shown.md), the statics guide, "Joints"), beside [0310](0310-a-part-that-stands-without-the-part-beside-it-carries-that-part-when-it-would-tip-alone.md).
+- **Status:** Accepted, 2026-11-30. Adds to the rule of who carries whom of two joined parts ([0027](0027-joints-hinge-first-the-pull-is-shown.md), the statics guide, "Joints"), beside [0310](0310-a-part-that-stands-without-the-part-beside-it-carries-that-part-when-it-would-tip-alone.md). Superseded in part by [0404](0404-a-part-is-carried-where-it-rests-on-a-part-that-has-a-way-of-its-own-and-is-held-without-it.md): an end that needs the part it meets, and a part lying on one that is held without it, are carried by it where it has a way of its own and is held without them; the corner of two battens stays decided by the distance.
 - **Code:** `services/static-sim.ts` (`applyJoints`: `carriesAbove`, `needing`, `walk`)
 - **Guard:** `tests/unit/sim-bracket.test.mjs`, `tests/unit/sim-spec10.test.mjs` (S41)
 

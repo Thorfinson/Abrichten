@@ -249,7 +249,8 @@ export function needsLook(c: Pick<StaticContact, 'class'>): boolean {
 export function carriedByLines(r: Pick<BoardStatic, 'carriedBy'>, t: Translate, titleOf: (id: string) => string, kg: (v: number) => string = String, onlyOpen = false): string[] {
   return (r.carriedBy ?? []).filter((c) => !onlyOpen || c.proof === 'unknown' || c.proof === 'exceeded').map((c) => t('sim.proof.line', {
     to: c.wall ? t('sim.proof.to.wall') : c.to === null ? t('sim.proof.to.floor') : t('sim.proof.to.part', { part: titleOf(c.to) }),
-    kg: kg(c.kg), by: t(`sim.proof.by.${c.by}`),
+    // held there by a couple (decision 0405): what it carries net, and the couple the joint holds besides
+    kg: kg(c.kg), by: t(`sim.proof.by.${c.by}`) + (c.couple ? t('sim.proof.couple', { kg: kg(c.couple) }) : ''),
     proof: t(`sim.proof.status.${c.proof}`, { basis: t(`sim.proof.basis.${c.basis}`), kg: kg(c.comparedKg ?? 0), cap: kg(c.capacityKg ?? 0), what: c.comparedKg === undefined ? '' : t(`sim.proof.compared.${c.by}`) })
   }))
 }
