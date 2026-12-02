@@ -68,7 +68,9 @@ const full = () => ({
   // the release for cutting (decision 0080): a time, a fingerprint, and per part, joint and data a hash
   release: { at: '2026-01-02T10:00:00.000Z', fingerprint: '0a1b2c3d4e5f60',
     parts: { b1: { label: 'Regal 1', name: 'Seite', groups: { name: '0a0a0a0a', size: '1b1b1b1b' } } },
-    joints: { j1: { a: 'b2', b: 'b1', hash: '2c2c2c2c' } }, data: { materials: '3d3d3d3d', hardware: '4e4e4e4e' } },
+    joints: { j1: { a: 'b2', b: 'b1', hash: '2c2c2c2c' } }, data: { materials: '3d3d3d3d', hardware: '4e4e4e4e' },
+    // the translations at the release, apart from its fingerprint (decision 0428)
+    texts: { project: { hash: '5f5f5f5f5f5f5f', count: 2 }, entries: { hash: '6a6a6a6a6a6a6a', count: 0 } } },
   assemblies: [
     { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, front: '+x', translations: { en: { shortName: { text: 'Shelf', of: '1b2c3d4e', ahead: true } } }, boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
@@ -106,7 +108,7 @@ const full = () => ({
   keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1, limit: 'atMost',
     source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false, translations: { en: { name: { text: 'Clear height', of: '8293a4b5' } } } }],
   // the change list of the plan sets (utils/planSetLog): a revision with a change, the parts the last set saw
-  planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'] }] }],
+  planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'], id: 'b1' }] }],
     parts: { b1: { l: 'Regal 1 Seite', s: '18×700×300', p: '0,0,0', r: '0,0,0', m: 'm1', o: '01234567' } }, jointsHash: '89abcdef', roomHash: '0123abcd' }
 })
 

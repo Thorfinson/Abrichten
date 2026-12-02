@@ -1,0 +1,13 @@
+{
+  "part": "P7",
+  "area": "The release for cutting and the records of what was released and printed: the release's fingerprint and its record of the translations, the words of its mark, its band and its dialog, the plan sets' change list and revision line, a finding's states and marks; a record and a fingerprint read a text as its field holds it, a part is named in the reader's language",
+  "files": [
+    "utils/release.ts",
+    "utils/releaseText.ts",
+    "utils/releaseChecks.ts",
+    "utils/planSetLog.ts",
+    "utils/findingStates.ts",
+    "components/release/ReleaseMark.tsx",
+    "components/release/ReleasePanel.tsx"
+  ]
+}

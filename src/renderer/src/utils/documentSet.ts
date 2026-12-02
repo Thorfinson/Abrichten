@@ -5,7 +5,7 @@ import { workshopOf } from './workshopSettings'
 import { DEFAULT_ROWS, collectDrillings, type RowSettings, type RowsMode } from './drillings'
 import { workshopOutput } from './machiningOutput'
 import { PLAN_VIEWS, planSetHtml, planSetSpecs, type PlanSheetSpec } from './planSet'
-import { modelFingerprint, revisionLine, withPrintedSet } from './planSetLog'
+import { changeNames, modelFingerprint, revisionLine, withPrintedSet, type ChangeNames } from './planSetLog'
 import type { PlanSetRevision } from '../types/furniture'
 import { releaseSnapshot, releaseState } from './release'
 import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
@@ -219,9 +219,10 @@ export function readDocumentSettings(raw: unknown, project: Pick<Project, 'updat
 
 // ── The plan set's revision line, as the window prints it ─────────────────────
 
-/** "Rev. 3 · 29.11.2026 · Modell a1b2c3d4 · seit Rev. 2: …", and "(nicht gedruckt)" for a set not recorded */
-export function revisionText(r: Pick<PlanSetRevision, 'n' | 'date' | 'fingerprint' | 'changes'>, printed: boolean, t: T, lang: string): string {
-  return `${revisionLine(r, t, lang, r.n === 1)}${printed ? '' : ` (${t('planSet.notPrinted')})`}`
+/** "Rev. 3 · 29.11.2026 · Modell a1b2c3d4 · seit Rev. 2: …", and "(nicht gedruckt)" for a set not recorded; its parts
+ *  named by `names` (utils/planSetLog changeNames: in the line's language, decision 0428), else as recorded */
+export function revisionText(r: Pick<PlanSetRevision, 'n' | 'date' | 'fingerprint' | 'changes'>, printed: boolean, t: T, lang: string, names?: ChangeNames): string {
+  return `${revisionLine(r, t, lang, r.n === 1, names)}${printed ? '' : ` (${t('planSet.notPrinted')})`}`
 }
 
 /**
@@ -229,10 +230,12 @@ export function revisionText(r: Pick<PlanSetRevision, 'n' | 'date' | 'fingerprin
  * paper is that revision: printed again, it says the same), else the one it would get, marked as not printed.
  */
 export function planSetRevision(project: Project, at: Date, t: T, lang: string): { line: string; n: number; printed: boolean } {
+  // its parts by their labels and names in the set's language, as a print says them (decision 0428)
+  const names = changeNames(project, printTextsOf(project, lang === 'de' ? 'de' : 'en'))
   const last = project.planSets?.revisions.at(-1)
-  if (last && last.fingerprint === modelFingerprint(project)) return { line: revisionText(last, true, t, lang), n: last.n, printed: true }
+  if (last && last.fingerprint === modelFingerprint(project)) return { line: revisionText(last, true, t, lang, names), n: last.n, printed: true }
   const pending = withPrintedSet(project, at.toISOString()).revisions.at(-1)!
-  return { line: revisionText(pending, false, t, lang), n: pending.n, printed: false }
+  return { line: revisionText(pending, false, t, lang, names), n: pending.n, printed: false }
 }
 
 // ── The binder's options, from the panel's fields or a script's settings ─────

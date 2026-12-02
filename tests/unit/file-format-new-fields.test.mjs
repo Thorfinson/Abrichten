@@ -57,11 +57,13 @@ const NEW_IN_FORMAT_2 = [
   ['project', 'textLanguage'], ['project', 'translations'], ['assembly', 'translations'], ['board', 'translations'], ['joint', 'translations'],
   ['step', 'translations'], ['roomElement', 'translations'], ['keyDimension', 'translations'], ['customHardware', 'translations'],
   // translations accepted on a person's word outside the window (decision 0444)
-  ['project', 'acceptedByWord']
+  ['project', 'acceptedByWord'],
+  // a release keeps the translations apart from its fingerprint, and a plan set's change its part's id (decision 0428)
+  ['release', 'texts'], ['planSetChange', 'id']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis', 'endCut', 'endCutFace',
-  'translations', 'translatedText', 'wordAcceptance']
+  'translations', 'translatedText', 'wordAcceptance', 'releaseTexts', 'releaseTextsHash']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
 /** A text's other language beside it (decision 0418): the record of a translation */
@@ -103,7 +105,11 @@ const musterregal = () => validateProject({
   assemblyOrderState: 'suggested',
   keyDimensions: [{ id: 'k1', name: 'Fuge am Boden', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'seite', face: '+y' }, target: 401, minus: 1, limit: 'atLeast',
     translations: en('name', 'Gap at the shelf') }],
-  planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [] }], parts: {}, jointsHash: '89abcdef', roomHash: '0123abcd' }
+  planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [] },
+    { n: 2, date: '2026-01-03T00:00:00.000Z', fingerprint: '1a2b3c4d', changes: [{ kind: 'changed', label: 'Regal 3 Fachboden', what: ['size'], id: 'boden' }] }],
+  parts: {}, jointsHash: '89abcdef', roomHash: '0123abcd' },
+  // a release with the translations at it (decision 0428)
+  release: { at: '2026-01-04T00:00:00.000Z', fingerprint: '0a1b2c3d4e5f60', parts: {}, joints: {}, data: {}, texts: { project: { hash: '0123456789abcd', count: 6 } } }
 })
 
 test('the project keeps every field that came with format 2', () => {
@@ -123,6 +129,8 @@ test('the project keeps every field that came with format 2', () => {
   assert.equal(p.assemblies[0].joints[0].fasteners[0].intoA, 1)
   assert.equal(p.keyDimensions[0].limit, 'atLeast')
   assert.equal(p.planSets.roomHash, '0123abcd')
+  assert.equal(p.planSets.revisions[1].changes[0].id, 'boden')
+  assert.deepEqual(p.release.texts, { project: { hash: '0123456789abcd', count: 6 } })
   assert.deepEqual(p.stockOnHand, [{ kind: 'sheet', materialId: 'fichte', thicknessMm: 19, qty: 2 }])
   assert.deepEqual(p.tolerances, { cutMm: 0.5 })
   assert.deepEqual(p.measured, { boden: { width: 561.5 } })
@@ -171,6 +179,10 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('intoA' in file.assemblies[0].joints[0].fasteners[0], false)
   assert.equal('limit' in file.keyDimensions[0], false)
   assert.equal('roomHash' in file.planSets, false)
+  assert.equal('id' in file.planSets.revisions[1].changes[0], false)
+  assert.equal(file.planSets.revisions[1].changes[0].label, 'Regal 3 Fachboden')
+  assert.equal('texts' in file.release, false)
+  assert.equal(file.release.fingerprint, '0a1b2c3d4e5f60')
   assert.equal('look' in file.customMaterials[0], false)
   // an older app does not know "estimated": the values stay, their marks are left out and named
   assert.deepEqual(file.assemblies[0].boards[6].installation, { source: 'Datenblatt Musterofen', gaps: [{ side: '+y', mm: 5 }] })
@@ -215,7 +227,9 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Projekt', 'materialStock.fichte[0].lengthAllowanceMm'],
     ['Projekt', 'materialStock.fichte[0].oneOff'],
     ['Projekt', 'measured'],
+    ['Projekt', 'planSets.revisions[1].changes[0].id'],
     ['Projekt', 'planSets.roomHash'],
+    ['Projekt', 'release.texts'],
     ['Wand hinten', 'room.elements[0].translations'],
     ['Projekt', 'stockOnHand'],
     ['Projekt', 'textLanguage'],

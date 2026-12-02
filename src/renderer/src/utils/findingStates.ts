@@ -13,6 +13,10 @@ import { withoutTranslations } from './texts'
  *  - resolved  derived, never kept: the checks no longer give the finding.
  * The checks stay as they are: none of this changes a result, a severity or an output.
  *
+ * In two languages (spec 13): an acceptance's reason comes in already said in the reader's language (the entries' rule,
+ * components/findings/designFindingList findingAcceptancesOf with the window's words) and is carried as it comes; a mark
+ * reads no text, so a finding seen or accepted stays so across a translation (decisions 0419, 0428).
+ *
  * A mark and an acceptance hold only while the finding is the one they were given for: the same severity and the same
  * basis (its parts as they are, its number, its step). A finding that changed since is open again and says which entry
  * had accepted it. This file also says what the findings are now for whoever points at one by its key (FindingsNow):
@@ -25,7 +29,8 @@ export const FINDING_STATES: readonly FindingState[] = ['open', 'seen', 'accepte
 
 /** A part as a finding's basis reads it: everything that shapes it, not its name, colour or number, nor its texts in the
  *  other language (decision 0419) */
-const partBasis = (b: Board): unknown => { const { name: _n, color: _c, partNo: _p, ...rest } = withoutTranslations(b); return rest }
+// text-ok: a fingerprint that leaves the name out; it is named only to be left out
+const partBasis =(b: Board): unknown => { const { name: _n, color: _c, partNo: _p, ...rest } = withoutTranslations(b); return rest }
 
 /**
  * What tells a finding from another one of the same key: the parts it is about as they are now, its number (the

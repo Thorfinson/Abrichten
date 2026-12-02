@@ -5073,6 +5073,25 @@
         "byWordScriptOnly": "An acceptance on a person's word is entered only by a script, in a person's name (agent \"person\"); in the window a person confirms what they read, and the assistant accepts nothing.",
         "byWordWords": "The word needs { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said }, none of them empty (missing or not readable: {{field}})."
       }
+    },
+    "release": {
+      "line": "The release still holds – {{list}}",
+      "changed": "Translations changed since the release ({{then}} at the release, {{now}} now)",
+      "changedEntries": "Translations of the entries changed since the release ({{then}} at the release, {{now}} now)",
+      "notRecorded": "Translations not recorded at the release ({{count}} now)",
+      "notRecordedEntries": "Translations of the entries not recorded at the release ({{count}} now)",
+      "unread_one": "{{count}} translation not read by a person ({{mark}})",
+      "unread_other": "{{count}} translations not read by a person ({{mark}})",
+      "unreadEntries_one": "{{count}} translation of the entries not read by a person ({{mark}})",
+      "unreadEntries_other": "{{count}} translations of the entries not read by a person ({{mark}})",
+      "head": "Translations",
+      "holds": "The release still holds: the parts and sizes are as they were released. Releasing again takes the translations of now into the release.",
+      "kept": "The release keeps the translations beside its fingerprint: when one changes afterwards, it still holds and says so here and on every output.",
+      "before_one": "{{count}} translation was entered by a script or the assistant and no person has read it: it is printed with {{mark}}. Releasing is possible all the same.",
+      "before_other": "{{count}} translations were entered by a script or the assistant and no person has read them: they are printed with {{mark}}. Releasing is possible all the same.",
+      "allRead": "A person has read every translation.",
+      "renew": "Release again with the translations of now …",
+      "renewTitle": "The parts and sizes are unchanged: the new release keeps the translations as they are now."
     }
   }
 }
