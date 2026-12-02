@@ -1,6 +1,6 @@
 # 0123. A fastener may go through a third part: the statics and the drilling list follow the same path
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0406](0406-a-joint-the-drilling-list-cannot-make-holds-nothing-in-the-statics.md): the reach through the part between is the drilling list's rule (`reachRest`), from the outer part the fastener or the joint names, else from either.
 - **Code:** `utils/fastenerPath.ts` (`fastenerPath`, `passesThrough`, `pathReached`), used by `services/static-sim.ts` (`throughJoints`) and `utils/drillings.ts` (`jointDrillings` with the other parts, `throughDrillings`; note `throughPart`)
 - **Guard:** `tests/unit/fastener-path.test.mjs`
 

@@ -27,7 +27,9 @@ const en = (await import('../../src/renderer/src/i18n/en.json', { with: { type: 
 const board = (id, x, y, z, width, height, depth, extra = {}) => ({
   id, name: id, width, height, depth, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff', ...extra
 })
-const joint = (a, b, type = 'screw', fasteners = [{ id: 'f', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'countersunk', material: 'steel' }]) =>
+// screws that reach through the 40 mm top into the base (decision 0406: one of 40 mm ends where the top ends)
+const SCREW = { id: 'f', type: 'wood_screw', diameter: 4, length: 60, quantity: 3, headType: 'countersunk', material: 'steel' }
+const joint = (a, b, type = 'screw', fasteners = [SCREW]) =>
   ({ id: `${a}~${b}`, type, boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners })
 const project = (name, boards, joints = []) => ({ id: 'p', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
   assemblies: [{ id: 'a', name, visible: true, joints, boards }] })
@@ -96,7 +98,8 @@ const theke = (joints) => project('Theke', [
 const tipping = (p, assemblySteps) => buildStates({ ...p, assemblySteps }).map((s) => s.tips.length > 0)
 
 test('where more than one group can go in, one after which the piece stands goes before one after which it tips', () => {
-  const p = theke([joint('platte', 'block'), joint('geraet', 'block')])
+  // the appliance is fixed to the base by a bracket's screws, each into one part (no screw reaches through its 200 mm)
+  const p = theke([joint('platte', 'block'), joint('geraet', 'block', 'screw', [{ ...SCREW, fastenFrom: 'each' }])])
   const without = steps(p, { tipping: false })
   assert.deepEqual(without.map((s) => s.boardIds), [['block'], ['platte'], ['geraet']])
   assert.deepEqual(tipping(p, without), [false, true, false], 'by the roles alone the top goes on before what keeps it from tipping')

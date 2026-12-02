@@ -1,5 +1,5 @@
 import type { Board, Fastener } from '../types/furniture'
-import { fastenerRule } from '../data/fasteners'
+import { fastenerRule, reachRest } from '../data/fasteners'
 import { worldAligned } from './projection'
 
 /**
@@ -69,11 +69,17 @@ export function fastenerPath(a: Board, c: Board, others: Board[]): FastenerPath 
 }
 
 /**
- * Whether a joint's fasteners reach from one outer part through the middle one into the other: the longest that passes
- * through is longer than an outer part and the middle together, whichever side it is driven from. A fastener without a
- * length does not tell, and does not reach.
+ * Whether a joint's fasteners reach from one outer part through the middle one into the other: one that passes through
+ * has something left for the far part after an outer part and the middle together (data/fasteners reachRest, the
+ * drilling list's rule; decision 0406), from the outer part it names (Fastener.fastenFrom, else `jointFrom`: 'a' the
+ * joint's first part, 'b' its second), else from whichever side it reaches. A fastener without a length does not tell,
+ * and does not reach.
  */
-export function pathReached(fasteners: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'fastenFrom'>> & { length?: number })[], path: FastenerPath): boolean {
-  const longest = Math.max(0, ...fasteners.filter(passesThrough).map((f) => (typeof f.length === 'number' && Number.isFinite(f.length) ? f.length : 0)))
-  return longest > Math.min(path.along[0], path.along[2]) + path.along[1]
+export function pathReached(fasteners: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'fastenFrom'>> & { length?: number })[], path: FastenerPath, jointFrom?: 'a' | 'b'): boolean {
+  return fasteners.filter(passesThrough).some((f) => {
+    if (typeof f.length !== 'number' || !Number.isFinite(f.length)) return false
+    const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : jointFrom
+    const outer = from === 'a' ? path.along[0] : from === 'b' ? path.along[2] : Math.min(path.along[0], path.along[2])
+    return reachRest(f.length, outer + path.along[1]) > 0
+  })
 }

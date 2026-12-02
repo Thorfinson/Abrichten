@@ -131,7 +131,8 @@ test('0315: the contact at its free end is reported as needed, and joined there 
 })
 
 test('0315 control: a cleat screwed to a side along its length, under a shelf that is also screwed to the sides, keeps its rating', () => {
-  // the cleat's own joint holds it along its whole length; that it also hangs on the shelf lying on it leaves nothing open
+  // the cleat's own joint holds it along its whole length, so it carries the shelf that lies on it and is screwed to it
+  // (decision 0404); before, it hung on the shelf it carries, and only its rating was guarded
   const side = (id, x) => board(id, 19, 700, 300, [x, 0, 0], { ...MPX, grainDirection: 'height' })
   const boards = [side('links', 0), side('rechts', 781),
     board('auflageL', 40, 20, 300, [19, 380, 0], { grainDirection: 'depth' }), board('auflageR', 40, 20, 300, [741, 380, 0], { grainDirection: 'depth' }),
@@ -140,6 +141,7 @@ test('0315 control: a cleat screwed to a side along its length, under a shelf th
   for (const id of ['auflageL', 'auflageR']) {
     const r = s.results.get(id)
     assert.equal(r.status, 'ok', id)
-    assert.ok(kgTo(r, 'boden') > 0, `${id} hangs on the shelf too`)
+    assert.ok(Math.abs(kgTo(r, 'boden')) < 0.05, `${id} hands nothing up into the shelf`)
+    assert.ok(kgTo(s.results.get('boden'), id) > 1, `the shelf rests on ${id}`)
   }
 })
