@@ -1,4 +1,4 @@
-import type { Assembly, Board, Joint, Project } from '../types/furniture'
+import type { Assembly, Board, Joint, Project, Translations } from '../types/furniture'
 
 /**
  * An assembly copied as a design variant (decisions 0157, 0366): every part, cut-out and joint of it under an id of
@@ -42,7 +42,9 @@ export function variantCopy(original: Assembly, mark: string, fresh: () => strin
       ...rest, id: ids.get(b.id)!,
       // a leg of a piece of several plates follows its main plate into the copy
       ...(b.pieceOf ? { pieceOf: ids.get(b.pieceOf) ?? b.pieceOf } : {}),
-      ...(b.cutouts ? { cutouts: b.cutouts.map((c) => ({ ...c, id: ids.get(c.id)! })) } : {})
+      ...(b.cutouts ? { cutouts: b.cutouts.map((c) => ({ ...c, id: ids.get(c.id)! })) } : {}),
+      // its texts in the other language come along, a cut-out's under its new id (decision 0422)
+      ...(b.translations ? { translations: withCopiedIds(b.translations, ids) } : {})
     }
   })
   const joints = original.joints.map((j): Joint => ({
@@ -50,6 +52,14 @@ export function variantCopy(original: Assembly, mark: string, fresh: () => strin
     ...(j.fasteners ? { fasteners: j.fasteners.map((f) => ({ ...f, id: fresh() })) } : {})
   }))
   return { id, boards, joints, ids }
+}
+
+/** A part's translations with the paths of its cut-outs' texts under the ids they have in the copy ("cutouts[id:c1]…") */
+function withCopiedIds(t: Translations, ids: ReadonlyMap<string, string>): Translations {
+  const moved = (block: unknown): unknown => (typeof block === 'object' && block !== null && !Array.isArray(block)
+    ? Object.fromEntries(Object.entries(block).map(([path, r]) => [path.replace(/^cutouts\[id:([^\]]+)\]/, (all, id: string) => (ids.has(id) ? `cutouts[id:${ids.get(id)}]` : all)), r]))
+    : block)
+  return { ...t, ...(t.de ? { de: moved(t.de) as Translations['de'] } : {}), ...(t.en ? { en: moved(t.en) as Translations['en'] } : {}) }
 }
 
 /**
