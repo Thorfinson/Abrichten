@@ -18,6 +18,6 @@ The pressure under a post was rated where the part under it stood on edge (its t
 
 ## Consequences
 
-- Lying timber under posts now reads its bearing: a sill flat on the floor 30 % where it read 0 %; in the published example a rail lying under a post from 5.5 % to 20.6 %, and two levelling pads under posts unsure (their material gives no compressive strength).
+- Lying timber under posts now reads its bearing: a sill flat on the floor 30 % where it read 0 %; in the published example a rail lying under a post from 5.2 % to 20.6 %, and two levelling pads under posts unsure (their material gives no compressive strength).
 - In a frame with the loop of known defect S58, the panel's foot presses the sill with the loop's couple in one processing order (7.1 kN): 100 % one way, 25 % the other, so the sill is not known for the loop (decision 0311) where it read 74 % by its bending.
 - Not built: the bearing of a part laid into a notch on the notch's bottom ([known defects](../known-defects.md) S69); the bearing on a lying section of several parts (S71). The strength across the grain is the one `bearingStrength` gives; how it is derived is that function's rule.
