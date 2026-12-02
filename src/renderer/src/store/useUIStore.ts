@@ -77,6 +77,8 @@ export interface UIState {
   showPanelHub: boolean
   showStaticSummary: boolean
   showMeasurementPanel: boolean
+  /** The Texts panel: every text of the project and its entries in both languages (spec 13 part P4, decision 0442) */
+  showTextsPanel: boolean
   showBoringOverlay: boolean
   showMaterialsPanel: boolean
   // View layout
@@ -152,6 +154,7 @@ export interface UIState {
   setShowPanelHub: (show: boolean) => void
   setShowStaticSummary: (show: boolean) => void
   setShowMeasurementPanel: (show: boolean) => void
+  setShowTextsPanel: (show: boolean) => void
   toggleBoringOverlay: () => void
   setShowMaterialsPanel: (show: boolean) => void
   setViewLayout: (layout: 'single' | 'quad') => void
@@ -321,7 +324,7 @@ const MODAL_FLAGS = [
   'showBinderPanel', 'showPlanSetPanel', 'showKeyDimensionsPanel',
   'showOrderListPanel',
   'showKorpusPanel', 'showDrawerCalcPanel', 'showHingeCalcPanel', 'showStaticSummary',
-  'showMeasurementPanel', 'showMaterialsPanel', 'showRoomPanel', 'showPanelHub'
+  'showMeasurementPanel', 'showTextsPanel', 'showMaterialsPanel', 'showRoomPanel', 'showPanelHub'
 ] as const satisfies readonly (keyof UIState)[]
 
 export type ModalId = (typeof MODAL_FLAGS)[number] | 'contextMenu' | 'welcome' | 'changedFile'
@@ -530,6 +533,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   showPanelHub: false,
   showStaticSummary: false,
   showMeasurementPanel: false,
+  showTextsPanel: false,
   showBoringOverlay: false,
   showMaterialsPanel: false,
   viewLayout: 'single',
@@ -741,6 +745,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   // the statics view opens at its first level ("does it hold?")
   setShowStaticSummary: (show) => set(show ? { showStaticSummary: true, staticFocus: { level: 1, boardId: null } } : { showStaticSummary: false }),
   setShowMeasurementPanel: (show) => set({ showMeasurementPanel: show }),
+  setShowTextsPanel: (show) => set({ showTextsPanel: show }),
   toggleBoringOverlay: () => set((s) => ({ showBoringOverlay: !s.showBoringOverlay })),
   setShowMaterialsPanel: (show) => set({ showMaterialsPanel: show }),
   setViewLayout: (layout) => set({ viewLayout: layout }),

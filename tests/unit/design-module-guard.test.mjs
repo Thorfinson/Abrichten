@@ -53,7 +53,11 @@ const MOUNTS = {
   // the assistant's tools (spec 11 parts 2 and 3): the one file of the assistant that reads the module — the view an AI
   // gets, the entries not OK yet for the reading interface — and that tries and writes a proposal of entries through the
   // module's own write path (design/designSync tryInWindow, writeInWindowTold)
-  'assistant/entries.ts': 'the entries in what the assistant\'s tools read, and a proposal of entries tried and written through the module\'s own write path'
+  'assistant/entries.ts': 'the entries in what the assistant\'s tools read, and a proposal of entries tried and written through the module\'s own write path',
+  // the Texts panel (decision 0442): every text of the project and of its entries in both languages, an entry's written
+  // and confirmed through the module's own write path
+  'components/panels/TextsPanel.tsx': 'the entries\' texts beside the project\'s, written and confirmed through the module\'s own write path (designSync writeInWindow)',
+  'components/panels/textsPanelModel.ts': 'the rows of the entries\' texts in both languages (entryTexts entryTextRows) and the word that accepted a translation (designModel textWordOf)'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
