@@ -2672,15 +2672,17 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       (by) => ({ box: members[by].box, lying: members[by].lying, along: planeAxis(members[by]), rated: rated(members[by]) }))
     if (b) m.bracket = b
   }
-  // a standing part held by nothing but its joints to one part on its broad face, which is no block (one screw, glue,
-  // nails): what rests on it acts off that face, across its plane, which its own calculation does not take. It keeps the
-  // reading of a cantilever, as one fixed by its edge does (decision 0408)
+  // a standing part held by nothing but its joints to one part on its broad face, over its middle, which is no block (one
+  // screw, glue, nails): what rests on it acts off that face, across its plane, which its own calculation does not take.
+  // It keeps the reading of a cantilever, as one fixed by its edge does (decision 0408). Held at one edge of its broad
+  // face (a door on a side), it is a cantilever in its own plane, which its calculation reads
   const heldAcross = new Map<number, number>()
   for (const m of members) {
     if (m.bracket || m.lying || !rated(m) || m.section || m.inSection !== undefined) continue
-    const s = m.supports, t: HAxis = planeAxis(m) === 'x' ? 'z' : 'x'
+    const s = m.supports, a = planeAxis(m), t: HAxis = a === 'x' ? 'z' : 'x', middle = (lo(m.box, a) + hi(m.box, a)) / 2
     if (!s.length || s.some((x) => x.kind !== 'joint' || x.by < 0 || x.by !== s[0].by || x.pushOnly)) continue
-    if (s.every((x) => hi(x.rect, t) - lo(x.rect, t) <= MIN_OVERLAP_MM)) heldAcross.set(m.index, s[0].by)
+    if (s.every((x) => hi(x.rect, t) - lo(x.rect, t) <= MIN_OVERLAP_MM)
+      && Math.min(...s.map((x) => lo(x.rect, a))) <= middle + MIN_OVERLAP_MM && Math.max(...s.map((x) => hi(x.rect, a))) >= middle - MIN_OVERLAP_MM) heldAcross.set(m.index, s[0].by)
   }
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {

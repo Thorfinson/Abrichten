@@ -192,6 +192,11 @@ test('0408: a seat block with its broad face on the post is a block, with its do
     const share = (block.totalLoadN * block.bracket.leverMm) / ((60 * 60 ** 2) / 6) / (24 * 0.6)
     assert.ok(post.uMax >= share, `flat: ${flat}: the post is at ${post.uMax}, of which the block's moment is ${share}`)
   }
+  // a door hung by a joint along one edge of its broad face on a side is no block: a cantilever in its own plane
+  const door = run([board('seite', 18, 720, 500, [0, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height' }),
+    board('tuer', 596, 716, 19, [2, 2, -19], { materialId: 'mdf' })], [joint('tuer', 'seite', screws(4))]).results.get('tuer')
+  assert.equal(door.bracket, undefined)
+  assert.ok(reasons(door).includes('eingespannt'), JSON.stringify(door.unsure))
   // one screw, glue alone, two nails: a cantilever either way, the post carries one
   for (const blockJoint of [joint('block', 'post1', screws(1)), joint('block', 'post1', [], 'glued'), joint('block', 'post1', [{ id: 'n', type: 'nail', diameter: 2.8, length: 65, quantity: 2, headType: 'flat', material: 'steel' }], 'butt')]) {
     const s = run(boards(true), [blockJoint, joint('rail', 'post2')])
