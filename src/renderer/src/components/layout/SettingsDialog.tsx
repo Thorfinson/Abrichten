@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
-import { useProjectStore } from '../../store/useProjectStore'
 import { Dialog, Button, segmentClass } from '../ui/Dialog'
 import { INPUT_DEVICES, ALT_KEY, type InputDevice } from '../../utils/canvasInput'
 import { getCsvDelimiter, useAppSettings } from '../../assistant/assistantSettings'
@@ -29,7 +28,6 @@ export function SettingsDialog() {
   const lang = i18n.language as 'de' | 'en'
   const settingsOpen = useUIStore((s) => s.settingsOpen)
   const setSettingsOpen = useUIStore((s) => s.setSettingsOpen)
-  const setLanguage = useProjectStore((s) => s.setLanguage)
   const inputDevice = useUIStore((s) => s.inputDevice)
   const setInputDevice = useUIStore((s) => s.setInputDevice)
 
@@ -42,9 +40,10 @@ export function SettingsDialog() {
     if (settingsOpen) useAppSettings.getState().reload()
   }, [settingsOpen])
 
+  // the window's language is the app's, kept on this computer (i18n/index.ts): switching it changes no project, and
+  // the assistant answers in it (decision 0421)
   const handleLanguageChange = (l: 'de' | 'en') => {
     i18n.changeLanguage(l)
-    setLanguage(l)
   }
 
   // Every setting applies at once, as the language and the input device always did: there is nothing to cancel,

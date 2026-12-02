@@ -23,6 +23,7 @@ import { useAppSettings } from '../../assistant/assistantSettings'
 import { useAssistantReady } from '../../assistant/keyStates'
 import { DEFAULT_TOKEN_LIMIT, tokenLimitKey } from '../../assistant/settingsShape'
 import { formatPlain, formatUsd, parseNumber } from '../../utils/units'
+import { uiLang } from '../../utils/localName'
 import { useAssistantAsk } from '../../assistant/ask'
 import { conversationText, saveConversation } from '../../assistant/conversationFile'
 import { outcomeCount, unsavedOutcomes, useConversationOutcomes, type Ending, type UnsavedOutcomes } from '../../assistant/outcomes'
@@ -293,10 +294,13 @@ export function ChatPanel() {
       // the project in outline with what is selected, the one list of findings of every check with where the person
       // stands with each (components/findings/useFindingsContext), and the design module's decisions in force with its
       // entries around the selection, only when the project has them (design/designAi.ts)
+      // in the window's language, never the project's: the assistant answers in it, and the materials and the entries
+      // it is told of are named in it (decision 0421)
       const ui = useUIStore.getState()
+      const language = uiLang(i18n.language)
       const system = assistantContext({
-        project, language: project.language, workspace: ui.workspace, selection: ui.selectedBoardIds, entriesState: entriesStatus(),
-        findings: findingsRef.current(), entries: designAiContext(project, ui.selectedBoardIds, project.language),
+        project, language, workspace: ui.workspace, selection: ui.selectedBoardIds, entriesState: entriesStatus(),
+        findings: findingsRef.current(), entries: designAiContext(project, ui.selectedBoardIds, language),
         model: { pictures: canDo(model, 'images') !== 'no' }
       })
       let total = spent
@@ -346,7 +350,7 @@ export function ChatPanel() {
       setStreaming(false)
       if (abortRef.current === controller) abortRef.current = null
     }
-  }, [input, attachment, ready, streaming, settings, spent, chatHistory, project, research, t, note, removeAttachment, endNote, failureText])
+  }, [input, attachment, ready, streaming, settings, spent, chatHistory, project, research, t, i18n, note, removeAttachment, endNote, failureText])
 
   /** One message at a time: a second key press while the first is on its way does nothing */
   const handleSend = useCallback(async (given?: Given) => {

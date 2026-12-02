@@ -39,6 +39,8 @@ export const REQUEST_START_MAX_CHARS = 64_000
 
 export interface ContextInput {
   project: Project
+  /** The window's language: the assistant answers in it and the materials are named in it. Never the project's
+   *  `language`, which no longer follows the window (decision 0421) */
   language: 'de' | 'en'
   /** The workspace shown: outside the design workspace the design is read only, and no change can be proposed */
   workspace?: string

@@ -1,12 +1,23 @@
-// A niche size an appliance states is named in the language of whoever names it (decision 0421; spec 13, part P1b).
-// Before, the derived key dimensions of an appliance's niche were the one word of the window named by the project's
-// `language`: a German window showed "Niche width" for a project last saved in English. Now the key dimension's line
-// and the assembly step's head name it in their own language, and a project whose `language` says "en" changes none
-// of it. Invented data: a tall unit "Musterschrank" with an oven niche.
+// The window's language is the app's (decision 0421; spec 13, part P1b). Before, switching it in the settings also wrote
+// the project's `language`: the project became unsaved and its `updatedAt` moved, though nothing in it changed; the
+// assistant answered in the language the project was last saved in, and named the materials and the entries in it; the
+// derived key dimensions of an appliance's niche were the one word of the window named by the project's language.
+// What holds now, without a window (tests/e2e/333-window-language.spec.ts holds it in the window):
+//  - nothing in the app reads `Project.language` but the store's action that writes it for a script; the window never
+//    calls that action;
+//  - the assistant is told in the language it is asked in: its answer language and the names of the materials;
+//  - a niche size is named in the language of whoever names it — the key dimension's line, the assembly step's head —
+//    and a project whose `language` says "en" changes none of it.
+// Invented data: a shelf unit "Musterregal" and a tall unit "Musterschrank" with an oven niche.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { app, translator } from '../../scripts/lib/app.mjs'
+import { readersOf } from './ts-scan.mjs'
+import { srcPath, relative } from './src-paths.mjs'
 
+const { assistantContext } = await app('renderer/src/assistant/context.ts')
 const { keyDimensionChecks, keyDimensionLine, keyDimName } = await app('renderer/src/utils/keyDims.ts')
 const { keyDimensionStepLines } = await app('renderer/src/utils/assemblyInstructions.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
@@ -16,6 +27,42 @@ const en = await translator('en')
 
 const board = (id, name, x, y, z, width, height, depth, extra = {}) => ({
   id, name, width, height, depth, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#d2b48c', ...extra
+})
+
+test('guard: nothing in the app reads Project.language but the store\'s action that writes it; the window never calls it', async () => {
+  const readers = [...new Set(readersOf('Project', 'language').map((r) => r.file))].sort()
+  // the scan works: the store's action compares before it writes
+  assert.ok(readers.includes('store/useProjectStore.ts'), readers.join(', '))
+  const allowed = {
+    // setLanguage, an action of the door for a script (store/projectActions.ts): it changes nothing when the language is
+    // the same. Loading reads the file's field as data (utils/validateProject.ts), not as Project.language
+    'store/useProjectStore.ts': 'writes it for a script, and changes nothing when it is the same'
+  }
+  assert.deepEqual(readers.filter((f) => !Object.hasOwn(allowed, f)), [],
+    'a new reader of Project.language: the window\'s language is i18n\'s (i18n/index.ts), and a word follows it, not the project (decision 0421)')
+
+  // the action is named by the door's list and the store only: no view, no dialog, no hook calls it
+  const root = srcPath('../../src/renderer/src/', import.meta.url)
+  const files = async (dir) => (await Promise.all((await readdir(dir, { withFileTypes: true })).map((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|tsx)$/.test(e.name) ? [join(dir, e.name)] : []))).flat()
+  const naming = []
+  for (const file of await files(root)) if ((await readFile(file, 'utf8')).includes('setLanguage')) naming.push(relative(root, file))
+  assert.deepEqual(naming.sort(), ['store/projectActions.ts', 'store/useProjectStore.ts'], 'setLanguage named outside the store and the door')
+})
+
+test('the assistant is told in the language it is asked in, whatever the project\'s language says', () => {
+  for (const [projectLanguage, asked, answer, material, other] of [['de', 'en', 'English', 'Birch Plywood', 'Multiplex Birke'], ['en', 'de', 'German', 'Multiplex Birke', 'Birch Plywood']]) {
+    const project = validateProject({
+      id: 'mr', name: 'Musterregal', displayUnit: 'mm', language: projectLanguage, createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'r', name: 'Regal', visible: true, joints: [], boards: [board('sl', 'Seite links', 0, 0, 0, 18, 700, 300)] }]
+    })
+    assert.equal(project.language, projectLanguage, 'the file\'s field is read as it was')
+    const { stable, changing } = assistantContext({ project, language: asked, selection: ['sl'], findings: '', entries: '' })
+    assert.ok(stable.endsWith(`Answer in ${answer}, unless the person writes in another language.`), `${asked}: ${stable.slice(-80)}`)
+    // the selected part's material, and the materials a board may name, in the language asked
+    assert.match(changing, new RegExp(`\\[id sl\\] · assembly Regal · 18 × 700 × 300 mm · ${material}`))
+    assert.ok(stable.includes(material) && !stable.includes(other), `the materials offered in ${asked}`)
+  }
 })
 
 test('a niche size is named in the language of whoever names it, never in the project\'s', () => {

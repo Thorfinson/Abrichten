@@ -113,7 +113,7 @@ export async function outline(): Promise<Reading> {
     entries: entriesCounts(project)
   }
   const data = {
-    name: project.name, unit: project.displayUnit, language: project.language, workspace: ui.workspace,
+    name: project.name, unit: project.displayUnit, language: w.lang, workspace: ui.workspace,
     assemblies: project.assemblies.map((a) => ({ id: a.id, name: a.name, parentId: a.parentId ?? null, counts: assemblyCounts(a), parts: a.boards.length })),
     parts: { counting: counting.length, all: all.length }, joints: joints.length, steps: project.assemblySteps?.length ?? 0,
     keyDimensions: keyDims.length, roomElements: project.room?.elements.length ?? null, entries, lights
