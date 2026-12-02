@@ -1,0 +1,24 @@
+# 0442. The Texts panel shows every text in both languages, and a person confirms what it shows in one act
+
+- **Status:** Accepted, 2026-12-02. Builds part P4 of [spec 13](../specs/13-two-languages.md).
+- **Code:** `components/panels/TextsPanel.tsx`, `components/panels/textsPanelModel.ts` (`panelRows`, `inFilter`, `confirmable`, `confirmPlan`, `fieldLabel`), `store/textActions.ts` `withManyTextsConfirmed`, `store/useProjectStore.ts` `confirmManyTexts`, `design/ConfirmScriptEntries.tsx`, `components/layout/panelHubItems.ts`, `components/layout/CommandPalette.tsx`, `store/useUIStore.ts` `showTextsPanel`
+- **Guard:** `tests/unit/texts-panel.test.mjs`, `tests/unit/project-file-edit.test.mjs`, `tests/unit/montage-read-only.test.mjs`, `tests/e2e/338-texts-panel.spec.ts`
+
+## Context
+
+A real project holds several hundred texts of its own and a few hundred more in its entries file, most of them translated by a script through the app's own commands ([decisions 0422](0422-a-translation-a-script-or-the-assistant-writes-reads-not-read-by-a-person-until-a-person-confirms-it-in-the-window.md), [0423](0423-an-entrys-translation-is-not-part-of-what-it-says-it-moves-no-door-and-the-persons-wording-stays-as-said.md)). Each reads "not read by a person" until a person confirms it in the window. Without one place that lists them, a person would find them part by part and entry by entry, and confirm each with its own button; the entries a script entered (about 140 of them in the owner's kitchen) the same way ([decision 0194](0194-an-entry-says-through-which-door-it-came.md)).
+
+## Decision
+
+- **One panel lists every text of the project file and of its entries file,** German and English side by side, neither shown as the original: where the text stands (a part by its label and name, a joint by its two parts, an entry by its id), its field, both languages with their marks, and its state in words. It opens from the Panels menu (Analysis) and the command palette, in every workspace.
+- **The filters are the one rule's:** "not translated", "older" and "not read" are `listedIn` of `store/textActions` for either language — the rule the translator's listing (`--texts`) uses — applied to the entries' rows as well; "accepted on a word" holds what a person accepted on their word outside the window ([decision 0444](0444-a-persons-word-given-outside-the-window-is-entered-by-a-script-as-its-own-state-never-as-a-confirmation.md)); "all". A second filter by the kind of object. The panel opens on "not read", else "older", else "not translated", else all.
+- **Either language is written in place:** a project's text through `setTexts`, a material's or hardware item's name in its own field, an entry's translation through `translateEntry`, an entry's statement and reason in their own language through `updateEntry`. A quote of an entry stays as said; its translation is written. What the workspace shown may not change (`textLockedIn`, `lockedIn`) and the entries where the window writes none (`notWritable`) are read only, with the reason as their tooltip.
+- **A person confirms one text** with "Read, says the same", or **every text the filter lists** with "Confirm all shown": of the rows of the filter on every page, those a person can confirm (a translation a door wrote and no person read, one side older, or one a word accepted) and may change here. It says first, inside the panel, how many it confirms of the project and of the entries, and how many shown are read only; a second click confirms. The project's texts are one change and one undo step (`confirmManyTexts`), the entries' one write (`confirmTranslation` per entry and language). It is a person's in the window only: `confirmManyTexts` is on no door's list, and the store refuses anyone but a person.
+- **The entries panel confirms every shown entry a script entered** in the same way: one button for the entries its filter shows whose door is "script", the count and what a confirmation says first, then one write of `confirmInWindow` for each — the one rule of what a confirmation is. Entries the assistant entered and those whose door is not known are confirmed one by one.
+- **A hundred texts a page,** so a project of thousands of texts opens the panel without holding up the window; the filters count every page.
+
+## Consequences
+
+- A person who has read what a script translated confirms it in a few clicks, and the window says honestly how much that was. Reading stays the person's: the panel does not mark what was scrolled past.
+- The condition "a person can confirm" stands in three places: the panel's `confirmable`, the text field's model (`components/ui/TextField.tsx`) and the entries' side-by-side view (`design/DesignTranslations.tsx`); the last two do not yet offer it for a text a word accepted (known defect E83).
+- The entries' side of "confirm all shown" has no undo in the window, as no write of the entries file has.

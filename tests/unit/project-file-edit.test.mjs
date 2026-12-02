@@ -59,7 +59,8 @@ test('the fixed list holds the editing actions of the store, and nothing about t
   assert.ok(Object.isFrozen(ACTIONS))
   // and every other one: an editing action added to the store is on the list too (or said here why not)
   const store = Object.entries(useProjectStore.getState()).filter(([, v]) => typeof v === 'function').map(([k]) => k)
-  assert.deepEqual(store.filter((n) => !names.includes(n) && !['loadProject', 'resetProject', 'markSaved'].includes(n)), [])
+  // "confirm all shown" of the Texts panel is a person's in the window only (decision 0442): no door has it
+  assert.deepEqual(store.filter((n) => !names.includes(n) && !['loadProject', 'resetProject', 'markSaved', 'confirmManyTexts'].includes(n)), [])
 })
 
 test('a new assembly with its parts in one action, as the AI import makes it', async (t) => {

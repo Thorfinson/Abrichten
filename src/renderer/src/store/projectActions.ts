@@ -13,7 +13,7 @@ import { withTextSource } from './textSource'
 import { cleanTranslations, isLang, type TextOwner } from '../utils/texts'
 import {
   baseRefusal, confirmRefusal, marksRefusal, statedLanguage, tableRefusal, textsHangOnLanguage, textsRefusal, unreadByRun, unreadMarks,
-  type TableRowDone, type TextMark, type TextRefusal
+  wordAcceptRefusal, type TableRowDone, type TextMark, type TextRefusal
 } from './textActions'
 
 /*
@@ -161,7 +161,11 @@ export const PROJECT_ACTIONS = Object.freeze({
   // { old, new, oldLang?, kind?, id?, path? }; what each row did is the action's result
   takeTextTable: [['de', 'en'], 'objs'],
   // translations marked as written by a door and not read by a person, in the door's own name: [{ target, lang, path }]
-  markTextsUnread: [['script', 'assistant'], 'objs']
+  markTextsUnread: [['script', 'assistant'], 'objs'],
+  // translations accepted on a person's word given outside the window (decision 0444): "all" or the ids of the objects
+  // (the project by its own id), and the word { by, at: "YYYY-MM-DD", wording } with the words as said; a script's
+  // only (personOnly below): what it accepts reads "accepted on the word of …, not read in the window"
+  acceptByWord: ['scope', 'obj']
 }) as Readonly<Record<string, readonly ArgKind[]>>
 
 /** The kind of one argument: a word of the list above, or the values it may take */
@@ -210,6 +214,7 @@ function checkArg(kind: ArgKind, value: unknown, project: Project, previousAsm: 
     case 'obj': return isObj(value) ? null : 'an object'
     case 'objs': return Array.isArray(value) && value.every(isObj) ? null : 'a list of objects'
     case 'ids': return Array.isArray(value) && value.length > 0 && value.every((v) => isStr(v) && v) ? null : 'a list of ids'
+    case 'scope': return value === 'all' || (Array.isArray(value) && value.length > 0 && value.every((v) => isStr(v) && v)) ? null : '"all" or a list of ids'
     case 'vec': return isObj(value) && ['x', 'y', 'z'].every((a) => isNum(value[a])) ? null : 'a vector {x, y, z}'
     case 'range': return Array.isArray(value) && value.length === 2 && value.every(isNum) ? null : 'a range [from, to]'
     case 'asm': return isStr(value) && project.assemblies.some((a) => a.id === value) ? null : `an assembly of the project (not „${value}“)`
@@ -430,6 +435,8 @@ export function personOnly(name: string, args: unknown[], t: DoorWords, door: Do
   if (name === 'confirmEstimated') return t('door.confirmValueByPerson')
   // a text in two languages is confirmed by a person who read both, in the window (decision 0422)
   if (name === 'confirmTexts') return t('texts.door.confirmByPerson')
+  // a person's word given outside the window is entered by a script, never by the assistant (decision 0444)
+  if (name === 'acceptByWord' && door === 'assistant') return t('texts.door.byWordNotAssistant')
   if (door === 'assistant') {
     if (name === 'setReleased') return t('door.releaseByPerson')
     if (name === 'recordPlanSet') return t('door.planSetByPerson')
@@ -502,6 +509,12 @@ function textCheck(name: string, args: unknown[], project: Project, t: DoorWords
     case 'markTextsUnread':
       if (args[0] !== door) return new ActionRefusal('rule', t('texts.door.ownDoor', { where, door }), [`${n}: ${name}`])
       return refuse(marksRefusal(project, args[1]))
+    case 'acceptByWord': {
+      const r = wordAcceptRefusal(project, args[0], args[1])
+      if (!r) return null
+      if (r.why === 'scopeIds') return new ActionRefusal('rule', t('texts.door.byWordIds', { where, ids: r.ids.join(', ') }), [`${n}: ${name}`])
+      return new ActionRefusal('invalid-request', t('texts.door.byWordWords', { where }), [`${n}: ${name}`])
+    }
   }
   const tl = statedLanguage(project)
   const lines = describedOwners(name, args).flatMap(({ kind, raw }) => {

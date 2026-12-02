@@ -41,6 +41,34 @@ export interface Translations {
   en?: Record<string, TranslatedText>
 }
 
+/**
+ * The translations of one object a person accepted on their word given outside the window (decision 0444, utils/byWord):
+ * by language and by the text's path, the hash of the translation as it was accepted (utils/byWord acceptedHash). A
+ * translation changed since no longer matches its hash, and reads as what it is again.
+ */
+export type AcceptedTexts = Partial<Record<Lang, Record<string, string>>>
+
+/**
+ * A person's acceptance given in words outside the window, entered by a script (decision 0444): who gave the word, the
+ * day, and the words as said. Not a confirmation in the window: what it accepts reads "accepted on the word of …, not
+ * read in the window". `by`, `at` and `wording` go where a file is published without provenance; it then reads "the
+ * owner's word".
+ */
+export interface WordStamp {
+  by?: string
+  /** YYYY-MM-DD */
+  at?: string
+  /** The person's words, verbatim */
+  wording?: string
+  /** The door it came through: a script, never the window and never the assistant */
+  via: 'script'
+}
+
+/** One acceptance on a person's word in a project file: the texts it accepted, by object ('project', 'board:b7' …; utils/byWord ownerKey) */
+export interface WordAcceptance extends WordStamp {
+  texts: Record<string, AcceptedTexts>
+}
+
 export type MaterialCategory = 'solid_wood' | 'panel' | 'stone' | 'glass' | 'metal'
 export type GrainDirection = 'width' | 'height' | 'depth'
 /**
@@ -1047,6 +1075,9 @@ export interface Project {
    *  beside each text in `translations`. Not `language` (the window's language when the file was last written).
    *  Missing: not stated — every text shows as written and no translation is read until it is stated. */
   textLanguage?: Lang
+  /** Translations a person accepted on their word given outside the window, entered by a script (decision 0444, utils/byWord):
+   *  one acceptance per word, oldest first; a text stands in one of them at most. Missing: none */
+  acceptedByWord?: WordAcceptance[]
   createdAt: string
   updatedAt: string
   parameters?: Record<string, number>

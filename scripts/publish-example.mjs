@@ -6,7 +6,9 @@
  *
  * It writes projects/<name>/ with these files and nothing else of the folder:
  *   <name>.abrichten.json           the project file, byte for byte as it is (its texts in both languages, where the
- *                                   project holds them so: spec 13)
+ *                                   project holds them so: spec 13); where it holds acceptances on a person's word
+ *                                   (decision 0444), those without who, when and the words, so it names nobody: they
+ *                                   read "the owner's word" (byWordBare)
  *   <name>.abrichten.entwurf.json   the entries without their provenance, through the design module's one rule
  *                                   (src/renderer/src/design/designModel.ts withoutProvenance)
  *   decisions-log.md                the entries as a page, without provenance, through the export's document kind
@@ -53,7 +55,8 @@ import { EXAMPLE, LOG_LANGS, PROJECTS_DIR, exampleFiles, isExampleName, logFileI
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { MAX_FILE_CHARS, isRepair } = await app('renderer/src/utils/changedFile.ts')
-const { formatState } = await app('shared/projectFile.ts')
+const { formatState, projectFileContent } = await app('shared/projectFile.ts')
+const { bareStamp: bareWordStamp } = await app('renderer/src/utils/byWord.ts')
 const { readDesignFile } = await app('main/designFile.ts')
 const { readDesignText, textLanguageOf, withoutProvenance } = await app('renderer/src/design/designModel.ts')
 const { problemText } = await app('renderer/src/design/designText.ts')
@@ -183,7 +186,18 @@ async function readProject(file, t, lang) {
   if (format.kind === 'newer' || format.kind === 'unknown') throw new Refusal('newer-format', 'The project file is of a format this app does not write.')
   const repairs = changes.filter(isRepair)
   if (repairs.length) throw new Refusal('needs-repair', 'Loading would change the project file. Open and save it in the app first.', repairs.map((c) => formatLoadChange(c, lang)))
-  return { bytes, raw, project, said: changes.filter((c) => !isRepair(c)).map((c) => formatLoadChange(c, lang)) }
+  return { bytes, published: byWordBare(raw) ?? bytes, raw, project, said: changes.filter((c) => !isRepair(c)).map((c) => formatLoadChange(c, lang)) }
+}
+
+/**
+ * The project file to publish where it holds acceptances on a person's word (decision 0444): the same file, written as
+ * the app writes it, each acceptance without who, when and the words — the published example names nobody, and it reads
+ * "the owner's word". null where there is none to bare: the file is published byte for byte.
+ */
+export function byWordBare(raw) {
+  const stamps = raw?.acceptedByWord
+  if (!Array.isArray(stamps) || !stamps.some((s) => isObj(s) && ('by' in s || 'at' in s || 'wording' in s))) return null
+  return Buffer.from(projectFileContent({ ...raw, acceptedByWord: stamps.map((s) => (isObj(s) ? bareWordStamp(s) : s)) }), 'utf8')
 }
 
 /** The entries file beside the project file as the window reads it; null when there is none. One with problems is refused */
@@ -206,7 +220,7 @@ const LANG_NAMES = Object.freeze({ de: 'Deutsch', en: 'English' })
  * The page beside the example's files. No time, no path: the same files give the same page. `logs`: the decisions log in
  * each language, decisions-log.md's first; with one, the page reads as it did before there were two
  */
-function readmeText({ name, files, source, logs }) {
+function readmeText({ name, files, source, logs, bared = false }) {
   const row = (file, what) => `| \`${file.file}\` | ${what} | \`${file.sha256}\` |`
   const lines = [
     `# Example project: ${name}`,
@@ -217,7 +231,7 @@ function readmeText({ name, files, source, logs }) {
     '',
     '| File | What it is | SHA-256 |',
     '|---|---|---|',
-    row(files.project, 'the project file, byte for byte as it was read'),
+    row(files.project, bared ? 'the project file as it was read, its acceptances on a person\'s word without who, when and the words' : 'the project file, byte for byte as it was read'),
     ...(files.entries ? [
       row(files.entries, 'the entries beside it (decisions, requirements, questions, findings), without provenance'),
       ...logs.map((log, i) => row(log, `the entries as a page to read, without provenance${i ? ', in the other language' : ''} (${log.lang})`))
@@ -294,8 +308,8 @@ export async function publishExample(source, { name = EXAMPLE, lang = LOG_LANGS,
     // staged in a temporary folder: the published project file with the bare entries beside it, as the export reads them
     stage = await mkdtemp(join(tmpdir(), 'abrichten-example-'))
     const staged = join(stage, names4.project)
-    await writeFile(staged, project.bytes)
-    const out = [{ key: 'project', file: names4.project, data: project.bytes }]
+    await writeFile(staged, project.published)
+    const out = [{ key: 'project', file: names4.project, data: project.published }]
     let bare = null
     if (entries) {
       bare = withoutProvenance(entries.design)
@@ -319,7 +333,7 @@ export async function publishExample(source, { name = EXAMPLE, lang = LOG_LANGS,
     const described = out.map(describe)
     const files = Object.fromEntries(described.filter((f) => f.holds !== 'log').map((f) => [f.holds, f]))
     const sourceHashes = { project: sha256(project.bytes), entries: entries?.sha256 ?? null }
-    const readme = Buffer.from(readmeText({ name, files, source: sourceHashes, logs: described.filter((f) => f.holds === 'log') }), 'utf8')
+    const readme = Buffer.from(readmeText({ name, files, source: sourceHashes, logs: described.filter((f) => f.holds === 'log'), bared: project.published !== project.bytes }), 'utf8')
     out.push({ key: 'readme', file: names4.readme, data: readme })
 
     result.files = out.map(describe)
@@ -337,7 +351,7 @@ export async function publishExample(source, { name = EXAMPLE, lang = LOG_LANGS,
     }
     result.notCopied = (await readdir(dirname(file))).filter((f) => f !== basename(file) && f !== entries?.name).length
     result.loadSays = project.said
-    result.look = { project: lookOver(project.raw, { names }), entries: bare ? lookOver(bare, { names }) : null }
+    result.look = { project: lookOver(project.published === project.bytes ? project.raw : JSON.parse(project.published.toString('utf8')), { names }), entries: bare ? lookOver(bare, { names }) : null }
     result.published = name === EXAMPLE && resolve(projectsDir) === resolve(ROOT, PROJECTS_DIR)
 
     if (dryRun) {

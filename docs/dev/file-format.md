@@ -730,6 +730,25 @@ A record that does not read (no `of`, a `text` that is no text, `ahead` or `same
 
 (The parts' sizes and places are left out here.) The side's German name is in step; the cut-out's German purpose was written by a script and no person has read it; the joint's German note was changed by a person after both were in step, so its English note is the older one; the part "Blende" has its own texts in German in an English project, and no English yet.
 
+### Accepted on a person's word
+
+`acceptedByWord` on the project: translations a person accepted on their word given outside the window, entered by a script ([decision 0444](../decisions-log/0444-a-persons-word-given-outside-the-window-is-entered-by-a-script-as-its-own-state-never-as-a-confirmation.md), `utils/byWord.ts`). Not a confirmation in the window: such a translation reads "accepted on the word of …, not read in the window". A list, one acceptance per word, oldest first; a text stands in one acceptance at most. No fingerprint reads it: a word moves no release, plan set or finding's mark.
+
+| Field | Type | Meaning | If missing or invalid |
+|---|---|---|---|
+| `by` | string | Who gave the word | May be missing (a file published without provenance: it reads "the owner's word"); not a text: the acceptance is dropped (reported) |
+| `at` | `YYYY-MM-DD` | The day | As `by` |
+| `wording` | string | The words as said | As `by` |
+| `via` | `"script"` | The door it came through | Anything else: dropped (reported) |
+| `texts` | object | By object (`"project"`, `"board:b7"`, `"joint:j3"`, `"step:s1"`, `"roomElement:w1"`, `"keyDimension:k1"`, `"hardware:h1"`, `"assembly:a1"`): by language and the text's path, the 8-hex hash of the translation as it was accepted (`acceptedHash`) | An object whose texts do not read: left out (reported); an acceptance left with none is dropped |
+
+A translation stands accepted while it bears no `unread` mark and its hash is the one kept; changed since (a script's new one is marked again by its door, a person's in the window is read), it reads as what it is. A person who confirms it in the window takes it out of the acceptance. An older build keeps the field as an unknown field; a copy for format 1 leaves it out and names it.
+
+```json
+"acceptedByWord": [ { "by": "the owner", "at": "2026-12-02", "wording": "All of it is accepted.", "via": "script",
+  "texts": { "board:b7": { "de": { "name": "3f1a09c2" } }, "project": { "de": { "name": "8e02b7d4" } } } } ]
+```
+
 ## IDs and references
 
 These objects have an `id`: project, assembly, board, joint, fastener, cutout, placed load, custom material, custom hardware item, assembly step, room element, key dimension. Parameters are keyed by name, prices, stock forms and grades by material id, hardware bridges by hardware id. An attached hardware entry has no id. The store's `addHardwareToBoard` keeps one entry per `hardwareId` on a board; the loader does not enforce that.
