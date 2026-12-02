@@ -1061,12 +1061,13 @@ function findSupports(members: Member[], explain: Explain, joints: Map<string, P
         if (end.gap <= CONTACT_MM + GAP_EPS_MM) m.air.push({ by: s.index, kind: 'end', mm: end.gap, ...(m.lying && m.pins && s.vertical ? { pins: true as const } : {}), at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
       }
-      // held: a joint that holds (applyJoints replaces this contact by it; a dado or rabbet by its groove), shelf pins,
-      // or what bridges the gap. Shelf pins sit in a standing board (a side panel), not in the end of another shelf. An
-      // end that reaches into the other board without a groove the outputs know holds nothing: the workshop cuts no
-      // groove there ('overlap', decision 0090)
+      // held: a joint that holds (applyJoints replaces this contact by it; a dado or rabbet by its groove), or shelf pins.
+      // Shelf pins sit in a standing board (a side panel), not in the end of another shelf. What explains a gap only lets
+      // the contact count across it; it holds no end (decision 0407): a bed only presses (decision 0021), and pins entered
+      // on the side panel instead of on the shelf are no pins of the shelf. An end that reaches into the other board
+      // without a groove the outputs know holds nothing: the workshop cuts no groove there ('overlap', decision 0090)
       const onPins = m.lying && m.pins && s.vertical
-      if (!why && !pair?.holds && !onPins) {
+      if (!pair?.holds && !onPins) {
         const kind: UnprovenKind = pair?.notHolding ?? (-end.gap > GROOVE_MM ? 'overlap' : 'end')
         m.unproven.push({ by: s.index, kind, axis: end.axis, at: { x: (end.rect.x0 + end.rect.x1) / 2, y: (y0 + y1) / 2, z: (end.rect.z0 + end.rect.z1) / 2 } })
         continue
@@ -2277,13 +2278,23 @@ function fittingFor(by: MovesBy[]): StaticContact['remedies'] {
   return [...new Set(by.map(of))].map((remedy) => ({ remedy, fits: true, inUse: false }))
 }
 
-/** What tells that a board moves (MovesBy), or null: from its hardware and role, never from its name */
+/**
+ * What tells that a board moves (MovesBy), or null: from its hardware and role, never from its name. Shelf pins make a
+ * lying board a loose shelf; on a standing board (pins entered on the side panel instead of on the shelf) they move
+ * nothing (decision 0407)
+ */
 function movesBy(b: Board, customHardware?: CustomHardwareItem[]): MovesBy | null {
   if (carriesHardware(b, 'slides', customHardware)) return 'slides'
   if (carriesHardware(b, 'hinges', customHardware)) return 'hinges'
-  if (hasShelfPins(b, customHardware)) return 'pins'
+  if (hasShelfPins(b, customHardware) && lies(b)) return 'pins'
   if (carriesHardware(b, 'handles', customHardware)) return 'handles'
   return b.role === 'drawer' ? 'drawer' : null
+}
+
+/** A board lies as the statics reads it (Member.lying): its thickness vertical, after its turn */
+function lies(b: Board): boolean {
+  const w = worldAligned(b)
+  return boardFace({ width: w.width, height: w.height, depth: w.depth }).thicknessAxis === 'height' && w.height < Math.max(w.width, w.depth)
 }
 
 /**

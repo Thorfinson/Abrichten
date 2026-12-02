@@ -231,7 +231,9 @@ Older notes and the CHANGELOG call this "Auflager nicht nachgewiesen". The app n
 - **Lying on something**: a part whose bottom lies on the top of another part (their outlines overlap, no air between them, see [Gaps and air](#gaps-and-air)) rests on it. This is always a support.
 - **An end face against another part** (a shelf between side panels, a rail between posts) is a support only when something holds that end:
   - a joint between the two parts that holds (next point), or
-  - shelf pins on the lying part, against a standing part (a side panel).
+  - shelf pins on the lying part, against a standing part (a side panel). Pins entered on the side panel instead are no pins of the shelf: its end is not held there, and the report asks for them on the shelf.
+
+  What explains a gap at the end ([Gaps and air](#gaps-and-air): glue, an elastic bed, a range of hardware) only lets the contact count across it; it holds no end by itself ([decision 0407](../decisions-log/0407-what-explains-a-gap-at-an-end-holds-no-end.md)). A glued joint holds; a bed does not, at any gap.
 
   A part that reaches into the other without a dado or rabbet joint holds nothing there: the workshop output cuts no groove where no joint asks for one ([decision 0090](../decisions-log/0090-one-groove-depth-in-the-statics.md)).
 
