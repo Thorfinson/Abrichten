@@ -174,9 +174,10 @@ const cutoutPath = (c: Pick<BoardCutout, 'id'>): string | null => (typeof c.id =
 /**
  * What a cut-out is for, in the output's language (spec 07, spec 13): its purpose and the room element it frees as the
  * resolver says them, put in words by the one rule (utils/roomText cutoutPurposeText), which is handed the words said —
- * the cut-out's purpose, and a room whose elements carry their said names and no translations.
+ * the cut-out's purpose, and a room whose elements carry their said names and no translations. For every output that
+ * names a cut-out's purpose (the DXF and the shop drawings too).
  */
-function purposeSaid(room: Room | undefined, say: ListTexts, t: T): (b: Board) => (c: BoardCutout) => string | undefined {
+export function purposeSaid(room: Room | undefined, say: ListTexts, t: T): (b: Board) => (c: BoardCutout) => string | undefined {
   const said: Room | undefined = room && { ...room, elements: room.elements.map((e) => ({ ...e, name: say('roomElement', e, 'name'), translations: undefined })) }
   return (b) => (c) => {
     const path = cutoutPath(c)
