@@ -642,6 +642,18 @@ function solveLyingWith(inp: LyingInput, mode: JointMode): FeOutcome | null {
     if (l.rect.z1 < box.z1 - TOL) fb.push(l.rect.z1 - len - box.z0)
   }
   inp.placed.forEach((p) => feature(p.rect))
+  // a load narrower than two elements has its middle as a grid line too, where the moment under it peaks: read at the lines
+  // beside it, it was 1 to 2.6 % low (a 40 mm block on a batten). A placed load, and all a part hands on, by its extent
+  const element = Math.max(MIN_ELEMENT_MM, Math.max(La, Lb) / ELEMENTS_ALONG_LONGEST)
+  const extents = new Map<string, Rect>()
+  for (const l of inp.received) {
+    const e = extents.get(l.from)
+    extents.set(l.from, e ? { x0: Math.min(e.x0, l.rect.x0), x1: Math.max(e.x1, l.rect.x1), z0: Math.min(e.z0, l.rect.z0), z1: Math.max(e.z1, l.rect.z1) } : { ...l.rect })
+  }
+  for (const r of [...inp.placed.map((p) => p.rect), ...extents.values()]) {
+    if (r.x1 - r.x0 > TOL && r.x1 - r.x0 < 2 * element) fa.push((r.x0 + r.x1) / 2 - box.x0)
+    if (r.z1 - r.z0 > TOL && r.z1 - r.z0 < 2 * element) fb.push((r.z0 + r.z1) / 2 - box.z0)
+  }
   // where each support that only pushes over an area holds the board (decision 0398): its bearing, or the row of a joint
   // that holds as a hinge beside it; null: it holds nowhere in this mode
   const hinges = mode === 'fastened' ? hingeRows(inp.supports, box, La, Lb) : []
@@ -1261,6 +1273,8 @@ export function standingStrengths(material: Material, grain: WorldAxis | undefin
  */
 const BEAM_FROM = 3
 const BEAM_FULL = SHORT_SPAN_THICKNESSES
+/** A beam's moment and shear are read at its grid lines, at its loads and at this many even steps along it */
+const SECTION_CUTS = 200
 
 /**
  * How far a standing board of length La and height H is rated as a beam (0: by the stresses of its grid; 1: by the forces
@@ -1310,7 +1324,11 @@ function sectionUtilisation(
       }
       if (F !== 0) sheared.push({ a0: p0, a1: p1, F })
     }
-    const cuts = xa
+    // the moment and the shear where they are largest, not only at the grid lines (under a load narrower than an
+    // element the peak lies between two lines): read at every line, at the ends and middle of every load, and at a fine
+    // even spacing, and each grid node takes the largest of the cuts nearer to it than to its neighbours
+    const cuts = [...new Set([...xa, ...pieces.flatMap((f) => [f.a0, f.a1, (f.a0 + f.a1) / 2]), ...Array.from({ length: SECTION_CUTS + 1 }, (_, k) => (La * k) / SECTION_CUTS)])]
+      .filter((x) => x >= 0 && x <= La).sort((p, q) => p - q)
     const sM = alongSections(cuts, La, [...pieces, ...reactions], weightN)
     const sV = alongSections(cuts, La, [...sheared, ...reactions], weightN)
     const W = (t * H * H) / 6, A = t * H
