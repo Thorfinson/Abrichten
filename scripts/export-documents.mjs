@@ -10,7 +10,10 @@
  *
  *   node scripts/export-documents.mjs PROJECT OUTDIR [--lang de|en] [--only LIST] [--settings FILE.json] [--pdf] [--dry-run]
  *
- *   --lang      the language of the documents (default: de)
+ *   --lang      the language of the documents (default: de): their words, and every text of the project in it — a text
+ *               with no translation there in the other language with its tag ("[DE]"), one a script or the assistant
+ *               wrote and no person read with "†" (spec 13); the manifest says per file its language and how many it
+ *               printed so
  *   --only      a comma list of documents: cutList, barPlan, nesting, drillingList, drillingDiagrams, shopDrawings,
  *               partDrawings, dxf, orderList, instruction, planSet, binder, findings, decisionsLog (default: all)
  *   --settings  a JSON object with the panels' fields, every one optional (defaults: the panels' start values):
@@ -41,8 +44,10 @@
  * it is no workshop document and carries no release mark. Without an entries file that reads it is not written, and
  * the manifest's notes say why.
  *
- * OUTDIR holds the set and a manifest.json: every file with its document, release state, the model's fingerprint and
- * its SHA-256, and the settings used. A run replaces the files the folder's manifest lists, and nothing else; it
+ * OUTDIR holds the set and a manifest.json: every file with its document, language, what it printed of the project's
+ * texts in the other language and unread ("texts": { "tagged", "unread" }, null where not counted), release state, the
+ * model's fingerprint and its SHA-256, and the settings used. The fingerprints and the release mark are the same in
+ * both languages. A run replaces the files the folder's manifest lists, and nothing else; it
  * refuses a folder that holds anything but the set of the same project (another project's, or files without a
  * manifest). A project file that loading would change is refused (open and save it in the app first). Nothing appears on
  * the screen: the PDF and the 3D pictures are made in Electron windows that are never shown or focused.
@@ -250,14 +255,20 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
       files.push({ file: binder.file.replace(/\.html$/, '.pdf'), document: 'binder', format: 'pdf', data })
       set.notes.push('binder PDF: printed by Electron in a hidden window; it holds its time of creation, so it differs between runs')
     }
+    // each file in the set's language, with what it printed of the project's texts (spec 13): in the other language with
+    // their tag, and with "†" (no person read them); null where its builder did not count them (the PDF is the binder's)
+    const binderTexts = set.files.find((f) => f.document === 'binder')?.texts ?? null
     const documents = files.map((f) => ({
-      file: f.file, document: f.document, format: f.format, release: f.releaseMark === false ? null : set.releaseState, modelFingerprint: set.modelFingerprint,
+      file: f.file, document: f.document, format: f.format, lang, texts: f.format === 'pdf' ? binderTexts : f.texts ?? null,
+      release: f.releaseMark === false ? null : set.releaseState, modelFingerprint: set.modelFingerprint,
       sha256: f.data ? sha256(f.data) : null, bytes: f.data ? f.data.length : null, ...(f.part !== undefined ? { part: f.part } : {}), ...(f.sheet ? { sheet: f.sheet } : {})
     }))
     const manifest = {
       format: FORMAT, formatVersion: 1, app: 'abrichten', version: packageVersion,
       project: { id: project.id, name: project.name, file: basename(file), sha256: sha256(bytes), updatedAt: project.updatedAt },
-      lang, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      // the documents' language, the words and the project's texts alike; the language the texts are written in (null:
+      // not stated, every text printed as written)
+      lang, texts: { language: set.textLanguage }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       release: { state: set.releaseState, title: set.release.title, changes: set.release.changes },
       modelFingerprint: set.modelFingerprint, releaseFingerprint: set.releaseFingerprint,
       planSet: { revision: set.planRevision.n, printed: set.planRevision.printed },

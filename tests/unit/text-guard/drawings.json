@@ -1,6 +1,6 @@
 {
   "part": "P3c2",
-  "area": "The drawings: the shop drawings, the DXF, the plan set and its room, the workshop binder, and the words of the workshop output they share",
+  "area": "The drawings and the document set: the shop drawings, the DXF, the plan set and its room, the workshop binder, the words of the workshop output they share, and the set of documents a script exports",
   "files": [
     "utils/binder.ts",
     "utils/binderDrawings.ts",
@@ -8,6 +8,7 @@
     "utils/dxfDocument.ts",
     "utils/planSet.ts",
     "utils/planSetRoom.ts",
-    "utils/machiningOutput.ts"
+    "utils/machiningOutput.ts",
+    "utils/documentSet.ts"
   ]
 }
