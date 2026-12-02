@@ -100,12 +100,14 @@ export function sagDigits(deflectionMm: number, allowableMm: number, digits = 1)
  * its unbraced stretch (N, N·mm), its width in that plane La, its thickness t and the thickness it buckles with tb (mm),
  * the stretch's length (mm); its strengths in compression and bending along its height under permanent load (N/mm²); the
  * ratio f_c,k / E_0,05 of its characteristic values that turns a slenderness into a relative one; its column curve
- * (data/materials ColumnCurve).
+ * (data/materials ColumnCurve). `widthIsThickness`: its width in that plane La is the board's own thickness, as for a post
+ * read in the plane across its own (decision 0432); else t is.
  */
 export interface ColumnCheck {
   N: number; M: number; La: number; t: number; tb: number; length: number
   fc: number; fm: number; fckOverE05: number
   beta: number; lambda0: number; km: number
+  widthIsThickness?: true
 }
 
 /** The reduction factor k_c (χ) for a relative slenderness, EN 1995-1-1 (6.25)–(6.29), EN 1993-1-1 (6.49): 1 up to λ0 */
@@ -121,19 +123,22 @@ export function columnFactor(lambdaRel: number, beta: number, lambda0: number): 
  * σ_m / f_m (6.23); where a relative slenderness is no more than λ0 that way does not buckle and its term is (σ_c / f_c)²
  * (6.19, 6.20). σ_c = N / (La t), σ_m = M / (t La² / 6). `scale` k = t / t′ reads the same column at the thickness t′
  * (the minimum-thickness advice): the stresses grow with 1/t′, the slenderness across with 1/t′, and the share `selfShare`
- * of N and M that is the part's own weight grows with t′; `factor` scales the load (the advice's margin).
+ * of N and M that is the part's own weight grows with t′; `factor` scales the load (the advice's margin). Where La is the
+ * board's thickness (`widthIsThickness`, decision 0432) La is read at La′ = La / k instead, and M grows with it, as the
+ * lever of a load on the face that moves out does: σ_c and σ_m grow with 1/La′, the slenderness in its plane with 1/La′.
  */
 export function columnUtilisation(c: ColumnCheck, scale = 1, selfShare = 0, factor = 1): number {
   const s = Math.min(1, Math.max(0, selfShare))
   const grow = factor * (1 - s + s / scale)
-  const t = c.t / scale, tb = c.tb / scale
-  const sc = (c.N * grow) / (c.La * t), sm = (c.M * grow) / ((t * c.La * c.La) / 6)
+  const w = c.widthIsThickness === true
+  const t = w ? c.t : c.t / scale, tb = w ? c.tb : c.tb / scale, La = w ? c.La / scale : c.La
+  const sc = (c.N * grow) / (La * t), sm = (c.M * grow * (w ? 1 / scale : 1)) / ((t * La * La) / 6)
   // the slenderness L / i with the radius of gyration √(I / A): across, I = La tb³ / 12 over A = La t (parts screwed beside
   // each other buckle each about its own middle: tb is the thickness of their summed stiffness, t of their summed area)
   const rel = (i: number): number => (c.length / i / Math.PI) * Math.sqrt(c.fckOverE05)
   const press = (lambdaRel: number): number => (lambdaRel <= c.lambda0 ? (sc / c.fc) ** 2 : sc / (columnFactor(lambdaRel, c.beta, c.lambda0) * c.fc))
   const across = press(rel(Math.sqrt(tb ** 3 / (12 * t)))) + (c.km * sm) / c.fm
-  const inPlane = press(rel(c.La / Math.sqrt(12))) + sm / c.fm
+  const inPlane = press(rel(La / Math.sqrt(12))) + sm / c.fm
   return Math.max(across, inPlane)
 }
 
@@ -169,7 +174,9 @@ export function minBeamThickness(h: number, uMax: number, gammaM: number, deflec
  * Minimum thickness of a standing panel, post or rail on edge, as minBeamThickness: stresses in its plane
  * (compression, in-plane bending) scale with 1/t for the load it carries and not at all for its own weight; buckling by
  * the column rule itself at each thickness (`column`, columnUtilisation, decision 0400), else as Euler's, with 1/t³ for the
- * load and 1/t² for its own weight; the in-plane deflection as the stress.
+ * load and 1/t² for its own weight; the in-plane deflection as the stress. A post read in the plane across its own grows in
+ * that plane (ColumnCheck.widthIsThickness, decision 0432): its stress and sag there fall at least as fast, so they are
+ * taken as above, on the safe side.
  */
 export function minPanelThickness(
   t: number, uCompression: number, uBuckling: number, gammaM: number, deflectionMm = 0, allowableMm = 0, selfShare = 0, column?: ColumnCheck
