@@ -1,8 +1,10 @@
 import type { Board, Compensation, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
-import { fastenerLines, hardwareLines, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
+import { accessoryName, fastenerLines, hardwareLines, lineNote, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
-import { joinLabels, partLabels, partTitle } from './partLabel'
+import { joinLabels, partLabelsIn, partTitle } from './partLabel'
+import { printTextsFoot, printTextsLine, printTextsOf } from './textMarks'
+import type { Texts } from './texts'
 import { shortPartName } from './partRef'
 import { escapeHtml } from './textSafety'
 import { STATE_COLORS } from './stateColors'
@@ -12,7 +14,7 @@ import { fastenerPieces, fastenerRowText, fastenerSummary, roundedText } from '.
 import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
 import { compensationText } from './compensation'
-import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, keyDimName, type KeyDimCheck } from './keyDims'
+import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, keyDimName, type KeyDimCheck, type KeyDimWords } from './keyDims'
 import { INSERT_WAYS, insertionPaths, wayIn, type InsertWay, type PartInsertion } from './insertionPaths'
 
 /**
@@ -441,13 +443,21 @@ export function stepForm(
 }
 
 /** The wall fixings made with these parts: "Regal 2 Seite: 2 × Schrankaufhänger, hinten, hält je 40 kg"; parts with
- *  the same fixings share a line */
-export function wallFixingLines(boards: Board[], t: Translate, lang: 'de' | 'en'): StepLine[] {
-  const all = boards.flatMap((b) => (b.wallFixings ?? []).map((f) => ({ id: b.id, text: `${t('montage.wallFixingLine', {
-    count: f.quantity, kind: t(`wallFixing.kinds.${f.kind}`), side: t(`wallFixing.sides.${f.side ?? 'back'}`),
-    cap: f.capacityKg !== undefined ? t('montage.wallCap', { kg: f.capacityKg.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US') }) : t('montage.wallCapUnknown')
-  })}${f.note ? `, ${f.note}` : ''}` })))
-  return groupsOf(all, (x) => x.text).map((g) => stepLine('wallFixing', undefined, undefined, `${partsMark(unique(g.map((x) => x.id)))}: ${g[0].text}`))
+ *  the same fixings share a line — the same lines in both languages, grouped by the notes as the file holds them; a
+ *  note said in the language of `tx` as running text says it (a print's: with its tag and "†", counted), without
+ *  `tx` as the file holds it */
+export function wallFixingLines(boards: Board[], t: Translate, lang: 'de' | 'en', tx?: Texts): StepLine[] {
+  const all = boards.flatMap((b) => (b.wallFixings ?? []).map((f) => {
+    const words = t('montage.wallFixingLine', {
+      count: f.quantity, kind: t(`wallFixing.kinds.${f.kind}`), side: t(`wallFixing.sides.${f.side ?? 'back'}`),
+      cap: f.capacityKg !== undefined ? t('montage.wallCap', { kg: f.capacityKg.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US') }) : t('montage.wallCapUnknown')
+    })
+    // text-ok: the group key and, without a resolver, the note as the file holds it
+    const stored = f.note ?? ''
+    const note = tx && stored ? tx.print('board', b, `wallFixings[id:${f.id}].note`) || stored : stored
+    return { id: b.id, key: `${words}|${stored}`, text: `${words}${note ? `, ${note}` : ''}` }
+  }))
+  return groupsOf(all, (x) => x.key).map((g) => stepLine('wallFixing', undefined, undefined, `${partsMark(unique(g.map((x) => x.id)))}: ${g[0].text}`))
 }
 
 /**
@@ -554,11 +564,12 @@ export function insertionWayLines(list: PartInsertion[], step: number, t: Transl
 const KEY_DIM_STATE: Record<KeyDimCheck['state'], LineState | undefined> = { ok: undefined, out: 'critical', mark: 'warning', unknown: 'unknown' }
 
 /** The key dimensions to check at a step (its id) as lines, the same in the window and the print: "K1 name" the lead,
- *  the parts of its two ends as parts. */
-export function keyDimensionStepLines(checks: KeyDimCheck[], stepId: string, t: Translate, lang: 'de' | 'en'): StepLine[] {
+ *  the parts of its two ends as parts. `by`: the resolver of the language they are said in (utils/keyDims keyDimName),
+ *  or only the language. */
+export function keyDimensionStepLines(checks: KeyDimCheck[], stepId: string, t: Translate, by: KeyDimWords): StepLine[] {
   return keyDimensionsAtStep(checks, stepId).map((c) => {
-    const head = `K${c.n} ${keyDimName(c, lang)}`
-    const text = keyDimensionLine(c, t, lang, (id) => partsMark([id]))
+    const head = `K${c.n} ${keyDimName(c, by)}`
+    const text = keyDimensionLine(c, t, by, (id) => partsMark([id]))
     return text.startsWith(`${head}: `) ? stepLine('keyDim', KEY_DIM_STATE[c.state], head, text.slice(head.length + 2)) : stepLine('keyDim', KEY_DIM_STATE[c.state], undefined, text)
   })
 }
@@ -582,10 +593,12 @@ export function reachLines(reach: readonly ReachProblem[], step: number, t: Tran
  * label of its own (how the parts come in, the hold point, the key dimensions) carries it as a small heading that
  * brings its own style, so it reads the same in both documents; so does a line's lead in its state's colour
  * (linePrintHtml). `nameOf`: a part as the lines name it (printPartName); `labelOf`: its number alone, for the rest
- * of a long list. Every text escaped.
+ * of a long list. `tx`: the print's texts (utils/textMarks printTextsOf: in its language, with tags and "†", counted for
+ * its head line); without it the page's own. Every text escaped.
  */
 export function stepChecksHtml(
-  project: Project, plan: AssemblyPlan, i: number, checks: InstructionChecks, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string, labelOf: (id: string) => string = nameOf
+  project: Project, plan: AssemblyPlan, i: number, checks: InstructionChecks, t: Translate, lang: 'de' | 'en', nameOf: (id: string) => string, labelOf: (id: string) => string = nameOf,
+  tx: Texts = printTextsOf(project, lang)
 ): string {
   const e = (v: string | number): string => escapeHtml(String(v))
   const step = plan.steps[i]
@@ -595,8 +608,8 @@ export function stepChecksHtml(
     list: checks.lists?.[i],
     insertion: checks.insertion,
     step: i,
-    keys: checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, lang) : [],
-    fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang)
+    keys: checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, tx) : [],
+    fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang, tx)
   }, t, lang)
   const design = checks.design?.[i] ?? []
   const names: PrintNames = { name: nameOf, label: labelOf }
@@ -609,8 +622,15 @@ export function stepChecksHtml(
     + (design.length ? `<h3>${e(t('design.step.title'))}</h3><ul class="fx">${design.map((l) => linePrintHtml(l, names, t)).join('')}</ul>` : '')
 }
 
-/** Builds the whole HTML document for printHtml. `reach`: fasteners a part installed before is in the way of
- *  (utils/drillingReach), said on the page of their step. */
+/**
+ * Builds the whole HTML document for printHtml, in one language: `lang`, its words `t`, and every text of the project in
+ * it by the print rule (spec 13; decisions 0420, 0431: utils/textMarks printTextsOf) — a text with no text in `lang`
+ * the other language's with its tag (" [DE]"), the newer side of an older one with its tag, one no person read with
+ * "†". The cover's head line says the language of the texts and how many it printed so; the foot note says what "†"
+ * means (a project that states no language for its texts prints them as written, without either). Lists are the same
+ * lists in both languages: grouped and sorted by the texts as the file holds them. `reach`: fasteners a part installed
+ * before is in the way of (utils/drillingReach), said on the page of their step.
+ */
 export function assemblyInstructionHtml(
   project: Project,
   plan: AssemblyPlan,
@@ -623,18 +643,22 @@ export function assemblyInstructionHtml(
 ): string {
   const unit = project.displayUnit
   const e = (v: string | number): string => escapeHtml(String(v))
+  // the project's texts as this print says them, counted for its head line
+  const tx = printTextsOf(project, lang)
   const dims = (p: PartLine): string => `${formatNumber(p.length, unit, lang)} × ${formatNumber(p.width, unit, lang)} × ${formatNumber(p.thickness, unit, lang)}`
   const material = (id: string): string => {
     const m = getMaterialById(id, project.customMaterials)
-    return m ? (lang === 'de' ? m.name : m.nameEn) : id
+    return m ? tx.printPair(m) : id
   }
   const picture = (src: string | undefined, alt: string): string => instructionPicture(src, alt, images)
 
-  // Part labels ("Regal 2", utils/partLabel): the same as in the cutting list and on the parts
+  // Part labels ("Regal 2", utils/partLabel): the same as in the cutting list and on the parts, the word in the print's
+  // language (decision 0431)
   const boardsOf = (list: { board: Board }[]): Board[] => list.map((p) => p.board)
-  const allParts = partLines([...plan.steps.flatMap((s) => boardsOf(s.boards)), ...boardsOf(plan.unplanned)])
-  const labels = partLabels(project.assemblies)
+  const allParts = partLines([...plan.steps.flatMap((s) => boardsOf(s.boards)), ...boardsOf(plan.unplanned)], tx)
+  const labels = partLabelsIn(project.assemblies, tx)
   const labelOf = (p: PartLine): string => joinLabels(p.boardIds.map((id) => labels.get(id) ?? ''))
+  const projectName = tx('project', project, 'name')
 
   const dimHeader = `${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`
   const partsTable = (lines: PartLine[], full: boolean): string => `<table><thead><tr>
@@ -643,7 +667,7 @@ export function assemblyInstructionHtml(
     full ? `<td>${e(material(p.materialId))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td>` : ''}</tr>`).join('')}</tbody></table>`
   const fastenerList = (lines: FastenerLine[], empty: string): string => lines.length === 0
     ? `<p class="muted">${e(empty)}</p>`
-    : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${l.note ? `<span class="note">, ${e(l.note)}</span>` : ''}</li>`).join('')}</ul>`
+    : `<ul class="fx">${lines.map((l) => { const note = lineNote(l, tx); return `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${note ? `<span class="note">, ${e(note)}</span>` : ''}</li>` }).join('')}</ul>`
 
   // every fastener of the plan, counted as the order list counts it (decision 0392): summed by the one rule (utils/usage
   // fastenerSummary) per kind, head, size and material, so steel and stainless screws of one size are two lines, as
@@ -663,13 +687,14 @@ export function assemblyInstructionHtml(
   // the hardware on the parts, with what is bought with it (utils/assemblySteps hardwareLines)
   const hardwareList = (lines: HardwareLine[], empty: string): string => lines.length === 0
     ? (empty ? `<p class="muted">${e(empty)}</p>` : '')
-    : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}${l.accessories.map((a) =>
-      `<br><span class="note">+ ${e(a.qty.toLocaleString(lang))} × ${e(a.name)}${a.articleNo ? ` (${e(t('montage.articleNo', { no: a.articleNo }))})` : ''}</span>`).join('')}</li>`).join('')}</ul>`
+    : `<ul class="fx">${lines.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang))}${l.accessories.map((a, i) =>
+      `<br><span class="note">+ ${e(a.qty.toLocaleString(lang))} × ${e(accessoryName(l, i, tx))}${a.articleNo ? ` (${e(t('montage.articleNo', { no: a.articleNo }))})` : ''}</span>`).join('')}</li>`).join('')}</ul>`
 
   const total = plan.steps.length
   // a part in a line of a step: its number and its name in short (the cover and the step's own table have the whole name)
+  const boardById = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const names: PrintNames = {
-    name: (id) => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? printPartName(labels.get(id), b.name) : id },
+    name: (id) => { const b = boardById.get(id); return b ? printPartName(labels.get(id), tx('board', b, 'name')) : id },
     label: (id) => labels.get(id) ?? id
   }
   const reachList = (i: number): string => {
@@ -679,12 +704,10 @@ export function assemblyInstructionHtml(
     return `<h3 style="color:${STATE_COLORS.critical.print}">${e(t('montage.reachTitle'))}</h3><ul class="fx">${reachLines(reach, i, t).map((l) => linePrintHtml(l, names, t)).join('')}</ul>`
   }
   // the build state, the check list, the key dimensions and the wall fixings of a step: the block the binder prints too
-  const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, names.name, names.label)
-  const cover = `<section class="cover">
-<h1>${e(project.name)}</h1>
-<h2>${e(t('montage.instruction'))}</h2>
+  const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, names.name, names.label, tx)
+  const coverBody = `<h2>${e(t('montage.instruction'))}</h2>
 ${orderStateHtml(project, t)}
-${picture(images.overview, project.name)}
+${picture(images.overview, projectName)}
 <h3>${e(t('montage.partsAll'))}</h3>
 ${partsTable(allParts, true)}
 <h3>${e(t('montage.fastenersAll'))}</h3>
@@ -692,29 +715,45 @@ ${allFasteners()}
 <h3>${e(t('montage.hardwareAll'))}</h3>
 ${hardwareList(hardwareLines([...plan.steps.flatMap((s) => boardsOf(s.boards)), ...boardsOf(plan.unplanned)], project.customHardware), t('montage.noHardwareAll'))}
 ${plan.unplanned.length ? `<p class="warn">${e(t('montage.unplannedCount', { count: plan.unplanned.length }))}</p>` : ''}
-${plan.steps.length ? checksCoverHtml(t, images.steps.some(Boolean)) : ''}
-</section>`
+${plan.steps.length ? checksCoverHtml(t, images.steps.some(Boolean)) : ''}`
 
-  const steps = plan.steps.map((s, i) => `<section class="step">
-<h2><span class="n">${i + 1}</span>${e(s.step.title)}<small>${e(t('montage.stepOf', { n: i + 1, total }))}</small></h2>
-${s.step.note ? `<p class="note">${e(s.step.note)}</p>` : ''}
-${picture(images.steps[i], s.step.title)}
+  const steps = plan.steps.map((s, i) => {
+    const title = tx('step', s.step, 'title'), note = tx('step', s.step, 'note')
+    return `<section class="step">
+<h2><span class="n">${i + 1}</span>${e(title)}<small>${e(t('montage.stepOf', { n: i + 1, total }))}</small></h2>
+${note ? `<p class="note">${e(note)}</p>` : ''}
+${picture(images.steps[i], title)}
 <div class="cols">
-<div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(boardsOf(s.boards)), false) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
+<div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(boardsOf(s.boards), tx), false) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
 <div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}${reachList(i)}
 <h3>${e(t('montage.hardware'))}</h3>${hardwareList(hardwareLines(boardsOf(s.boards), project.customHardware), t('montage.noHardware'))}</div>
 </div>
 ${stateOf(i)}
-</section>`)
+</section>`
+  })
 
   const unplanned = plan.unplanned.length ? `<section class="step">
 <h2>${e(t('montage.unplanned'))}</h2>
-${partsTable(partLines(boardsOf(plan.unplanned)), false)}
+${partsTable(partLines(boardsOf(plan.unplanned), tx), false)}
 ${plan.unplannedJoints.length ? `<h3>${e(t('montage.unplannedJoints', { count: plan.unplannedJoints.length }))}</h3>${fastenerList(fastenerLines(plan.unplannedJoints), '')}` : ''}
 </section>` : ''
 
+  // what the print said of its texts, once every text is said: the language and the count of tags and "†" on the
+  // cover, what "†" means at the end
+  const tally = tx.tally()
+  const textsLine = printTextsLine(tally, t)
+  const textsFoot = printTextsFoot(tally, t)
+  const cover = `<section class="cover">
+<h1>${e(projectName)}</h1>
+${textsLine ? `<p class="texts" data-texts-line data-lang="${lang}">${e(textsLine)}</p>` : ''}
+${coverBody}
+</section>`
+  // the foot note closes the last page
+  const sections = [cover, ...steps, unplanned].filter(Boolean)
+  if (textsFoot) sections[sections.length - 1] = sections[sections.length - 1].replace(/<\/section>$/, `<p class="texts" data-texts-foot>${e(textsFoot)}</p>\n</section>`)
+
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>${e(project.name)} - ${e(t('montage.instruction'))}</title>
+<title>${e(projectName)} - ${e(t('montage.instruction'))}</title>
 <style>
 @page{size:A4;margin:12mm}
 body{font:11px/1.4 sans-serif;color:#111;margin:0}
@@ -738,6 +777,7 @@ ul.fx li{padding:3px 0;border-bottom:1px solid #eee}
 p.note{background:#f3f4f6;border-left:3px solid #6b7280;padding:4px 8px;color:#111;white-space:pre-line}
 .muted{color:#888;font-style:italic}
 .warn{color:${STATE_COLORS.warning.print};font-weight:bold}
+p.texts{font-size:10px;color:#555;margin:2px 0 6px}
 </style></head>
-<body>${cover}${steps.join('')}${unplanned}</body></html>`
+<body>${sections.join('')}</body></html>`
 }

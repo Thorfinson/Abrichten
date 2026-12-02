@@ -83,7 +83,11 @@ test('a joint is made in the step of its later board; fixings per step, notes ke
   const plan = planAssembly(kitchen())
   assert.deepEqual(plan.steps.map((s) => s.boards.map((b) => b.board.id)), [['back'], ['side', 'bottom'], ['front']])
   assert.deepEqual(plan.steps.map((s) => s.joints.map((j) => j.id)), [[], ['j1', 'j2'], ['j3']])
-  assert.deepEqual(fastenerLines(plan.steps[1].joints), [
+  // a line with a note names the joint whose note it shows in a language (`noteOf`, spec 13); it is grouped by the note
+  // as the file holds it
+  const lines = fastenerLines(plan.steps[1].joints)
+  assert.equal(lines[1].noteOf?.id, 'j1')
+  assert.deepEqual(lines.map(({ noteOf: _of, ...l }) => l), [
     { kind: 'fastener', type: 'nail', diameter: 1.2, length: 25, headType: 'countersunk', qty: 6, note: undefined },
     { kind: 'fastener', type: 'wood_screw', diameter: 4, length: 40, headType: 'countersunk', qty: 4, note: 'vorgebohrt' }
   ])

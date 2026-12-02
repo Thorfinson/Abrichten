@@ -23,12 +23,23 @@ import { cleanName } from './validateProject'
 export const ESTIMATED_KINDS = ['installation', 'weight', 'hardware'] as const
 export type EstimatedKind = (typeof ESTIMATED_KINDS)[number]
 
+/**
+ * Where the source line of each kind of value stands as a text of the project (spec 13): its owner's kind and its path.
+ * A view says it in a language through the resolver, from the part or item `id` names; EstimatedValue.source is the line
+ * as the file holds it, for the record.
+ */
+export const ESTIMATED_SOURCE: Readonly<Record<EstimatedKind, { owner: 'board' | 'hardware'; path: string }>> = {
+  installation: { owner: 'board', path: 'installation.source' },
+  weight: { owner: 'board', path: 'weightBasis.source' },
+  hardware: { owner: 'hardware', path: 'basis.source' }
+}
+
 /** One value that is marked as estimated */
 export interface EstimatedValue {
   kind: EstimatedKind
   /** the part's id (installation, weight) or the hardware item's id */
   id: string
-  /** where the value comes from, one line; missing: not said */
+  /** where the value comes from, one line, as the file holds it (in a language: ESTIMATED_SOURCE); missing: not said */
   source?: string
   /** a part: its assembly counts; a hardware item: a part that counts carries it. Else no list or check reads it now */
   counts: boolean
@@ -70,11 +81,14 @@ export function estimatedValues(project: Pick<Project, 'assemblies' | 'customHar
     const counts = assemblyCounts(a)
     for (const b of a.boards) {
       if (counts) for (const h of b.hardware ?? []) used.add(h.hardwareId)
+      // text-ok: the source line as the file holds it, for the record (ESTIMATED_SOURCE says where it is, for a view)
       if (b.installation?.status === 'estimated') out.push({ kind: 'installation', id: b.id, counts, ...(b.installation.source ? { source: b.installation.source } : {}) })
+      // text-ok: as above
       if (b.weightKg !== undefined && b.weightBasis?.status === 'estimated') out.push({ kind: 'weight', id: b.id, counts, ...(b.weightBasis.source ? { source: b.weightBasis.source } : {}) })
     }
   }
   for (const h of project.customHardware ?? []) {
+    // text-ok: the source line as the file holds it, for the record (ESTIMATED_SOURCE)
     if (h.basis?.status === 'estimated') out.push({ kind: 'hardware', id: h.id, counts: used.has(h.id), ...(h.bridgesMm ? { bridges: true } : {}), ...(h.basis.source ? { source: h.basis.source } : {}) })
   }
   return out
@@ -97,6 +111,7 @@ const mapHardware = (project: Project, id: string, change: (h: CustomHardwareIte
 }
 
 const basisOf = (source: string | undefined): ValueBasis => ({ status: 'estimated', ...(source ? { source } : {}) })
+// text-ok: whether a mark changes the field it writes (the source line as the file holds it)
 const sameBasis = (a: ValueBasis | undefined, b: ValueBasis): boolean => a?.status === b.status && (a?.source ?? '') === (b.source ?? '')
 
 /**
@@ -110,18 +125,22 @@ export function withEstimated(project: Project, marks: readonly EstimatedMark[])
     if (m.kind === 'installation') {
       next = mapBoard(next, m.id, (b) => {
         if (!b.installation) return b
+        // text-ok: the field the mark writes: a source given replaces the line, none leaves it as the file holds it
         const source = m.source ?? b.installation.source
+        // text-ok: as above
         if (b.installation.status === 'estimated' && (b.installation.source ?? '') === (source ?? '')) return b
         return { ...b, installation: { ...b.installation, ...(source ? { source } : {}), status: 'estimated' } }
       })
     } else if (m.kind === 'weight') {
       next = mapBoard(next, m.id, (b) => {
         if (b.weightKg === undefined) return b
+        // text-ok: the field the mark writes, as above
         const basis = basisOf(m.source ?? b.weightBasis?.source)
         return sameBasis(b.weightBasis, basis) ? b : { ...b, weightBasis: basis }
       })
     } else {
       next = mapHardware(next, m.id, (h) => {
+        // text-ok: the field the mark writes, as above
         const basis = basisOf(m.source ?? h.basis?.source)
         return sameBasis(h.basis, basis) ? h : { ...h, basis }
       })
@@ -158,6 +177,7 @@ export function withConfirmed(project: Project, kind: EstimatedKind, id: string)
 
 const json = (v: unknown): string => JSON.stringify(v ?? null)
 const requirements = (i: ApplianceInstallation | undefined): string => { if (!i) return 'null'; const { status: _status, ...rest } = i; return json(rest) }
+// text-ok: a change detector of the item as the file holds it (its translations a run made are marked by the door)
 const itemData = (h: CustomHardwareItem): string => { const { basis, ...rest } = h; return json({ ...rest, source: basis?.source }) }
 
 /**

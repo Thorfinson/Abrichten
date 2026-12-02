@@ -38,4 +38,5 @@ export function assemblyInstructionDocument(project: Project, ctx: InstructionCo
 
 /** "Regal_assembly_Entwurf.html" */
 export const instructionFileName = (project: Pick<Project, 'name'>, ctx: { t: Translate; release: ReleaseMark }): string =>
+  // text-ok: a file name, as the project is named in its file (the same in both languages)
   markFileName(`${project.name}_assembly.html`, ctx.release, ctx.t)
