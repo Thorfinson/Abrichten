@@ -7,12 +7,14 @@ import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
 import { printHtml } from '../../utils/printHtml'
 import { parseNumber } from '../../utils/units'
 import { PLAN_VIEWS, VIEW_FRAME, depthRange, planSetHtml, planSetSpecs, sheetTitle, type PlanView } from '../../utils/planSet'
-import { changeText, changesSinceLastSet, withPrintedSet } from '../../utils/planSetLog'
+import { changeNames, changeText, changesSinceLastSet, withPrintedSet } from '../../utils/planSetLog'
 import { revisionText } from '../../utils/documentSet'
 import { usePlanSetSections } from '../../utils/planSetSettings'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { useReleaseMark } from '../release/ReleaseMark'
 import { useOutputWords } from '../manufacturing/outputWords'
+import { useTexts } from '../../hooks/useTexts'
+import { printTextsOf } from '../../utils/textMarks'
 
 /**
  * The plan set (story #9 of the fork, utils/planSet, decision 0103): the parts that count from the front, the side
@@ -28,6 +30,8 @@ export function PlanSetPanel() {
   const lang = i18n.language
   // the sheets' language and words (the outputs'), apart from the panel's own (the window's)
   const out = useOutputWords()
+  // the project's texts in the window's language, for the panel's own lines
+  const tx = useTexts()
   const show = useUIStore((s) => s.showPlanSetPanel)
   const setShow = useUIStore((s) => s.setShowPlanSetPanel)
   const project = useProjectStore((s) => s.project)
@@ -48,9 +52,10 @@ export function PlanSetPanel() {
   if (!show || !pending) return null
 
   // the revision line as a script writes it too (utils/documentSet revisionText): in the window's words in the panel,
-  // in the sheets' on paper
-  const line = (r: typeof pending, printed: boolean): string => revisionText(r, printed, t, lang)
-  const sheetLine = (r: typeof pending, printed: boolean): string => revisionText(r, printed, out.t, out.lang)
+  // in the sheets' on paper; its parts by their labels and names in the same language (decision 0428)
+  const names = changeNames(project, tx)
+  const line = (r: typeof pending, printed: boolean): string => revisionText(r, printed, t, lang, names)
+  const sheetLine = (r: typeof pending, printed: boolean, p: typeof project = project): string => revisionText(r, printed, out.t, out.lang, changeNames(p, printTextsOf(p, out.lang)))
   const html = planSetHtml(project, specs, { t: out.t, lang: out.lang, release: printRelease, revision: sheetLine(pending, false) })
   const range = depthRange(project, view)
 
@@ -67,7 +72,7 @@ export function PlanSetPanel() {
     const now = useProjectStore.getState().project
     const r = now.planSets?.revisions.at(-1)
     // recording a printed set does not void a release (decision 0085): the mark is read from the project as printed
-    printHtml(planSetHtml(now, specs, { t: out.t, lang: out.lang, release: releaseMarkOf(now, out.t, out.lang), revision: r ? sheetLine(r, true) : sheetLine(pending, false) }))
+    printHtml(planSetHtml(now, specs, { t: out.t, lang: out.lang, release: releaseMarkOf(now, out.t, out.lang), revision: r ? sheetLine(r, true, now) : sheetLine(pending, false, now) }))
   }
 
   return (
@@ -106,7 +111,7 @@ export function PlanSetPanel() {
         </ul>
       </div>
       <div className="text-xs text-chrome-secondary" data-testid="plan-set-changes">
-        {since === null ? t('planSet.noSetYet') : since.length === 0 ? t('planSet.noChanges') : `${t('planSet.changesSince', { n: pending.n - 1 })} ${since.map((c) => changeText(c, t)).join('; ')}`}
+        {since === null ? t('planSet.noSetYet') : since.length === 0 ? t('planSet.noChanges') : `${t('planSet.changesSince', { n: pending.n - 1 })} ${since.map((c) => changeText(c, t, names)).join('; ')}`}
       </div>
       {/* sandbox="" : no scripts, no same-origin access; tabIndex -1 keeps focus in the dialog */}
       <iframe title={t('planSet.preview')} sandbox="" srcDoc={html} tabIndex={-1}

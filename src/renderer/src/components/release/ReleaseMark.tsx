@@ -4,17 +4,22 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { releaseMarkOf, type ReleaseMark as Mark } from '../../utils/releaseText'
 import { STATE_CLASSES } from '../../utils/stateColors'
+import { useTexts } from '../../hooks/useTexts'
 
 /**
  * The release state of the workshop outputs in the window's words (utils/releaseText releaseMarkOf), for the
- * screen and for what the panel prints or exports: one reading, so the screen and the paper say the same.
+ * screen and for what the panel prints or exports: one reading, so the screen and the paper say the same. A part is
+ * named in the window's language; while the release holds, what changed in the project file's translations since and
+ * how many no person read stand beside it (decision 0428).
  */
 export function useReleaseMark(active = true): Mark {
   const { t, i18n } = useTranslation()
   // a panel that is closed reads nothing (a drag changes the project at every step)
   const project = useProjectStore((s) => (active ? s.project : null))
-  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), i18n.language) : CLOSED), [project, t, i18n.language])
+  const tx = useTexts()
+  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), i18n.language, { tx }) : CLOSED), [project, t, i18n.language, tx])
 }
+
 /** What a closed panel holds: never shown, never printed */
 const CLOSED: Mark = { state: 'draft', title: '', changes: [], line: '' }
 
@@ -45,6 +50,12 @@ export function ReleaseMark({ mark: given, className = '' }: { mark?: Mark; clas
         {mark.changes.length > 0 && (
           <div className="mt-0.5 text-[11px]" data-testid="release-changes">
             {t('release.changedSince', { list: mark.changes.join('; ') })}
+          </div>
+        )}
+        {/* what changed in the translations since a release that holds (decision 0428): beside it, never voiding it */}
+        {(mark.texts?.length ?? 0) > 0 && (
+          <div className="mt-0.5 text-[11px]" data-testid="release-texts">
+            {t('texts.release.line', { list: mark.texts!.join('; ') })}
           </div>
         )}
       </div>

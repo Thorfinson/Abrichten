@@ -378,7 +378,9 @@ const WORDS_DE: Record<string, string> = {
   assemblySteps: 'Montageschritt', view: 'Bildansicht', from: 'Blickrichtung', frame: 'Bildausschnitt',
   // every text in German and English (decision 0418); text: 'Wortlaut' above
   textLanguage: 'Sprache der Texte', translations: 'Übersetzung', base: 'Sprache der eigenen Texte', de: 'Deutsch', en: 'Englisch',
-  of: 'Prüfwert des Texts, zu dem sie passt', ahead: 'danach geändert', same: 'in beiden Sprachen gleich', unread: 'von keiner Person gelesen'
+  of: 'Prüfwert des Texts, zu dem sie passt', ahead: 'danach geändert', same: 'in beiden Sprachen gleich', unread: 'von keiner Person gelesen',
+  // the translations at a release (decision 0428)
+  texts: 'Übersetzungen bei der Freigabe', project: 'Projektdatei', entries: 'Einträge', count: 'Anzahl'
 }
 const WORDS_EN: Record<string, string> = {
   // the file's format (decision 0170)
@@ -447,7 +449,9 @@ const WORDS_EN: Record<string, string> = {
   assemblySteps: 'assembly step', view: 'picture view', from: 'direction of view', frame: 'framing',
   // every text in German and English (decision 0418); text: 'wording' above
   textLanguage: 'language of the texts', translations: 'translation', base: 'language of its own texts', de: 'German', en: 'English',
-  of: 'check value of the text it matches', ahead: 'changed after', same: 'the same in both languages', unread: 'read by no person'
+  of: 'check value of the text it matches', ahead: 'changed after', same: 'the same in both languages', unread: 'read by no person',
+  // the translations at a release (decision 0428)
+  texts: 'translations at the release', project: 'project file', entries: 'entries', count: 'count'
 }
 
 /** "cutouts[1].depth" → "Ausschnitt 2, Tiefe"; unknown fields stay as they are. */

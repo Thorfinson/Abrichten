@@ -27,7 +27,7 @@ import { assemblyCounts } from '../utils/activeParts'
 import { cleanBridgesMm } from '../data/hardware'
 import { describeLoadChanges, isLoadChange, isStandingNote, type LoadChange } from '../utils/loadChanges'
 import { roomElementsById, validateRoom, validateRoomElement, withHistory } from '../utils/roomModel'
-import { canonical, releaseSnapshot } from '../utils/release'
+import { canonical, releaseSnapshot, releaseTexts, releaseTextsHold, type EntriesTexts } from '../utils/release'
 import { validateKeyDimension } from '../utils/keyDims'
 import { cleanMeasured, cleanTolerances } from '../utils/toleranceChains'
 import { storedWorkshopSettings } from '../utils/workshopSettings'
@@ -368,8 +368,10 @@ interface ProjectState {
   // Release for cutting (decision 0080): a statement about the design, so the lock applies.
   /** true: releases the workshop outputs for cutting as the parts that count are now (utils/release
    *  releaseSnapshot), also anew after a change voided the release; false: takes the release back (a draft).
+   *  The release keeps the translations apart (utils/release releaseTexts, decision 0428): of the entries file too where
+   *  the window hands it in (`entries`); releasing again while the parts are the same takes in the translations of now.
    *  One undo step; no-op when it already is so. */
-  setReleased: (released: boolean) => void
+  setReleased: (released: boolean, entries?: EntriesTexts | null) => void
   // ── Key dimensions (utils/keyDims) ──
   /** Adds a key dimension, or replaces the one with its id; returns the id ('' when refused or none). */
   setKeyDimension: (dim: unknown) => string
@@ -1181,7 +1183,7 @@ const makeProjectStore = () => create<ProjectState>()(
           return { project: { ...s.project, updatedAt: now(), room: { ...room, elements: room.elements.filter((e) => e.id !== id) } } }
         }),
 
-      setReleased: (released) =>
+      setReleased: (released, entries) =>
         set((s) => {
           if (!released) {
             if (s.project.release === undefined) return s
@@ -1190,9 +1192,11 @@ const makeProjectStore = () => create<ProjectState>()(
           }
           // the parts that count as they are now (utils/release): the outputs read as released while they stay so
           const snapshot = releaseSnapshot(s.project)
-          if (s.project.release?.fingerprint === snapshot.fingerprint) return s
+          // and the translations, apart from it (decision 0428): releasing again takes in those of now
+          const texts = releaseTexts(s.project, entries)
+          if (s.project.release?.fingerprint === snapshot.fingerprint && releaseTextsHold(s.project.release, texts)) return s
           const at = now()
-          return { project: { ...s.project, updatedAt: at, release: { at, ...snapshot } } }
+          return { project: { ...s.project, updatedAt: at, release: { at, ...snapshot, texts } } }
         }),
 
       // a key dimension is an annotation of the design: read as a file reads it (utils/keyDims validateKeyDimension)

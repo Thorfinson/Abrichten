@@ -1,5 +1,5 @@
 import { plainShown, type PrintTexts } from './textMarks'
-import type { TextHolder, TextOwner, TextPair, Texts } from './texts'
+import { textTag, type TextHolder, type TextOwner, type TextPair, type Texts } from './texts'
 
 /*
  * A text a person wrote, said inside a sentence the app makes (spec 13; decisions 0420, 0431): a finding's sentence, a
@@ -23,4 +23,13 @@ export function saidText(tx: Texts, kind: TextOwner, owner: TextHolder & object,
  *  resolver's language, else the other's with its tag ("Eiche [DE]"); on paper counted as the print's texts are */
 export function saidPair(tx: Texts, item: TextPair): string {
   return isPrintTexts(tx) ? tx.printPair(item) : plainShown(tx.pair(item))
+}
+
+/**
+ * A text a record kept as it was then — a released part that is gone, a plan set's change recorded before its part's id
+ * was kept (decision 0428) —, as a sentence says it: as kept, in the language the project's texts are written in, so
+ * with that language's tag where the resolver's is the other ("Seite links [DE]"). Without a stated language, as written.
+ */
+export function recordedText(tx: Texts, text: string): string {
+  return text && tx.textLanguage && tx.textLanguage !== tx.lang ? `${text}${textTag(tx.textLanguage)}` : text
 }

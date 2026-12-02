@@ -53,7 +53,10 @@ const MOUNTS = {
   // the assistant's tools (spec 11 parts 2 and 3): the one file of the assistant that reads the module — the view an AI
   // gets, the entries not OK yet for the reading interface — and that tries and writes a proposal of entries through the
   // module's own write path (design/designSync tryInWindow, writeInWindowTold)
-  'assistant/entries.ts': 'the entries in what the assistant\'s tools read, and a proposal of entries tried and written through the module\'s own write path'
+  'assistant/entries.ts': 'the entries in what the assistant\'s tools read, and a proposal of entries tried and written through the module\'s own write path',
+  // a release keeps the translations apart from its fingerprint, of the entries file too where the window holds one, and
+  // says when they changed (decision 0428): a hash and a count, handed to the store's release as a plain list of owners
+  'components/release/ReleasePanel.tsx': 'the entries file the window holds, handed to the release so it keeps a hash of the entries\' translations and says when they changed'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
@@ -148,7 +151,9 @@ test('only the mount points import the design module; it imports nothing that im
 })
 
 test('the project file format has no field of the module', async () => {
-  const text = await readFile(join(ROOT, 'types/furniture.ts'), 'utf8')
+  // but what a release keeps of the entries file's translations (decision 0428): a hash and a count, no entry and no text
+  // of the module, so the release can say when they changed since
+  const text = (await readFile(join(ROOT, 'types/furniture.ts'), 'utf8')).replace(/^\s*entries\?: ReleaseTextsHash\r?$/m, '')
   assert.ok(!/entwurf|designEntr|entries\??:/i.test(text))
   assert.ok(!/design\//.test(await readFile(join(ROOT, 'utils/validateProject.ts'), 'utf8')))
 })

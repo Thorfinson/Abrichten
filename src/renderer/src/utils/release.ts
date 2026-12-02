@@ -1,9 +1,9 @@
-import type { Board, Joint, Project, ProjectRelease } from '../types/furniture'
+import type { Board, Joint, Lang, Project, ProjectRelease, ReleaseTexts, ReleaseTextsHash } from '../types/furniture'
 import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels } from './partLabel'
 import { assemblyPath } from './assemblyTree'
 import { resolvedWorkshop, workshopDiffers } from './workshopSettings'
-import { withoutTranslations } from './texts'
+import { isLang, TEXT_LANGS, textAt, textOwners, textPattern, textSides, withoutTranslations, type TextHolder, type TextOwner } from './texts'
 
 /**
  * The release gate of the workshop outputs (decision 0080): cut list, nesting, drilling list, shop drawings, DXF
@@ -21,6 +21,10 @@ import { withoutTranslations } from './texts'
  * list). Not read at all: what
  * only the statics reads (payloads, placed loads, weights, bridged gaps), prices and labour, the room, the assembly
  * plan, colours, and the record of the printed plan sets (printing one must not void the release it prints, decision 0085).
+ *
+ * Nor the translations of the texts (decision 0419): the parts and sizes are what is released. A release keeps a hash of
+ * them apart from its fingerprint (releaseTexts, decision 0428), and says beside the release when they changed since and
+ * how many no person has read (releaseTextsNotes); that never voids it.
  */
 
 /** The groups of a part's fields a release keeps apart, so a change can be named ("Maße", "Lage") */
@@ -29,7 +33,8 @@ export type ReleaseGroup = (typeof RELEASE_GROUPS)[number]
 
 /** What of a part each group holds */
 const GROUP_FIELDS: Record<ReleaseGroup, (b: Board, label: string, assembly: string) => unknown> = {
-  // part-name-ok: the label and the name are printed on the part, the assembly heads its group in the lists
+  // the label and the name are printed on the part, the assembly heads its group in the lists
+  // part-name-ok and text-ok: a fingerprint, of the name as its field holds it (decision 0419)
   name: (b, label, assembly) => [label, b.name, b.role ?? null, assembly],
   size: (b) => [b.width, b.height, b.depth, b.thicknessAxis ?? null],
   place: (b) => [b.position, b.rotation],
@@ -79,10 +84,12 @@ export function hashText(s: string, short = false): string {
 const hashOf = (v: unknown): string => hashText(canonical(v), true)
 
 /** What a joint holds that the outputs read (its drillings, grooves, fasteners, the note on the drawings) */
+// text-ok: a fingerprint, of the note as its field holds it (decision 0419)
 const jointFields = (j: Joint): unknown => [j.type, j.boardA, j.boardB, j.position, j.fasteners, j.fastenFrom ?? null, j.note ?? null]
 
 /** The snapshot of the parts that count, as a release keeps it (without its time) */
 export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'keyDimensions'> & Partial<Pick<Project, 'materialStock' | 'roleFinishes' | 'workshopSettings'>>): Omit<ProjectRelease, 'at'> {
+  // text-ok: a record, the labels as the fields' language makes them (decision 0428 names the parts in a language)
   const labels = partLabels(project.assemblies)
   const parts: ProjectRelease['parts'] = {}
   for (const a of activeAssemblies(project)) {
@@ -93,7 +100,8 @@ export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMat
         const v = GROUP_FIELDS[g](b, label, path)
         return ONLY_WHEN_SET.has(g) && isEmptyList(v) ? [] : [[g, hashOf(v)]]
       }))
-      // part-name-ok: kept with its label, both are named when the part changes
+      // kept with its label, both are named when the part changes
+      // part-name-ok and text-ok: a record of the release, kept as the field holds it
       parts[b.id] = { label, name: b.name, groups }
     }
   }
@@ -105,6 +113,7 @@ export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMat
   // belong to the materials; only when set, so a release made before them still holds
   // the niche sizes the appliances state are key dimensions too (decision 0222): their limits, and the source printed
   // with them; only when there are any, so a release of a project without them still holds
+  // text-ok: a fingerprint, of the source as its field holds it (decision 0419)
   const niches = activeAssemblies(project).flatMap((a) => a.boards).flatMap((b) => (b.installation?.niche ? [[b.id, b.installation.niche, b.installation.source ?? null]] : []))
   const extra = { ...(project.materialStock ? { stock: project.materialStock } : {}), ...(project.roleFinishes ? { roleFinishes: project.roleFinishes } : {}) }
   const data = {
@@ -167,9 +176,131 @@ export function releaseChanges(before: Pick<ProjectRelease, 'parts' | 'joints' |
   return out
 }
 
+// ── The translations at a release (decision 0428) ─────────────────────────────
+
+/** An entries file as a release reads its translations (design/designModel DesignFile): its entries and its bundles */
+export interface EntriesTexts {
+  entries: readonly (TextHolder & { id: string })[]
+  bundles?: readonly (TextHolder & { id: string })[]
+}
+
+/** The translations of a file now: the hash and count a release keeps, and how many of them no person has read */
+export interface TextsNow extends ReleaseTextsHash {
+  unread: number
+}
+
+/**
+ * The translations of the owners of a file as a release keeps them: every translation the window shows and a print says
+ * (of a text its owner holds, in the language beside the one its field is in) with its text and the side it was made to
+ * match (`text`, `of`, `ahead`, `same`), and every owner's stated language (`base`), in one hash; and how many there
+ * are. Not who wrote one nor whether a person read it: confirming changes no translation. A record that is kept but not
+ * read (a path no text has, a text that is gone, a project that states no language) is no translation here.
+ */
+function translationsOf(owners: readonly { kind: TextOwner; id: string | null; owner: TextHolder & object }[], textLanguage: Lang | undefined): TextsNow {
+  const rows: string[] = []
+  let count = 0, unread = 0
+  for (const { kind, id, owner } of owners) {
+    const t = owner.translations
+    if (!isRecord(t)) continue
+    if (isLang(t.base)) rows.push(canonical(['base', kind, id, t.base]))
+    for (const lang of TEXT_LANGS) {
+      const block = t[lang]
+      if (!isRecord(block)) continue
+      for (const path of Object.keys(block)) {
+        if (!textPattern(kind, path) || !textAt(owner, path).holds) continue
+        const sides = textSides(kind, owner, path, textLanguage)
+        if (!sides?.record || sides.other !== lang) continue
+        const { unread: door, ...made } = sides.record
+        rows.push(canonical(['text', kind, id, path, lang, made]))
+        count++
+        if (door) unread++
+      }
+    }
+  }
+  return { hash: hashText(canonical(rows.sort())), count, unread }
+}
+
+/** The translations of the project file now, and of its entries file where one is given */
+export function translationsNow(project: Project, entries?: EntriesTexts | null): { project: TextsNow; entries?: TextsNow } {
+  const textLanguage = isLang(project.textLanguage) ? project.textLanguage : undefined
+  const own = translationsOf(textOwners(project), textLanguage)
+  if (!entries) return { project: own }
+  const held = [
+    ...entries.entries.map((e) => ({ kind: 'entry' as const, id: e.id, owner: e })),
+    ...(entries.bundles ?? []).map((b) => ({ kind: 'bundle' as const, id: b.id, owner: b }))
+  ]
+  return { project: own, entries: translationsOf(held, textLanguage) }
+}
+
+const keptOf = (n: TextsNow): ReleaseTextsHash => ({ hash: n.hash, count: n.count })
+
+/**
+ * What a release keeps of the translations (decision 0428), apart from its fingerprint: of the project file, and of the
+ * entries file where the one who releases holds it (the window: an empty one where there is no entries file; a script
+ * reads none, and keeps none of it).
+ */
+export function releaseTexts(project: Project, entries?: EntriesTexts | null): ReleaseTexts {
+  const now = translationsNow(project, entries)
+  return { project: keptOf(now.project), ...(now.entries ? { entries: keptOf(now.entries) } : {}) }
+}
+
+/** Whether a release's record of the translations is the one given (an entries file not read says nothing of its own) */
+export function releaseTextsHold(release: Pick<ProjectRelease, 'texts'> | undefined, now: ReleaseTexts): boolean {
+  const k = release?.texts
+  return !!k && k.project.hash === now.project.hash && (!now.entries || k.entries?.hash === now.entries.hash)
+}
+
+/** One thing a release says of the translations beside it; never that it is void */
+export type ReleaseTextsNote =
+  | { what: 'changed'; file: 'project' | 'entries'; then: number; now: number }
+  | { what: 'notRecorded'; file: 'project' | 'entries'; now: number }
+  | { what: 'unread'; file: 'project' | 'entries'; count: number }
+
+/**
+ * What a release says of the translations (decision 0428): of each file, that its translations changed since the release
+ * (a translation added, changed, taken away, or the language an object's texts are in), with how many there were then and
+ * are now; that the release did not record them (one made before they were kept, or by a script for the entries file) —
+ * said only where there are translations now, and never as a change —; and how many no person has read. Of the entries
+ * only where they are given.
+ */
+export function releaseTextsNotes(release: Pick<ProjectRelease, 'texts'>, now: { project: TextsNow; entries?: TextsNow }): ReleaseTextsNote[] {
+  const changes: ReleaseTextsNote[] = [], unread: ReleaseTextsNote[] = []
+  const say = (file: 'project' | 'entries', then: ReleaseTextsHash | undefined, n: TextsNow | undefined): void => {
+    if (!n) return
+    if (!then) { if (n.count) changes.push({ what: 'notRecorded', file, now: n.count }) }
+    else if (then.hash !== n.hash) changes.push({ what: 'changed', file, then: then.count, now: n.count })
+    if (n.unread) unread.push({ what: 'unread', file, count: n.unread })
+  }
+  say('project', release.texts?.project, now.project)
+  say('entries', release.texts?.entries, now.entries)
+  return [...changes, ...unread]
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string'
 const isHash = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{1,32}$/.test(v)
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+
+/** A file's hash and count of its translations at a release, as far as it is usable; unknown fields stay */
+const cleanTextsHash = (v: unknown): ReleaseTextsHash | undefined => (isRecord(v) && isHash(v.hash) && isCount(v.count) ? { ...v, hash: v.hash, count: v.count } : undefined)
+
+/**
+ * The translations a release kept, as far as they are usable: without the project file's, none (dropped, reported: the
+ * release then says they were not recorded); an entries file's that is not usable is left out (reported). Unknown
+ * fields stay.
+ */
+function cleanReleaseTexts(v: unknown): ReleaseTexts | undefined {
+  if (!isRecord(v)) return undefined
+  const project = cleanTextsHash(v.project)
+  if (!project) return undefined
+  const out: ReleaseTexts & Record<string, unknown> = { ...v, project }
+  if (v.entries !== undefined) {
+    const entries = cleanTextsHash(v.entries)
+    if (entries) out.entries = entries
+    else delete out.entries
+  }
+  return out
+}
 
 /**
  * The release of a file, as far as it is usable (utils/validateProject): a time and a fingerprint, else none (a
@@ -192,5 +323,12 @@ export function cleanRelease(raw: unknown): ProjectRelease | undefined {
     }
   }
   const data = isRecord(raw.data) ? Object.fromEntries(Object.entries(raw.data).filter(([, h]) => isHash(h))) as Record<string, string> : {}
-  return { ...raw, at: raw.at, fingerprint: raw.fingerprint, parts, joints, data }
+  const out: ProjectRelease = { ...raw, at: raw.at, fingerprint: raw.fingerprint, parts, joints, data }
+  // the translations at the release (decision 0428): not usable, the release says they were not recorded
+  if (raw.texts !== undefined) {
+    const texts = cleanReleaseTexts(raw.texts)
+    if (texts) out.texts = texts
+    else delete out.texts
+  }
+  return out
 }
