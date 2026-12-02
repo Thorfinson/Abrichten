@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Two languages: the joins (integration)
+What one output holds from another, and what two parts did twice, now speak one language ([decision 0446](docs/decisions-log/0446-what-an-output-holds-from-another-builder-is-said-through-its-own-resolver-and-a-rule-two-parts-had-twice-is-one.md)).
+- **The workshop binder and the shop drawings say everything they print in their language**: the bar plan's pieces, the parts on the sheets, a step's parts, fastener notes, compensation notes and checks, a key dimension under a drawing, what a cut-out is for, a fitting's name. Each is counted in the line about the texts on the first page, so "1 in the other language [DE]" is the true number. The exported set counts its list of findings and its assembly instruction too, and the documents saved in a bundle are in the outputs' language.
+- **The findings panel prints in the outputs' language**, the entries' findings too, and its line about the texts counts only the findings the filters print.
+- **A part's reason for another material is a text field of the window's language**, its other language behind its chip; the key dimensions' pill, the plane dialog, the compensation notes in the step panel and on the card and an appliance's checks name their texts in the window's language.
+- **An entry's text carries the same marks as every other text**, and a part an entry names is named in the window's language.
+- **Confirming a translation in a dialog saved with "Save"** (the joint dialog, the wall fixings, a grade, a room element, a key dimension) waits for "Save" like the rest; "Cancel" drops it.
+- **A table of texts taken in says "older" for a text that changed since the table was made**, in the project file as in the entries file.
+- **An entry that accepts a difference of the cross-checks keeps it when the window's language is switched.**
+
 ### The model and its editors in German and English (texts/model)
 In a project that says in which language its texts are written, the model view speaks the window's language ([decision 0424](docs/decisions-log/0424-the-model-view-shows-and-edits-every-text-in-the-windows-language-and-a-labels-word-is-one-rule-for-the-window-and-the-store.md)).
 - **The parts column, the properties card, the HUD, the context menu, the label over the model and the model's dialogs show every name, note, reason, purpose and source in the window's language.** A text without one there stands in the other language, greyed with its tag ("DE"); one a script wrote and no person read carries "†". The project's name in the toolbar and the window's title, a saved picture's caption and an assembly's path in the card follow too.
