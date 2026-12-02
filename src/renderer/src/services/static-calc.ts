@@ -71,6 +71,31 @@ export function rateMember(uMax: number, deflectionPerSpan: number, gammaM: numb
 }
 
 /**
+ * A utilisation in whole per cent as a person reads it beside its rating (decision 0401): rounded, but never across a limit
+ * of rateMember: below the warning limit 1/γ_M at most the whole per cent under it (wood warns from 77 %: an ok reads at most
+ * 76 %), from there below 100 % at least that and at most 99 %, from 100 % at least 100. "Warning: max. 100 %" at 99.5 %
+ * read as broken beside a rating that says it is not.
+ */
+export function shownPercent(u: number, gammaM: number): number {
+  const p = Math.round(u * 100)
+  if (!(u < 1)) return Math.max(100, p)
+  const warnFrom = Math.ceil(100 / gammaM - 1e-9)
+  return u >= 1 / gammaM ? Math.min(99, Math.max(warnFrom, p)) : Math.min(warnFrom - 1, p)
+}
+
+/**
+ * How many decimals a sag and its allowed value are shown with (decision 0401): `digits`, and more, up to four, while a
+ * sag over its limit would read as no more than it ("Sag 4 mm (allowed 4)" as a warning reads 4.001 and 4). A sag within
+ * its limit never reads over it: rounding keeps the order.
+ */
+export function sagDigits(deflectionMm: number, allowableMm: number, digits = 1): number {
+  let d = digits
+  const at = (v: number, k: number): number => Math.round(v * 10 ** k)
+  while (d < 4 && deflectionMm > allowableMm && at(deflectionMm, d) <= at(allowableMm, d)) d++
+  return d
+}
+
+/**
  * A standing part as a column (decision 0400): the axial force N and the bending moment M in its plane that act together in
  * its unbraced stretch (N, N·mm), its width in that plane La, its thickness t and the thickness it buckles with tb (mm),
  * the stretch's length (mm); its strengths in compression and bending along its height under permanent load (N/mm²); the

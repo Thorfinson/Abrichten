@@ -2,6 +2,7 @@ import type { Project, Unit } from '../types/furniture'
 import type { StaticSimulation } from '../services/static-sim'
 import { notCheckedText, pieceName } from '../services/contactText'
 import { problemPlaces } from './staticLevels'
+import { shownPercent } from '../services/static-calc'
 import { overlapDepth, projectCollisionUnknowns, projectCollisions } from './collision'
 import { isCutoutProblem, isCutoutUnknown, roomReport } from './roomChecks'
 import { cutoutCheckText, roomFindingText } from './roomText'
@@ -319,16 +320,16 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       const severity: Severity = p.kind === 'critical' || p.kind === 'unsupported' || p.kind === 'pathBroken' ? 'critical'
         : p.kind === 'jointAir' || p.kind === 'contact' ? 'warning' : p.kind === 'notChecked' ? 'notChecked' : 'unknown'
       const word = t(`sim.level.place.${p.kind}`)
-      const more = p.kind === 'critical' && r ? ` · ${t('findings.text.utilisation', { u: Math.round(r.uMax * 100) })}`
+      const more = p.kind === 'critical' && r ? ` · ${t('findings.text.utilisation', { u: shownPercent(r.uMax, r.gammaM) })}`
         : p.kind === 'notChecked' && r ? ` · ${notCheckedText(r, t)}` : ''
       // a result the statics itself doubts (BoardStatic.unsure) keeps its severity and says the doubt beside it
       const certainty: Certainty = p.kind === 'notChecked' ? 'open' : p.kind === 'unsure' || r?.unsure?.length ? 'unsure' : 'decided'
-      add({ key: `statics:${p.id}`, kind: 'statics', severity, certainty, partIds: [p.id], text: `${w.part(p.id)}: ${word}${more}`, ...(p.kind === 'critical' && r ? { value: Math.round(r.uMax * 100) } : {}), detail: { view: 'statics', boardId: p.id } })
+      add({ key: `statics:${p.id}`, kind: 'statics', severity, certainty, partIds: [p.id], text: `${w.part(p.id)}: ${word}${more}`, ...(p.kind === 'critical' && r ? { value: shownPercent(r.uMax, r.gammaM) } : {}), detail: { view: 'statics', boardId: p.id } })
     }
     for (const r of sim.results.values()) {
       if (r.status !== 'warning' || placed.has(r.boardId)) continue
       add({ key: `statics:${r.boardId}`, kind: 'statics', severity: 'warning', certainty: r.unsure?.length ? 'unsure' : 'decided', partIds: [r.boardId],
-        text: `${w.part(r.boardId)}: ${t('findings.text.warningRated', { u: Math.round(r.uMax * 100) })}`, value: Math.round(r.uMax * 100), detail: { view: 'statics', boardId: r.boardId } })
+        text: `${w.part(r.boardId)}: ${t('findings.text.warningRated', { u: shownPercent(r.uMax, r.gammaM) })}`, value: shownPercent(r.uMax, r.gammaM), detail: { view: 'statics', boardId: r.boardId } })
     }
     // parts that carry nothing (decision 0220): what lies on one, for the record or — carried by nothing else — beside its
     // "unsupported"; and the guess where an unmarked facing is counted as a support
