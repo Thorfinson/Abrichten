@@ -53,11 +53,13 @@ export function crossCheckFindings(report: CrossCheckReport, project: Pick<Proje
       continue
     }
     for (const d of c.differences) {
-      const ids = [...(byTitle.get(d.part) ?? [])]
-      // the key names the part by its id where the difference names one part (a title changes with a rename and with the
-      // language), and never the difference's place in the check's list; two of one check about the same part get a
-      // count (utils/findings)
-      out.push({ key: `${c.id}:${d.what}:${ids.length === 1 ? ids[0] : d.part}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
+      // the part it is about by its id, from the cross-check (CrossDifference.partId), else found by its title
+      const ids = d.partId ? [d.partId] : [...(byTitle.get(d.part) ?? [])]
+      // the key names what differs by the cross-check's own key, which no language changes (CrossDifference.key: a part's
+      // id, a group's or a line's key, decision 0425), else by the part's id where the title names one part, and never
+      // the difference's place in the check's list; two of one check about the same thing get a count (utils/findings)
+      const what = d.key ?? (ids.length === 1 ? ids[0] : d.part)
+      out.push({ key: `${c.id}:${d.what}:${what}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
     }
   }
   return out
