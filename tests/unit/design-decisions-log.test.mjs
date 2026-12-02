@@ -39,8 +39,8 @@ const board = (id, name, [x, y, z], [w, h, d], partNo) => ({
   id, name, width: w, height: h, depth: d, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex', color: '#d2b48c', role: 'carcass', partNo
 })
 /** Musterregal: two sides and a shelf */
-const shelf = () => validateProject({
-  id: 'musterregal', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+const shelf = (extra = {}) => validateProject({
+  id: 'musterregal', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z', ...extra,
   assemblies: [{ id: 'regal', name: 'Regal', visible: true, joints: [], boards: [
     board('sl', 'Seite links', [0, 0, 0], [18, 700, 300], 1),
     board('sr', 'Seite rechts', [582, 0, 0], [18, 700, 300], 2),
@@ -372,4 +372,78 @@ test('without an entries file, or with one that has problems, the log is not wri
   assert.ok(manifest.notes.includes(`decisionsLog: not written (${NAME} beside the project cannot be used (invalid))`), manifest.notes.join('; '))
   assert.ok(!(await readdir(out)).includes('decisions-log.md'))
   assert.deepEqual(again.removed, ['decisions-log.md'])
+})
+
+// ── in two languages (spec 13, decision 0423) ───────────────────────────────────
+
+/** The five entries in a project whose texts are German, with E1's texts and the reason E2 was superseded translated into
+ *  English by a script; E1's wording and source are quotes: their translations stand beside them */
+function translated(project) {
+  const script = { project, at: '2026-03-06', agent: 'ai', via: 'script' }
+  let design = model.applyDesignAction(entries(project), 'translateEntry', ['E1', 'en', {
+    statement: 'Sides of 18 mm multiplex', 'variants[0].text': 'Sides of chipboard', 'variants[0].reason': 'Edges visible',
+    wording: 'Both sides of multiplex,\nvisibly *oiled*.', 'provenance.source': 'Workshop talk'
+  }], script).design
+  design = model.applyDesignAction(design, 'translateEntry', ['E2', 'en', { 'history[1].reason': 'recalculated' }], script).design
+  return design
+}
+
+test('the log is built in the language chosen: every text in it, tagged where it has none, "†" where no person read it, the wording as said with its translation', () => {
+  const project = shelf({ textLanguage: 'de' })
+  const design = translated(project)
+  const log = decisionsLogMarkdown(design, words(project, en, 'en'), { provenance: true, name: NAME })
+  // the page says in which language its texts are, and what it prints otherwise
+  assert.match(log, /The texts are in English\. Only in the other language, and so with its tag \(\[DE\], \[EN\]\): 5 texts\. Translated by a script or the assistant and not read by a person \(†\): 6 texts\./)
+  const block = (id) => { const end = log.indexOf(`## E${Number(id.slice(1)) + 1} `); return log.slice(log.indexOf(`## ${id} `), end < 0 ? undefined : end) }
+  assert.match(block('E1'), /^## E1 · Decision · decided\n\n\*\*Sides of 18 mm multiplex†\*\*\n/)
+  // the door line says what was translated and not read; the door itself has not moved
+  assert.match(block('E1'), /\n- Entered in the window; translated by a script, not read by a person\n/)
+  assert.match(block('E1'), /- Considered: Sides of chipboard† \(rejected; Reason: Edges visible†\)/)
+  // a quote stays as said, its translation beside it
+  assert.match(block('E1'), /Source: Werkstattgespräch \(translation: Workshop talk†\)/)
+  assert.match(block('E1'), /Wording:\n\n> Beide Seiten aus Multiplex,\n> sichtbar \\\*geölt\\\*\.\n\nTranslation of the wording:\n\n> Both sides of multiplex,\n> visibly \\\*oiled\\\*\.†\n/)
+  // the reason of a status, translated; a text with none in English stands in German with its tag
+  assert.match(block('E2'), /~~Fachboden 16 mm \\\[DE\\\]~~\n\n- Superseded by E3 \(Reason: recalculated†\)/)
+  assert.match(block('E3'), /\*\*Fachboden 19 mm \\\[DE\\\]\*\*/)
+
+  // in German the German texts, nothing marked, and the wording without a translation: it was said in German
+  const de1 = decisionsLogMarkdown(design, words(project), { provenance: true, name: NAME })
+  assert.match(de1, /Die Texte stehen auf Deutsch\.\n\n## E1 /)
+  assert.match(de1, /\*\*Seiten aus 18 mm Multiplex\*\*\n\n/)
+  assert.doesNotMatch(de1, /Workshop talk|Both sides|Übersetzung des Wortlauts|\[EN\]/)
+  assert.match(de1, /\n- Im Fenster eingetragen\n/)
+
+  // a person confirms E1's translations in the window: no "†", and the door line says no more than the door
+  const read = model.applyDesignAction(design, 'confirmTranslation', ['E1', 'en'], { project, at: '2026-03-07', agent: 'person', by: 'Planerin', via: 'window' }).design
+  const readLog = decisionsLogMarkdown(read, words(project, en, 'en'), { provenance: true, name: NAME })
+  assert.match(readLog, /\*\*Sides of 18 mm multiplex\*\*\n\n/)
+  assert.match(readLog, /\n- Entered in the window\n/)
+  assert.match(readLog, /Translated by a script or the assistant and not read by a person \(†\): 1 texts\./, 'E2\'s reason is still a script\'s')
+
+  // a project that states no language for its texts: the page as before, every text as written, no line about languages
+  const bare = shelf()
+  assert.equal(decisionsLogMarkdown(entries(bare), words(bare, en, 'en'), { provenance: true, name: NAME }).includes('The texts are in'), false)
+})
+
+test('without provenance the translations stay, with their marks, but those of the texts left out go with them', () => {
+  const project = shelf({ textLanguage: 'de' })
+  const design = translated(project)
+  const bare = model.withoutProvenance(design)
+  assert.deepEqual(Object.keys(bare.entries[0].translations.en).sort(), ['statement', 'variants[0].reason', 'variants[0].text'])
+  assert.equal(bare.entries[0].translations.en.statement.unread, 'script', 'still not read by a person')
+  assert.deepEqual(bare.entries[1].translations, design.entries[1].translations, 'the reason of a status is no provenance')
+  // nothing of the left-out texts is published, in either language; the file reads as valid
+  const text = JSON.stringify(bare)
+  for (const left of ['Workshop talk', 'Both sides', 'Werkstattgespräch', 'geölt', 'oiled']) assert.ok(!text.includes(left), `without provenance the entries still hold ${left}`)
+  assert.deepEqual(model.readDesign(JSON.parse(text)).problems, [])
+  // a language left with nothing goes; one this build does not know stays as it is
+  const quotesOnly = { ...design, entries: [{ ...design.entries[0], translations: { en: { wording: design.entries[0].translations.en.wording }, fr: { statement: { text: 'x', of: '' } } } }] }
+  assert.deepEqual(model.withoutProvenance(quotesOnly).entries[0].translations, { fr: { statement: { text: 'x', of: '' } } })
+  // done twice it is the same, and what an entry says and its door are as before
+  assert.deepEqual(model.withoutProvenance(bare), bare)
+  assert.deepEqual(bare.entries.map((e) => model.entryDoor(e)), design.entries.map((e) => model.entryDoor(e)))
+  // the English page without provenance: the translations of what is kept, nothing of what is left out
+  const log = decisionsLogMarkdown(design, words(project, en, 'en'), { provenance: false, name: NAME })
+  assert.match(log, /\*\*Sides of 18 mm multiplex†\*\*/)
+  assert.doesNotMatch(log, /Workshop talk|Both sides|Translation of the wording/)
 })

@@ -78,8 +78,9 @@ test('an entry without attachments stands as it did before the field was there: 
   const text = designFileContent(design)
   assert.doesNotMatch(text, /attachments/)
   assert.deepEqual(readDesign(JSON.parse(text)).design, design)
-  // the actions of before are all still there, in their order, and the two new ones among them
-  assert.deepEqual(Object.keys(DESIGN_ACTIONS), ['addEntry', 'updateEntry', 'setStatus', 'supersede', 'link', 'unlink', 'relate', 'unrelate', 'attach', 'detach', 'confirm', 'confirmInWindow', 'markToCheck', 'addBundle', 'releaseBundle'])
+  // the actions of before are all still there, in their order, and the two new ones among them; the actions on the
+  // texts in the other language came after (decision 0423)
+  assert.deepEqual(Object.keys(DESIGN_ACTIONS).slice(0, 15), ['addEntry', 'updateEntry', 'setStatus', 'supersede', 'link', 'unlink', 'relate', 'unrelate', 'attach', 'detach', 'confirm', 'confirmInWindow', 'markToCheck', 'addBundle', 'releaseBundle'])
   assert.deepEqual([DESIGN_ACTIONS.attach, DESIGN_ACTIONS.detach], [['entry', 'obj'], ['entry', 'str']])
 })
 

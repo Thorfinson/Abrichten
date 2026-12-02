@@ -1,10 +1,12 @@
 import { decidedRecord, designReport, inModelRecord, type EntryReport } from './designChecks'
-import { checkText, doorText, fieldWord, linkTitle, reasonText, viaWord, webSourceLine, type DesignWords } from './designText'
-import { withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
+import { checkText, doorLineText, fieldWord, linkTitle, reasonText, viaWord, webSourceLine, type DesignWords } from './designText'
+import { textLanguageOf, withoutProvenance, type DesignFile, type DesignStamp } from './designModel'
 import { modelIndex, partTitleOf } from './designRefs'
 import { findingKeyParts, findingKindOfKey } from '../utils/findings'
 import { attachmentFileName } from '../../../shared/bundle'
 import { typeWord } from './attachmentText'
+import { entryPrint, holderLangs, quoteIn, quotePrint } from './entryTexts'
+import { printText, UNREAD_MARK, type Lang } from '../utils/texts'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
@@ -22,6 +24,12 @@ import { typeWord } from './attachmentText'
  * without the findings of the checks (they depend on what was worked out, and for which payload): a pointer at a
  * finding is named from its key alone, by the kind of check in the words of the list of findings and the parts the key
  * names, with the key at the end; and whether that finding changed or is gone is said in the window's lists, not here.
+ *
+ * The page is in one language, the words' (decision 0423): every text of an entry — statement, reason, variants, the
+ * reason of a status, a mark "to check" — in that language as a print says it (utils/texts printText): where it has
+ * none, the other language's with its tag ("[EN]"); where a script or the assistant wrote it and no person read it, with
+ * "†"; and the door line says so. A quote — the wording, the source, a page's title and passage — stands as said, with
+ * its translation into the page's language beside it where it was said in the other.
  */
 
 export interface DecisionsLogOptions {
@@ -58,23 +66,47 @@ function findingText(key: string, w: DesignWords): string {
   return `${md(w.t('design.log.findingOf', { kind: word, parts: parts.map((id) => partTitleOf(w.index, id)).join(', ') }))} (${code})`
 }
 
+/** What the page prints otherwise than in its language as it is: texts only in the other language (with their tag) and
+ *  texts a script or the assistant translated and no person read (with "†"); counted as the page is built */
+interface Tally { other: number; unread: number }
+
 /** One entry: its heading, its statement, what is recorded about it as a list, and its wording as a quote */
-function entryBlocks(r: EntryReport, w: DesignWords): string[] {
+function entryBlocks(r: EntryReport, w: DesignWords, tally: Tally): string[] {
   const t = w.t
   const e = r.entry
   const items: string[] = []
   const item = (label: string, text: string): void => { if (text) items.push(`- ${label}: ${text}`) }
+  // every text in the page's language as a print says it; a quote as said, with its translation beside it
+  const tl = textLanguageOf(w.index.project)
+  const text = (path: string): string => {
+    const s = entryPrint(e, path, w.lang, tl)
+    if (/ \[(DE|EN)\]$/.test(s)) tally.other++
+    if (s.includes(UNREAD_MARK)) tally.unread++
+    return s
+  }
+  const translationOf = (path: string): ReturnType<typeof quoteIn>['translation'] => {
+    const tr = quoteIn(e, path, w.lang, tl).translation
+    if (tr?.unread) tally.unread++
+    return tr
+  }
+  const quote = (path: string): string => {
+    translationOf(path)
+    return quotePrint(e, path, w.lang, tl, t('texts.entries.quoteTranslation'))
+  }
 
   if (r.superseded) {
     // what replaced it comes first: nobody reads the entry as valid
-    const record = [...(e.history ?? [])].reverse().find((h) => h.status === 'superseded')
+    const at = (e.history ?? []).map((h, i) => [h, i] as const).reverse().find(([h]) => h.status === 'superseded')
+    const record = at?.[0]
+    const reason = at && record?.reason ? text(`history[${at[1]}].reason`) : ''
     items.push(`- ${[
       r.supersededBy.length ? t('design.log.supersededBy', { ids: r.supersededBy.map(md).join(', ') }) : t('design.log.supersededByNone'),
-      record?.reason ? `(${t('design.panel.reason', { reason: md(record.reason) })})` : ''
+      reason ? `(${t('design.panel.reason', { reason: md(reason) })})` : ''
     ].filter(Boolean).join(' ')} – ${t('design.log.notValid')}`)
     item(t('design.log.superseded'), whoText(record, w))
   }
-  if (e.reason?.trim()) items.push(`- ${t('design.panel.reason', { reason: md(e.reason) })}`)
+  const reason = text('reason')
+  if (reason.trim()) items.push(`- ${t('design.panel.reason', { reason: md(reason) })}`)
   // who decided: the record that set it to decided, else who wrote it, by name and kind only (when and through which door
   // it was written is not when or how it was decided); never who put it into the model, which is a line of its own
   // (decision 0245)
@@ -88,11 +120,12 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   if (p) {
     item(t('design.log.entered'), [
       whoText(p, w),
-      [p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: md(p.source) }) : '', p.version ? md(p.version) : ''].filter(Boolean).join(', ')
+      [p.sourceKind ? t(`design.sourceKind.${p.sourceKind}`) : '', p.source ? t('design.panel.source', { source: md(quote('provenance.source')) }) : '', p.version ? md(p.version) : ''].filter(Boolean).join(', ')
     ].filter(Boolean).join('; '))
   }
-  // through which door it came, as it stands: never left blank, so "not known" does not read as "window"
-  if (!r.superseded) items.push(`- ${doorText(r.door, e, t)}`)
+  // through which door it came, as it stands: never left blank, so "not known" does not read as "window"; and texts a
+  // script or the assistant translated that no person has read
+  if (!r.superseded) items.push(`- ${doorLineText(r.door, e, w)}`)
   if (e.date) items.push(`- ${t('design.panel.date', { date: e.date })}`)
   if (e.known) items.push(`- ${t('design.panel.known', { known: t(`design.known.${e.known}`) })}`)
   item(t('design.panel.points'), r.links.map((l) => (l.link.kind === 'finding' ? findingText(l.link.id, w) : md(linkTitle(l.link, w))) + (l.link.field ? ` (${fieldWord(l.link.field, t)})` : '')).join('; '))
@@ -100,26 +133,46 @@ function entryBlocks(r: EntryReport, w: DesignWords): string[] {
   item(t('design.attachment.label'), (e.attachments ?? []).map((a) => `${md(a.name ?? typeWord(a.type))} (${typeWord(a.type)}, attachments/${attachmentFileName(a.hash, a.type)})`).join('; '))
   // the result from the web it rests on: where it was read and when, and the passage, on one line each
   if (e.web) {
-    item(t('design.web.label'), md(webSourceLine(e.web, t)))
-    if (e.web.passage?.trim()) item(t('design.web.passage'), md(e.web.passage))
+    const title = translationOf('web.title')
+    item(t('design.web.label'), md(webSourceLine(e.web, t) + (title ? ` (${t('texts.entries.quoteTranslation')}: ${title.text}${title.unread ? UNREAD_MARK : ''})` : '')))
+    if (e.web.passage?.trim()) item(t('design.web.passage'), md(quote('web.passage')))
   }
-  item(t('design.panel.variants'), (e.variants ?? []).map((v) =>
-    `${md(v.text)} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(v.reason) })}` : ''})`).join('; '))
+  item(t('design.panel.variants'), (e.variants ?? []).map((v, i) =>
+    `${md(text(`variants[${i}].text`))} (${t(v.rejected ? 'design.panel.rejected' : 'design.panel.considered')}${v.reason ? `; ${t('design.panel.reason', { reason: md(text(`variants[${i}].reason`)) })}` : ''})`).join('; '))
   const relations = e.relations ?? []
   item(t('design.log.supersedes'), relations.filter((x) => x.kind === 'supersedes').map((x) => md(x.to)).join(', '))
   item(t('design.panel.relations'), relations.filter((x) => x.kind !== 'supersedes').map((x) => `${t(`design.relation.${x.kind}`)} ${md(x.to)}`).join('; '))
   if (e.check) item(t('design.check.label'), md(checkText(e.check, w)))
   item(t('design.panel.groups'), (e.groups ?? []).map((g) => t(`design.group.${g}`)).join(', '))
-  // the same marks as the window: what is not OK yet, in its four kinds (never for a superseded entry: it is not used)
+  // the same marks as the window: what is not OK yet, in its four kinds (never for a superseded entry: it is not used);
+  // a mark "to check" is the entry's text, printed by the same rule (and counted with the others)
+  if (r.reasons.some((x) => x.code === 'marked')) text('toCheck')
   item(t('design.log.notOk'), r.reasons.map((x) => `${t(`design.notOk.${x.kind}`)}: ${md(reasonText(x, w))}`).join('; '))
 
   const head = `## ${md(e.id)} · ${t(`design.kind.${e.kind}`)} · ${t(`design.status.${e.status}`)}${r.superseded ? ` – ${t('design.log.notValid')}` : ''}`
-  const blocks = [head, r.superseded ? `~~${md(e.statement)}~~` : `**${md(e.statement)}**`]
+  const statement = md(text('statement'))
+  const blocks = [head, r.superseded ? `~~${statement}~~` : `**${statement}**`]
   if (items.length) blocks.push(items.join('\n'))
+  const quoted = (s: string): string => s.trim().split(/\r?\n/).map((line) => (line.trim() ? `> ${md(line)}` : '>')).join('\n')
   if (e.wording?.trim()) {
-    blocks.push(`${t('design.panel.wording')}:`, e.wording.trim().split(/\r?\n/).map((line) => (line.trim() ? `> ${md(line)}` : '>')).join('\n'))
+    // the person's words as said; said in the other language, their translation beside them
+    blocks.push(`${t('design.panel.wording')}:`, quoted(e.wording))
+    const translation = translationOf('wording')
+    if (translation) blocks.push(`${t('texts.entries.log.wordingTranslation')}:`, quoted(`${translation.text.trimEnd()}${translation.unread ? UNREAD_MARK : ''}`))
   }
   return blocks
+}
+
+/**
+ * The line that says in which language the page's texts are and what it prints otherwise (decision 0423): the count of
+ * texts only in the other language, with their tag, and of those translated by a script or the assistant and read by
+ * no person, with "†". Empty where no entry states the language of its texts: then every text reads as written.
+ */
+function languageLine(design: DesignFile, w: DesignWords, tally: Tally): string {
+  const tl = textLanguageOf(w.index.project)
+  if (![...design.entries, ...(design.bundles ?? [])].some((h) => holderLangs(h, tl))) return ''
+  return [w.t('texts.entries.log.language', { language: w.t(`texts.entries.lang.${w.lang as Lang}`) }),
+    tally.other ? w.t('texts.entries.log.other', { count: tally.other }) : '', tally.unread ? w.t('texts.entries.log.unread', { count: tally.unread, mark: UNREAD_MARK }) : ''].filter(Boolean).join(' ')
 }
 
 /** The decisions log of these entries against the model `given` reads (the parts' labels), as Markdown */
@@ -128,15 +181,25 @@ export function decisionsLogMarkdown(design: DesignFile, given: DesignWords, o: 
   // the model alone, whatever findings the caller's words came with: the page is the same from every caller
   const w: DesignWords = { ...given, index: modelIndex(given.index.project) }
   // without provenance: the same page, of the entries without it — one rule of what is left out
-  const report = designReport(o.provenance ? design : withoutProvenance(design), w.index.project)
+  const shown = o.provenance ? design : withoutProvenance(design)
+  const report = designReport(shown, w.index.project)
   const superseded = report.entries.filter((r) => r.superseded).length
+  const tally: Tally = { other: 0, unread: 0 }
+  const body = report.entries.flatMap((r) => entryBlocks(r, w, tally))
+  // the project's name, a text of the project file, by the same rule
+  const project = w.index.project
+  const name = printText('project', project, 'name', w.lang, textLanguageOf(project))
+  if (/ \[(DE|EN)\]$/.test(name)) tally.other++
+  if (name.includes(UNREAD_MARK)) tally.unread++
   const intro = [
     t('design.log.intro', { name: md(o.name) }),
     t('design.log.counts', { total: report.entries.length, superseded }),
-    ...(o.provenance ? [] : [t('design.log.withoutProvenance')])
-  ].join(' ')
-  const blocks = [`# ${t('design.log.title', { project: md(w.index.project.name) })}`, intro]
+    ...(o.provenance ? [] : [t('design.log.withoutProvenance')]),
+    // the texts' language, and what the page prints otherwise: said only where the entries state a language
+    languageLine(shown, w, tally)
+  ].filter(Boolean).join(' ')
+  const blocks = [`# ${t('design.log.title', { project: md(name) })}`, intro]
   if (!report.entries.length) blocks.push(t('design.log.none'))
-  for (const r of report.entries) blocks.push(...entryBlocks(r, w))
+  blocks.push(...body)
   return `${blocks.join('\n\n')}\n`
 }

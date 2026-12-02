@@ -5,6 +5,8 @@ import { atStepText, checkText, reasonText, whyText, type DesignWords } from './
 import { partTitleOf } from './designRefs'
 import { formatValue } from '../utils/units'
 import { designShown, type DesignStatus } from './useDesignStore'
+import { textLanguageOf } from './designModel'
+import { entryPrint } from './entryTexts'
 
 /*
  * What the design module hands to the outputs that list parts (spec 06 item 5, spec 09 part 4), in the outputs' own
@@ -36,11 +38,13 @@ function notOkLines(entries: EntryReport[], w: DesignWords): PartNote['notOk'] {
 /** Per part the module names: its check list and what is not OK yet (only parts it says something about) */
 export function partNotes(report: DesignReport, w: DesignWords): PartNotes {
   const out = new Map<string, PartNote>()
+  // an entry's statement in the words' language, as a print says it (decision 0423)
+  const tl = textLanguageOf(w.index.project)
   for (const [partId, all] of report.byPart) {
     const live = all.filter((r) => !r.superseded)
     const checks = live.filter((r) => r.entry.kind === 'requirement' && r.entry.check).flatMap((r) =>
       r.results.filter((p) => p.partId === partId).map((p) => ({
-        entry: r.entry.id, text: `${r.entry.id} ${r.entry.statement}`, result: p.result, resultText: resultWords(p, w)
+        entry: r.entry.id, text: `${r.entry.id} ${entryPrint(r.entry, 'statement', w.lang, tl)}`, result: p.result, resultText: resultWords(p, w)
       })))
     const notOk = notOkLines(live, w)
     if (checks.length || notOk.length) out.set(partId, { checks, notOk })
@@ -56,9 +60,10 @@ export function partNotes(report: DesignReport, w: DesignWords): PartNotes {
  */
 export function stepNoteLines(report: DesignReport, stepId: string, w: DesignWords): StepLine[] {
   const t = w.t
+  const tl = textLanguageOf(w.index.project)
   return (report.byStep.get(stepId) ?? []).filter((r) => !r.superseded).flatMap((r) => {
     const e = r.entry
-    const head = `${e.id} ${e.statement} (${t(`design.kind.${e.kind}`)}, ${t(`design.status.${e.status}`)})`
+    const head = `${e.id} ${entryPrint(e, 'statement', w.lang, tl)} (${t(`design.kind.${e.kind}`)}, ${t(`design.status.${e.status}`)})`
     const results = r.results.filter((p) => p.step === stepId).map((p) => stepLine('design', p.result === 'notMet' ? 'critical' : p.result === 'unknown' ? 'unknown' : undefined, undefined,
       `${e.check ? checkText(e.check, w) : ''}: ${resultAtStep(p, w)}`))
     const reasons = r.reasons.map((x) => stepLine('design', 'warning', t(`design.notOk.${x.kind}`), reasonText(x, w)))
