@@ -4827,6 +4827,7 @@
       "row": "Row {{row}}: {{did}}",
       "did": {
         "taken": "taken",
+        "older": "taken, but the text has changed since: the translation is older than it",
         "same": "the same in both languages",
         "unchanged": "already so",
         "skipped": "skipped: the text is written in this language already",

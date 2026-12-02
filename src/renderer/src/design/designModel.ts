@@ -1,7 +1,8 @@
 import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project, type Translations } from '../types/furniture'
 import {
-  checkTranslations, confirmTexts, isLang, isQuote, otherLang, ownerTextRows, sameText, setTextBase, textAt, textHash, textPattern, textSides,
-  translationOf, writeText, TEXT_LANGS, type Lang, type TextOwner, type TextWriter
+  checkTranslations, confirmTexts, isLang, isQuote, otherLang, ownerTextRows, sameText, setTextBase, takeTextRow, textAt, textHash, textPattern,
+  textSides, textTableRowProblem, translationOf, writeText, ENTRY_OWNERS, TEXT_LANGS, type Lang, type TextOwner, type TextTableDid, type TextTableRow,
+  type TextWriter
 } from '../utils/texts'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
 import { attachmentFileName, isAttachmentHash, isAttachmentType } from '../../../shared/bundle'
@@ -549,6 +550,7 @@ export function readDesignText(content: string): DesignReading {
 export function entryStanding(e: DesignEntry): string {
   const { via: _via, ...provenance } = e.provenance ?? {}
   return fingerprint({
+    // text-ok: what an entry says, in the fields as written: its fingerprint, which no translation moves (decision 0423)
     kind: e.kind, statement: e.statement, reason: e.reason, wording: e.wording, date: e.date, status: e.status, known: e.known,
     variants: e.variants, check: e.check, groups: e.groups, provenance,
     // a link to a finding with the finding as it was (its mark): which finding an entry accepts is part of what it
@@ -560,6 +562,7 @@ export function entryStanding(e: DesignEntry): string {
     // only where the entry names a file: an entry without one reads as it did before the field was there
     attachments: e.attachments?.length ? e.attachments.map((a) => [a.hash, a.type]) : undefined,
     // likewise: only where the entry rests on a result from the web
+    // text-ok: as above: the web source's quote in its fingerprint
     web: e.web ? [e.web.url, e.web.title ?? null, e.web.readAt ?? null, e.web.passage ?? null] : undefined
   })
 }
@@ -610,6 +613,7 @@ export const inForce = (e: Pick<DesignEntry, 'status'>): boolean => e.status ===
  * is now is the list's to say (utils/findingStates applyStates): only while the link's mark is the finding's.
  */
 export function acceptedFindings(e: DesignEntry): DesignLink[] {
+  // text-ok: whether a decision gives its reason, in the field as written: the same rule in both languages
   if (e.kind !== 'decision' || !inForce(e) || !e.reason?.trim()) return []
   return (e.links ?? []).filter((l) => l.kind === 'finding')
 }
@@ -669,10 +673,12 @@ export function withoutProvenance(design: DesignFile): DesignFile {
     for (const [k, v] of Object.entries(entry) as [keyof DesignEntry, unknown][]) {
       if (k === 'wording' || k === 'date' || k === 'attachments') continue
       if (k === 'provenance') {
+        // text-ok: the fields a copy without provenance leaves out (PROVENANCE_TEXTS takes their translations with them)
         const { source: _source, sourceKind: _sourceKind, version: _version, ...who } = v as DesignProvenance
         const bare = bareStamp(who)
         if (Object.keys(bare).length) next[k] = bare
       } else if (k === 'web') {
+        // text-ok: as above
         const { readAt: _readAt, passage: _passage, ...where } = v as DesignWebSource
         next[k] = where
       } else if (k === 'history') next[k] = (v as DesignHistoryRecord[]).map(bareStamp)
@@ -875,27 +881,20 @@ function personWroteTexts(before: DesignEntry, after: DesignEntry, tl: Lang | un
   return next
 }
 
-/** A row of a table of texts written outside the file (design section 6 of spec 13; the project file's takeTextTable is
- *  the store's): the text in the language `old` is in, the text as it is now, and where the row names one text, which */
-interface TableRow { old: string; new: string; oldLang?: Lang; kind?: 'entry' | 'bundle'; id?: string; path?: string }
-
-function tableRow(v: unknown, i: number): TableRow {
+/** A row of a table of texts written outside the file (design section 6 of spec 13): the one row rule of utils/texts
+ *  (textTableRowProblem), for the entries file's owners; refused with the field at fault */
+function tableRow(v: unknown, i: number): TextTableRow {
   const where = `row ${i + 1}`
-  if (!isObj(v)) throw new DesignRefusal('invalid', { where, field: '', value: show(v) })
-  const extra = Object.keys(v).filter((k) => !['old', 'new', 'oldLang', 'kind', 'id', 'path'].includes(k))
-  if (extra.length) throw new DesignRefusal('unknownField', { field: `${where}.${extra[0]}` })
-  for (const k of ['old', 'new']) if (!isText(v[k]) || !(v[k] as string).trim()) throw new DesignRefusal('invalid', { where, field: k, value: show(v[k]) })
-  if (v.oldLang !== undefined) langArg(v.oldLang, where)
-  const named = ['kind', 'id', 'path'].filter((k) => v[k] !== undefined)
-  if (named.length && named.length < 3) throw new DesignRefusal('invalid', { where, field: ['kind', 'id', 'path'].find((k) => v[k] === undefined)!, value: '' })
-  if (named.length && (!oneOf(['entry', 'bundle'], v.kind) || !isText(v.id) || !isText(v.path))) throw new DesignRefusal('invalid', { where, field: 'kind', value: show(v.kind) })
-  return v as unknown as TableRow
+  const problem = textTableRowProblem(v, ENTRY_OWNERS)
+  if (problem && problem.field && !['old', 'new', 'oldLang', 'kind', 'id', 'path'].includes(problem.field)) throw new DesignRefusal('unknownField', { field: `${where}.${problem.field}` })
+  if (problem) throw new DesignRefusal('invalid', { where, field: problem.field, value: show(isObj(v) ? v[problem.field] : v) })
+  return v as unknown as TextTableRow
 }
 
 /** What a row of a table did to one text: taken (in step with the text as it is), older (taken, but the text moved on
  *  since the table was made), same (reads the same in both languages), skipped (the row's language is the text's own),
  *  unchanged (the file had it so already), unstated (no language is stated for the text: nothing taken) */
-export interface TableTextResult { kind: 'entry' | 'bundle'; id: string; path: string; did: 'taken' | 'older' | 'same' | 'skipped' | 'unchanged' | 'unstated' }
+export interface TableTextResult { kind: 'entry' | 'bundle'; id: string; path: string; did: TextTableDid }
 export interface TableRowResult { row: number; texts: TableTextResult[]; notFound?: true }
 
 /** Unknown fields of an entry as the checker names them */
@@ -1188,6 +1187,7 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
       return now ? { ...l, seen: now } : l
     })
     const next: DesignEntry = { ...e, ...(links ? { links } : {}), checked: stamp(ctx) }
+    // text-ok: the action that takes the field away
     delete next.toCheck
     if (sameJson(next, e)) throw new DesignRefusal('noChange', { id: e.id })
     return { design: replaced(d, next) }
@@ -1212,6 +1212,7 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     const e = entryOf(d, id)
     if (!isText(reason) || !reason.trim()) throw new DesignRefusal('invalid', { where: e.id, field: 'toCheck', value: show(reason) })
     if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
+    // text-ok: the field the action writes, compared as written
     if (e.toCheck === reason) throw new DesignRefusal('noChange', { id: e.id })
     return { design: replaced(d, { ...e, toCheck: reason }) }
   },
@@ -1310,7 +1311,6 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     const tl = textLanguageOf(ctx.project)
     let next = d
     const did: TableRowResult[] = table.map((row, i) => {
-      const rowLang = row.oldLang ?? l
       // the texts it names: one by kind, id and path, or every text that reads as `new`
       const owners: TextTarget[] = [
         ...next.entries.map((owner): TextTarget => ({ kind: 'entry', owner })),
@@ -1323,16 +1323,10 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
       const texts = found.map(({ t, path }): TableTextResult => {
         const now = targetOf(next, t.kind === 'bundle' ? { bundle: t.owner.id } : t.owner.id)
         const at = { kind: t.kind, id: t.owner.id, path }
-        const sides = textSides(t.kind, now.owner, path, tl)
-        if (!sides) return { ...at, did: 'unstated' }
-        if (sides.base === rowLang) return { ...at, did: 'skipped' }
-        const writer = textWriterOf(ctx, textHash(row.new))
-        const owner = row.old === row.new
-          ? (textAt(now.owner, path).text ? sameText(t.kind, now.owner, path, writer, tl) : now.owner)
-          : writeText(t.kind, now.owner, path, rowLang, row.old, writer, tl)
-        if (sameJson(owner, now.owner)) return { ...at, did: 'unchanged' }
-        next = withTarget(next, now, owner)
-        return { ...at, did: row.old === row.new ? 'same' : textAt(owner, path).text === row.new ? 'taken' : 'older' }
+        // the one rule of a table's row (utils/texts takeTextRow), by who writes it (textWriterOf)
+        const taken = takeTextRow(t.kind, now.owner, path, row, l, textWriterOf(ctx).by, tl)
+        if (taken.owner !== now.owner) next = withTarget(next, now, taken.owner)
+        return { ...at, did: taken.did }
       })
       return { row: i + 1, texts }
     })

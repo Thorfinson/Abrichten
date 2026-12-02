@@ -609,6 +609,59 @@ export function sameText<T extends TextHolder & object>(kind: TextOwner, owner: 
   return sameRecord(sides.record, made) ? owner : withRecord(owner, sides.other, path, made)
 }
 
+// ── A table of texts written outside the file (design section 6 of spec 13) ─────────────────────────────────────
+
+/**
+ * One row of a table of texts: `old` is the text in the table's language (or `oldLang`), `new` the text as the file
+ * holds it now. Without `kind`, `id` and `path` the row is every text whose field reads exactly `new`; with them that
+ * one text (`id` not for the project). The one row rule for the project file (store/textActions withTextTable) and the
+ * entries file (design/designModel takeTextTable).
+ */
+export interface TextTableRow { old: string; new: string; oldLang?: Lang; kind?: TextOwner; id?: string; path?: string }
+
+const TABLE_ROW_FIELDS = new Set(['old', 'new', 'oldLang', 'kind', 'id', 'path'])
+
+/** Why a row of a table does not read, or null: the field at fault ('' for the row itself, or a field it does not
+ *  know). `kinds`: the owners of the file the table is for */
+export function textTableRowProblem(v: unknown, kinds: readonly TextOwner[]): { field: string } | null {
+  if (!isPlain(v)) return { field: '' }
+  const extra = Object.keys(v).find((k) => !TABLE_ROW_FIELDS.has(k))
+  if (extra) return { field: extra }
+  for (const k of ['old', 'new']) if (typeof v[k] !== 'string' || !(v[k] as string).trim()) return { field: k }
+  if (v.oldLang !== undefined && !isLang(v.oldLang)) return { field: 'oldLang' }
+  if (v.kind === undefined && v.id === undefined && v.path === undefined) return null
+  if (!(kinds as readonly unknown[]).includes(v.kind)) return { field: 'kind' }
+  if (typeof v.path !== 'string' || !textRule(v.kind as TextOwner, v.path)) return { field: 'path' }
+  return (v.kind === 'project' ? v.id === undefined : typeof v.id === 'string' && v.id !== '') ? null : { field: 'id' }
+}
+
+/** What a row did to one text: taken (in step with the text as it is), older (taken, but the field moved on since the
+ *  table was made against `new`), same (reads the same in both languages), skipped (the row's language is the text's
+ *  own), unchanged (the file had it so already), unstated (no language is stated for the text: nothing taken) */
+export type TextTableDid = 'taken' | 'older' | 'same' | 'skipped' | 'unchanged' | 'unstated'
+
+/**
+ * One text of an owner taken from a row, in the row's language (`oldLang`, else `lang`), as the other language of the
+ * text: made against `new` (its hash: one whose field moved on since lands as older); `old` equal to `new` says the text
+ * reads the same in both languages. `by`: a door's reads "not read by a person" with its door until a person reads it;
+ * a person's table is read. The one rule of a table's row, for both files.
+ */
+export function takeTextRow<T extends TextHolder & object>(kind: TextOwner, owner: T, path: string, row: TextTableRow, lang: Lang, by: 'person' | TextDoor, textLanguage: Lang | undefined): { owner: T; did: TextTableDid } {
+  const sides = textSides(kind, owner, path, textLanguage)
+  if (!sides) return { owner, did: 'unstated' }
+  if (sides.base === (row.oldLang ?? lang)) return { owner, did: 'skipped' }
+  // written as a door with `of` the hash of `new`, so a field that moved on since reads as older; a person's then read
+  const writer: TextWriter = { by: by === 'person' ? 'script' : by, of: textHash(row.new) }
+  const same = row.old === row.new
+  const field = textAt(owner, path).text
+  if (same && !field) return { owner, did: 'unchanged' }
+  let next = same ? sameText(kind, owner, path, writer, textLanguage) : writeText(kind, owner, path, row.oldLang ?? lang, row.old, writer, textLanguage)
+  const written = next.translations?.[sides.other]?.[path]
+  if (by === 'person' && written?.unread) { const { unread: _u, ...read } = written; next = withRecord(next, sides.other, path, read) }
+  if (next === owner || JSON.stringify(next) === JSON.stringify(owner)) return { owner, did: 'unchanged' }
+  return { owner: next, did: same ? 'same' : field === row.new ? 'taken' : 'older' }
+}
+
 /**
  * A person read a text in both languages and says they say the same (in the window only; the store refuses a script and
  * the assistant): each translation named (all, without paths) is in step with the field's text and read.
