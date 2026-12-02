@@ -43,8 +43,13 @@ export type CrossCheckId = 'parts' | 'sheets' | 'bars' | 'barParts' | 'cutOrders
 export interface CrossDifference {
   /** missing: in the first output, not in the second; extra: in the second, not in the first; size, count: both differ */
   what: 'missing' | 'extra' | 'size' | 'count'
-  /** The part by its label and name, or the group (material and thickness) */
+  /** The part by its label and name, or the group (material and thickness), in the report's language */
   part: string
+  /** What differs by a key no language changes (spec 13, decision 0425): the part's id, or the key of the group or the
+   *  line (the order list's); what a finding's mark is made from. Missing in a difference made by hand (an older test) */
+  key?: string
+  /** The part that differs, by its id, where the difference is a part's */
+  partId?: string
   /** The first output's value, and the second's */
   expected?: string
   found?: string
@@ -140,7 +145,7 @@ function multiset(a: string[], b: string[]): CrossDifference[] {
  *  the order of the parts (`order`): the same differences in the same order in both languages */
 function multisetIds(a: string[], b: string[], name: (id: string) => string, order: Map<string, number>): CrossDifference[] {
   const rank = (id: string): number => order.get(id) ?? Number.MAX_SAFE_INTEGER
-  return multiset(a, b).sort((p, q) => rank(p.part) - rank(q.part) || p.part.localeCompare(q.part)).map((d) => ({ ...d, part: name(d.part) }))
+  return multiset(a, b).sort((p, q) => rank(p.part) - rank(q.part) || p.part.localeCompare(q.part)).map((d) => ({ ...d, part: name(d.part), key: d.part, partId: d.part }))
 }
 
 /** One entity of a DXF: its type, layer and group codes */
@@ -257,17 +262,17 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const row = rowOf.get(b.id)
     const n = nested.get(b.id)
     const title = titleOf(b)
-    if (row && !n) { parts.push({ what: 'missing', part: title, expected: sizeText(row.length, row.width, row.thickness) }); continue }
-    if (!row && isSawn(b) && n) { parts.push({ what: 'extra', part: title }); continue }
-    if (!row && n && n.kind !== 'left') { parts.push({ what: 'extra', part: title }); continue }
-    if (row && n?.kind === 'left' && n.reason === 'notSawn') { parts.push({ what: 'missing', part: title, expected: sizeText(row.length, row.width, row.thickness), found: n.reason }); continue }
+    if (row && !n) { parts.push({ what: 'missing', part: title, key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness) }); continue }
+    if (!row && isSawn(b) && n) { parts.push({ what: 'extra', part: title, key: b.id, partId: b.id }); continue }
+    if (!row && n && n.kind !== 'left') { parts.push({ what: 'extra', part: title, key: b.id, partId: b.id }); continue }
+    if (row && n?.kind === 'left' && n.reason === 'notSawn') { parts.push({ what: 'missing', part: title, key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness), found: n.reason }); continue }
     if (row && n?.kind === 'sheet') {
       if (!sameFace(n.face, face(row.length, row.width)) || Math.abs(n.thickness - row.thickness) > 0.05) {
-        parts.push({ what: 'size', part: title, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(n.face[0], n.face[1], n.thickness) })
+        parts.push({ what: 'size', part: title, key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(n.face[0], n.face[1], n.thickness) })
       }
     }
   }
-  for (const id of nested.keys()) if (!byId.has(id)) parts.push({ what: 'extra', part: id })
+  for (const id of nested.keys()) if (!byId.has(id)) parts.push({ what: 'extra', part: id, key: id, partId: id })
   add('parts', list.rawRows.length, parts)
 
   // ── the sheet layout and the order list: the sheets per material and thickness, and the parts that fit on none ──
@@ -278,13 +283,13 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const key = `${g.fromStock ? 'stock:' : ''}sheet:${g.materialId}:${g.thickness}`
     const line = lineOf.get(key)
     const part = `${materialOf(g.materialId)} ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
-    if (!line) { sheets.push({ what: 'missing', part, expected: String(g.sheets.length) }); continue }
+    if (!line) { sheets.push({ what: 'missing', part, key, expected: String(g.sheets.length) }); continue }
     // a line with stock on hand set against it orders the rest: what the plan takes is its need (decision 0203)
-    if ((line.need ?? line.qty) !== g.sheets.length) sheets.push({ what: 'count', part, expected: String(g.sheets.length), found: String(line.need ?? line.qty) })
-    if ((line.notCounted ?? 0) !== g.unplacedCount) sheets.push({ what: 'count', part: `${part} · ${t('crossCheck.unplaced')}`, expected: String(g.unplacedCount), found: String(line.notCounted ?? 0) })
+    if ((line.need ?? line.qty) !== g.sheets.length) sheets.push({ what: 'count', part, key, expected: String(g.sheets.length), found: String(line.need ?? line.qty) })
+    if ((line.notCounted ?? 0) !== g.unplacedCount) sheets.push({ what: 'count', part: `${part} · ${t('crossCheck.unplaced')}`, key: `${key}:unplaced`, expected: String(g.unplacedCount), found: String(line.notCounted ?? 0) })
   }
   const sheetGroups = new Set((nest?.groups ?? []).map((g) => `${g.fromStock ? 'stock:' : ''}sheet:${g.materialId}:${g.thickness}`))
-  for (const l of ordered.lines) if (l.unit.kind === 'sheet' && !sheetGroups.has(l.key)) sheets.push({ what: 'extra', part: `${l.name} ${l.unit.thicknessMm} mm` })
+  for (const l of ordered.lines) if (l.unit.kind === 'sheet' && !sheetGroups.has(l.key)) sheets.push({ what: 'extra', part: `${l.name} ${l.unit.thicknessMm} mm`, key: l.key })
   add('sheets', nest?.groups.length ?? 0, sheets)
 
   // ── the bar plan and the order list: the bars per material and section ──
@@ -295,11 +300,11 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     barKeys.add(key)
     const line = lineOf.get(key)
     const part = `${materialOf(g.materialId)} ${g.width} × ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
-    if (!line) { bars.push({ what: 'missing', part, expected: String(g.bars.length) }); continue }
-    if ((line.need ?? line.qty) !== g.bars.length) bars.push({ what: 'count', part, expected: String(g.bars.length), found: String(line.need ?? line.qty) })
-    if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
+    if (!line) { bars.push({ what: 'missing', part, key, expected: String(g.bars.length) }); continue }
+    if ((line.need ?? line.qty) !== g.bars.length) bars.push({ what: 'count', part, key, expected: String(g.bars.length), found: String(line.need ?? line.qty) })
+    if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, key: `${key}:tooLong`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
   }
-  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm` })
+  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm`, key: l.key })
   add('bars', barGroups.length, bars)
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──
@@ -318,7 +323,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const line = orderedParts.find((l) => l.partIds?.includes(b.id))
     if (!row || !line || line.unit.kind !== 'cut') continue
     if (!sameFace(face(line.unit.lengthMm, line.unit.widthMm), face(row.length, row.width)) || Math.abs(line.unit.thicknessMm - row.thickness) > 0.05) {
-      cutOrders.push({ what: 'size', part: titleOf(b), expected: sizeText(row.length, row.width, row.thickness), found: sizeText(line.unit.lengthMm, line.unit.widthMm, line.unit.thicknessMm) })
+      cutOrders.push({ what: 'size', part: titleOf(b), key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(line.unit.lengthMm, line.unit.widthMm, line.unit.thicknessMm) })
     }
   }
   add('cutOrders', notNested.length, cutOrders)
@@ -343,28 +348,28 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const row = rowOf.get(b.id)
     const p = dxf[i]
     const title = titleOf(b)
-    if (!p) { if (row) dxfDiff.push({ what: 'missing', part: title, expected: sizeText(row.length, row.width, row.thickness) }); return }
+    if (!p) { if (row) dxfDiff.push({ what: 'missing', part: title, key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness) }); return }
     const named = labelsAny.map((m) => m.get(b.id)).filter((l): l is string => !!l)
-    if (named.length && !named.some((l) => p.text.startsWith(`${l}  `))) dxfDiff.push({ what: 'missing', part: title, found: p.text.split('  ').slice(0, 2).join(' ') })
+    if (named.length && !named.some((l) => p.text.startsWith(`${l}  `))) dxfDiff.push({ what: 'missing', part: title, key: b.id, partId: b.id, found: p.text.split('  ').slice(0, 2).join(' ') })
     if (row && p.size && (Math.abs(p.size[0] - row.length) > 0.05 || Math.abs(p.size[1] - row.width) > 0.05 || Math.abs(p.size[2] - row.thickness) > 0.05)) {
-      dxfDiff.push({ what: 'size', part: title, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(...p.size) })
+      dxfDiff.push({ what: 'size', part: title, key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(...p.size) })
     }
     // a notch may take a whole side off the outline: then it is smaller, never larger
     if (row && p.outline) {
       const want = face(row.length, row.width)
       const notched = clampCutouts(b).length > 0
       const larger = p.outline[0] > want[0] + 0.05 || p.outline[1] > want[1] + 0.05
-      if (larger || (!notched && !sameFace(p.outline, want))) outlineDiff.push({ what: 'size', part: title, expected: sizeText(...want), found: sizeText(...p.outline) })
+      if (larger || (!notched && !sameFace(p.outline, want))) outlineDiff.push({ what: 'size', part: title, key: b.id, partId: b.id, expected: sizeText(...want), found: sizeText(...p.outline) })
     }
     // ── the drilling list and the DXF: every drilling of the part is drawn ──
     const holes = plan.byBoard.get(b.id)?.length ?? 0
-    if (holes !== p.drillings) drillDiff.push({ what: 'count', part: title, expected: String(holes), found: String(p.drillings) })
+    if (holes !== p.drillings) drillDiff.push({ what: 'count', part: title, key: b.id, partId: b.id, expected: String(holes), found: String(p.drillings) })
   })
-  for (const p of dxf.slice(sawn.length)) dxfDiff.push({ what: 'extra', part: p.text.split('  ').slice(0, 2).join(' ') })
+  dxf.slice(sawn.length).forEach((p, k) => dxfDiff.push({ what: 'extra', part: p.text.split('  ').slice(0, 2).join(' '), key: `dxf:${sawn.length + k}` }))
   // a drilling into a part that is not sawn has no DXF to be drawn in: said, so it is not drilled from the DXF alone
   for (const b of boards.filter((x) => !isSawn(x))) {
     const holes = plan.byBoard.get(b.id)?.length ?? 0
-    if (holes) drillDiff.push({ what: 'missing', part: titleOf(b), expected: String(holes), found: t('crossCheck.notSawn') })
+    if (holes) drillDiff.push({ what: 'missing', part: titleOf(b), key: b.id, partId: b.id, expected: String(holes), found: t('crossCheck.notSawn') })
   }
   add('dxfParts', list.rawRows.length, dxfDiff)
   add('dxfOutline', list.rawRows.length, outlineDiff)
@@ -380,11 +385,11 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
     const line = fastenerLines.get(key)
     const part = `${t(`joints.f_${f.type}`)} ${f.diameter} × ${f.length}`
     const want = Math.ceil(f.qty - 1e-9)
-    if (!line) fasteners.push({ what: 'missing', part, expected: String(want) })
-    else if (line.qty !== want) fasteners.push({ what: 'count', part, expected: String(want), found: String(line.qty) })
+    if (!line) fasteners.push({ what: 'missing', part, key, expected: String(want) })
+    else if (line.qty !== want) fasteners.push({ what: 'count', part, key, expected: String(want), found: String(line.qty) })
     fastenerLines.delete(key)
   }
-  for (const l of fastenerLines.values()) fasteners.push({ what: 'extra', part: l.key })
+  for (const l of fastenerLines.values()) fasteners.push({ what: 'extra', part: l.key, key: l.key })
   add('fasteners', jointFasteners.length, fasteners)
 
   return { checks, differences: checks.reduce((s, c) => s + c.differences.length, 0), settings }

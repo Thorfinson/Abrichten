@@ -75,7 +75,8 @@ test('an output that drifts is named, with the part and both values', () => {
   }
   let r = crossCheckOutputs(p, t, 'de', undefined, { dxfDocument: dxf })
   const by = Object.fromEntries(r.checks.map((c) => [c.id, c.differences]))
-  assert.deepEqual(by.dxfParts, [{ what: 'size', part: 'Regal 3 Boden', expected: '562 × 400 × 19', found: '567 × 400 × 19' }])
+  // named in words, and by a key no language changes (spec 13): the part's id
+  assert.deepEqual(by.dxfParts, [{ what: 'size', part: 'Regal 3 Boden', key: 'bo', partId: 'bo', expected: '562 × 400 × 19', found: '567 × 400 × 19' }])
   assert.equal(by.drillings.length, 1)
   assert.equal(by.drillings[0].part, 'Regal 4 Tür')
   // an order list with a sheet too few, and a layout that lays the left side 10 mm short

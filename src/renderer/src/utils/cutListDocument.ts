@@ -248,6 +248,52 @@ export interface CutList {
    *  (a filter's hidden rows not) and the items: the line the print and the CSV say about its texts (listTextsLines).
    *  Taken when the list was made; with a resolver passed in, what that resolver had counted by then. */
   tally: PrintTally
+  /** The texts each part's row said, by the part's id: what a document that prints the list says again through its
+   *  own resolver, so its head line counts them (cutListTexts, sayAgain) */
+  saidBy: ReadonlyMap<string, readonly SaidText[]>
+}
+
+/** A text a list said: a person's text by its owner and path, or a name kept as two fields (a material, a fitting) */
+export type SaidText = { kind: TextOwner; owner: TextHolder & object; path: string } | { pair: TextPair }
+
+/**
+ * A resolver that says each text through `tx` and notes it: what a list hands a document so that the document's own
+ * resolver counts the list's texts once (sayAgain). `take` hands what was said since the last take.
+ */
+export function recordingTexts(tx: ListTexts): { say: ListTexts; take: () => SaidText[] } {
+  let heard: SaidText[] = []
+  const text = (kind: TextOwner, owner: TextHolder & object, path: string): string => { heard.push({ kind, owner, path }); return tx(kind, owner, path) }
+  const say = Object.assign(text, tx, { print: text, printPair: (item: TextPair): string => { heard.push({ pair: item }); return tx.printPair(item) } }) as ListTexts
+  return { say, take: () => { const out = heard; heard = []; return out } }
+}
+
+/** Says the texts a list said again through `tx`: a document counts what it prints, each text once (decision 0425) */
+export function sayAgain(said: Iterable<SaidText>, tx: ListTexts): void {
+  for (const s of said) {
+    if ('pair' in s) tx.printPair(s.pair)
+    else tx(s.kind, s.owner, s.path)
+  }
+}
+
+/** The texts of a cut list's rows as listed and of its items: what a document that prints it says again */
+export const cutListTexts = (list: Pick<CutList, 'shown' | 'itemRows' | 'saidBy'>): SaidText[] =>
+  [...list.shown.flatMap((r) => r.ids), ...list.itemRows.map((r) => r.id)].flatMap((id) => list.saidBy.get(id) ?? [])
+
+/** The tally a document says about a list's texts: with its own resolver, the list's texts said again through it and
+ *  what it had counted besides; without one, the list's own */
+export function documentTally(said: () => Iterable<SaidText>, own: PrintTally, tx: ListTexts | undefined): PrintTally {
+  if (!tx) return own
+  sayAgain(said(), tx)
+  return tx.tally()
+}
+
+/** A list print's title and the tally of its head line: the project's name said through the document's resolver
+ *  (which counts it with the list's texts), else as listTitle says it beside the list's own count */
+export function documentTitle(project: Pick<Project, 'name' | 'translations' | 'textLanguage'>, lang: Lang, said: () => Iterable<SaidText>, own: PrintTally, tx: ListTexts | undefined): { name: string; tally: PrintTally } {
+  if (!tx) return listTitle(project, lang, own)
+  sayAgain(said(), tx)
+  const name = tx('project', project, 'name')
+  return { name, tally: tx.tally() }
 }
 
 /**
@@ -264,15 +310,9 @@ export interface CutList {
 export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 'en', notes?: PartNotesInput, tx: ListTexts = printTextsOf(project, lang)): CutList {
   // Every text of a row is said through `say`, which notes it for the row's part: the list's own resolver (tx) then
   // counts the texts of the rows as listed, once each, and none of a row a filter hides (its head line, printTextsLine)
-  const quiet = printTextsOf(project, lang)
-  type Said = [TextOwner, TextHolder & object, string] | TextPair
-  let heard: Said[] = []
-  const saidBy = new Map<string, Said[]>()
-  const say = Object.assign((kind: TextOwner, owner: TextHolder & object, path: string): string => { heard.push([kind, owner, path]); return quiet(kind, owner, path) }, quiet, {
-    print: (kind: TextOwner, owner: TextHolder & object, path: string): string => { heard.push([kind, owner, path]); return quiet(kind, owner, path) },
-    printPair: (item: TextPair): string => { heard.push(item); return quiet.printPair(item) }
-  }) as ListTexts
-  const sayFor = <R>(id: string, make: () => R): R => { heard = []; const r = make(); saidBy.set(id, heard); return r }
+  const { say, take } = recordingTexts(printTextsOf(project, lang))
+  const saidBy = new Map<string, SaidText[]>()
+  const sayFor = <R>(id: string, make: () => R): R => { take(); const r = make(); saidBy.set(id, take()); return r }
   const tt = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
 
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
@@ -454,12 +494,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   ]
 
   // the list's resolver counts what the rows as listed said, and the items (always printed): once per text
-  for (const id of [...shown.flatMap((r) => r.ids), ...itemRows.map((r) => r.id)]) {
-    for (const s of saidBy.get(id) ?? []) {
-      if (Array.isArray(s)) tx(s[0], s[1], s[2])
-      else tx.printPair(s)
-    }
-  }
+  sayAgain(cutListTexts({ shown, itemRows, saidBy }), tx)
 
   return {
     rawRows, itemRows, rolesUsed, cutsUsed, machUsed, designColumn, designOpen, filterRole, groupRole, groupIdentical: view.groupIdentical,
@@ -467,7 +502,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
     totalEdgeBandingMm, bandMissing, totalPieces: sorted.reduce((s, r) => s + (r.qty ?? 1), 0),
     hiddenCount, doubled, scopeNotes,
     columnCount: 9 + (cutsUsed ? 1 : 0) + (machUsed ? 1 : 0) + (designColumn ? 1 : 0) + (rolesUsed ? 1 : 0) + (view.groupIdentical ? 1 : 0),
-    tally: tx.tally()
+    tally: tx.tally(), saidBy
   }
 }
 
@@ -502,6 +537,9 @@ export interface CutListContext {
   release: ReleaseMark
   /** The CSV delimiter of the settings (';' unless chosen otherwise) */
   csvDelimiter: string
+  /** The resolver of the document the list is printed in (spec 13): the list's texts are said again through it, so its
+   *  tally counts them, and its head line is what it counted; missing: the list's own (CutList.tally) */
+  tx?: ListTexts
 }
 
 const dimHeadersOf = (unit: string, t: T): string[] => [`${t('dlg.length')} (${unit})`, `${t('dlg.width')} (${unit})`, `${t('dlg.thickness')} (${unit})`]
@@ -562,7 +600,7 @@ export function cutListCsv(project: Project, list: CutList, ctx: CutListContext)
   }
   // what the list said in the other language and what no person read: below the rows, so the first row stays the
   // columns' heads a spreadsheet reads (decision 0425)
-  const texts = listTextsLines(list.tally, t)
+  const texts = listTextsLines(documentTally(() => cutListTexts(list), list.tally, ctx.tx), t)
   if (texts.head) csvRows.push('', csvCell(texts.head), ...(texts.foot ? [csvCell(texts.foot)] : []))
   return markCsv(csvRows.join('\n'), ctx.release)
 }
@@ -591,10 +629,12 @@ export function cutListOfPart(list: CutList, partId: string): CutList {
  * with their sizes. The one place this is put together (decisions 0110, 0390, 0391): the cut list's own print
  * (cutListPrintHtml), the parts list of the shop drawings (utils/binderDrawings) and the workshop binder's cut list
  * section (utils/binder) are this fragment, so a part reads the same in all three. Every text escaped. A document that
- * is not the cut list's own print styles the cells with cutListBodyStyle.
+ * is not the cut list's own print styles the cells with cutListBodyStyle. `ctx.tx`: the resolver of the document it
+ * stands in, which then counts the list's texts (once, whatever else of the document said them): its head line's.
  */
-export function cutListBodyHtml(project: Project, list: CutList, ctx: Pick<CutListContext, 't' | 'lang'>): string {
+export function cutListBodyHtml(project: Project, list: CutList, ctx: Pick<CutListContext, 't' | 'lang' | 'tx'>): string {
   const { t, lang } = ctx
+  if (ctx.tx) sayAgain(cutListTexts(list), ctx.tx)
   const f = lengthFormat(project, lang)
   const unit = project.displayUnit
   const dim = f.fmt
@@ -653,8 +693,9 @@ export function listTextsHtml(tally: PrintTally, t: T): { head: string; foot: st
 export function cutListPrintHtml(project: Project, list: CutList, ctx: CutListContext): string {
   const { t } = ctx
   const title = t('cutting.title')
-  // the project's name in the list's language, counted with the list's texts in the head line
-  const { name, tally } = listTitle(project, ctx.lang, list.tally)
+  // the project's name in the list's language, counted with the list's texts in the head line: through the document's
+  // resolver where it has one, else beside the list's own count
+  const { name, tally } = documentTitle(project, ctx.lang, () => cutListTexts(list), list.tally, ctx.tx)
   const texts = listTextsHtml(tally, t)
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${escapeHtml(name)} - ${escapeHtml(title)}</title>

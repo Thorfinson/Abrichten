@@ -10,7 +10,7 @@ import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, markSvg, withReleaseMark, type ReleaseMark } from './releaseText'
 import { printTextsOf } from './textMarks'
 import type { TextPair } from './texts'
-import { listTextsHtml, listTextsLines, listTitle, type ListTexts, type T } from './cutListDocument'
+import { listTextsHtml, listTextsLines, type ListTexts, type T } from './cutListDocument'
 
 /**
  * The drilling list and the drilling diagrams as documents (spec 05), for the drilling panel
@@ -126,8 +126,8 @@ export function drillingListPrintHtml(project: Project, plan: DrillingPlan, ctx:
     ? `<h2>${e(t('boring.notesTitle'))}</h2><ul>${plan.notes.map((n) => { const p = byId.get(n.boardId); return `<li>${e(p ? partTitle(p.label, p.shownName) : n.boardId)} · ${e(drillingNoteText(n, t, lang, partWord, pair))}</li>` }).join('')}</ul>`
     : ''
   // the project's name in the list's language, counted with its texts in the head line (decision 0425)
-  const title = listTitle(project, lang, tx.tally())
-  const texts = listTextsHtml(title.tally, t)
+  const title = { name: tx('project', project, 'name') }
+  const texts = listTextsHtml(tx.tally(), t)
   return withReleaseMark(`<!DOCTYPE html><html><head><meta charset="utf-8">
 <title>${e(title.name)} - ${e(t('boring.title'))}</title>
 <style>body{font:11px sans-serif;margin:20px}h1{font-size:14px;margin-bottom:8px}h2{font-size:12px;margin:14px 0 4px}h2 small{font-weight:normal;color:#555}
