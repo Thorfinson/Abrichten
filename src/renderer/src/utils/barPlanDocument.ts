@@ -7,7 +7,7 @@ import { doubledWordsIn, partLabelsIn } from './partLabel'
 import { csvCell } from './textSafety'
 import { markCsv, markFileName, type ReleaseMark } from './releaseText'
 import { printTextsOf, type PrintTally } from './textMarks'
-import { lengthFormat, listTextsLines, type LengthFormat, type ListTexts, type T } from './cutListDocument'
+import { documentTally, lengthFormat, listTextsLines, recordingTexts, type LengthFormat, type ListTexts, type SaidText, type T } from './cutListDocument'
 
 /**
  * The bar plan as a workshop output of its own (decision 0383): every sawn part that counts and is cut from bar stock
@@ -36,6 +36,8 @@ export interface BarPlan {
   doubled: string[]
   /** What the plan said in the other language and what no person read (the line its CSV says, listTextsLines) */
   tally: PrintTally
+  /** The texts the plan said: what a document that prints it says again through its own resolver (sayAgain) */
+  said: SaidText[]
 }
 
 /**
@@ -60,12 +62,13 @@ export function barPlan(project: Project, bars: BarSettings, t: T, tx: ListTexts
   const planned = planBars(parts, bars, project.customMaterials, project.materialStock)
   // then each piece named as the plan says it, in its language
   const boards = new Map(counting.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  const said = (p: BarPart): BarPart => { const b = p.id ? boards.get(p.id) : undefined; return b ? { ...p, name: tx('board', b, 'name') } : p }
+  const { say, take } = recordingTexts(tx)
+  const said = (p: BarPart): BarPart => { const b = p.id ? boards.get(p.id) : undefined; return b ? { ...p, name: say('board', b, 'name') } : p }
   const groups = planned.map((g) => ({ ...g, bars: g.bars.map((bar) => ({ ...bar, pieces: bar.pieces.map(said) })), tooLong: g.tooLong.map(said) }))
   const hiddenCount = project.assemblies.length - counting.length
   const doubled = doubledWordsIn(counting, tx)
   // the materials' names the plan's groups are titled with, counted as the plan says them
-  const f = lengthFormat(project, tx.lang, tx)
+  const f = lengthFormat(project, tx.lang, say)
   for (const g of groups) f.materialName(g.materialId)
   return {
     groups, bars,
@@ -74,7 +77,7 @@ export function barPlan(project: Project, bars: BarSettings, t: T, tx: ListTexts
       ...(doubled.length ? [t('partLabel.doubledList', { words: doubled.join(', ') })] : []),
       ...(hiddenCount > 0 ? [t('cutting.hiddenExcluded', { count: hiddenCount })] : [])
     ],
-    hiddenCount, doubled, tally: tx.tally()
+    hiddenCount, doubled, tally: tx.tally(), said: take()
   }
 }
 
@@ -134,6 +137,9 @@ export interface BarPlanContext {
   release: ReleaseMark
   /** The CSV delimiter of the settings (';' unless chosen otherwise) */
   csvDelimiter: string
+  /** The resolver of the document the plan is printed in (spec 13): the plan's texts are said again through it, and its
+   *  head line is what it counted; missing: the plan's own (BarPlan.tally) */
+  tx?: ListTexts
 }
 
 /**
@@ -158,7 +164,7 @@ export function barPlanCsv(project: Project, plan: BarPlan, ctx: BarPlanContext)
   }
   if (plan.scopeNotes.length > 0) rows.push('', ...plan.scopeNotes.map((n) => row([n])))
   // what the plan said in the other language and what no person read (decision 0425)
-  const texts = listTextsLines(plan.tally, t)
+  const texts = listTextsLines(documentTally(() => plan.said, plan.tally, ctx.tx), t)
   if (texts.head) rows.push('', row([texts.head]), ...(texts.foot ? [row([texts.foot])] : []))
   return markCsv(rows.join('\n'), ctx.release)
 }

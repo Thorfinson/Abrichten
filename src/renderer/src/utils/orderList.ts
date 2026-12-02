@@ -13,7 +13,7 @@ import { partLabelsIn, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
 import { printTextsOf, type PrintTally } from './textMarks'
 import type { TextHolder } from './texts'
-import type { ListTexts } from './cutListDocument'
+import { recordingTexts, type ListTexts, type SaidText } from './cutListDocument'
 import { boxesOf, consumableQty, consumables, gluedOtherwise, type Consumable, type ConsumableUnit } from './consumables'
 import { releaseSnapshot } from './release'
 import { partNoteWarn, type PartNotesInput } from './partNotes'
@@ -210,6 +210,8 @@ export interface OrderList {
   model: string
   /** What the list said in the other language and what no person read (the line its print and CSV say about its texts) */
   tally: PrintTally
+  /** The texts the list said: what a document that prints it says again through its own resolver (sayAgain) */
+  said: SaidText[]
 }
 
 const EPS = 1e-9
@@ -235,6 +237,8 @@ const holder = (x: object): TextHolder & object => x
  *  line waits for an entry. `tx`: the resolver the list says its names with, in its language (spec 13; missing: a
  *  print's in `lang`) */
 export function orderList(project: Project, settings: OrderSettings, lang: 'de' | 'en', partNotes?: PartNotesInput, tx: ListTexts = printTextsOf(project, lang)): OrderList {
+  // every text through `say`, which notes it for a document that prints the list (OrderList.said)
+  const { say, take } = recordingTexts(tx)
   const active = activeAssemblies(project)
   const boards = active.flatMap((a) => a.boards)
   const lines: OrderLine[] = []
@@ -261,7 +265,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   for (const [id, qty] of counts) {
     const item = hardwareById(id, project.customHardware)
     // a fitting by its two names, in the list's language
-    const name = item ? tx.printPair(item) : id
+    const name = item ? say.printPair(item) : id
     const art = item?.articleNo?.trim()
     // a price of 0 is a price not given (the item's field cannot be left empty): never €0,00 (decision 0267)
     add(art ? `art:${art}` : `hw:${id}`, art, { group: 'item', qty, unitPrice: givenPrice(item?.unitPrice), name, sortName: item ? item.name : id, manufacturer: item?.manufacturer, missing: !item })
@@ -270,7 +274,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
       const aArt = a.articleNo?.trim()
       // text-ok: the line's key and sort name, the accessory's name as the file holds it
       const key = aArt ? `art:${aArt}` : `acc:${id}:${a.name}`, sortName = a.name
-      add(key, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: givenPrice(a.unitPrice), name: tx('hardware', holder(item!), `accessories[${i}].name`), sortName, forItem: name })
+      add(key, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: givenPrice(a.unitPrice), name: say('hardware', holder(item!), `accessories[${i}].name`), sortName, forItem: name })
       carriers(id, key)
     })
   }
@@ -301,7 +305,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   // a material by its two names in the list's language; sorted by its name of the field `name`, the same in both
   const materialName = (id: string): { name: string; known: boolean } => {
     const m = getMaterialById(id, project.customMaterials)
-    return { name: m ? tx.printPair(m) : id, known: !!m }
+    return { name: m ? say.printPair(m) : id, known: !!m }
   }
   const materialSortName = (id: string): string => getMaterialById(id, project.customMaterials)?.name ?? id
   // a graded solid wood is ordered as graded: its class and source on every line of the material (decision 0154); the
@@ -310,7 +314,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const g = project.materialGrades?.[id]
     if (!g || !gradeApplies(getMaterialById(id, project.customMaterials))) return {}
     // text-ok: a grading whose material id the rule cannot address keeps its source as the file holds it (known defect E55)
-    const source = /[.[\]]/.test(id) ? g.source : tx('project', project, `materialGrades.${id}.source`)
+    const source = /[.[\]]/.test(id) ? g.source : say('project', project, `materialGrades.${id}.source`)
     return { grade: { ...g, ...(source ? { source } : {}) } }
   }
 
@@ -345,7 +349,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
 
   // ── bar stock: the bars of the bar plan, each material on its own length ──
-  const labels = partLabelsIn(project.assemblies, tx)
+  const labels = partLabelsIn(project.assemblies, say)
   // part-name-ok, text-ok: the bar plan packs by the names as the file holds them; the order list names no part here
   const barParts: BarPart[] = boards.filter(isSawn).map((b) => { const d = cuttingDims(b); return { id: b.id, name: b.name, materialId: b.materialId, length: d.length, width: d.width, thickness: d.thickness, role: b.role, origin: b.origin } })
   if (settings.bars.stockMm > 0) {
@@ -378,7 +382,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const m = materialName(b.materialId)
     const size = `${d.length}x${d.width}x${d.thickness}`
     const cut = { kind: 'cut' as const, lengthMm: d.length, widthMm: d.width, thicknessMm: d.thickness }
-    const label = partTitle(labels.get(b.id), tx('board', b, 'name'))
+    const label = partTitle(labels.get(b.id), say('board', b, 'name'))
     const fromStock = (supply.kind === 'piece' || supply.kind === 'area') && supply.fromStock
     const add = (key: string, line: () => OrderLine & { exactArea?: number }, area = 0): void => {
       const l = byKey.get(key) ?? { ...line(), ...gradeOf(b.materialId) }
@@ -457,9 +461,9 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const key = `item:${b.name}:${b.width}x${b.height}x${b.depth}`, sortName = b.name
     sortNames.set(key, sortName)
     // the line's name in the list's language: its first part's (part-name-ok: the labels are in parts)
-    const line = items.get(key) ?? { group: 'item' as const, key, name: tx('board', b, 'name'), unit: { kind: 'piece' as const }, qty: 0, parts: [], origin: 'ready' as const }
+    const line = items.get(key) ?? { group: 'item' as const, key, name: say('board', b, 'name'), unit: { kind: 'piece' as const }, qty: 0, parts: [], origin: 'ready' as const }
     line.qty++
-    line.parts!.push(partTitle(labels.get(b.id), tx('board', b, 'name')))
+    line.parts!.push(partTitle(labels.get(b.id), say('board', b, 'name')))
     line.partIds = [...(line.partIds ?? []), b.id]
     items.set(key, line)
   }
@@ -508,7 +512,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     { what: 'edgeBanding' }, ...(estimated('glue') ? [] : [{ what: 'glue' as const }]), ...(estimated('finish') ? [] : [{ what: 'finish' as const }]),
     { what: 'drilling' }, ...(otherwise ? [{ what: 'otherAdhesive' as const, count: otherwise }] : [])
   ]
-  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), notListed, total, settings, model: releaseSnapshot(project).fingerprint, tally: tx.tally() }
+  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), notListed, total, settings, model: releaseSnapshot(project).fingerprint, tally: tx.tally(), said: take() }
 }
 
 /**

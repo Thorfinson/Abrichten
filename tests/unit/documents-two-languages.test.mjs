@@ -20,13 +20,13 @@ import { app, translator } from '../../scripts/lib/app.mjs'
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { textHash } = await app('renderer/src/utils/texts.ts')
 const { printTextsOf } = await app('renderer/src/utils/textMarks.ts')
-const { cutList, cutListCsv, cutListPrintHtml, DEFAULT_CUT_LIST_VIEW } = await app('renderer/src/utils/cutListDocument.ts')
+const { cutList, cutListBodyHtml, cutListCsv, cutListPrintHtml, DEFAULT_CUT_LIST_VIEW } = await app('renderer/src/utils/cutListDocument.ts')
 const { barPlan, barPlanCsv } = await app('renderer/src/utils/barPlanDocument.ts')
 const { nestingLayout, nestingFiles } = await app('renderer/src/utils/nestingDocument.ts')
 const { drillingListCsv, drillingListPrintHtml } = await app('renderer/src/utils/drillingDocument.ts')
 const { collectDrillings, DEFAULT_ROWS } = await app('renderer/src/utils/drillings.ts')
 const { orderList, orderSettingsOf } = await app('renderer/src/utils/orderList.ts')
-const { orderFieldsOf, orderListCsv, orderListPrintHtml } = await app('renderer/src/utils/orderListDocument.ts')
+const { orderFieldsOf, orderListBodyHtml, orderListCsv, orderListPrintHtml } = await app('renderer/src/utils/orderListDocument.ts')
 const { crossCheckOutputs } = await app('renderer/src/utils/outputCrossCheck.ts')
 const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
 const { releaseSnapshot } = await app('renderer/src/utils/release.ts')
@@ -235,7 +235,37 @@ test('the cross-checks compare by ids: no difference in either language, nor bet
   assert.equal(mixed.differences, 0, JSON.stringify(mixed.checks.filter((c) => c.differences.length)))
   // a difference names its part in the report's language
   const drift = crossCheckOutputs(P, T.en, 'en', undefined, { orderList: (p, s, lang, notes) => { const l = orderList(p, s, lang, notes); return { ...l, lines: l.lines.filter((x) => x.group !== 'item') } } })
-  assert.deepEqual(drift.checks.find((c) => c.id === 'items').differences, [{ what: 'missing', part: 'Unit 7 Fridge' }])
+  assert.deepEqual(drift.checks.find((c) => c.id === 'items').differences, [{ what: 'missing', part: 'Unit 7 Fridge', key: 'ge', partId: 'ge' }])
+})
+
+test('a document that holds several lists counts their texts through its own resolver, each once', () => {
+  // the workshop binder: one resolver for the whole document, handed to each list's fragment
+  const doc = printTextsOf(P, 'en')
+  const cl = list(P, 'en'), ol = orderList(P, orderSettingsOf(P), 'en')
+  cutListBodyHtml(P, cl, { t: T.en, lang: 'en', tx: doc })
+  orderListBodyHtml(ol, orderFieldsOf(ol), { t: T.en, lang: 'en', tx: doc })
+  const once = doc.tally()
+  assert.equal(once.unread, 1, '"Bottom†" once, however many lists name it')
+  assert.ok(once.tagged >= cl.tally.tagged)
+  // said again, nothing is counted twice
+  cutListBodyHtml(P, cl, { t: T.en, lang: 'en', tx: doc })
+  orderListBodyHtml(ol, orderFieldsOf(ol), { t: T.en, lang: 'en', tx: doc })
+  assert.deepEqual(doc.tally(), once)
+  // a CSV and a print with the document's resolver say what it counted; the print's title is counted in it too
+  assert.match(cutListCsv(P, cl, { ...ctx(P, 'en'), tx: printTextsOf(P, 'en') }), /Texts in English · 3 in the other language \[DE\] · 1 not read by a person/)
+  assert.match(orderListPrintHtml(P, ol, orderFieldsOf(ol), { ...ctx(P, 'en'), tx: printTextsOf(P, 'en') }), /<h1>Sample shelf — [^<]*<\/h1><p data-texts-line>Texts in English/)
+  assert.match(barPlanCsv(P, barPlan(P, workshopOf(P).bars, T.en, printTextsOf(P, 'en')), { ...ctx(P, 'en'), tx: printTextsOf(P, 'en') }), /Texts in English/)
+})
+
+test('a difference of the outputs carries a key no language changes', () => {
+  const drop = (p, s, lang, notes) => { const l = orderList(p, s, lang, notes); return { ...l, lines: l.lines.filter((x) => x.group !== 'item' && x.group !== 'fastener') } }
+  const diffs = (lang) => crossCheckOutputs(P, T[lang], lang, undefined, { orderList: drop }).checks.flatMap((c) => c.differences)
+  const de = diffs('de'), enl = diffs('en')
+  assert.ok(de.length >= 2)
+  assert.deepEqual(enl.map((d) => [d.key, d.partId, d.what]), de.map((d) => [d.key, d.partId, d.what]))
+  assert.ok(enl.every((d) => typeof d.key === 'string' && d.key))
+  assert.deepEqual(enl.filter((d) => d.partId).map((d) => d.part), ['Unit 7 Fridge'])
+  assert.deepEqual(de.filter((d) => d.partId).map((d) => d.part), ['Regal 7 Kühlgerät'])
 })
 
 test('a project that states no language for its texts: the lists as before, no head line, no tag', () => {
