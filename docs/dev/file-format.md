@@ -129,10 +129,11 @@ The last column says what loading does with a missing or invalid value. All rule
 |---|---|---|---|---|---|
 | `formatVersion` | integer | – | The file format the file is written in ([decision 0170](../decisions-log/0170-a-project-file-names-its-format.md)); the app writes its own (2) first in every file. Missing: format 1, the format of every build before the field. See [Format version](#format-version). An older build keeps it as an unknown field and names it. | no | 1 or 2: not kept in the project, not reported (the next save writes 2). Above 2, or not a whole number from 1: kept as it is, the project is read only, said first in the load report |
 | `id` | string | – | Identifies the project. The startup question and the file ⌘S suggests depend on it. | filled | New UUID, unless a non-empty string |
-| `name` | string | – | Project name, one line | filled | Control characters become a space, trimmed; empty becomes `Projekt` |
+| `name` | string | – | Project name, one line | filled | Control characters become a space, trimmed; empty becomes `Projekt` (with `textLanguage` stated: that language's word, the other beside it, [below](#translations)) |
 | `assemblies` | array | – | All assemblies, flat | **yes** | Not an array: file rejected |
 | `displayUnit` | `"mm"`, `"cm"`, `"m"` | – | Unit lengths are shown in | filled | `"mm"` |
 | `language` | `"de"`, `"en"` | – | Language stored with the project. Set from the settings dialog, passed to the AI context. | filled | `"de"` for anything but `"en"` |
+| `textLanguage` | `"de"`, `"en"` | – | The language the project's texts are written in, in their own fields; the other language stands beside each text in `translations` ([Translations](#translations), [decision 0418](../decisions-log/0418-a-text-keeps-its-own-language-in-its-field-and-its-translation-stands-beside-it-in-the-object-that-holds-it.md)). Not `language`. Missing: not stated — every text reads as written and no translation is read. An older build keeps it as an unknown field and names it. | no | Anything else: dropped (reported) |
 | `createdAt` | string | – | When the project was made. The app writes ISO 8601; the format is not checked. | filled | Now, unless a non-empty string |
 | `updatedAt` | string | – | The store sets it on every change | filled | Now, unless a non-empty string |
 | `parameters` | object name → number | mm | Named sizes used in formulas | no | Entries dropped unless the name matches `^[A-Za-z_]\w*$` (ASCII letters, digits, `_`) and the value is a finite number |
@@ -158,6 +159,7 @@ The last column says what loading does with a missing or invalid value. All rule
 | `measured` | object part id → `{ width?, height?, depth? }` | mm | The sizes of a part as measured after machining, by the names of its sizes ([decision 0226](../decisions-log/0226-a-key-dimension-has-a-chain-and-a-measured-size-is-a-record.md)). A record beside the design: the part and every output keep the model's sizes; the tolerance chains take the measured size. A record of a part that is not in the project is kept and never read. An older build keeps it unread. | no | A size above 0 up to 100,000, else dropped (reported); a part with none left is dropped |
 | `findingNotes` | array of FindingNote | – | Notes on findings of the checks that an earlier version kept here ([decision 0211](../decisions-log/0211-a-finding-is-open-seen-or-accepted-with-a-reason.md)): seen, or accepted with a reason. **No longer written and no longer applied** ([decision 0234](../decisions-log/0234-notes-on-findings-in-the-project-file-are-kept-and-no-longer-applied.md)): a file that has them keeps them, every finding they name is open, and loading says so. Missing: none. | no | Not an array: dropped (reported). See [Finding note](#finding-note) |
 | `keyDimensions` | array of KeyDimension | – | Key dimensions between faces of parts, with their limits ([decision 0102](../decisions-log/0102-a-key-dimension-is-an-annotation-checked-against-the-model.md)). Missing: none, as before. An older build keeps it as an unknown field and names it. | no | Not an array: dropped (reported). See [Key dimension](#key-dimension) |
+| `translations` | Translations | – | The project's own texts in the other language: its name, the notes of `roleFinishes` (`roleFinishes.worktop.note`), the sources of `materialGrades` (`materialGrades.fichte.source`). See [Translations](#translations). Written last in the object. An older build keeps it as an unknown field and names it. | no | See [Translations](#translations) |
 
 ## Release
 
@@ -176,20 +178,21 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Assembly id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier assembly also gets a new one (reported) |
-| `name` | string | – | Name, one line | filled | Cleaned like the project name; empty becomes `Baugruppe` |
+| `name` | string | – | Name, one line | filled | Cleaned like the project name; empty becomes `Baugruppe` (with `textLanguage` stated: `Assembly` in English, the other beside it) |
 | `parentId` | string | – | Parent assembly. Missing: top level. Siblings keep their order in the list. | no | Dropped when it names no assembly, the assembly itself, or closes a cycle (`utils/assemblyTree.ts` `sanitizeParents`) |
 | `visible` | boolean | – | The tick: `false` takes the assembly out of the view and out of every list and total (`utils/activeParts.ts`). Not the eye. | filled | `true` for anything but `false` |
 | `shortName` | string | – | Word for the part labels (`Herd` in `Herd 2`). Missing: the first word of the name. | no | Control characters and runs of spaces become one space, trimmed, cut to 64 characters (`utils/partLabel.ts`); empty dropped |
 | `front` | `"+z"`, `"-z"`, `"+x"`, `"-x"` | – | Where the front of its parts faces ([decision 0131](../decisions-log/0131-the-part-front-names-its-edges.md)), for its parts and those of its sub-assemblies that state none: `"+x"` for a run along the left wall. Missing: as its parent says, else `"+z"`, as before. An older build keeps the field unread and names every edge as for `"+z"`. | no | Dropped (reported) |
 | `boards` | array of Board | – | The boards of this assembly | **yes** | Not an array: file rejected |
 | `joints` | array of Joint | – | Joints stored in this assembly | filled | `[]` |
+| `translations` | Translations | – | Its `name` and its `shortName` in the other language: the short word of a label follows the language ("Regal 2" / "Shelf 2"), the number stays. See [Translations](#translations) | no | See [Translations](#translations) |
 
 ## Board
 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Board id, unique in the whole project | filled | New UUID, unless a non-empty string; an id already used by an earlier board, in any assembly, also gets a new one. Both are reported, a missing id too ([decision 0016](../decisions-log/0016-ids-are-unique-and-kept.md)) |
-| `name` | string | – | Part name, one line | filled | Cleaned; empty becomes `Brett` |
+| `name` | string | – | Part name, one line | filled | Cleaned; empty becomes `Brett` (with `textLanguage` stated: `Board` in English, the other beside it) |
 | `width` | number | mm | Size along x before rotation | **yes** | File rejected unless 0 < value ≤ 100,000 |
 | `height` | number | mm | Size along y before rotation | **yes** | As `width` |
 | `depth` | number | mm | Size along z before rotation | **yes** | As `width` |
@@ -221,6 +224,7 @@ Written by the store's `setReleased` (the release dialog, or `scripts/edit-proje
 | `carriesNothing` | boolean | – | The part carries nothing but itself — a plinth facing, a cladding strip, a cover ([decision 0220](../decisions-log/0220-a-part-may-say-that-it-carries-nothing.md)): the statics never takes it as a support, puts no payload on it and does not count it as standing ground against tipping; the part that lies on it says so. `false`: it carries, said (this ends the guess for a thin facing). Missing: it carries what rests on it, as before. An older build keeps it unread and counts the part as a support. | no | Dropped (reported) unless `true` or `false` |
 | `pieceOf` | string | – | The plate is a leg of a piece of several plates — an angle, a channel, a T or a tube profile ([decision 0223](../decisions-log/0223-plates-that-are-one-piece-say-so.md)): the id of the piece's main plate, which is no leg itself. The statics takes the plates of one piece that touch as rigidly joined; the cut list's rows say that they are one piece, with its section ("L 30 × 30 × 3"). A main plate that is missing, a leg itself or the part itself: the part stays a part of its own, and the check says so. Missing: a part of its own. An older build keeps it unread. | no | Dropped (reported) unless a non-empty string |
 | `widthFormula`, `heightFormula`, `depthFormula` | string | – | Formula for that dimension, e.g. `"B - 36"` or `"=H-18"` | no | Dropped unless a string |
+| `translations` | Translations | – | Its texts in the other language: `name`, `materialReason`, `finish.note`, `compensation.note`, a cut-out's purpose by the cut-out's id (`cutouts[id:c1].purpose`), a wall fixing's note by its id (`wallFixings[id:w1].note`), the installation's `source` and the notes and names of its gaps, connections and fixings by their place (`installation.gaps[0].note`), and where its weight comes from (`weightBasis.source`, a citation). See [Translations](#translations) | no | See [Translations](#translations) |
 
 Formulas use `+ - * /`, parentheses, numbers with a dot or comma, parameter names and an optional leading `=` (`utils/formulaEval.ts`). A size with a formula is what the formula gives with the project's `parameters`, rounded to tenths of a mm (`utils/boardFormulas.ts`, [decision 0015](../decisions-log/0015-size-and-formula-stay-together.md)). Loading applies every formula and reports each size that changes. The store applies them when a parameter is set or renamed (`store/useProjectStore.ts` `setParameter`, `renameParameter`). A size set by hand (handle, arrow keys, calculator, a typed number) drops its formula. A formula that gives no usable size leaves the size as it is.
 
@@ -394,6 +398,7 @@ A basis with neither is dropped. The store sets the mark with `markEstimated` an
 | `fasteners` | array of Fastener | – | Screws, dowels and so on | filled | `[]`; bad entries dropped |
 | `note` | string | – | Workshop note | no | Dropped unless a string |
 | `fastenFrom` | `"a"`, `"b"` | – | The board its fasteners are driven in from, `boardA` or `boardB` (spec 05). Missing: told from the boards, the one that touches with its face; face to face a driven fastener is then not drilled ([decision 0030](../decisions-log/0030-every-drilling-from-one-list.md)). An older build keeps the field unread. | no | Dropped (reported) |
+| `translations` | Translations | – | Its `note` in the other language. See [Translations](#translations) | no | See [Translations](#translations) |
 
 A joint is stored in one assembly's `joints`, but it belongs to its two boards. It counts when both boards count, wherever it is stored (`utils/activeParts.ts` `activeJoints`).
 
@@ -492,8 +497,8 @@ A part that takes up a tolerance (`Board.compensation`, [decision 0153](../decis
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Material id, used in `Board.materialId` | **yes** | Entry dropped unless a string |
-| `name` | string | – | German name | filled | The id |
-| `nameEn` | string | – | English name | filled | `name` |
+| `name` | string | – | German name. With `nameEn` one text in two languages (`utils/texts.ts` `TEXT_PAIRS`, [decision 0418](../decisions-log/0418-a-text-keeps-its-own-language-in-its-field-and-its-translation-stands-beside-it-in-the-object-that-holds-it.md)); a material holds no `translations` | filled | The id |
+| `nameEn` | string | – | English name; the same as `name`: it reads the same in both languages | filled | `name` |
 | `category` | `"solid_wood"`, `"panel"`, `"stone"`, `"glass"`, `"metal"` | – | Category | filled | `"panel"` |
 | `density` | number | kg/m³ | Density | filled | 0 ("not given") unless > 0: parts of the material are not checked ([decision 0024](../decisions-log/0024-unknown-is-not-checked.md)). Builds before it filled in 750. |
 | `eModul` | number | N/mm² | Modulus of elasticity | filled | 0 ("not given") unless > 0; before: 10,000 |
@@ -513,7 +518,7 @@ A part that takes up a tolerance (`Board.compensation`, [decision 0153](../decis
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Hardware id, used in `AttachedHardware.hardwareId` | **yes** | Entry dropped unless a string |
-| `name` | string | – | German name | filled | The id |
+| `name` | string | – | German name. With `nameEn` one text in two languages, as a material's | filled | The id |
 | `nameEn` | string | – | English name | filled | `name` |
 | `category` | string | – | The app knows `hinges`, `slides`, `shelfPins`, `handles`, `camLocks` (`data/hardware.ts`), but any non-empty string loads | filled | `"hinges"` |
 | `drillingDiameter` | number | mm | Bore diameter | no | Dropped unless 0 < value ≤ 100,000 |
@@ -526,6 +531,7 @@ A part that takes up a tolerance (`Board.compensation`, [decision 0153](../decis
 | `basis` | `{ status?, source? }` | – | Where the item's data come from and how they are known ([value basis](#value-basis)): `status: "estimated"` while the assistant filled them in and no person has confirmed them. Missing: as a person entered them. | no | See [value basis](#value-basis) |
 | `accessories` | array of Accessory | – | What is bought with the item (couplings, a synchronisation rod). See [Accessory](#accessory). | no | Not an array: dropped. Bad entries dropped (reported); at most 50 kept |
 | `drawerBox` | DrawerBoxRules | – | A runner's rules for the drawer box. See [Drawer box rules](#drawer-box-rules). | no | Not an object: dropped. Bad values inside dropped (reported) |
+| `translations` | Translations | – | Its accessories' names by their place (`accessories[0].name`) and where its data come from (`basis.source`, a citation) in the other language. See [Translations](#translations) | no | See [Translations](#translations) |
 
 For a catalogue item, the range comes from `Project.hardwareBridges[id]`, else from the catalogue itself (`data/hardware.ts` `bridgesOf`). The built-in items carry no article number, no accessories and no box rules; the built-in runners give their nominal length ([decision 0050](../decisions-log/0050-runner-data-lives-on-the-hardware-item.md)).
 
@@ -562,10 +568,11 @@ Every value is optional and in mm. A missing one is not given: the calculator sa
 | Field | Type | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|
 | `id` | string | Step id | filled | New UUID; a repeated id also gets a new one |
-| `title` | string | Title, one line | filled | `Schritt <n>`, where n is the step's place in the file's list |
+| `title` | string | Title, one line | filled | `Schritt <n>`, where n is the step's place in the file's list (with `textLanguage` stated: `Step <n>` in English, the other beside it) |
 | `note` | string | Note | no | Dropped unless a non-empty string |
 | `boardIds` | array of strings | The boards installed in this step, in order | filled | `[]`. Non-strings and unknown board ids are dropped. A board listed in two steps stays only in the first. |
 | `view` | object | The step's own picture view in the printed instruction and the workshop binder ([decision 0184](../decisions-log/0184-a-step-may-choose-its-picture-view.md), `utils/stepView.ts`): `from` {x, y, z}, the direction from the model towards the camera in the room's axes (its length does not matter), and `frame`, `model` (the whole model, also when missing) or `step` (the parts installed up to and with the step). Missing: the fixed view, from the front right, a little from above. An older build keeps it unread and draws the fixed view. | no | Dropped (reported) when `from` is missing, not three finite numbers up to 1000, or zero; a `frame` it does not know is dropped |
+| `translations` | Translations | Its `title` and `note` in the other language. See [Translations](#translations) | no | See [Translations](#translations) |
 
 Steps are in order. Fasteners are not stored with a step. A joint belongs to the step in which the second of its two boards is installed (`utils/assemblySteps.ts`). A board in no step is not planned yet.
 
@@ -585,7 +592,7 @@ A box along the project's axes, placed like an unrotated board ([decision 0040](
 |---|---|---|---|---|---|
 | `id` | string | – | Element id, unique in the room; a cutout names it in `roomElementId` | filled | New UUID (reported as added, so the file keeps it); an id used twice gets a new one, the first keeps it (reported) |
 | `kind` | `"wall"`, `"floor"`, `"skirting"`, `"socket"`, `"switch"`, `"valve"`, `"pipe"`, `"box"`, `"opening"` | – | What it is. A wall is a finished surface (also a ceiling); an opening (window, door, hatch) has no body and frees the wall or floor it is in; everything else is solid for the check | filled | `"box"` (reported), so it is still checked as solid |
-| `name` | string | – | Its name, one line; findings name it | filled | Cleaned like a part name; empty becomes `Raumelement` |
+| `name` | string | – | Its name, one line; findings name it | filled | Cleaned like a part name; empty becomes `Raumelement` (with `textLanguage` stated: `Room element` in English, the other beside it) |
 | `position` | `{x, y, z}` of RoomValue | mm | The min corner of its box, or the side each value says (`at`) | filled | Each coordinate missing or unusable: open |
 | `width`, `height`, `depth` | RoomValue | mm | Size along x, y, z: above 0, up to 100,000 | filled | Missing or unusable: open |
 | `facing` | `"+x"`, `"-x"`, `"+y"`, `"-y"`, `"+z"`, `"-z"` | – | The side of its box that faces the room: a wall's finished surface, where gaps are measured from; the side a socket stands out to and its keep-free zone lies. Missing: not said (a floor faces up); a wall without it has no gap (unknown) | no | Dropped (reported) |
@@ -594,6 +601,7 @@ A box along the project's axes, placed like an unrotated board ([decision 0040](
 | `keepFree` | `{ depth, margin? }` of RoomValue | mm | Space that must stay free in front of it (on its facing side): `depth` out from its face, `margin` round it (missing: none). 0 or more | no | Not an object: dropped (reported); `depth` missing: open |
 | `keepFreeZones` | array of `{ name?, depth, margin?, sides? }` | mm | Further zones to keep free, each checked like `keepFree` and named in its findings ("Steckdose · Kabel"): room for the plug and a strip for the cable are two. `depth` out from the facing side; across, the element's extent moved out on each side by `sides` (side → RoomValue, within ±100,000; below 0 it stays inside the element's extent, `"-y": 300` reaches 300 mm down), a side not named by `margin`, else 0 ([decision 0133](../decisions-log/0133-room-tolerance-per-side-and-zones-of-several-boxes.md)). An open value makes the zone's check unknown, named by its path (`keepFreeZones[0].sides.-y`). Missing: none. An older build keeps it unread and checks only `keepFree`. | no | Not an array: dropped (reported); entries that are not objects dropped (reported); a `sides` key that is no side dropped (reported); `name` cleaned to one line |
 | `note` | string | – | A note | no | Dropped unless a string |
+| `translations` | Translations | – | Its texts in the other language: `name`, `note`, a zone's name by its place (`keepFreeZones[0].name`), and the `source` and `reason` of each room value and of each record of its history (`position.x.source`, `width.history[2].reason`, `keepFreeZones[0].sides.-y.source`). See [Translations](#translations) | no | See [Translations](#translations) |
 
 ### Room value
 
@@ -634,7 +642,7 @@ A dimension between a face of one part and a face of another that the plan must 
 | Field | Type | Unit | Meaning | Required | If missing or invalid |
 |---|---|---|---|---|---|
 | `id` | string | – | Identifies it | filled | New UUID; a repeated id gets a new one |
-| `name` | string | – | What it is, one line | filled | Control characters become a space; empty becomes `Maß` |
+| `name` | string | – | What it is, one line | filled | Control characters become a space; empty becomes `Maß` (with `textLanguage` stated: `Dimension` in English, the other beside it) |
 | `a`, `b` | object `{ boardId, face }` | – | Its two ends: a part by id and the face of it that looks to that side of the room: `"+x"` right, `"-x"` left, `"+y"` top, `"-y"` bottom, `"+z"` front, `"-z"` back. The dimension is their distance along the axis both lie across. A part that is not there is kept: the check says "a part is not in the project". | **yes** | Entry dropped (reported) |
 | `target` | number | mm | The target, 0 to 100,000 | **yes** | Entry dropped (reported) |
 | `minus`, `plus` | number | mm | How far below and above the target it may lie, 0 to 100,000 (0: exact) | no | Missing: not given, the check says so instead of a result; anything else dropped (reported) |
@@ -643,6 +651,7 @@ A dimension between a face of one part and a face of another that the plan must 
 | `compensatedBy` | string | – | The part that takes up a deviation, by id | no | Not a non-empty string: dropped (reported) |
 | `checkStepId` | string | – | The assembly step at which it is checked, by id | no | As `compensatedBy`; a step that is not there is kept and named so |
 | `mark` | boolean | – | Not final: marked on the workpiece; the model's value is provisional, never ok | no | Not a boolean: dropped (reported) |
+| `translations` | Translations | – | Its `name` and `source` in the other language. See [Translations](#translations) | no | See [Translations](#translations) |
 
 ## Plan set log
 
@@ -671,6 +680,55 @@ What the app does with a file that has notes ([decision 0234](../decisions-log/0
 | `basis` | hex string | A hash of what the note was written on: the finding's parts as they were (not name, colour, number), its number and its step. With another basis now, the list says that the finding changed since. | no | Dropped unless 1–32 hex digits; without it only the severity is compared |
 | `text` | string | The finding's words when it was noted, shown once the checks no longer give it | no | Trimmed to one line; empty dropped |
 | `at` | string | When it was noted (ISO 8601) | no | Empty dropped; the format is not checked |
+
+## Translations
+
+Every text a person reads stands in German and in English ([spec 13](../specs/13-two-languages.md), [decision 0418](../decisions-log/0418-a-text-keeps-its-own-language-in-its-field-and-its-translation-stands-beside-it-in-the-object-that-holds-it.md)). A text keeps the language it was written in, in its own field, as before; `Project.textLanguage` says which language that is. The other language stands beside it in `translations` on the object that holds it, by the text's path there. The one rule is `utils/texts.ts`: which texts there are (`TEXT_PATHS`), how the two languages stand to each other, what the window shows and a print says. No fingerprint reads a translation ([decision 0419](../decisions-log/0419-a-translation-is-in-no-fingerprint.md)).
+
+| Field | Type | Meaning | If missing or invalid |
+|---|---|---|---|
+| `base` | `"de"`, `"en"` | The language this object's own fields are written in, where it is not the project's `textLanguage` (an object made while the window was in the other language) | Anything else: dropped (reported) |
+| `de`, `en` | object path → TranslatedText | The object's texts in that language, by their path | Not an object: dropped (reported). A record in the object's own language (`base`, else `textLanguage`): dropped (reported) — its text is the field — but for a quote said in the other language. Any other key: kept as an unknown field and named |
+
+**A text's path** in its object: fields joined by `.`, an entry of a list by its id where it has one (`cutouts[id:c1].purpose`, `wallFixings[id:w1].note`), else by its place (`installation.gaps[0].note`, `accessories[0].name`), a key of a map as a field (`roleFinishes.worktop.note`, `materialGrades.fichte.source`, `keepFreeZones[0].sides.-y.source`). An id or key with `.`, `[` or `]` cannot be named in a path. The texts of each object are listed in its table above (`translations`); the strings of the file that are no text — ids, times, hashes, the records of a release, a plan set and old finding notes, formulas and codes, makers' and suppliers' names, article numbers, file names, addresses, colours — are named in `NOT_TRANSLATED` with their reason, and a material's and a hardware item's name is the pair `name` / `nameEn` (`TEXT_PAIRS`). `tests/unit/texts-registry.test.mjs` holds every string member of the file's types against these three.
+
+**TranslatedText**, one text in the other language:
+
+| Field | Type | Meaning | Required |
+|---|---|---|---|
+| `text` | string | The text in this language, cleaned by its field's own rule (a name one line) | yes, unless `same` |
+| `of` | string, hex or `""` | The hash of the field's text it was made to match (`textHash`: 8 hex digits); `""` when it was written while the field was empty | **yes** |
+| `ahead` | `true` | A person changed it after both languages were in step: the field's text is the older one | no |
+| `same` | `true` | It reads the same in both languages (a name, a size): no `text` | no |
+| `unread` | `"script"`, `"assistant"` | Written by a script or the assistant; no person has read it in the window since | no |
+
+A record that does not read (no `of`, a `text` that is no text, `ahead` or `same` other than `true`, both `same` and `text`, another `unread`) is dropped and reported. Fields it does not know are kept and named.
+
+**How the two stand** is computed from `of` and `ahead`, never stored (`utils/texts.ts` `textState`): in step (`of` is the hash of the field's text); the translation older (another hash); the field older (`ahead`); both changed (another hash and `ahead`); only in the other language (the field empty); the same in both (`same`); not translated (no record). Without a stated language — no `textLanguage`, no `base` — every text reads as written and no translation is read.
+
+**A quote** — an entry's `wording`, a result from the web's `title` and `passage`, a citation (`provenance.source`, `weightBasis.source`, a hardware item's `basis.source`) — stays as it was said, in its own language; its translation reads as the translation of a quote. Where its translation stands in the object's own language (and none in the other), the quote is in the other language.
+
+**Kept as they are, named once on loading, never read** (an unknown field's line, [decision 0017](../decisions-log/0017-unknown-fields-are-kept-and-named.md)): a language this build does not know; a path that is no text of the object, whatever it holds; a path whose text is gone (a cut-out no longer on the part: "the text this translation belongs to is gone"); translations in a project without `textLanguage`, in one line with their number. None makes the project unsaved.
+
+**What loading fills in** stands in both languages where `textLanguage` is stated: a part without a name is `Board` in an English project with `Brett` beside it in German, `Brett` in a German one with `Board` beside it; the same for the project, an assembly, a step, a room element and a key dimension (`utils/texts.ts` `LOADER_DEFAULTS`). Without it the German word, as before.
+
+`translations` is written last in its object. An older build keeps `textLanguage` and every `translations` as unknown fields, writes them back and names them; a copy for format 1 leaves them out and names them. The entries file has the same field on an entry and a bundle ([design-module-format.md](design-module-format.md)).
+
+```json
+{ "formatVersion": 2, "id": "kitchen", "name": "Sample kitchen", "textLanguage": "en",
+  "assemblies": [ { "id": "a1", "name": "Base cabinet left", "shortName": "Base",
+    "boards": [
+      { "id": "b7", "name": "Side left", "cutouts": [ { "id": "c1", "x": 40, "z": 300, "width": 80, "depth": 80, "purpose": "Socket" } ],
+        "translations": { "de": { "name": { "text": "Seite links", "of": "0858f115" },
+                                   "cutouts[id:c1].purpose": { "text": "Steckdose", "of": "1ec1ed3c", "unread": "script" } } } },
+      { "id": "b9", "name": "Blende", "translations": { "base": "de" } } ],
+    "joints": [ { "id": "j3", "type": "screw", "boardA": "b7", "boardB": "b9", "position": { "x": 0, "y": 0, "z": 0 }, "fasteners": [], "note": "pre-drill",
+      "translations": { "de": { "note": { "text": "vorbohren, 3 mm", "of": "104ceaa3", "ahead": true } } } } ],
+    "translations": { "de": { "name": { "text": "Unterschrank links", "of": "1bcfc4fd" }, "shortName": { "text": "Unterbau", "of": "02c06046" } } } } ],
+  "translations": { "de": { "name": { "text": "Musterküche", "of": "088a01ad" } } } }
+```
+
+(The parts' sizes and places are left out here.) The side's German name is in step; the cut-out's German purpose was written by a script and no person has read it; the joint's German note was changed by a person after both were in step, so its English note is the older one; the part "Blende" has its own texts in German in an English project, and no English yet.
 
 ## IDs and references
 
@@ -737,7 +795,7 @@ Everything else is repaired. Bad list entries are dropped, bad values get their 
 - **removed:** a field or list entry that was in the file is gone, e.g. `Worktop: load 1 removed (30 kg)`.
 - **changed:** a value is different, e.g. `Bottom: cutout 1, depth 80 → 50`. A size that follows its formula says so: `Seite: Höhe 500 → 700 (Formel „H - 20“)`. A list of plain values that was only put in order is one change: `bridgesMm [13,12.5] → [12.5,13]`.
 - **duplicate:** two entries in one list have the same id, or two assemblies hold a board (or a joint) with the same id.
-- **unknown:** a field this version does not know. It is kept as it is ([Unknown fields](#unknown-fields)).
+- **unknown:** a field this version does not know. It is kept as it is ([Unknown fields](#unknown-fields)). So is a translation it keeps and does not read: a path that is no text, a text that is gone, translations of a project without `textLanguage` ([Translations](#translations)).
 - **added:** a board had no id and got one. The file should keep it, so it is reported ([decision 0016](../decisions-log/0016-ids-are-unique-and-kept.md)).
 - **format:** the file is of a newer or an unreadable format: read only, said first, e.g. `Projekt: Dateiformat 3 ist neuer als diese App (Format 2) – nur lesen: …`. It changes nothing, so it does not make the project unsaved.
 
@@ -776,7 +834,7 @@ The file names its format in `formatVersion` ([decision 0170](../decisions-log/0
 | 2 | written by this app or `scripts/edit-project.mjs` | reads and writes it |
 | 3 and above, or not a whole number from 1 | a newer app, or a writer that does not know the field | opens it **read only**: the title says „nur lesen“, the load report says why, ⌘S and `scripts/edit-project.mjs` refuse (`newer-format`), `projectFileContent` throws `ReadOnlyFormatError`. The field stays on the project, also in the auto-save |
 
-**A file for an older app.** „Für eine ältere App speichern (Format 1) …“ (command palette) and `scripts/check-project.mjs --write-for 1 OUT FILE` write a copy for an app of format 1 through the export dialog (never over the file the window holds): every field that format does not know is left out and named in the status bar (or the script's result), a field this app does not know either is kept and named, and format 1 gets no `formatVersion`. What format 1 knows is frozen in `utils/fileFormat.ts` `FORMAT_FIELDS`: the fields of waves 1 to 4. A field added since is format 2 by itself. So far these are, besides `formatVersion`: `Board.deflectionLimit`, `Board.compensation`, `Board.materialReason`, `Board.carriesNothing`, `Board.pieceOf`, `Project.materialGrades`, `Project.consumables`, `Project.tolerances`, `Project.measured`, `Project.stockOnHand`, `Project.findingNotes`, `Project.workshopSettings`, `KeyDimension.limit`, `finish.faces`, `Fastener.intoA`, `PlanSetLog.roomHash`, `AssemblyStep.view`, the marks of an estimated value (`Board.weightBasis`, `installation.status`, `CustomHardwareItem.basis`: the values themselves stay) and, of a stock form in `Project.materialStock`, `allowanceMm`, `lengthAllowanceMm` and `oneOff`; a copy for format 1 leaves each out and names it (`tests/unit/file-format-new-fields.test.mjs`).
+**A file for an older app.** „Für eine ältere App speichern (Format 1) …“ (command palette) and `scripts/check-project.mjs --write-for 1 OUT FILE` write a copy for an app of format 1 through the export dialog (never over the file the window holds): every field that format does not know is left out and named in the status bar (or the script's result), a field this app does not know either is kept and named, and format 1 gets no `formatVersion`. What format 1 knows is frozen in `utils/fileFormat.ts` `FORMAT_FIELDS`: the fields of waves 1 to 4. A field added since is format 2 by itself. So far these are, besides `formatVersion`: `Board.deflectionLimit`, `Board.compensation`, `Board.materialReason`, `Board.carriesNothing`, `Board.pieceOf`, `Project.materialGrades`, `Project.consumables`, `Project.tolerances`, `Project.measured`, `Project.stockOnHand`, `Project.findingNotes`, `Project.workshopSettings`, `KeyDimension.limit`, `finish.faces`, `Fastener.intoA`, `PlanSetLog.roomHash`, `AssemblyStep.view`, the marks of an estimated value (`Board.weightBasis`, `installation.status`, `CustomHardwareItem.basis`: the values themselves stay), `Project.textLanguage` and `translations` on every object that has them (the texts themselves stay in their fields) and, of a stock form in `Project.materialStock`, `allowanceMm`, `lengthAllowanceMm` and `oneOff`; a copy for format 1 leaves each out and names it (`tests/unit/file-format-new-fields.test.mjs`).
 
 **When the format is raised.** When a file of this build could be misread by the build before: a new value of a known field (a joint type, a role), a changed meaning. The fields of the format before are then frozen in `FORMAT_FIELDS` (`tests/unit/file-format-version.test.mjs` fails while one is missing). A new field that an older build keeps as unknown needs no new format. Not done: a new value of a known field is not converted or left out in a copy for an older format.
 
@@ -790,6 +848,8 @@ Only the fields marked **yes** in the tables are needed. A file without the othe
 | `Assembly.visible` | Counts (older files, `utils/activeParts.ts`) |
 | `Assembly.parentId` | Top level |
 | `Assembly.shortName` | First word of the name |
+| `Project.textLanguage` | Not stated: every text reads as written, no translation is read, the loader's words are German |
+| `translations` (on any object) | No text of the object in the other language: each reads "not translated" once a language is stated |
 | `Board.partNo` | Numbered on load (older files: 1, 2, 3 … per assembly) |
 | `Board.role` | No role |
 | `Board.front`, `Assembly.front` | As the assembly (up the tree) says, else the front faces +z, as before |
@@ -958,3 +1018,4 @@ No output means the app would load the file unchanged. Node prints a `MODULE_TYP
 - `tests/unit/estimated-values.test.mjs`: the marks of an estimated value (`installation.status`, `weightBasis`, a hardware item's `basis`) — kept, cleaned, set and confirmed, and what the checks say of them.
 - `tests/unit/app-state.test.mjs`: the running app's state file, and a script that does not edit over unsaved work.
 - `tests/e2e/133-set-aside-auto-save.spec.ts`: an unreadable auto-save given back as a file.
+- `tests/unit/texts-load.test.mjs`: translations in both files — the published example read and written again byte for byte, a file with translations on every kind of object, what is dropped and reported, what is kept and named, what an older build keeps, the loader's words in both languages; `tests/unit/texts-model.test.mjs`: paths, states, what is shown and printed, the transitions; `tests/unit/texts-registry.test.mjs`: every string of the file's types named; `tests/unit/texts-fingerprints.test.mjs`: no fingerprint reads a translation.
