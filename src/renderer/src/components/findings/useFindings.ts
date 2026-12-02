@@ -7,7 +7,7 @@ import { useTexts } from '../../hooks/useTexts'
 import { partRefs } from '../../utils/partRef'
 import { isDragActive } from '../../utils/transformLock'
 import { collectDrillings, type DrillingPlan } from '../../utils/drillings'
-import { collectFindings, withDesignFindings, withEntryFindings, type CrossCheckFinding, type FindingList, type T } from '../../utils/findings'
+import { collectFindings, withDesignFindings, withEntryFindings, type CrossCheckFinding, type DesignFinding, type FindingList, type FindingWords, type T } from '../../utils/findings'
 import { applyStates, boardsById, type StatedList } from '../../utils/findingStates'
 import { findingWords, withoutNote } from '../../utils/findingsDocument'
 import type { Texts } from '../../utils/texts'
@@ -104,16 +104,18 @@ export function useFindings(): StatedList | null {
  * The window's list said for a print (components/findings/FindingsPanel, spec 13): the same results of the checks the
  * window worked out for `project`, in `lang`'s words, every text a person wrote as `tx` says it — a print's resolver
  * (utils/textMarks printTextsOf): the newer side of an older text with its tag, and counted for the page's head line.
- * The entries' findings are taken as the window's list `shown` holds them (the design module says them, in the window's
- * language); without an entries file they are not there, as in the window. The same findings, keys and order as the
- * window's list, without where the person stands with them (a print does not carry it). Null while the window has no
- * list of this version of the model.
+ * The entries' findings are `more.design`, said by the design module in `lang` (./designFindings designFindingsIn),
+ * else taken as the window's list `shown` holds them; without an entries file they are not there, as in the window.
+ * `more.heard`: what each finding said, noted for a print of some of them (utils/findings FindingWords.heard). The
+ * same findings, keys and order as the window's list, without where the person stands with them (a print does not
+ * carry it). Null while the window has no list of this version of the model.
  */
-export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts, shown: FindingList): FindingList | null {
+export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts, shown: FindingList,
+  more: { heard?: FindingWords['heard']; design?: DesignFinding[] | null } = {}): FindingList | null {
   const last = sharedList
   if (!last || last.project !== project) return null
   const light = last.light
-  const list = collectFindings(project, findingWords(project, t, lang, tx), {
+  const list = collectFindings(project, findingWords(project, t, lang, tx, more.heard), {
     statics: last.sim,
     drillings: light?.drillings,
     steps: last.steps?.steps,
@@ -123,6 +125,7 @@ export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts,
     design: null
   })
   if (shown.absent.includes('design')) return list
+  if (more.design) return withDesignFindings(list, more.design)
   return withEntryFindings(list, shown.findings.filter((f) => f.kind === 'design').map(withoutNote))
 }
 

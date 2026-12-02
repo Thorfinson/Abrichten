@@ -66,6 +66,20 @@ export function useDesignLayer(base: FindingList | null): DesignLayer {
   }, [design, project, now, lang, statics]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/**
+ * The module's findings in a language other than the window's, for an output (the findings panel's print in the
+ * outputs' language, decision 0446): as useDesignLayer says them, from the module's state as it is now, with the words
+ * of `lang`. Null without an entries file.
+ */
+export function designFindingsIn(lang: 'de' | 'en', t: Translate): DesignFinding[] | null {
+  const design = useDesignStore.getState().design
+  if (!design) return null
+  const project = useProjectStore.getState().project
+  const now = useDesignStore.getState().findings
+  const words = { t, lang, unit: project.displayUnit, index: modelIndex(project, now) } as const
+  return designFindingsOf(designReport(design, project, now), words)
+}
+
 /** Opens a design entry in the entries panel */
 export function openDesignEntry(entryId: string): void {
   useDesignStore.getState().setShowPanel(true, entryId)
