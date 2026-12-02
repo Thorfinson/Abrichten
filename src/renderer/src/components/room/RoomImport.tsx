@@ -2,7 +2,11 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { Button, FIELD_CLASS } from '../ui/Dialog'
+import { Button, FIELD_CLASS, segmentClass } from '../ui/Dialog'
+import { useWindowLang } from '../../hooks/useTexts'
+import { withTextSource } from '../../store/textSource'
+import { isLang } from '../../utils/texts'
+import type { Lang } from '../../types/furniture'
 import { importedRoom, MAX_ROOM_DESCRIPTION_CHARS, readRoomDescription, takenElements, type RoomImportRead } from '../../utils/roomImport'
 
 /**
@@ -21,6 +25,11 @@ export function RoomImport({ onDone }: { onDone: (message: string | null) => voi
   const [text, setText] = useState('')
   const [read, setRead] = useState<RoomImportRead | null>(null)
   const [mode, setMode] = useState<'merge' | 'replace'>(room?.elements.length ? 'merge' : 'replace')
+  // the language the description's texts are in: the window's until chosen
+  const stated = useProjectStore((s) => s.project.textLanguage)
+  const textLanguage = isLang(stated) ? stated : undefined
+  const windowLang = useWindowLang()
+  const [writtenIn, setWrittenIn] = useState<Lang>(windowLang)
   const file = useRef<HTMLInputElement>(null)
   const tr = (key: string, params?: Record<string, unknown>): string => t(key, params ?? {})
 
@@ -38,7 +47,8 @@ export function RoomImport({ onDone }: { onDone: (message: string | null) => voi
   const apply = (): void => {
     if (!read?.ok || locked) return
     const before = useProjectStore.getState().project
-    setRoom(importedRoom(room, read, mode))
+    // a person's change, its new elements written in the language the description is in (store/textSource)
+    withTextSource({ writer: 'person', writtenIn }, () => setRoom(importedRoom(room, read, mode)))
     const changed = useProjectStore.getState().project !== before
     onDone(changed ? t('room.import.done', { taken, refused }) : t('room.import.nothing'))
   }
@@ -82,6 +92,17 @@ export function RoomImport({ onDone }: { onDone: (message: string | null) => voi
               {e.notes.map((line, i) => <div key={`n${i}`} className="text-chrome-muted">{line}</div>)}
             </div>
           ))}
+          {/* the language the description's texts are written in, where the project states one for its texts: a new
+              element says it is written in the other (spec 13, store/textActions madeIn) */}
+          {textLanguage && (
+            <div role="radiogroup" aria-label={t('texts.room.importLanguage')} className="mt-2 flex flex-wrap items-center gap-1" data-testid="room-import-language">
+              <span className="text-chrome-muted">{t('texts.room.importLanguage')}</span>
+              {(['de', 'en'] as const).map((l) => (
+                <button key={l} type="button" role="radio" aria-checked={writtenIn === l} className={segmentClass(writtenIn === l)} onClick={() => setWrittenIn(l)}
+                  data-testid={`room-import-language-${l}`}>{t(`texts.print.${l}`)}</button>
+              ))}
+            </div>
+          )}
           <div role="radiogroup" aria-label={t('room.import.mode')} className="mt-2 flex flex-wrap gap-3">
             <label className="flex cursor-pointer items-center gap-1.5">
               <input type="radio" name="room-import-mode" data-testid="room-import-mode-merge" checked={mode === 'merge'} onChange={() => setMode('merge')} />

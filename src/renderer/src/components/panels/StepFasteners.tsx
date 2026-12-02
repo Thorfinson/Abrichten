@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { FastenerLine } from '../../utils/assemblySteps'
 import { fastenerLabel, type Translate } from '../../utils/assemblyInstructions'
 import { fastenerGroups } from '../../utils/assemblyLevels'
+import { ShownText } from '../ui/ShownText'
 
 const GRIP = 'shrink-0 text-chrome-hint hover:text-chrome-text w-4 text-center'
 
@@ -23,8 +24,9 @@ export function StepFasteners({ lines, onOpen }: { lines: readonly FastenerLine[
     <li key={x.index} className={`flex items-start gap-1 ${inGroup || grouped ? 'pl-3' : ''}`} data-testid="assembly-step-fastener">
       <span className="flex-1 min-w-0 break-words">
         <span className="font-mono font-bold tabular-nums text-chrome-text">{x.line.qty} ×</span> {inGroup ? null : label}
-        {x.line.note && <span className="text-chrome-muted">{inGroup ? ' ' : ', '}{x.line.note}</span>}
-        {inGroup && !x.line.note && <span className="text-chrome-muted"> {t('montage.fastenerPlain')}</span>}
+        {/* the joints' note in the window's language with its marks; the lines are grouped by the note as stored */}
+        {x.line.noteOf && <span className="text-chrome-muted">{inGroup ? ' ' : ', '}<ShownText kind="joint" owner={x.line.noteOf} path="note" /></span>}
+        {inGroup && !x.line.noteOf && <span className="text-chrome-muted"> {t('montage.fastenerPlain')}</span>}
       </span>
       <button type="button" className={GRIP} onClick={() => onOpen(x.index)}
         title={t('montage.level.open')} aria-label={`${t('montage.level.open')}: ${label}`} data-testid="assembly-open-fastener">›</button>

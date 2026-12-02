@@ -8,7 +8,8 @@ import { useUIStore } from '../../store/useUIStore'
 import { usePartLabels } from '../../hooks/usePartLabels'
 import type { AABB3D } from '../../utils/collision'
 import { roomReport, type RoomFinding } from '../../utils/roomChecks'
-import { elementName } from '../../utils/roomText'
+import { elementName, zoneName } from '../../utils/roomText'
+import { useTexts } from '../../hooks/useTexts'
 import { formatValue } from '../../utils/units'
 import { CANVAS, HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
 
@@ -49,6 +50,8 @@ export function RoomFindings3D() {
   const unit = useProjectStore((s) => s.project.displayUnit)
   const showRoom = useUIStore((s) => s.showRoom)
   const labels = usePartLabels()
+  // the room's names in the window's language, with their tag where they stand in the other (spec 13)
+  const tx = useTexts()
   if (!showRoom) return null
   const drawn = report.findings.filter((f): f is RoomFinding & { box: AABB3D } => f.state !== 'unknown' && !!f.box)
   return (
@@ -61,8 +64,8 @@ export function RoomFindings3D() {
           label={t('layout.hud.collisionPair', {
             a: labels.get(f.boardId) ?? '?',
             b: f.kind === 'keepFree'
-              ? `${t('room.panel.keepFree')} ${elementName(room, f.elementId)}${f.zone === undefined ? '' : ` · ${f.zoneName ?? t('room.zone', { n: f.zone + 2 })}`}`
-              : elementName(room, f.elementId),
+              ? `${t('room.panel.keepFree')} ${elementName(room, f.elementId, tx)}${f.zone === undefined ? '' : ` · ${zoneName(f, { t: (k, o) => t(k, o ?? {}), room, tx })}`}`
+              : elementName(room, f.elementId, tx),
             depth: f.state === 'conflict' ? formatValue(f.depth ?? 0, unit, i18n.language) : `${formatValue(f.gap ?? 0, unit, i18n.language)} (${t('room.gap.near')})`
           })}
         />

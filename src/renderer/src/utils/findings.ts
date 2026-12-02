@@ -568,7 +568,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   for (const c of toleranceChains(project, keyChecks)) {
     if (!isChainProblem(c)) continue
     add({ key: `chain:${c.check.dim.id}`, kind: c.state === 'forecastOut' ? 'keyDimension' : 'compensation', severity: c.state === 'forecastOut' ? 'critical' : 'warning', partIds: c.parts,
-      text: `K${c.check.n} ${keyDimName(c.check, lang, tx)}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } }, dimOrder(c.check.n))
+      text: `K${c.check.n} ${keyDimName(c.check, tx)}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } }, dimOrder(c.check.n))
   }
 
   // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials

@@ -1,4 +1,5 @@
-import { PART_FACES, type ApplianceInstallation, type Board, type Joint, type KeyDimension, type KeyDimensionEnd, type PartFace, type Project, type SizeRange } from '../types/furniture'
+import { PART_FACES, type ApplianceInstallation, type Board, type Joint, type KeyDimension, type KeyDimensionEnd, type Lang, type PartFace, type Project, type SizeRange, type Translations } from '../types/furniture'
+import { TEXT_LANGS, baseOf, isLang, type TextHolder } from './texts'
 import { activeAssemblies, countingJoints } from './activeParts'
 import { computeJointPosition } from './geometry'
 import { boardBox, type SnapBox } from './snap'
@@ -122,6 +123,8 @@ function nearest(box: SnapBox, others: { id: string; box: SnapBox }[], side: Par
 export function installationCheck(board: Board, others: Board[], joints: readonly Joint[] = []): InstallationCheck | null {
   const req = board.installation
   if (!req) return null
+  // the source as the file holds it, for the record; a view says it in a language from the part ('installation.source'
+  // of `boardId`, through the resolver). text-ok: a record of the check
   const base = { boardId: board.id, ...(req.source ? { source: req.source } : {}), ...(req.status === 'estimated' ? { estimated: true as const } : {}) }
   if (turnedOff90(board)) return { ...base, niche: [], gaps: [], connections: [], fixings: [], turned: true }
   const box = boardBox(board)
@@ -194,6 +197,8 @@ export function installationCheck(board: Board, others: Board[], joints: readonl
     })
     const freedBy = reach.filter(freed).map((p) => p.id)
     const hit = reach.filter((p) => !freedBy.includes(p.id)).map((p) => p.id)
+    // the zone's name as the file holds it, for the record; a view says it in a language from the part
+    // ('installation.connections[i].name', i its place in `connections`). text-ok: a record of the check
     return { name: c.name, parts: hit, ...(freedBy.length ? { freedBy } : {}), state: hit.length ? 'out' : 'ok' }
   })
   // a fixing side: a part touching the appliance there, overlapping it across
@@ -222,24 +227,46 @@ export function installationChecks(project: Pick<Project, 'assemblies'>): Instal
 export const unjoinedFixings = (c: InstallationCheck): FixingCheck[] => c.fixings.filter((f) => f.partId && !f.jointId)
 
 /**
+ * The translations a text copied into a new object carries along (spec 13): the records of the text at `from` in the
+ * owner it is copied from, under `to`, and the language that owner's fields are written in — a copy's text is in its
+ * original's language, whatever the window writes in. Nothing where the project states no language for its texts.
+ */
+export function carriedText(owner: TextHolder, from: string, to: string, textLanguage: Lang | undefined): Translations | undefined {
+  const base = baseOf(owner, textLanguage)
+  if (!base) return undefined
+  const records = Object.fromEntries(TEXT_LANGS.flatMap((l) => {
+    const r = owner.translations?.[l]?.[from]
+    return l !== base && r ? [[l, { [to]: r }]] : []
+  }))
+  return { base, ...records }
+}
+
+/**
  * The joints an appliance's fixing sides ask for and the model does not have (decision 0229): per fixing side with a
  * part to fix into and no joint to it, a screwed joint from the appliance to that part, placed where they meet, with
- * the fixing's note (else the source of the requirements). It names no screws and no direction: the manual's screws are
- * entered at the joint, and until then the drilling list and the statics say that it has none — nothing is invented.
- * One joint per part, also when two fixing sides meet the same part. For the store's `addJoints`.
+ * the fixing's note (else the source of the requirements), in both languages as the part has it (carriedText). It
+ * names no screws and no direction: the manual's screws are entered at the joint, and until then the drilling list and
+ * the statics say that it has none — nothing is invented. One joint per part, also when two fixing sides meet the same
+ * part. For the store's `addJoints`.
  */
-export function fixingJoints(project: Pick<Project, 'assemblies'>, boardId: string): Omit<Joint, 'id'>[] {
+export function fixingJoints(project: Pick<Project, 'assemblies'> & Partial<Pick<Project, 'textLanguage'>>, boardId: string): Omit<Joint, 'id'>[] {
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
   const board = boards.find((b) => b.id === boardId)
   const check = board && installationCheck(board, boards, countingJoints(project.assemblies))
   if (!board || !check) return []
+  const tl = isLang(project.textLanguage) ? project.textLanguage : undefined
   const seen = new Set<string>()
   return unjoinedFixings(check).flatMap((f): Omit<Joint, 'id'>[] => {
     const part = boards.find((b) => b.id === f.partId)
     if (!part || seen.has(part.id)) return []
     seen.add(part.id)
-    const note = board.installation?.fixings?.find((x) => x.side === f.side)?.note ?? board.installation?.source
-    return [{ type: 'screw', boardA: board.id, boardB: part.id, position: computeJointPosition(board, part), fasteners: [], ...(note ? { note } : {}) }]
+    const i = board.installation?.fixings?.findIndex((x) => x.side === f.side) ?? -1
+    // text-ok: the text copied into the joint's note as the file holds it, its translations carried with it
+    const fixing = i >= 0 ? board.installation?.fixings?.[i]?.note : undefined
+    // text-ok: as above
+    const note = fixing ?? board.installation?.source
+    const translations = note ? carriedText(board, fixing !== undefined ? `installation.fixings[${i}].note` : 'installation.source', 'note', tl) : undefined
+    return [{ type: 'screw', boardA: board.id, boardB: part.id, position: computeJointPosition(board, part), fasteners: [], ...(note ? { note } : {}), ...(translations ? { translations } : {}) }]
   })
 }
 
@@ -263,18 +290,23 @@ export const nicheDimensionId = (boardId: string, dim: NicheDim): string => `nic
  * step it is checked at. Derived, never stored: the limits have one place, the appliance. `first`: the number of the
  * first one, after the project's stated key dimensions. A size that cannot be measured is "not checked", with why.
  * Its name is no text of the project: whoever names one asks utils/keyDims keyDimName in its own language (decision
- * 0421); `dim.name` holds the German name, as the app's words do where no language is asked for.
+ * 0421); `dim.name` holds the German name, as the app's words do where no language is asked for. Its source is the
+ * appliance's, with that source's translations (carriedText): keyDimSource says it in a language as a stated one's.
  */
-export function nicheKeyDimensions(project: Pick<Project, 'assemblies'> & Partial<Pick<Project, 'assemblySteps'>>, first = 1): KeyDimCheck[] {
+export function nicheKeyDimensions(project: Pick<Project, 'assemblies'> & Partial<Pick<Project, 'assemblySteps' | 'textLanguage'>>, first = 1): KeyDimCheck[] {
   const stepOf = (boardId: string): string | undefined => project.assemblySteps?.find((s) => s.boardIds.includes(boardId))?.id
+  const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+  const tl = isLang(project.textLanguage) ? project.textLanguage : undefined
   let n = first
   return installationChecks(project).flatMap((c) => c.niche.map((x): KeyDimCheck => {
     const self: KeyDimensionEnd[] = [{ boardId: c.boardId, face: `-${x.axis}` as PartFace }, { boardId: c.boardId, face: `+${x.axis}` as PartFace }]
     const step = stepOf(c.boardId)
+    const owner = boards.get(c.boardId)
+    const translations = c.source && owner ? carriedText(owner, 'installation.source', 'source', tl) : undefined
     const dim: KeyDimension & { range: Limits } = {
       id: nicheDimensionId(c.boardId, x.dim), name: nicheName(x.dim, 'de'), a: x.ends?.a ?? self[0], b: x.ends?.b ?? self[1],
       target: x.range.min ?? x.range.max ?? 0, range: x.range,
-      ...(c.source ? { source: c.source } : {}), ...(step ? { checkStepId: step } : {})
+      ...(c.source ? { source: c.source } : {}), ...(step ? { checkStepId: step } : {}), ...(translations ? { translations } : {})
     }
     const from = { boardId: c.boardId, dim: x.dim }
     if (x.value === null || !x.ends) return { dim, n: n++, state: 'unknown', actual: null, deviation: null, reason: 'nicheOpen', axis: x.axis, from }

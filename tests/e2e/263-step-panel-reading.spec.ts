@@ -50,12 +50,14 @@ test('a step is read first: a heading with its number, the note as text, one but
   await page.evaluate(() => window.__uiStore.getState().setAssemblyStep(0))
   await expect(panel.getByTestId('assembly-step-note')).toHaveText('Erst ausrichten,\ndann verschrauben')
   await expect(heading).toContainText('Unterkonstruktion: Musterregal › Musterrahmen, Abschnitt 4 (5) – verschrauben')
-  // the bottom bar: the instruction, nothing else; "suggest an order" is on the overview, where the whole plan is
+  // the bottom bar: the instruction and the language it prints in (the outputs' one switch, spec 13, decision 0435),
+  // nothing else; "suggest an order" is on the overview, where the whole plan is
   const footer = panel.locator('> div').last()
-  await expect(footer.getByRole('button')).toHaveCount(1)
-  await expect(footer.getByRole('button')).toHaveText(/^(Anleitung drucken|Print instructions)$/)
+  await expect(footer.locator('> button')).toHaveCount(1)
+  await expect(footer.locator('> button')).toHaveText(/^(Anleitung drucken|Print instructions)$/)
+  await expect(footer.getByTestId('output-language').getByRole('button')).toHaveText(['Deutsch', 'English'])
   await panel.getByTestId('assembly-level-1').click()
-  await expect(footer.getByRole('button')).toHaveText([/^(Reihenfolge vorschlagen|Suggest an order)$/, /^(Anleitung drucken|Print instructions)$/])
+  await expect(footer.locator('> button')).toHaveText([/^(Reihenfolge vorschlagen|Suggest an order)$/, /^(Anleitung drucken|Print instructions)$/])
   await expect(panel.getByTestId('assembly-suggest')).toBeVisible()
 })
 

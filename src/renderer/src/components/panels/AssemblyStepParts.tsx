@@ -8,6 +8,7 @@ import { useTexts } from '../../hooks/useTexts'
 import type { Project } from '../../types/furniture'
 import { CHECK_CLASS, FIELD_SM_CLASS } from '../ui/Dialog'
 import { PartRef } from '../ui/PartRef'
+import { ShownText } from '../ui/ShownText'
 import { BTN, LABEL } from './AssemblyLevels'
 import { StateDot, StateMark } from './StepLines'
 
@@ -76,7 +77,7 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
   const options = (
     <>
       {plan.steps.map((s, i) => (
-        <option key={s.step.id} value={s.step.id} disabled={i === index} className={OPTION}>{`${i + 1} · ${s.step.title}`}</option>
+        <option key={s.step.id} value={s.step.id} disabled={i === index} className={OPTION}>{`${i + 1} · ${tx.print('step', s.step, 'title')}`}</option>
       ))}
       <option value={UNPLANNED} className={OPTION}>{t('montage.unplan')}</option>
     </>
@@ -129,8 +130,9 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
             const id = p.board.id
             const title = refs.get(id)?.title ?? id
             const f = facts.get(id) ?? {}
-            // part-name-ok: the row's chip shows the part's label right before the name
-            const short = shortPartName(p.board.name)
+            // the row's chip shows the part's label right before the name: in short, in the window's language, with its marks
+            const shown = refs.get(id)?.shown
+            const short = shown ? <ShownText shown={{ ...shown, text: shortPartName(shown.text) }} /> : id
             const open = menu === id
             return (
               <li key={id} className="text-meta" data-checked={isChecked.has(id) || undefined} data-part={id}>

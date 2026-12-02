@@ -91,7 +91,7 @@ export function keyDimensionCheck(dim: KeyDimension, n: number, boards: Map<stri
  * appliances that count state in their installation requirements (decision 0222), each a key dimension of its own
  * (`from`), numbered on.
  */
-export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'assemblySteps'>>): KeyDimCheck[] {
+export function keyDimensionChecks(project: Pick<Project, 'assemblies' | 'keyDimensions'> & Partial<Pick<Project, 'assemblySteps' | 'textLanguage'>>): KeyDimCheck[] {
   const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const counts = new Set(project.assemblies.filter(assemblyCounts).flatMap((a) => a.boards.map((b) => b.id)))
   const stated = (project.keyDimensions ?? []).map((d, i) => keyDimensionCheck(d, i + 1, boards, counts))
@@ -146,16 +146,32 @@ export function mmText(v: number, lang: string): string {
 }
 
 /**
- * A key dimension's name in a language (the window's, or a print's): a niche size an appliance states by the app's word
- * in that language, never in the project's (decision 0421); a stated one by the name the project gives it, said through
- * the resolver `tx` where one is handed in (utils/saidText: in its language, with its tag where it stands in the other;
- * spec 13, decision 0434), else as the file holds it. The one place a key dimension is named: every line, list and
- * answer asks here.
+ * The language a key dimension is named in, and how its texts are read: a resolver of the project's texts (the window's,
+ * hooks/useTexts; a print's, utils/textMarks printTextsOf), or only a language — then a stated key dimension's name and
+ * source are as the file holds them (a caller not converted to the resolver yet, spec 13).
  */
-export function keyDimName(c: { dim: Pick<KeyDimension, 'name' | 'translations'>; from?: { dim: NicheDim } }, lang: string, tx?: Texts): string {
-  if (c.from) return nicheName(c.from.dim, lang)
-  // text-ok: without a resolver (a caller whose area of spec 13 is not converted yet), the name as the file holds it
-  return tx ? saidText(tx, 'keyDimension', c.dim, 'name') : c.dim.name
+export type KeyDimWords = Texts | string
+
+const langOf = (by: KeyDimWords): string => (typeof by === 'string' ? by : by.lang)
+
+/**
+ * A key dimension's name in a language (the window's, or a print's): a stated one by the name the project gives it, in
+ * that language through the resolver, as a sentence says a text (utils/saidText: with its tag and "†" where it stands
+ * so; a print's said as the print does and counted; spec 13, decisions 0434, 0435), a niche size an appliance states by
+ * the app's word in that language, never in the project's (decision 0421) — its `dim.name` is a placeholder, never run
+ * through the resolver. The one place a key dimension is named: every line, list and answer asks here.
+ */
+export function keyDimName(c: { dim: Pick<KeyDimension, 'name' | 'translations'>; from?: { dim: NicheDim } }, by: KeyDimWords): string {
+  if (c.from) return nicheName(c.from.dim, langOf(by))
+  // text-ok: a caller that gives only a language reads the name as the file holds it (to be converted by its part)
+  return typeof by === 'string' ? c.dim.name : saidText(by, 'keyDimension', c.dim, 'name')
+}
+
+/** Where a key dimension comes from, in a language as keyDimName says its name ('' for none): a niche size's is its
+ *  appliance's source, whose translations it carries (utils/installation nicheKeyDimensions) */
+export function keyDimSource(c: { dim: Pick<KeyDimension, 'source' | 'translations'> }, by: KeyDimWords): string {
+  // text-ok: a caller that gives only a language reads the source as the file holds it (to be converted by its part)
+  return typeof by === 'string' ? c.dim.source ?? '' : saidText(by, 'keyDimension', c.dim, 'source')
 }
 
 /** "712 +0,5 / −0", the toleranced value; "712 (Grenzen fehlen)" without limits. */
@@ -183,15 +199,18 @@ export function stateText(c: KeyDimCheck, t: T, lang: string): string {
   return `${t('keyDims.state.unknown')}: ${t(`keyDims.reason.${c.reason}`, { actual })}`
 }
 
-/** One line for lists and drawings: "K1 Lichte Höhe: 712 +0,5 / −0 · Regal 2 Oberseite – Regal 3 Unterseite · ✓ 712 im Modell". */
-export function keyDimensionLine(c: KeyDimCheck, t: T, lang: string, label: (id: string) => string): string {
+/** One line for lists and drawings: "K1 Lichte Höhe: 712 +0,5 / −0 · Regal 2 Oberseite – Regal 3 Unterseite · ✓ 712 im Modell".
+ *  `by`: the resolver of the language it is said in (keyDimName), or only the language. */
+export function keyDimensionLine(c: KeyDimCheck, t: T, by: KeyDimWords, label: (id: string) => string): string {
+  const lang = langOf(by)
   const parts = [
-    `K${c.n} ${keyDimName(c, lang)}: ${toleranceText(c.dim, t, lang)}`,
+    `K${c.n} ${keyDimName(c, by)}: ${toleranceText(c.dim, t, lang)}`,
     `${endText(c.dim.a, t, label)} – ${endText(c.dim.b, t, label)}`,
     stateText(c, t, lang)
   ]
   if (c.from) parts.push(t('keyDims.fromAppliance', { part: label(c.from.boardId) }))
-  if (c.dim.source) parts.push(t('keyDims.sourceShort', { source: c.dim.source }))
+  const source = keyDimSource(c, by)
+  if (source) parts.push(t('keyDims.sourceShort', { source }))
   if (c.dim.compensatedBy) parts.push(t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) }))
   return parts.join(' · ')
 }

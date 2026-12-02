@@ -125,7 +125,7 @@ export function compensationText(c: Compensation, t: T, lang: string, from?: { t
 /** One note in words, naming the part by `label`, the key dimension and the part's note in the resolver's language (`tx`) */
 export function compensationNoteText(n: CompensationNote, t: T, lang: string, label: (id: string) => string, tx?: Texts): string {
   return t(`modelling.comp.state.${n.state}`, {
-    k: `K${n.check.n}`, name: keyDimName(n.check, lang, tx), part: label(n.partId),
+    k: `K${n.check.n}`, name: keyDimName(n.check, tx ?? lang), part: label(n.partId),
     deviation: n.check.deviation === null ? '' : `${n.check.deviation > 0 ? '+' : ''}${mm(n.check.deviation, lang)}`,
     range: n.compensation ? compensationText(n.compensation, t, lang, tx && n.board ? { tx, board: n.board } : undefined) : ''
   })

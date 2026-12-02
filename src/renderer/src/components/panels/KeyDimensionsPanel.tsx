@@ -5,14 +5,21 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { OutputFrame } from '../manufacturing/OutputFrame'
+import { outputT, useOutputWords } from '../manufacturing/outputWords'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
-import { usePartLabels } from '../../hooks/usePartLabels'
+import { useTexts } from '../../hooks/useTexts'
+import { useDraftTexts } from '../../hooks/useDraftTexts'
+import { madeIn } from '../../store/textActions'
 import { activeAssemblies } from '../../utils/activeParts'
-import { partTitle } from '../../utils/partLabel'
+import { partRefs } from '../../utils/partRef'
+import { baseOf, isLang } from '../../utils/texts'
 import { parseNumber } from '../../utils/units'
 import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
-import { endText, keyDimensionCheck, keyDimensionChecks, keyDimName, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
+import { endText, keyDimensionCheck, keyDimensionChecks, keyDimName, keyDimSource, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
+import { ShownText } from '../ui/ShownText'
+import { TextField } from '../ui/TextField'
+import { wordsAround } from '../ui/WordsAround'
 import { gapReport, oddGaps, type Gap } from '../../utils/gapReport'
 import { chainText, toleranceChains, TOLERANCE_KINDS, type ChainState } from '../../utils/toleranceChains'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
@@ -30,29 +37,47 @@ const CHAIN_STATE: Record<ChainState, UiState> = {
 }
 const stateTone = (s: UiState): string => (s === 'ok' ? STATE_CLASSES.ok.text : STATE_CLASSES[s].soft)
 
-/** The form as typed: numbers as text (read with parseNumber), the rest as chosen. */
+/** The form as typed: numbers as text (read with parseNumber), the rest as chosen. Its name and source are texts of the
+ *  form's draft in both languages (DimTexts, hooks/useDraftTexts). */
 interface Draft {
   id?: string
-  name: string
   aBoard: string; aFace: PartFace
   bBoard: string; bFace: PartFace
   target: string; minus: string; plus: string
   /** '' both sides, else a limit on one side only (decision 0225) */
   limit: '' | 'atLeast' | 'atMost'
-  source: string
   compensatedBy: string
   checkStepId: string
   mark: boolean
 }
 
+/** A key dimension's texts as its form edits them: its name and where it comes from, with their translations */
+type DimTexts = Pick<KeyDimension, 'name' | 'source' | 'translations'>
+
 const mmField = (v: number | undefined, lang: string): string => (v === undefined ? '' : mmText(v, lang))
 
 function draftOf(d: KeyDimension, lang: string): Draft {
   return {
-    id: d.id, name: d.name, aBoard: d.a.boardId, aFace: d.a.face, bBoard: d.b.boardId, bFace: d.b.face,
+    id: d.id, aBoard: d.a.boardId, aFace: d.a.face, bBoard: d.b.boardId, bFace: d.b.face,
     target: mmField(d.target, lang), minus: mmField(d.minus, lang), plus: mmField(d.plus, lang), limit: d.limit ?? '',
-    source: d.source ?? '', compensatedBy: d.compensatedBy ?? '', checkStepId: d.checkStepId ?? '', mark: !!d.mark
+    compensatedBy: d.compensatedBy ?? '', checkStepId: d.checkStepId ?? '', mark: !!d.mark
   }
+}
+
+/** Translations without the records of one text (its field is gone); none left: none */
+function withoutPath(t: NonNullable<KeyDimension['translations']>, path: string): KeyDimension['translations'] {
+  const out = Object.fromEntries(Object.entries(t).flatMap(([k, block]) => {
+    if (!isLang(k) || !block || typeof block !== 'object') return [[k, block]]
+    const { [path]: _gone, ...rest } = block as Record<string, unknown>
+    return Object.keys(rest).length ? [[k, rest]] : []
+  }))
+  return Object.keys(out).length ? out as KeyDimension['translations'] : undefined
+}
+
+/** The texts of a key dimension for its form: as it holds them (the field an editor writes back) */
+function dimTexts(d: KeyDimension): DimTexts {
+  // text-ok: the fields a form edits and writes back, with their translations beside them
+  return { name: d.name, ...(d.source ? { source: d.source } : {}), ...(d.translations ? { translations: d.translations } : {}) }
 }
 
 /** Two faces that face each other across the gap between two parts (the axis with the widest gap), else top/bottom. */
@@ -133,8 +158,17 @@ export function KeyDimensionsPanel() {
   const project = useProjectStore((s) => s.project)
   const locked = useDesignLocked()
   const { readOnly } = useDesignHint()
-  const labels = usePartLabels()
+  // the list is an output (spec 13, decision 0431): its words and the project's texts in the outputs' language, chosen
+  // in its frame; the form edits in the window's
+  const out = useOutputWords()
+  const tx = useTexts()
   const [draft, setDraft] = useState<Draft | null>(null)
+  // the draft's name and source as typed, and what its text fields did in both languages (hooks/useDraftTexts); the
+  // ref is the draft as last typed: a field commits on blur, right before a click on "save" reads it
+  const [held, setHeldState] = useState<DimTexts>({ name: '' })
+  const heldNow = useRef(held)
+  const setHeld = (next: DimTexts): void => { heldNow.current = next; setHeldState(next) }
+  const texts = useDraftTexts<DimTexts>('keyDimension', held)
   // a key dimension asked about before it is removed (two steps, as in the room's list)
   const [removing, setRemoving] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
@@ -142,7 +176,7 @@ export function KeyDimensionsPanel() {
   const [showGaps, setShowGaps] = useState(false)
   const [allParts, setAllParts] = useState(false)
 
-  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps, project.textLanguage]) // eslint-disable-line react-hooks/exhaustive-deps
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   // the chain of parts behind each key dimension, worst case (utils/toleranceChains, decision 0226)
   const chains = useMemo(() => (show ? toleranceChains(project, checks) : []), [show, checks, project.tolerances, project.measured]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,47 +187,58 @@ export function KeyDimensionsPanel() {
   // the column of the step it is checked at, only when one of them names a step
   const withSteps = checks.some((c) => !!c.dim.checkStepId)
   const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  const label = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : t('keyDims.partGone') }
+  // a part by its label and name: in the window's language for the form and the gaps, in the output's for the list
+  const refs = partRefs(project.assemblies, tx), outRefs = partRefs(project.assemblies, out.tx)
+  const label = (id: string): string => refs.get(id)?.title ?? t('keyDims.partGone')
+  const outLabel = (id: string): string => outRefs.get(id)?.title ?? out.t('keyDims.partGone')
   const stepWords = (id: string | undefined): string => {
     if (!id) return ''
     const i = plan.steps.findIndex((s) => s.step.id === id)
-    return i < 0 ? t('keyDims.stepMissing') : t('keyDims.checkAt', { n: i + 1, title: plan.steps[i].step.title })
+    return i < 0 ? out.t('keyDims.stepMissing') : out.t('keyDims.checkAt', { n: i + 1, title: out.tx.print('step', plan.steps[i].step, 'title') })
   }
+  // a new key dimension is written in the window's language: it says so where the project's texts are in the other
+  const newTexts = (name: string): DimTexts => madeIn<DimTexts>({ name }, isLang(project.textLanguage) ? project.textLanguage : undefined, tx.lang)
+  const open = (d: Draft, own: DimTexts): void => { setProblem(''); setHeld(own); texts.clear(); setDraft(d) }
 
   const startNew = (): void => {
     const [a, b] = selected.map((id) => byId.get(id)).filter((x): x is Board => !!x)
     const first = a ?? boards[0], second = b ?? boards[1] ?? first
     if (!first) return
     const [fa, fb] = second && second !== first ? facingFaces(first, second) : (['-y', '+y'] as [PartFace, PartFace])
-    const d: Draft = { name: '', aBoard: first.id, aFace: fa, bBoard: second.id, bFace: fb, target: '', minus: '0', plus: '0', limit: '', source: '', compensatedBy: '', checkStepId: '', mark: false }
-    setProblem('')
-    setDraft(d)
+    open({ aBoard: first.id, aFace: fa, bBoard: second.id, bFace: fb, target: '', minus: '0', plus: '0', limit: '', compensatedBy: '', checkStepId: '', mark: false }, newTexts(''))
   }
 
   // a gap of the report as a draft: its two faces and its size as the target; the limits are the designer's to give
   const fromGap = (g: Gap): void => {
-    setProblem('')
-    setDraft({ name: t('keyDims.gaps.name', { a: label(g.a.boardId), b: label(g.b.boardId) }), aBoard: g.a.boardId, aFace: g.a.face, bBoard: g.b.boardId, bFace: g.b.face,
-      target: mmText(g.mm, lang), minus: '', plus: '', limit: '', source: '', compensatedBy: '', checkStepId: '', mark: false })
+    open({ aBoard: g.a.boardId, aFace: g.a.face, bBoard: g.b.boardId, bFace: g.b.face,
+      target: mmText(g.mm, lang), minus: '', plus: '', limit: '', compensatedBy: '', checkStepId: '', mark: false },
+    newTexts(t('keyDims.gaps.name', { a: label(g.a.boardId), b: label(g.b.boardId) })))
   }
   const odd = gaps ? new Set(oddGaps(gaps)) : new Set<Gap>()
 
-  /** The draft as a key dimension, or the sentence why not */
+  /** The draft as a key dimension, or the sentence why not: its texts as the form's text fields left them */
   const read = (d: Draft): KeyDimension | string => {
     const target = parseNumber(d.target)
     if (target === null || target < 0) return t('keyDims.badTarget')
     const limit = (s: string): number | undefined | null => (s.trim() === '' ? undefined : parseNumber(s))
     const minus = limit(d.minus), plus = limit(d.plus)
     if (minus === null || plus === null || (minus ?? 0) < 0 || (plus ?? 0) < 0) return t('keyDims.badLimit')
+    const own = texts.ownerOf(heldNow.current)
+    // text-ok: the fields the form writes back, in the language they are written in
+    const name = own.name.trim(), source = (own.source ?? '').trim()
+    const fieldLang = baseOf(own, isLang(project.textLanguage) ? project.textLanguage : undefined) ?? tx.lang
+    // the translation of a source that is no longer there goes with it
+    const translations = own.translations && !source ? withoutPath(own.translations, 'source') : own.translations
     return {
-      id: d.id ?? crypto.randomUUID(), name: d.name.trim() || t('keyDims.defaultName'),
+      id: d.id ?? crypto.randomUUID(), name: name || outputT(fieldLang)('keyDims.defaultName'),
       a: { boardId: d.aBoard, face: d.aFace }, b: { boardId: d.bBoard, face: d.bFace }, target,
       ...(minus !== undefined && { minus }), ...(plus !== undefined && { plus }),
       ...(d.limit && { limit: d.limit }),
-      ...(d.source.trim() && { source: d.source.trim() }),
+      ...(source && { source }),
       ...(d.compensatedBy && { compensatedBy: d.compensatedBy }),
       ...(d.checkStepId && { checkStepId: d.checkStepId }),
-      ...(d.mark && { mark: true })
+      ...(d.mark && { mark: true }),
+      ...(translations && { translations })
     }
   }
   // what the model gives now for the draft's two faces, to take over as the target
@@ -213,7 +258,12 @@ export function KeyDimensionsPanel() {
   }
   const upd = (u: Partial<Draft>): void => setDraft((d) => (d ? { ...d, ...u } : d))
   const faceOptions = PART_FACES.map((f) => <option key={f} value={f}>{t(`keyDims.face.${f}`)}</option>)
-  const partOptions = boards.map((b) => <option key={b.id} value={b.id}>{partTitle(labels.get(b.id), b.name)}</option>)
+  const partOptions = boards.map((b) => <option key={b.id} value={b.id}>{label(b.id)}</option>)
+  // the form's name and source: the window's language, the other a click away (components/ui/TextField)
+  const textField = (path: 'name' | 'source', words: string, testId: string, placeholder?: string) => (
+    <TextField target={{ keyDimension: draft?.id ?? 'new' }} owner={texts.owner} path={path} actions={texts.actions} label={words} testId={testId}
+      onPlain={(text) => setHeld({ ...heldNow.current, [path]: text })} className={FIELD_CLASS} placeholder={placeholder} />
+  )
 
   return (
     <OutputFrame
@@ -221,6 +271,7 @@ export function KeyDimensionsPanel() {
       titleId="key-dimensions-title"
       onClose={() => setShow(false)}
       size="xl"
+      languageSwitch
       footer={<>
         {/* one row: the hint gives way, the whole of it in its title */}
         <span className="mr-auto min-w-0 flex-1 truncate text-xs text-chrome-muted" title={locked ? readOnly : t('keyDims.hint')} data-testid="key-dimension-hint">{locked ? readOnly : t('keyDims.hint')}</span>
@@ -228,15 +279,16 @@ export function KeyDimensionsPanel() {
       </>}
     >
       {checks.length === 0 && !draft && <p className="text-sm italic text-chrome-hint">{t('keyDims.none')}</p>}
+      {/* the list in the outputs' language (its frame's switch): its words, the names and sources with their marks */}
       {checks.length > 0 && (
-        <table className="w-full text-xs" data-testid="key-dimension-table">
+        <table className="w-full text-xs" data-testid="key-dimension-table" data-lang={out.lang}>
           <thead><tr>
-            <th className={TH_CLASS}>{t('keyDims.nr')}</th>
-            <th className={TH_CLASS}>{t('keyDims.name')}</th>
-            <th className={TH_CLASS}>{t('keyDims.value')}</th>
-            <th className={TH_CLASS}>{t('keyDims.between')}</th>
-            <th className={TH_CLASS}>{t('keyDims.result')}</th>
-            {withSteps && <th className={TH_CLASS}>{t('keyDims.step')}</th>}
+            <th className={TH_CLASS}>{out.t('keyDims.nr')}</th>
+            <th className={TH_CLASS}>{out.t('keyDims.name')}</th>
+            <th className={TH_CLASS}>{out.t('keyDims.value')}</th>
+            <th className={TH_CLASS}>{out.t('keyDims.between')}</th>
+            <th className={TH_CLASS}>{out.t('keyDims.result')}</th>
+            {withSteps && <th className={TH_CLASS}>{out.t('keyDims.step')}</th>}
             <th className={TH_CLASS} />
           </tr></thead>
           <tbody>
@@ -244,30 +296,32 @@ export function KeyDimensionsPanel() {
               <tr key={c.dim.id} data-state={c.state}>
                 <td className={`${TD_CLASS} font-mono`}>K{c.n}</td>
                 <td className={TD_CLASS}>
-                  {keyDimName(c, lang)}
+                  {/* a stated one's name with its marks; a niche size by the app's word (utils/keyDims keyDimName) */}
+                  {c.from ? keyDimName(c, out.tx) : <ShownText kind="keyDimension" owner={c.dim} path="name" tx={out.tx} testId="key-dimension-name" />}
                   {/* a niche size an appliance states (decision 0222): derived, edited on the appliance */}
-                  {c.from && <div className="text-[11px] text-chrome-muted" data-testid="key-dimension-from">{t('keyDims.fromAppliance', { part: label(c.from.boardId) })}</div>}
-                  {c.dim.source && <div className="text-[11px] text-chrome-muted">{t('keyDims.sourceShort', { source: c.dim.source })}</div>}
-                  {c.dim.compensatedBy && <div className="text-[11px] text-chrome-muted">{t('keyDims.compensatedShort', { part: label(c.dim.compensatedBy) })}</div>}
+                  {c.from && <div className="text-[11px] text-chrome-muted" data-testid="key-dimension-from">{out.t('keyDims.fromAppliance', { part: outLabel(c.from.boardId) })}</div>}
+                  {keyDimSource(c, out.tx) && <div className="text-[11px] text-chrome-muted" data-testid="key-dimension-source">
+                    {wordsAround(out.t, 'keyDims.sourceShort', 'source', <ShownText kind="keyDimension" owner={c.dim} path="source" tx={out.tx} />)}</div>}
+                  {c.dim.compensatedBy && <div className="text-[11px] text-chrome-muted">{out.t('keyDims.compensatedShort', { part: outLabel(c.dim.compensatedBy) })}</div>}
                 </td>
-                <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{toleranceText(c.dim, t, lang)}</td>
+                <td className={`${TD_CLASS} font-mono whitespace-nowrap`}>{toleranceText(c.dim, out.t, out.lang)}</td>
                 <td className={TD_CLASS}>
-                  {endText(c.dim.a, t, label)} – {endText(c.dim.b, t, label)}
+                  {endText(c.dim.a, out.t, outLabel)} – {endText(c.dim.b, out.t, outLabel)}
                   {/* the chain behind it: one word that opens to its links and what follows (decision 0226) */}
-                  {chains[i] && chainText(chains[i], t, lang, label) && (
+                  {chains[i] && chainText(chains[i], out.t, out.lang, outLabel) && (
                     <details className="mt-0.5 text-[11px]" data-testid="key-dimension-chain" data-chain={chains[i].state}>
                       <summary className={`cursor-pointer select-none ${stateTone(CHAIN_STATE[chains[i].state])}`} data-testid="key-dimension-chain-word" data-state={CHAIN_STATE[chains[i].state]}>
-                        {t(`keyDims.chain.word.${chains[i].state}`)}
+                        {out.t(`keyDims.chain.word.${chains[i].state}`)}
                       </summary>
-                      <div className="mt-0.5 text-chrome-muted">{chainText(chains[i], t, lang, label)}</div>
+                      <div className="mt-0.5 text-chrome-muted">{chainText(chains[i], out.t, out.lang, outLabel)}</div>
                     </details>
                   )}
                 </td>
-                <td className={`${TD_CLASS} ${stateTone(KEY_STATE[c.state])}`} data-testid="key-dimension-state" data-tone={KEY_STATE[c.state]}>{stateText(c, t, lang)}</td>
+                <td className={`${TD_CLASS} ${stateTone(KEY_STATE[c.state])}`} data-testid="key-dimension-state" data-tone={KEY_STATE[c.state]}>{stateText(c, out.t, out.lang)}</td>
                 {withSteps && <td className={TD_CLASS}>{stepWords(c.dim.checkStepId)}</td>}
                 <td className={`${TD_CLASS} whitespace-nowrap`}>
                   {!locked && !c.from && <>
-                    <Button size="sm" onClick={() => { setProblem(''); setDraft(draftOf(c.dim, lang)) }}>{t('keyDims.edit')}</Button>
+                    <Button size="sm" onClick={() => open(draftOf(c.dim, lang), dimTexts(c.dim))}>{t('keyDims.edit')}</Button>
                     {removing === c.dim.id
                       // design-lock-ok: the button is shown only in the design workspace
                       ? <Button size="sm" variant="danger" onClick={() => { setRemoving(null); useProjectStore.getState().removeKeyDimension(c.dim.id) }} data-testid="key-dimension-remove-confirm">{t('keyDims.removeConfirm')}</Button>
@@ -282,8 +336,8 @@ export function KeyDimensionsPanel() {
 
       {draft && !locked && (
         <div className="mt-3 grid grid-cols-4 gap-2 rounded border border-chrome-border p-3" data-testid="key-dimension-form">
-          <label className="col-span-4"><span className={LABEL_CLASS}>{t('keyDims.name')}</span>
-            <input className={FIELD_CLASS} value={draft.name} maxLength={120} onChange={(e) => upd({ name: e.target.value })} placeholder={t('keyDims.namePlaceholder')} /></label>
+          <div className="col-span-4"><span className={LABEL_CLASS}>{t('keyDims.name')}</span>
+            {textField('name', t('keyDims.name'), 'key-dimension-name-field', t('keyDims.namePlaceholder'))}</div>
           <label className="col-span-3"><span className={LABEL_CLASS}>{t('keyDims.partA')}</span>
             <select className={FIELD_CLASS} value={draft.aBoard} onChange={(e) => upd({ aBoard: e.target.value })}>{partOptions}</select></label>
           <label><span className={LABEL_CLASS}>{t('keyDims.faceA')}</span>
@@ -309,8 +363,8 @@ export function KeyDimensionsPanel() {
               {t('keyDims.fromModel', { mm: draftActual(draft) === null ? '–' : mmText(draftActual(draft)!, lang) })}
             </Button>
           </div>
-          <label className="col-span-2"><span className={LABEL_CLASS}>{t('keyDims.source')}</span>
-            <input className={FIELD_CLASS} value={draft.source} maxLength={200} onChange={(e) => upd({ source: e.target.value })} /></label>
+          <div className="col-span-2"><span className={LABEL_CLASS}>{t('keyDims.source')}</span>
+            {textField('source', t('keyDims.source'), 'key-dimension-source-field')}</div>
           <label className="col-span-2"><span className={LABEL_CLASS}>{t('keyDims.compensatedBy')}</span>
             <select className={FIELD_CLASS} value={draft.compensatedBy} onChange={(e) => upd({ compensatedBy: e.target.value })}>
               <option value="">{t('keyDims.noPart')}</option>{partOptions}
@@ -318,7 +372,7 @@ export function KeyDimensionsPanel() {
           <label className="col-span-2"><span className={LABEL_CLASS}>{t('keyDims.step')}</span>
             <select className={FIELD_CLASS} value={draft.checkStepId} onChange={(e) => upd({ checkStepId: e.target.value })}>
               <option value="">{t('keyDims.noStep')}</option>
-              {plan.steps.map((s, i) => <option key={s.step.id} value={s.step.id}>{`${i + 1} · ${s.step.title}`}</option>)}
+              {plan.steps.map((s, i) => <option key={s.step.id} value={s.step.id}>{`${i + 1} · ${tx.print('step', s.step, 'title')}`}</option>)}
             </select></label>
           <label className="col-span-2 flex items-center gap-2 self-end text-xs">
             <input type="checkbox" className={CHECK_CLASS} checked={draft.mark} onChange={(e) => upd({ mark: e.target.checked })} />

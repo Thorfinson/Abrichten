@@ -4919,6 +4919,9 @@
       "askLanguageHint": "Einmal festgelegt, kann neben jedem Text die andere Sprache stehen.",
       "stateLanguage": "Festlegen"
     },
+    "room": {
+      "importLanguage": "Die Texte der Beschreibung sind auf"
+    },
     "load": {
       "gone": "der Text, zu dem diese Übersetzung gehört, ist nicht mehr da – sie bleibt unverändert erhalten und wird nicht gezeigt",
       "path": "kein Text, den diese App kennt – bleibt unverändert erhalten und wird nicht gezeigt",
