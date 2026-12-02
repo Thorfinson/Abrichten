@@ -86,7 +86,11 @@ export function bracketOf(part: BracketPart, fasteners: (by: number) => BracketF
   const extent = (k: HAxis): [number, number] => [Math.min(...s.map((x) => lo(x.rect, k))), Math.max(...s.map((x) => hi(x.rect, k)))]
   const along = part.along, across: HAxis = along === 'x' ? 'z' : 'x'
   const [pa0, pa1] = extent(along), [pc0, pc1] = extent(across)
-  const r: HAxis | null = pa1 - pa0 <= TOL && pc1 - pc0 > TOL ? along : pc1 - pc0 <= TOL && pa1 - pa0 > TOL ? across : null
+  // flat on, the joint holds the block's middle along its plane, or the block is a cantilever in its plane from the joint
+  // (a door hung on a side by a joint along one edge), which its own calculation reads
+  const middle = (lo(part.box, along) + hi(part.box, along)) / 2
+  const flat = pc1 - pc0 <= TOL && pa1 - pa0 > TOL && pa0 <= middle + TOL && pa1 >= middle - TOL
+  const r: HAxis | null = pa1 - pa0 <= TOL && pc1 - pc0 > TOL ? along : flat ? across : null
   if (!r) return null
   const o: HAxis = r === 'x' ? 'z' : 'x'
   const [p0] = extent(r), [q0, q1] = extent(o)
