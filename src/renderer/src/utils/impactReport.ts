@@ -8,6 +8,8 @@ import { dxfDocument } from './dxfDocument'
 import { collectDrillings } from './drillings'
 import { partLabelsIn, partTitle } from './partLabel'
 import { textsOf } from './texts'
+import { plainShown } from './textMarks'
+import { getMaterialById } from '../data/materials'
 import type { Board } from '../types/furniture'
 import { releaseMarkOf } from './releaseText'
 import { releaseState } from './release'
@@ -83,13 +85,16 @@ function outputsOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossChe
     cut.set(id, { name: partTitle(label, r.name), value: `${r.length} × ${r.width} × ${r.thickness} ${r.material}${r.ebLabel ? ` · ${r.ebLabel}` : ''}${r.cutLabel ? ` · ${r.cutLabel}` : ''}${r.machLabel ? ` · ${r.machLabel}` : ''}|${json(row)}` })
   }
   for (const r of list.itemRows) cut.set(`item:${r.id}`, { name: partTitle(r.label, r.name), value: `${r.width} × ${r.height} × ${r.depth}` })
+  // a group of the bar plan and of the sheet layout by its material's name in the report's language (two names of
+  // their own: its tag where it has none there), never its id
+  const materialOf = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? plainShown(tx.pair(m)) : id }
   const bars: Keyed = new Map(barPlan(project, o.bars, t).groups.map((g) => [`${g.fromStock ? 'stock:' : ''}${g.materialId}:${g.width}:${g.thickness}`, {
-    name: `${g.materialId} ${g.width} × ${g.thickness} mm`,
+    name: `${materialOf(g.materialId)} ${g.width} × ${g.thickness} mm`,
     value: `${g.bars.length}|${json(g.bars.map((b) => b.pieces.map((p) => [p.labels, p.length])))}|${json(g.tooLong.map((p) => p.labels))}`
   }]))
   const nest = nestingLayout(project, { widthMm: o.sheetWidthMm, heightMm: o.sheetHeightMm, kerfMm: o.kerfMm, allowRotation: o.allowRotation, grain: o.sheetGrain })
   const nesting: Keyed = new Map((nest?.groups ?? []).map((g) => [`${g.fromStock ? 'stock:' : ''}${g.materialId}:${g.thickness}`, {
-    name: `${g.materialName} ${g.thickness} mm`,
+    name: `${materialOf(g.materialId)} ${g.thickness} mm`,
     value: `${g.sheets.length}|${json(g.sheets.map((s) => s.placed.map((p) => [p.boardId, p.x, p.y, p.w, p.h])))}|${json(g.unplaced.map((p) => p.boardId))}`
   }]))
   const orders: Keyed = new Map(orderList(project, o, lang).lines.map((l) => [l.key, { name: l.name, value: `${l.qty}${l.total !== undefined ? ` · ${l.total}` : ''}|${json(l.parts ?? [])}` }]))
