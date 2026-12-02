@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Two languages: the app's own words (texts/appwords)
+In a project that says in which language its texts are written, every text the app writes in its own words stands in German and in English ([decision 0427](docs/decisions-log/0427-the-apps-own-words-in-a-stored-text-are-written-in-both-languages.md)).
+- **A suggested step's title reads in the window's language**: "Korpus: Regal – verschrauben" is "Carcass: Shelf – screw" in English, with the parts and assemblies it names as they are called there; two steps with the same title are counted in both. So do a new step ("Neuer Schritt" / "New step"), a new assembly ("Baugruppe 3" / "Assembly 3"), a board from a preset, the carcass tool's parts and its name while it is the one filled in, the drawer tool's box and parts, the corner a new room starts from with where its coordinates come from, a new connection zone of an appliance, a new accessory, a key dimension taken from a gap or saved without a name, a room element saved without a name, and the words loading fills in for a missing name.
+- **They are written into the project's language whatever the window shows**, with the other language beside them, and never marked "not read by a person": the app wrote both. A script that adds a key dimension without a name, or copies a part named in the app's words, leaves no such mark either.
+- **A notch's purpose stays in the language it was typed in**: typed in an English window into a part whose texts are German, it stands in English and the German field waits.
+- **A material and a hardware item always have both names**: one added or changed without an English name takes the German one there, as loading does.
+- **A new project is called "New project" in an English window.** A project that does not say in which language its texts are written keeps one text, in the window's language.
+- Written down: the assistant's own words in a stored text are still in one language ([known defects](docs/known-defects.md) E90), and the app's words stored before a project states its language read as a person's afterwards (E91).
+
 ### The model and its editors in German and English (texts/model)
 In a project that says in which language its texts are written, the model view speaks the window's language ([decision 0424](docs/decisions-log/0424-the-model-view-shows-and-edits-every-text-in-the-windows-language-and-a-labels-word-is-one-rule-for-the-window-and-the-store.md)).
 - **The parts column, the properties card, the HUD, the context menu, the label over the model and the model's dialogs show every name, note, reason, purpose and source in the window's language.** A text without one there stands in the other language, greyed with its tag ("DE"); one a script wrote and no person read carries "†". The project's name in the toolbar and the window's title, a saved picture's caption and an assembly's path in the card follow too.
