@@ -1,22 +1,25 @@
 import { reasonText, type DesignWords } from '../../design/designText'
 import type { DesignReport } from '../../design/designChecks'
-import { acceptedFindings } from '../../design/designModel'
+import { acceptedFindings, textLanguageOf } from '../../design/designModel'
+import { entryPrint } from '../../design/entryTexts'
 import type { DesignFinding, FindingAcceptance } from '../../utils/findings'
 
 /**
  * The design module's entries in use that are not OK yet, as the list of findings reads them (utils/findings
  * DesignFinding, decision 0180): the entry, its kinds of "not OK yet", the parts it names and one line in the module's
- * words. Without the window's hooks, so the window (./designFindings) and the export command
- * (scripts/export-documents.mjs, the findings document) read the same rule.
+ * words — its statement in the words' language, as a print says it (decision 0423). Without the window's hooks, so the
+ * window (./designFindings) and the export command (scripts/export-documents.mjs, the findings document) read the same
+ * rule.
  */
 export function designFindingsOf(report: DesignReport, words: DesignWords): DesignFinding[] {
   const partsOf = new Map<string, string[]>()
   for (const [partId, entries] of report.byPart) for (const e of entries) partsOf.set(e.entry.id, [...(partsOf.get(e.entry.id) ?? []), partId])
+  const tl = textLanguageOf(words.index.project)
   return report.entries.filter((e) => !e.superseded && e.notOk.length > 0).map((e) => ({
     entryId: e.entry.id,
     kinds: [...e.notOk],
     partIds: partsOf.get(e.entry.id) ?? [],
-    text: [`${e.entry.id}: ${e.entry.statement}`, ...(e.reasons[0] ? [reasonText(e.reasons[0], words)] : [])].join(' – ')
+    text: [`${e.entry.id}: ${entryPrint(e.entry, 'statement', words.lang, tl)}`, ...(e.reasons[0] ? [reasonText(e.reasons[0], words)] : [])].join(' – ')
   }))
 }
 
@@ -25,10 +28,12 @@ export function designFindingsOf(report: DesignReport, words: DesignWords): Desi
  * 0233): per finding's key the entry, its reason and the finding's mark as the entry has it. Which entries accept is
  * the module's rule (design/designModel acceptedFindings: a decision in force that gives its reason); whether an
  * acceptance holds for the finding as it is now is the list's (utils/findingStates applyStates). The same reader for
- * the window and for a script.
+ * the window and for a script. With `words`, the reason in their language as a print says it (decision 0423); without,
+ * as written.
  */
-export function findingAcceptancesOf(report: DesignReport): FindingAcceptance[] {
+export function findingAcceptancesOf(report: DesignReport, words?: Pick<DesignWords, 'lang' | 'index'>): FindingAcceptance[] {
+  const tl = words ? textLanguageOf(words.index.project) : undefined
   return report.entries.flatMap((r) => acceptedFindings(r.entry).map((l) => ({
-    key: l.id, entryId: r.entry.id, reason: (r.entry.reason ?? '').trim(), ...(l.seen?.self ? { mark: l.seen.self } : {})
+    key: l.id, entryId: r.entry.id, reason: (words ? entryPrint(r.entry, 'reason', words.lang, tl) : r.entry.reason ?? '').trim(), ...(l.seen?.self ? { mark: l.seen.self } : {})
   })))
 }

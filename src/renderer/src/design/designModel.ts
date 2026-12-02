@@ -1,5 +1,8 @@
 import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project, type Translations } from '../types/furniture'
-import { checkTranslations, type TextOwner } from '../utils/texts'
+import {
+  checkTranslations, confirmTexts, isLang, isQuote, otherLang, ownerTextRows, sameText, setTextBase, textAt, textHash, textPattern, textSides,
+  translationOf, writeText, TEXT_LANGS, type Lang, type TextOwner, type TextWriter
+} from '../utils/texts'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
 import { attachmentFileName, isAttachmentHash, isAttachmentType } from '../../../shared/bundle'
 import type { FindingsNow } from '../utils/findingStates'
@@ -540,7 +543,8 @@ export function readDesignText(content: string): DesignReading {
  * from and who wrote it, what it points at, the files it rests on (by hash and type), the result from the web it rests
  * on, its relations, and every record of its history. Not in it: the check
  * against the model (`checked`, the links' fingerprints but a finding's, a mark "to check"), the doors (`via`,
- * `entered`, `confirmedInWindow`) and fields this build does not know.
+ * `entered`, `confirmedInWindow`), fields this build does not know, and the texts in the other language
+ * (`translations`, decisions 0419 and 0423): a translation moves no door.
  */
 export function entryStanding(e: DesignEntry): string {
   const { via: _via, ...provenance } = e.provenance ?? {}
@@ -618,6 +622,22 @@ function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
   return rest
 }
 
+/** The texts of an entry that withoutProvenance leaves out — the person's own words, where it is recorded, a maker's
+ *  passage — whose translations go with them: a translation of a text not published would publish it */
+export const PROVENANCE_TEXTS: readonly string[] = ['wording', 'provenance.source', 'web.passage']
+
+/** Translations without those of some texts; a language left with none is dropped, and nothing left is undefined. A
+ *  language this build does not know is kept as it is (decision 0017) */
+function translationsWithout(t: Translations, paths: readonly string[]): Translations | undefined {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(t)) {
+    if (!(TEXT_LANGS as readonly string[]).includes(k) || !isObj(v)) { out[k] = v; continue }
+    const kept = Object.entries(v).filter(([path]) => !paths.includes(path))
+    if (kept.length) out[k] = Object.fromEntries(kept)
+  }
+  return Object.keys(out).length ? (out as Translations) : undefined
+}
+
 /**
  * The entries without their provenance, for a log or a file that may be published (decision 0191). The one rule of
  * what counts as provenance; the decisions log's switch "without provenance" (decisionsLog.ts) and a script that
@@ -633,6 +653,8 @@ function bareStamp<T extends DesignStamp>(s: T): Omit<T, 'at' | 'by'> {
  *
  * Kept: id, kind, status, statement, reason, how it is known, variants, links with their fingerprints, relations, criterion,
  * groups, a mark "to check", every status of the history with its reason, and the fields this build does not know.
+ * Kept too are the translations of what is kept (decision 0423), with their marks — one a script wrote still reads
+ * "not read by a person"; the translations of what is left out go with it (PROVENANCE_TEXTS).
  * Kept too is the kind of agent (`agent`: person, AI, tool): it names nobody, and without it a decision an AI took
  * would read as a person's. Kept as well is the door (`via`): without it an entry a script wrote would no longer say
  * so. A mark stays as a mark: `checked` and `released` stay, without who and when (empty if nothing else is in them),
@@ -655,7 +677,10 @@ export function withoutProvenance(design: DesignFile): DesignFile {
         next[k] = where
       } else if (k === 'history') next[k] = (v as DesignHistoryRecord[]).map(bareStamp)
       else if (k === 'checked' || k === 'entered' || k === 'confirmedInWindow') next[k] = bareStamp(v as DesignStamp)
-      else next[k] = v
+      else if (k === 'translations' && isObj(v)) {
+        const kept = translationsWithout(v as Translations, PROVENANCE_TEXTS)
+        if (kept) next[k] = kept
+      } else next[k] = v
     }
     const bare = next as unknown as DesignEntry
     // a door mark that held for the entry holds for what is left of it; one that did not, still does not
@@ -689,6 +714,10 @@ export interface DesignContext {
   /** The files in the project's attachments/ as they are now, by name (src/shared/bundle.ts attachmentFileName), listed
    *  by the caller: the module reads no folder. Missing: no attachment is written (the action attach is refused) */
   attachments?: ReadonlySet<string> | null
+  /** The language a new entry's texts are written in: the window's, or what a script's request says (`writtenIn`). Where
+   *  the project states the language of its texts and this is the other one, the new entry says so (its
+   *  `translations.base`, decision 0423). Missing: the project's */
+  writtenIn?: Lang
 }
 
 /** An action refused: `code` is its word (designText.ts refusalText), `params` what it names. Nothing changed. */
@@ -705,7 +734,8 @@ export class DesignRefusal extends Error {
 
 /**
  * The fixed list of actions on entries, for the window and for scripts/edit-design.mjs, with their arguments:
- * 'entry' the id of an entry of the file, 'obj' an object, 'str' a text, 'id' any id; '?' optional.
+ * 'entry' the id of an entry of the file, 'target' the id of an entry or `{ bundle: id }`, 'obj' an object, 'list' a
+ * list, 'str' a text, 'id' any id; '?' optional.
  */
 export const DESIGN_ACTIONS = Object.freeze({
   addEntry: ['obj'],
@@ -722,11 +752,17 @@ export const DESIGN_ACTIONS = Object.freeze({
   confirmInWindow: ['entry'],
   markToCheck: ['entry', 'str'],
   addBundle: ['obj'],
-  releaseBundle: ['id']
+  releaseBundle: ['id'],
+  // the texts in the other language (decision 0423): not part of what an entry says
+  translateEntry: ['target', 'str', 'obj', 'obj?'],
+  confirmTranslation: ['target', 'str', 'list?'],
+  setEntryBase: ['target', 'str'],
+  takeTextTable: ['str', 'list']
 } as const)
 export type DesignActionName = keyof typeof DESIGN_ACTIONS
 
-/** What updateEntry may change; status, links, relations, attachments, checks and history have actions of their own */
+/** What updateEntry may change; status, links, relations, attachments, checks and history have actions of their own, and
+ *  so have the translations (translateEntry, confirmTranslation, setEntryBase, takeTextTable) */
 const EDITABLE = ['kind', 'statement', 'reason', 'wording', 'date', 'known', 'variants', 'provenance', 'check', 'groups', 'web'] as const
 
 const stamp = (ctx: DesignContext): DesignStamp => ({ at: ctx.at, ...(ctx.by ? { by: ctx.by } : {}), ...(ctx.agent ? { agent: ctx.agent } : {}), ...(ctx.via ? { via: ctx.via } : {}) })
@@ -741,6 +777,126 @@ function entryOf(design: DesignFile, id: unknown): DesignEntry {
 function replaced(design: DesignFile, next: DesignEntry): DesignFile {
   return { ...design, entries: design.entries.map((e) => (e.id === next.id ? next : e)) }
 }
+
+// ── The texts in the other language (decision 0423) ─────────────────────────────
+
+/** The language the project states its texts are written in (utils/texts, decision 0418); undefined: not stated */
+export const textLanguageOf = (project: Pick<Project, 'textLanguage'>): Lang | undefined => (isLang(project.textLanguage) ? project.textLanguage : undefined)
+
+/**
+ * Who writes a translation, by the code path that applies the action, never by what a request says (decisions 0194,
+ * 0342, 0423): a person in the window; the assistant in the window; anything else a script — a context that names no
+ * door too, so that what no person wrote in the window never reads as read by one. `of`: the hash of the text the
+ * translation was made against, as a script's or the assistant's request names it.
+ */
+export function textWriterOf(ctx: Pick<DesignContext, 'via' | 'agent'>, of?: string): TextWriter {
+  if (ctx.via === 'window' && ctx.agent === 'person') return { by: 'person' }
+  return { by: ctx.via === 'window' && ctx.agent === 'ai' ? 'assistant' : 'script', ...(of ? { of } : {}) }
+}
+
+/** What a translation action names: an entry by its id, or a bundle as `{ bundle: id }` */
+type TextTarget = { kind: 'entry'; owner: DesignEntry } | { kind: 'bundle'; owner: DesignBundle }
+
+function targetOf(design: DesignFile, target: unknown): TextTarget {
+  if (isObj(target) && Object.keys(target).length === 1 && target.bundle !== undefined) {
+    const b = (design.bundles ?? []).find((x) => x.id === target.bundle)
+    if (!b) throw new DesignRefusal('noBundle', { id: String(target.bundle) })
+    return { kind: 'bundle', owner: b }
+  }
+  if (isObj(target)) throw new DesignRefusal('invalid', { where: 'target', field: '', value: show(target) })
+  return { kind: 'entry', owner: entryOf(design, target) }
+}
+
+/** The file with the target's owner replaced */
+function withTarget(design: DesignFile, t: TextTarget, owner: DesignEntry | DesignBundle): DesignFile {
+  if (t.kind === 'entry') return replaced(design, owner as DesignEntry)
+  return { ...design, bundles: (design.bundles ?? []).map((b) => (b.id === t.owner.id ? (owner as DesignBundle) : b)) }
+}
+
+const targetName = (t: TextTarget): string => (t.kind === 'entry' ? t.owner.id : `bundle ${t.owner.id}`)
+
+/** A language as an action names it, or refused */
+function langArg(v: unknown, where: string): Lang {
+  if (!isLang(v)) throw new DesignRefusal('invalid', { where, field: 'lang', value: show(v) })
+  return v
+}
+
+/** A hash a request names for the text a translation was made against (utils/texts textHash) */
+const isTextHash = (v: unknown): v is string => isText(v) && /^[0-9a-f]{8}$/.test(v)
+
+/**
+ * The language of a quote a translation is written for: the one its translations say, else the one other than the
+ * language the translation is in — a quote is never written over by a translation of it (decision 0418): the person's
+ * words stay as said.
+ */
+function quoteLangFor(kind: TextOwner, owner: TextHolderLike, path: string, lang: Lang): Lang | undefined {
+  if (!isQuote(kind, path)) return undefined
+  return translationOf(owner, path, 'de') || translationOf(owner, path, 'en') ? undefined : otherLang(lang)
+}
+type TextHolderLike = DesignEntry | DesignBundle
+
+/**
+ * One text of an owner written in a language by `writer` — always its translation, never its own field: what an entry
+ * says is changed with updateEntry (decision 0423). A text whose language is that one, a path that is no text, or a text
+ * the owner does not hold is refused. `same`: it reads the same in both languages. Returns the owner, unchanged where
+ * nothing changes.
+ */
+function translated<T extends TextHolderLike>(kind: TextOwner, owner: T, name: string, path: string, lang: Lang, value: unknown, writer: TextWriter, tl: Lang | undefined): T {
+  if (!textPattern(kind, path)) throw new DesignRefusal('noText', { id: name, path })
+  if (!textAt(owner, path).holds) throw new DesignRefusal('textNotHeld', { id: name, path })
+  const quoteIn = quoteLangFor(kind, owner, path, lang)
+  const sides = textSides(kind, owner, path, tl, quoteIn)
+  if (!sides) throw new DesignRefusal('textLanguageUnstated', { id: name })
+  if (sides.base === lang) throw new DesignRefusal('ownLanguage', { id: name, path, lang: lang.toUpperCase() })
+  if (isObj(value) && Object.keys(value).length === 1 && value.same === true) {
+    if (!textAt(owner, path).text) throw new DesignRefusal('noTextToMatch', { id: name, path })
+    return sameText(kind, owner, path, writer, tl, quoteIn)
+  }
+  if (value !== null && !isText(value)) throw new DesignRefusal('invalid', { where: name, field: path, value: show(value) })
+  return writeText(kind, owner, path, lang, value, writer, tl, quoteIn)
+}
+
+/**
+ * The person's transition on the texts an edit in the window changed (utils/texts writeText): a text whose own side was
+ * the older one, or where both changed since they were in step, is in step with its translation again once a person
+ * writes it. A script's edit, and the assistant's, change only the text: the state follows from the hash.
+ */
+function personWroteTexts(before: DesignEntry, after: DesignEntry, tl: Lang | undefined): DesignEntry {
+  let next = after
+  const paths = new Set(TEXT_LANGS.flatMap((l) => Object.keys(before.translations?.[l] ?? {})))
+  for (const path of paths) {
+    const was = textAt(before, path), now = textAt(next, path)
+    if (!was.holds || !now.holds || was.text === now.text || !now.text || !textPattern('entry', path)) continue
+    const sides = textSides('entry', next, path, tl)
+    if (!sides?.record) continue
+    // the text as it was, then as the person wrote it: writeText's own rule says what that does to the other side
+    next = writeText('entry', writeText('entry', next, path, sides.base, was.text, { by: 'script' }, tl), path, sides.base, now.text, { by: 'person' }, tl)
+  }
+  return next
+}
+
+/** A row of a table of texts written outside the file (design section 6 of spec 13; the project file's takeTextTable is
+ *  the store's): the text in the language `old` is in, the text as it is now, and where the row names one text, which */
+interface TableRow { old: string; new: string; oldLang?: Lang; kind?: 'entry' | 'bundle'; id?: string; path?: string }
+
+function tableRow(v: unknown, i: number): TableRow {
+  const where = `row ${i + 1}`
+  if (!isObj(v)) throw new DesignRefusal('invalid', { where, field: '', value: show(v) })
+  const extra = Object.keys(v).filter((k) => !['old', 'new', 'oldLang', 'kind', 'id', 'path'].includes(k))
+  if (extra.length) throw new DesignRefusal('unknownField', { field: `${where}.${extra[0]}` })
+  for (const k of ['old', 'new']) if (!isText(v[k]) || !(v[k] as string).trim()) throw new DesignRefusal('invalid', { where, field: k, value: show(v[k]) })
+  if (v.oldLang !== undefined) langArg(v.oldLang, where)
+  const named = ['kind', 'id', 'path'].filter((k) => v[k] !== undefined)
+  if (named.length && named.length < 3) throw new DesignRefusal('invalid', { where, field: ['kind', 'id', 'path'].find((k) => v[k] === undefined)!, value: '' })
+  if (named.length && (!oneOf(['entry', 'bundle'], v.kind) || !isText(v.id) || !isText(v.path))) throw new DesignRefusal('invalid', { where, field: 'kind', value: show(v.kind) })
+  return v as unknown as TableRow
+}
+
+/** What a row of a table did to one text: taken (in step with the text as it is), older (taken, but the text moved on
+ *  since the table was made), same (reads the same in both languages), skipped (the row's language is the text's own),
+ *  unchanged (the file had it so already), unstated (no language is stated for the text: nothing taken) */
+export interface TableTextResult { kind: 'entry' | 'bundle'; id: string; path: string; did: 'taken' | 'older' | 'same' | 'skipped' | 'unchanged' | 'unstated' }
+export interface TableRowResult { row: number; texts: TableTextResult[]; notFound?: true }
 
 /** Unknown fields of an entry as the checker names them */
 function unknownOf(entry: unknown): string[] {
@@ -849,6 +1005,11 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
   addEntry(d, [raw], ctx) {
     if (!isObj(raw)) throw new DesignRefusal('invalid', { where: 'entry', field: '', value: show(raw) })
     for (const k of ['seen', 'checked', 'history', 'toCheck', 'entered', 'confirmedInWindow']) if (raw[k] !== undefined) throw new DesignRefusal('notGiven', { field: k })
+    // a new entry may say which language its texts are in, and no more: its translations are written by their own
+    // action, which marks what a script or the assistant wrote as not read by a person (decision 0423)
+    if (raw.translations !== undefined && !(isObj(raw.translations) && Object.keys(raw.translations).length === 1 && isLang(raw.translations.base))) {
+      throw new DesignRefusal('translationsByAction', { field: 'translations' })
+    }
     // the door is the code path's to say, never the caller's
     if (isObj(raw.provenance) && raw.provenance.via !== undefined) throw new DesignRefusal('notGiven', { field: 'provenance.via' })
     // An id is never given twice (decision 0235): refused when an entry of the file has it, or had it. The next
@@ -892,15 +1053,21 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     if (raw.provenance !== undefined && !isObj(raw.provenance)) throw new DesignRefusal('invalid', { where: id, field: 'provenance', value: show(raw.provenance) })
     // who writes and when, unless the entry says where it comes from itself
     const provenance = { ...stamp(ctx), ...(isObj(raw.provenance) ? raw.provenance : {}) }
-    const entry = checked({ ...raw, id, status, ...(links !== undefined ? { links } : {}), ...(attachments !== undefined ? { attachments } : {}), provenance, history: [{ status, ...stamp(ctx) }] })
+    // the language of its texts: as it says, else where it is written in the other language than the project's
+    const tl = textLanguageOf(ctx.project)
+    const { translations: given, ...fields } = raw
+    const base = isObj(given) && isLang(given.base) ? given.base : ctx.writtenIn && tl && ctx.writtenIn !== tl ? ctx.writtenIn : undefined
+    const entry = checked({ ...fields, id, status, ...(links !== undefined ? { links } : {}), ...(attachments !== undefined ? { attachments } : {}), provenance, history: [{ status, ...stamp(ctx) }],
+      ...(base ? { translations: { base } } : {}) })
     const { freeEntryNos: _free, ...rest } = d
     return { design: { ...rest, lastEntryNo: Math.max(no, d.lastEntryNo ?? 0), ...(free.length ? { freeEntryNos: free } : {}), entries: [...d.entries, entry] }, returned: id }
   },
 
   /** Statement, reason, wording, date, how known, variants, provenance, criterion, groups, the result from the web; null removes a field */
-  updateEntry(d, [id, patch], _ctx) {
+  updateEntry(d, [id, patch], ctx) {
     const e = entryOf(d, id)
     if (!isObj(patch)) throw new DesignRefusal('invalid', { where: e.id, field: '', value: show(patch) })
+    if (patch.translations !== undefined) throw new DesignRefusal('translationsByAction', { field: 'translations' })
     const extra = Object.keys(patch).filter((k) => !(EDITABLE as readonly string[]).includes(k))
     if (extra.length) throw new DesignRefusal('notEditable', { field: extra.join(', ') })
     if (e.status === 'superseded') throw new DesignRefusal('superseded', { id: e.id })
@@ -915,8 +1082,10 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
       if (given !== undefined && given !== e.provenance?.via) throw new DesignRefusal('notGiven', { field: 'provenance.via' })
       if (e.provenance?.via && (patch.provenance === null || isObj(patch.provenance))) next.provenance = { ...(patch.provenance ?? {}), via: e.provenance.via }
     }
-    const entry = checked(next, e)
+    let entry = checked(next, e)
     if (sameJson(entry, e)) throw new DesignRefusal('noChange', { id: e.id })
+    // a person who writes a text in the window that was the older side has both languages in step again
+    if (textWriterOf(ctx).by === 'person' && e.translations) entry = personWroteTexts(e, entry, textLanguageOf(ctx.project))
     return { design: replaced(d, entry) }
   },
 
@@ -1070,6 +1239,104 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     if (b.released) throw new DesignRefusal('noChange', { id: b.id })
     if (ctx.agent !== 'person') throw new DesignRefusal('releaseByPerson', { id: b.id })
     return { design: { ...d, bundles: bundles.map((x) => (x.id === b.id ? { ...x, released: stamp(ctx) } : x)) } }
+  },
+
+  /**
+   * Texts of an entry (or of a bundle, `{ bundle: id }`) written in a language, by their path in it: `statement`,
+   * `reason`, `toCheck`, `variants[0].text`, `history[1].reason`, a quote (`wording`, `provenance.source`, `web.title`,
+   * `web.passage`) — always the translation beside the text, never the text itself: what an entry says is changed with
+   * updateEntry (decision 0423). A text: written; null: taken away; `{ same: true }`: it reads the same in both
+   * languages. What a script or the assistant writes reads "not read by a person" until a person confirms it in the
+   * window; `{ of: { <path>: <hash> } }` names the text it was made against, so one changed since lands as older. Not
+   * part of what the entry says: it moves no door, and a superseded entry is translated too.
+   */
+  translateEntry(d, [target, lang, texts, opts], ctx) {
+    const t = targetOf(d, target)
+    const l = langArg(lang, targetName(t))
+    if (!isObj(texts) || !Object.keys(texts).length) throw new DesignRefusal('invalid', { where: targetName(t), field: 'texts', value: show(texts) })
+    const of = opts === undefined ? {} : isObj(opts) && Object.keys(opts).every((k) => k === 'of') && (opts.of === undefined || isObj(opts.of)) ? (opts.of as Record<string, unknown> | undefined) ?? {} : null
+    if (!of) throw new DesignRefusal('invalid', { where: targetName(t), field: 'of', value: show(opts) })
+    for (const [path, hash] of Object.entries(of)) if (!isTextHash(hash) || !(path in texts)) throw new DesignRefusal('invalid', { where: targetName(t), field: `of.${path}`, value: show(hash) })
+    const tl = textLanguageOf(ctx.project)
+    let owner: TextHolderLike = t.owner
+    for (const [path, value] of Object.entries(texts)) owner = translated(t.kind, owner, targetName(t), path, l, value, textWriterOf(ctx, of[path] as string | undefined), tl)
+    if (owner === t.owner || sameJson(owner, t.owner)) throw new DesignRefusal('noChange', { id: targetName(t) })
+    return { design: withTarget(d, t, owner) }
+  },
+
+  /**
+   * A person read the translations in a language and says they say the same as the texts beside them: each (or those
+   * of `paths`) is in step and read. Only through the window and only by a person, as confirmInWindow (decision 0423).
+   */
+  confirmTranslation(d, [target, lang, paths], ctx) {
+    const t = targetOf(d, target)
+    const l = langArg(lang, targetName(t))
+    if (ctx.via !== 'window' || ctx.agent !== 'person') throw new DesignRefusal('confirmTranslationInWindowOnly', { id: targetName(t) })
+    if (paths !== undefined && !(Array.isArray(paths) && paths.every(isText))) throw new DesignRefusal('invalid', { where: targetName(t), field: 'paths', value: show(paths) })
+    const held = Object.keys(t.owner.translations?.[l] ?? {})
+    const named = paths === undefined ? held : (paths as string[]).filter((p) => held.includes(p))
+    const owner = confirmTexts(t.kind, t.owner, named, textLanguageOf(ctx.project))
+    if (sameJson(owner, t.owner)) throw new DesignRefusal('noChange', { id: targetName(t) })
+    return { design: withTarget(d, t, owner) }
+  },
+
+  /** States the language an entry's (or a bundle's) texts are written in, where it is not the project's: refused where it
+   *  holds translations in that language (which side is which is not swapped, spec 13) */
+  setEntryBase(d, [target, lang], _ctx) {
+    const t = targetOf(d, target)
+    const l = langArg(lang, targetName(t))
+    let owner: TextHolderLike
+    try {
+      owner = setTextBase(t.owner, l)
+    } catch {
+      throw new DesignRefusal('baseTaken', { id: targetName(t), lang: l.toUpperCase() })
+    }
+    if (owner === t.owner) throw new DesignRefusal('noChange', { id: targetName(t) })
+    return { design: withTarget(d, t, owner) }
+  },
+
+  /**
+   * A table of texts written outside the file comes in (spec 13, the design's section 6): `lang` is the language the
+   * rows' `old` texts are in (a row's `oldLang` says otherwise for it). A row that names a text (`kind`, `id`, `path`)
+   * is that text's; one without applies to every text of the entries and bundles that reads exactly as its `new`. Each
+   * text taken gets `old` as its translation, made against `new` — where the text moved on since, it lands as older —
+   * and reads as written by the door that brought it; a row whose `old` is `new` says the text reads the same in both
+   * languages; a row in the text's own language is skipped; a row that finds nothing says so. Returns what each row did.
+   */
+  takeTextTable(d, [lang, rows], ctx) {
+    const l = langArg(lang, 'table')
+    if (!Array.isArray(rows) || !rows.length) throw new DesignRefusal('invalid', { where: 'table', field: 'rows', value: show(rows) })
+    const table = rows.map(tableRow)
+    const tl = textLanguageOf(ctx.project)
+    let next = d
+    const did: TableRowResult[] = table.map((row, i) => {
+      const rowLang = row.oldLang ?? l
+      // the texts it names: one by kind, id and path, or every text that reads as `new`
+      const owners: TextTarget[] = [
+        ...next.entries.map((owner): TextTarget => ({ kind: 'entry', owner })),
+        ...(next.bundles ?? []).map((owner): TextTarget => ({ kind: 'bundle', owner }))
+      ]
+      const found: { t: TextTarget; path: string }[] = row.id !== undefined
+        ? owners.filter((o) => o.kind === row.kind && o.owner.id === row.id).flatMap((o) => (textPattern(o.kind, row.path!) && textAt(o.owner, row.path!).holds ? [{ t: o, path: row.path! }] : []))
+        : owners.flatMap((o) => ownerTextRows(o.kind, o.owner, o.owner.id, tl).filter((r) => r.original === row.new).map((r) => ({ t: o, path: r.path })))
+      if (!found.length) return { row: i + 1, texts: [], notFound: true }
+      const texts = found.map(({ t, path }): TableTextResult => {
+        const now = targetOf(next, t.kind === 'bundle' ? { bundle: t.owner.id } : t.owner.id)
+        const at = { kind: t.kind, id: t.owner.id, path }
+        const sides = textSides(t.kind, now.owner, path, tl)
+        if (!sides) return { ...at, did: 'unstated' }
+        if (sides.base === rowLang) return { ...at, did: 'skipped' }
+        const writer = textWriterOf(ctx, textHash(row.new))
+        const owner = row.old === row.new
+          ? (textAt(now.owner, path).text ? sameText(t.kind, now.owner, path, writer, tl) : now.owner)
+          : writeText(t.kind, now.owner, path, rowLang, row.old, writer, tl)
+        if (sameJson(owner, now.owner)) return { ...at, did: 'unchanged' }
+        next = withTarget(next, now, owner)
+        return { ...at, did: row.old === row.new ? 'same' : textAt(owner, path).text === row.new ? 'taken' : 'older' }
+      })
+      return { row: i + 1, texts }
+    })
+    return { design: next, returned: did }
   }
 }
 
@@ -1087,8 +1354,9 @@ export function applyDesignAction(design: DesignFile, name: string, args: unknow
 /** The assistant in the window: it writes through the window's path and is no person (decision 0342) */
 const isAssistant = (ctx: DesignContext): boolean => ctx.via === 'window' && ctx.agent === 'ai'
 
-/** What the assistant may change of an entry that is there: one that is proposed. What a person decided is theirs */
-const ON_PROPOSED: readonly DesignActionName[] = ['updateEntry', 'link', 'unlink', 'relate', 'unrelate', 'attach', 'detach']
+/** What the assistant may change of an entry that is there: one that is proposed. What a person decided is theirs — also
+ *  which language its texts are in */
+const ON_PROPOSED: readonly DesignActionName[] = ['updateEntry', 'link', 'unlink', 'relate', 'unrelate', 'attach', 'detach', 'setEntryBase']
 
 /**
  * The assistant proposes, a person decides (docs/intent.md, spec 11 part 3): what comes through the window from an AI
@@ -1099,8 +1367,10 @@ const ON_PROPOSED: readonly DesignActionName[] = ['updateEntry', 'link', 'unlink
  *    decision in force is the person's, and a pointer at a finding on one would accept that finding (acceptedFindings);
  *  - "checked against the model" is never the assistant's to say (spec 11 part 6).
  * Confirming in the window and releasing a bundle are refused where they are, for everyone but a person. A mark "to
- * check" and a bundle decide nothing, and stay open to it. A script that says "ai" is not held to this: it reads
- * "decided by an AI" where it decides (designChecks), as before.
+ * check" and a bundle decide nothing, and stay open to it. Nor does a translation (decision 0423): the assistant
+ * translates any entry, a decided one too — what it writes reads "translated by the assistant, not read by a person"
+ * until a person confirms it — and never confirms one (confirmTranslation is a person's in the window). A script that
+ * says "ai" is not held to this: it reads "decided by an AI" where it decides (designChecks), as before.
  */
 function proposesOnly(d: DesignFile, name: DesignActionName, args: unknown[]): void {
   if (name === 'addEntry') {
@@ -1111,6 +1381,8 @@ function proposesOnly(d: DesignFile, name: DesignActionName, args: unknown[]): v
   if (name === 'setStatus' || name === 'supersede') throw new DesignRefusal('assistantDecides', { id: String(args[0]) })
   if (name === 'confirm') throw new DesignRefusal('assistantChecks', { id: String(args[0]) })
   if (ON_PROPOSED.includes(name)) {
+    // a bundle decides nothing
+    if (name === 'setEntryBase' && isObj(args[0])) return
     const e = entryOf(d, args[0])
     if (e.status !== 'proposed') throw new DesignRefusal('assistantOnlyProposed', { id: e.id })
   }
@@ -1148,6 +1420,11 @@ function throughDoor(before: DesignFile, after: DesignFile, ctx: DesignContext):
       next = { ...e, entered: { ...e.entered, seen: standing } }
     } else return e
     moved = true
+    // the translations stay last in the entry, where every write of them puts them (utils/texts)
+    if (next.translations) {
+      const { translations, ...rest } = next
+      next = { ...rest, translations }
+    }
     return next
   })
   return moved ? { ...after, entries } : after

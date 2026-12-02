@@ -4767,7 +4767,74 @@
     "print": {},
     "door": {},
     "panel": {},
-    "entries": {},
+    "entries": {
+      "lang": {
+        "de": "Deutsch",
+        "en": "Englisch"
+      },
+      "refused": {
+        "translationsByAction": "„{{field}}“ schreibt weder addEntry noch updateEntry: die Texte in der anderen Sprache schreibt translateEntry. Ein neuer Eintrag darf nur sagen, in welcher Sprache er geschrieben ist (translations.base).",
+        "noText": "{{id}}: „{{path}}“ ist kein Text eines Eintrags.",
+        "textNotHeld": "{{id}}: „{{path}}“ gibt es hier nicht.",
+        "textLanguageUnstated": "{{id}}: In welcher Sprache die Texte stehen, ist nicht angegeben – zuerst die Sprache der Projekttexte angeben, oder die dieses Eintrags (setEntryBase).",
+        "ownLanguage": "{{id}}: „{{path}}“ steht schon auf {{lang}}. Was ein Eintrag sagt, ändert updateEntry, keine Übersetzung; ein Zitat bleibt, wie es gesagt wurde.",
+        "noTextToMatch": "{{id}}: „{{path}}“ ist leer – da ist nichts, das in beiden Sprachen gleich lauten könnte.",
+        "confirmTranslationInWindowOnly": "Eine Übersetzung bestätigt nur eine Person im Fenster; ein Skript oder der Assistent kann das nicht ({{id}}).",
+        "baseTaken": "{{id}}: Es gibt schon Übersetzungen auf {{lang}}; welche Sprache die eigene ist, wird nicht getauscht."
+      },
+      "unread": {
+        "script": "per Skript übersetzt, von keiner Person gelesen",
+        "assistant": "vom Assistenten übersetzt, von keiner Person gelesen"
+      },
+      "quoteTranslation": "Übersetzung",
+      "log": {
+        "language": "Die Texte stehen auf {{language}}.",
+        "other": "Nur in der anderen Sprache, so mit ihrem Kürzel ([DE], [EN]): {{count}} Texte.",
+        "unread": "Per Skript oder vom Assistenten übersetzt und von keiner Person gelesen ({{mark}}): {{count}} Texte.",
+        "wordingTranslation": "Übersetzung des Wortlauts"
+      },
+      "ai": {
+        "pathTopicOther": "Text enthält „{{topic}}“ in der anderen Sprache"
+      },
+      "field": {
+        "statement": "Aussage",
+        "reason": "Grund",
+        "toCheck": "Zu prüfen",
+        "variantText": "Variante {{n}}",
+        "variantReason": "Grund zu Variante {{n}}",
+        "historyReason": "Grund zum Status {{n}}",
+        "wording": "Wortlaut",
+        "source": "Quelle",
+        "webTitle": "Titel der Seite",
+        "webPassage": "Textstelle",
+        "title": "Titel"
+      },
+      "panel": {
+        "both": "Beide Sprachen",
+        "bothTitle": "Jeder Text dieses Eintrags auf Deutsch und auf Englisch: den in der anderen Sprache schreiben, und bestätigen, dass beide dasselbe sagen",
+        "notTranslated": "nicht übersetzt",
+        "save": "Speichern",
+        "confirm": "Gelesen, sagt dasselbe",
+        "confirmTitle": "Du hast die Texte in beiden Sprachen gelesen und sie sagen dasselbe: was ein Skript oder der Assistent übersetzt hat, gilt dann als gelesen, und was älter war, als aktuell",
+        "unstated": "In welcher Sprache die Texte hier stehen, ist nicht angegeben.",
+        "writtenIn": "Geschrieben auf {{lang}}",
+        "quote": "Zitat – bleibt, wie es gesagt wurde; daneben seine Übersetzung",
+        "translationOfQuote": "Übersetzung des Zitats"
+      },
+      "mark": {
+        "notTranslated": "nicht übersetzt – hier steht der Text auf {{lang}}",
+        "older": "älter als der Text auf {{lang}}",
+        "olderWord": "älter",
+        "bothChanged": "in beiden Sprachen geändert, seit sie dasselbe sagten – prüfen",
+        "checkWord": "prüfen",
+        "same": "gleich in beiden Sprachen",
+        "translatedOnly": "nur auf {{lang}}"
+      },
+      "form": {
+        "foreign": "Du schreibst auf {{lang}}: Aussage, Grund und Varianten werden als Text auf {{lang}} gespeichert, der auf {{other}} bleibt, wie er ist. Varianten kommen auf {{other}} hinzu oder weg.",
+        "otherText": "{{lang}}: {{text}}"
+      }
+    },
     "field": {},
     "load": {
       "gone": "der Text, zu dem diese Übersetzung gehört, ist nicht mehr da – sie bleibt unverändert erhalten und wird nicht gezeigt",
