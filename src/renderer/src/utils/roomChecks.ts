@@ -70,6 +70,8 @@ export interface CutoutCheck {
   boardId: string
   /** Its number in the part's list of cutouts (as the editor and the outputs count) */
   n: number
+  /** What it is for, as the file holds it (the check is the same in both languages): a sentence says it from the part's
+   *  cut-out in its language (utils/findings) */
   purpose?: string
   elementId?: string
   state: CutoutState
@@ -207,6 +209,7 @@ function cutoutChecks(boards: Board[], boxes: Map<string, Box>, room: Room): Cut
   const out: CutoutCheck[] = []
   for (const board of boards) {
     for (const { n, cut } of numberedCutouts(board)) {
+      // text-ok: whether a purpose is stated, the same in both languages
       if (!cut.purpose && !cut.roomElementId) continue
       out.push(cutoutCheck(board, n, cut, boards, boxes, elements))
     }
@@ -215,6 +218,8 @@ function cutoutChecks(boards: Board[], boxes: Map<string, Box>, room: Room): Cut
 }
 
 function cutoutCheck(board: Board, n: number, cut: BoardCutout, boards: Board[], boxes: Map<string, Box>, elements: ReturnType<typeof roomElementsById>): CutoutCheck {
+  // the check is kept for the model, the same in both languages; a sentence says the purpose from the part's cut-out
+  // text-ok: the purpose as the file holds it, the check's own copy (utils/findings says it in its language)
   const base = { boardId: board.id, n, ...(cut.purpose ? { purpose: cut.purpose } : {}), ...(cut.roomElementId ? { elementId: cut.roomElementId } : {}) }
   // where the opening is in the room is known only for parts turned in 90° steps (as insideCutout)
   if (rotatedOff90(board)) return { ...base, state: 'unknown', behind: [], rotated: true }
