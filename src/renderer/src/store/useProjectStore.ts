@@ -533,7 +533,9 @@ const makeProjectStore = () => create<ProjectState>()(
         return s.savedProject === saved ? s : { savedProject: saved }
       }),
 
+      // the field in its own language; the window writes either language through setTexts (spec 13)
       setProjectName: (name) =>
+        // text-ok: the field this action writes
         set((s) => (s.project.name === name ? s : { project: { ...s.project, name, updatedAt: now() } })),
 
       setDisplayUnit: (unit) =>
@@ -604,10 +606,14 @@ const makeProjectStore = () => create<ProjectState>()(
 
       // Renaming keeps the part labels: an assembly with parts and no short word of its own
       // keeps the word it had from its old name ("Regalfach 2" stays, not "Bücherfach 2").
+      // (the fields in their own language, as before; in a language stated, the window writes through setTexts, which
+      // keeps the labels in each language: store/textActions)
       renameAssembly: (id, name) =>
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, id, (a) => {
-          if (a.name === name) return a
+          if (a.name === name) return a // text-ok: the field this action writes
+          // text-ok: the field's own words: the label word it keeps is the field's
           const keep = a.boards.length > 0 && !cleanShortName(a.shortName) && defaultShortName(name) !== defaultShortName(a.name)
+          // text-ok: the field this action writes
           return keep ? { ...a, name, shortName: defaultShortName(a.name) } : { ...a, name }
         }))),
 
@@ -616,10 +622,13 @@ const makeProjectStore = () => create<ProjectState>()(
         const target = list.find((a) => a.id === id)
         if (!target) return false
         const cleaned = cleanShortName(shortName) || undefined
+        // text-ok: the word in the fields' language, kept unique there (in a language stated: setTexts, shortWordIn)
         const word = shortNameOf({ name: target.name, shortName: cleaned }).toLocaleLowerCase('de')
         // two assemblies with the same word would give two parts the same label
+        // text-ok: the word in the fields' language, kept unique there
         if (list.some((a) => a.id !== id && a.boards.length > 0 && shortNameOf(a).toLocaleLowerCase('de') === word)) return false
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, id, (a) =>
+          // text-ok: the field this action writes
           (a.shortName === cleaned ? a : { ...a, shortName: cleaned }))))
         return !refused
       },
@@ -1075,8 +1084,11 @@ const makeProjectStore = () => create<ProjectState>()(
 
       updateAssemblyStep: (id, updates) =>
         set((s) => withSteps(s, mapStep(s.project.assemblySteps ?? EMPTY_STEPS, id, (st) => {
+          // text-ok: the fields this action writes, in their own language (the window's other language: setTexts)
           const title = updates.title === undefined ? st.title : cleanName(updates.title, st.title)
+          // text-ok: the field this action writes
           const note = updates.note === undefined ? st.note : updates.note.trim() ? updates.note : undefined
+          // text-ok: the fields this action writes
           return title === st.title && note === st.note ? st : { ...st, title, note }
         }))),
 

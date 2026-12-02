@@ -6,6 +6,8 @@ import { useUIStore } from '../store/useUIStore'
 import { currentFileOf, fileNameOf, folderOf, windowTitle } from '../utils/changedFile'
 import { isReadOnlyFormat } from '../../../shared/projectFile'
 import { webFiles } from '../services/webFiles'
+import { plainShown } from '../utils/textMarks'
+import { useTexts } from './useTexts'
 
 /** Cancelling beforeunload makes Electron's main process ask (see 'will-prevent-unload'). */
 function blockUnload(e: BeforeUnloadEvent): void {
@@ -40,7 +42,9 @@ export function useUnsaved(): boolean {
 export function useUnsavedChanges(): void {
   const { t } = useTranslation()
   const dirty = useUnsaved()
-  const name = useProjectStore((s) => s.project.name)
+  // the project's name in the window's language, with its tag where it has none there (spec 13)
+  const tx = useTexts()
+  const name = useProjectStore((s) => plainShown(tx.shown('project', s.project, 'name')))
   // a project of a newer or an unreadable file format is read only: the title says so (decision 0170)
   const readOnly = useProjectStore((s) => isReadOnlyFormat(s.project.formatVersion))
   const ref = useUIStore((s) => s.projectFile)

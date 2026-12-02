@@ -4,8 +4,9 @@ import { SURFACE_FINISHES, type Board, type SurfaceFinish, type SurfaceFinishKin
 import { useProjectStore } from '../../store/useProjectStore'
 import { FACE_SIDES, finishOf, finishText, glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from '../../utils/surfaceFinish'
 import { faceRoomName } from '../../utils/machiningFace'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
+import { usePartTitle } from '../../hooks/usePartTitle'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 import { roleKey } from '../../utils/boardRole'
 import { CardField, type ShowField } from './CardField'
 import { FIELD_SM_CLASS } from '../ui/Dialog'
@@ -23,12 +24,16 @@ export function PartFinishField({ assemblyId, board, show }: { assemblyId: strin
   const project = useProjectStore((s) => s.project)
   const updateBoard = useProjectStore((s) => s.updateBoard)
   const setRoleFinish = useProjectStore((s) => s.setRoleFinish)
-  const labels = usePartLabels()
+  const name = usePartTitle()
+  const tx = useTexts()
   const tt = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
-  const roleFinish = board.role ? project.roleFinishes?.[board.role] : undefined
   const own = board.finish
-  const shown = finishOf(board, project.roleFinishes)
-  const name = (id: string): string => { const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
+  // a finish's note in the window's language, with its tag where it has none there (spec 13): the part's own, or its role's
+  const roleFinish = board.role ? project.roleFinishes?.[board.role] : undefined
+  const roleNote = board.role ? plainShown(tx.shown('project', project, `roleFinishes.${board.role}.note`)) : ''
+  const roleShown = roleFinish && { ...roleFinish, note: roleNote || undefined }
+  const finish = finishOf(board, project.roleFinishes)
+  const shown = finish && { ...finish, note: (own ? plainShown(tx.shown('board', board, 'finish.note')) : roleNote) || undefined }
   const problems = glueProblems(project).filter((p) => p.boardId === board.id)
   const setOwn = (f: SurfaceFinish | undefined): void => updateBoard(assemblyId, board.id, { finish: f })
   // one face with a finish of its own (SurfaceFinish.faces, decision 0228); '' takes the part's
@@ -52,7 +57,7 @@ export function PartFinishField({ assemblyId, board, show }: { assemblyId: strin
         className={SELECT}
         aria-label={t('finish.label')}
       >
-        <option value="" className={OPTION_DARK}>{roleFinish ? t('finish.asRole', { finish: finishText(roleFinish, tt) }) : t('finish.none')}</option>
+        <option value="" className={OPTION_DARK}>{roleShown ? t('finish.asRole', { finish: finishText(roleShown, tt) }) : t('finish.none')}</option>
         {SURFACE_FINISHES.map((k) => <option key={k} value={k} className={OPTION_DARK}>{t(`finish.kind.${k}`)}</option>)}
       </select>
       {own && (

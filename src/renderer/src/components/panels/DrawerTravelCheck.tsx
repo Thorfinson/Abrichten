@@ -3,8 +3,7 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
+import { usePartTitle } from '../../hooks/usePartTitle'
 import { numberFieldValue, formatPlain } from '../../utils/units'
 import { drawerMotion, insertionCheck, pulledOutCheck, runnerName, type TravelCheck, type TravelHit } from '../../utils/drawerTravel'
 import type { Assembly } from '../../types/furniture'
@@ -26,7 +25,6 @@ export function DrawerTravelCheck() {
   const project = useProjectStore((s) => s.project)
   const selectedBoardIds = useUIStore((s) => s.selectedBoardIds)
   const selectedAssemblyId = useUIStore((s) => s.selectedAssemblyId)
-  const labels = usePartLabels()
   const [travelText, setTravelText] = useState('')
   const [result, setResult] = useState<{ assemblies: Assembly[]; key: string; use: TravelCheck | null; put: ReturnType<typeof insertionCheck>; travel: number } | null>(null)
 
@@ -34,10 +32,8 @@ export function DrawerTravelCheck() {
     ? (project.assemblies.find((a) => a.id === selectedAssemblyId)?.boards.map((b) => b.id) ?? selectedBoardIds)
     : selectedBoardIds
   const motion = drawerMotion(project, ids)
-  const nameOf = (id: string): string => {
-    const b = project.assemblies.flatMap((a) => a.boards).find((x) => x.id === id)
-    return b ? partTitle(labels.get(id), b.name) : id
-  }
+  // a part by its label and name in the window's language (spec 13)
+  const nameOf = usePartTitle()
   const defaultTravel = motion.runner?.nominalLengthMm ?? Math.round(motion.lengthMm)
   const typed = numberFieldValue(travelText)
   const travel = travelText.trim() === '' ? defaultTravel : typed

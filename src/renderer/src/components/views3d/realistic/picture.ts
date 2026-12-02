@@ -66,7 +66,8 @@ export async function makePicture(size: PictureSize): Promise<{ bytes: Uint8Arra
   const band = captionBandPx(size.height)
   const pixels = scene.snapshot(size.width, size.height - band)
   const png = await pngBytes(compose(pixels, size, band, caption))
-  const bytes = withPngText(png, { Title: project.name, Description: captionText(caption), Software: 'Abrichten' })
+  // the file's own title is the name under the picture, in the picture's language (pictureCaption)
+  const bytes = withPngText(png, { Title: caption.name, Description: captionText(caption), Software: 'Abrichten' })
   return { bytes, fileName: pictureFileName(project, t, i18n.language), caption }
 }
 

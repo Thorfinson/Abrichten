@@ -294,6 +294,7 @@ async function saveFile(): Promise<boolean> {
     }
     const gen = generation
     const data = projectFileContent(project)
+    // text-ok: the file is named by the name as written, the same in both languages (a file keeps its name)
     const fileName = safeFileName(`${project.name}.abrichten.json`)
     const api = window.electronAPI
     if (api?.fileSave) {
@@ -663,6 +664,7 @@ export async function exportForFormat(version: number): Promise<boolean> {
     say(i18n.t('func.saveFailed', { reason: ipcErrorReason(err) }))
     return false
   }
+  // text-ok: the file is named by the name as written, the same in both languages (a file keeps its name)
   const fileName = safeFileName(`${project.name} (Format ${version}).abrichten.json`)
   const api = window.electronAPI
   try {

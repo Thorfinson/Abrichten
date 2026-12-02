@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { CommitInput } from '../ui/CommitInput'
+import { TextField } from '../ui/TextField'
 import { COMPENSATION_KINDS, type Board, type Compensation, type CompensationKind } from '../../types/furniture'
 import { compensationNoteText, compensationNotes, isCompensationWarning } from '../../utils/compensation'
 import { numberFieldValue } from '../../utils/units'
@@ -72,8 +73,12 @@ export function PartModellingFields({ assemblyId, board, show }: { assemblyId: s
           <CommitInput key={`p-${c.plusMm}`} type="number" min={0} value={c.plusMm ?? ''} aria-label={t('modelling.comp.plus')} className={FIELD} data-testid="comp-plus"
             onCommit={(text) => put({ plusMm: mm(text) })} />
           <span>mm</span>
-          <CommitInput value={c.note ?? ''} placeholder={t('modelling.comp.note')} aria-label={t('modelling.comp.note')} className={`${FIELD} w-full text-left`}
-            onCommit={(text) => put({ note: text.trim() || undefined })} />
+          {/* the note in the window's language, the other behind its chip (spec 13) */}
+          <div className="w-full min-w-0">
+            <TextField target={{ board: board.id }} owner={board} path="compensation.note" testId="comp-note-field"
+              placeholder={t('modelling.comp.note')} label={t('modelling.comp.note')} className={`${FIELD} w-full text-left`}
+              onPlain={(text) => put({ note: text.trim() || undefined })} />
+          </div>
         </div>
       )}
       </CardField>
@@ -124,8 +129,9 @@ export function PartModellingFields({ assemblyId, board, show }: { assemblyId: s
       ))}
       <CardField id="materialReason" show={show}>
       <div className="text-meta text-chrome-hint mt-2 mb-1">{t('modelling.same.reason')}</div>
-      <CommitInput value={board.materialReason ?? ''} placeholder={t('modelling.same.reasonPlaceholder')} aria-label={t('modelling.same.reason')}
-        className={`${SELECT}`} data-testid="material-reason" onCommit={(text) => setMaterialReason(assemblyId, [board.id], text)} />
+      <TextField target={{ board: board.id }} owner={board} path="materialReason" testId="material-reason"
+        placeholder={t('modelling.same.reasonPlaceholder')} label={t('modelling.same.reason')}
+        className={`${SELECT}`} onPlain={(text) => setMaterialReason(assemblyId, [board.id], text)} />
       </CardField>
     </div>
   )

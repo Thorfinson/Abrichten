@@ -4,9 +4,11 @@ import { WALL_FIXING_KINDS, WALL_SIDES } from '../../types/furniture'
 import { MAX_LOAD_KG, MAX_MM, MAX_QUANTITY } from '../../utils/validateProject'
 import { numberFieldValue } from '../../utils/units'
 import { useProjectStore } from '../../store/useProjectStore'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
+import { usePartTitle } from '../../hooks/usePartTitle'
+import { useTexts, type TextActions } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 import { FIELD_CLASS } from '../ui/Dialog'
+import { TextField } from '../ui/TextField'
 
 /*
  * The wall fixings of one part, in the joint dialog (components/panels/JointDialog: "Board B" › the wall): a hanger,
@@ -26,6 +28,7 @@ export function newWallFixing(kind: WallFixingKind = 'hanger'): WallFixing {
 
 /** A row as the user left it, in the bounds the file accepts: a whole quantity from 1, a capacity and a height only when usable */
 export function cleanWallFixing(f: WallFixing): WallFixing {
+  // text-ok: the row's own field, as it is saved
   const { capacityKg, heightMm, note, ...rest } = f
   const text = note?.trim()
   return {
@@ -38,21 +41,27 @@ export function cleanWallFixing(f: WallFixing): WallFixing {
 }
 
 // design-lock-ok: shown only inside the joint dialog, which the assembly workspace leaves out (JointDialog useDesignLocked)
-export function WallFixingFields({ board, list, onChange }: {
+export function WallFixingFields({ board, owner, actions, list, onChange }: {
   board: Board
+  /** The part with the rows as the dialog holds them and the notes written so far (hooks/useDraftTexts): the notes are
+   *  texts of the part, in the window's language with the other behind their chip (spec 13) */
+  owner: Pick<Board, 'wallFixings' | 'translations'>
+  /** What the notes' fields write through: they wait for the dialog's "Save" */
+  actions: TextActions | null
   list: WallFixing[]
   onChange: (list: WallFixing[]) => void
 }) {
   const { t } = useTranslation()
   const room = useProjectStore((s) => s.project.room)
-  const labels = usePartLabels()
+  const partTitleOf = usePartTitle()
+  const tx = useTexts()
   // the walls of the room a fixing can name (a wall element); the room is reference geometry and counts nothing
   const walls = (room?.elements ?? []).filter((e) => e.kind === 'wall')
   const set = (id: string, patch: Partial<WallFixing>): void => onChange(list.map((f) => (f.id === id ? { ...f, ...patch } : f)))
   const num = (v: string): number | undefined => numberFieldValue(v) ?? undefined
   return (
     <div className="flex flex-col gap-2" data-testid="wall-fixings">
-      <div className="text-[11px] text-chrome-muted">{t('wallFixing.hint', { part: partTitle(labels.get(board.id), board.name) })}</div>
+      <div className="text-[11px] text-chrome-muted">{t('wallFixing.hint', { part: partTitleOf(board.id) })}</div>
       {list.length === 0 && <div className="text-[11px] text-chrome-muted">{t('wallFixing.none')}</div>}
       {list.map((f, i) => (
         <div key={f.id} className="flex flex-col gap-1.5 border border-chrome-border rounded p-2" data-testid="wall-fixing-row">
@@ -76,7 +85,7 @@ export function WallFixingFields({ board, list, onChange }: {
                 aria-label={`${t('wallFixing.wall')} ${i + 1}`}
               >
                 <option value="">{t('wallFixing.wallBehind')}</option>
-                {walls.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                {walls.map((w) => <option key={w.id} value={w.id}>{plainShown(tx.shown('roomElement', w, 'name'))}</option>)}
               </select>
             </label>
           </div>
@@ -103,9 +112,12 @@ export function WallFixingFields({ board, list, onChange }: {
                 onChange={(e) => set(f.id, { heightMm: num(e.target.value) })} className={`w-full ${INPUT} px-1`} aria-label={`${t('wallFixing.height')} ${i + 1}`} />
             </label>
           </div>
-          <div className="flex items-center gap-1.5">
-            <input type="text" value={f.note ?? ''} maxLength={200} placeholder={t('wallFixing.notePlaceholder')}
-              onChange={(e) => set(f.id, { note: e.target.value })} className={`flex-1 min-w-0 ${INPUT} placeholder:text-chrome-hint`} aria-label={`${t('wallFixing.note')} ${i + 1}`} />
+          <div className="flex items-start gap-1.5">
+            <div className="flex-1 min-w-0">
+              <TextField target={{ board: board.id }} owner={owner} path={`wallFixings[id:${f.id}].note`} actions={actions} testId={`wall-fixing-note-${i}`}
+                placeholder={t('wallFixing.notePlaceholder')} label={`${t('wallFixing.note')} ${i + 1}`}
+                onPlain={(text) => set(f.id, { note: text })} className={`w-full min-w-0 ${INPUT} placeholder:text-chrome-hint`} />
+            </div>
             <button type="button" onClick={() => onChange(list.filter((x) => x.id !== f.id))}
               className="text-chrome-muted hover:text-danger text-sm leading-none" title={t('wallFixing.remove')} aria-label={`${t('wallFixing.remove')} ${i + 1}`}>✕</button>
           </div>

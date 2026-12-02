@@ -190,7 +190,7 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
       <span className="text-meta text-chrome-muted">kg</span>
     </div>
     {/* a weight the assistant filled in, confirmed by no person yet: estimated, and said here (decision 0364) */}
-    {board.weightKg !== undefined && <EstimatedMark kind="weight" id={board.id} basis={board.weightBasis} testId="board-weight-estimated" />}
+    {board.weightKg !== undefined && <EstimatedMark kind="weight" owner={board} testId="board-weight-estimated" />}
     <BoardDeflectionField assemblyId={assemblyId} board={board} />
     </>
   )

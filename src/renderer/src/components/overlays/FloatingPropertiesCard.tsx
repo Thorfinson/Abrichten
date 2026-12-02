@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { activeJoints } from '../../utils/activeParts'
-import { assemblyPath } from '../../utils/assemblyTree'
+import { assemblyPathIn } from '../../utils/assemblyTree'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { materials, getMaterialById } from '../../data/materials'
@@ -14,12 +14,15 @@ import { parseNumber } from '../../utils/units'
 import { EDGE_KEYS, edgeSides, faceDrawing, type EdgeKey, type SheetSide } from '../../utils/faceDrawing'
 import { worldAligned } from '../../utils/projection'
 import { roleKey } from '../../utils/boardRole'
-import { partLabel } from '../../utils/partLabel'
+import { partLabelIn } from '../../utils/partLabel'
 import { usePartLabels } from '../../hooks/usePartLabels'
-import { PartName } from '../ui/PartName'
+import { usePartTitle } from '../../hooks/usePartTitle'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
+import { PartTitle } from '../ui/PartTitle'
+import { TextField } from '../ui/TextField'
 import { BOARD_ROLES, type Board, type BoardCutout, type BoardRole, type EdgeBanding, type Fastener, type MaterialCategory, type Vec3 } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { CommitInput } from '../ui/CommitInput'
 import { CutoutEditor } from './CutoutEditor'
 import { RoomPartSection } from './RoomPartSection'
 import { DesignPartSection } from '../../design/DesignPartSection'
@@ -33,7 +36,6 @@ import { PartModellingFields } from '../modelling/PartModellingFields'
 import { boardWithFront } from '../../utils/partFront'
 import { jointMachiningOf } from '../../utils/machining'
 import { EndCutEditor } from './EndCutEditor'
-import { partTitle } from '../../utils/partLabel'
 import { cleanName } from '../../utils/validateProject'
 import { CARD_FIELDS, askedFields, cardFieldFacts, fieldIsSet, fieldWaits, waitingFields, type CardFieldId, type CardSection } from '../../utils/cardFields'
 import { useFindings } from '../findings/useFindings'
@@ -305,7 +307,10 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
   const setShowJointDialog  = useUIStore((s) => s.setShowJointDialog)
   const showStaticOverlay   = useUIStore((s) => s.showStaticOverlay)
   const [openSections, toggleSection] = useOpenSections()
+  // labels and names in the window's language (spec 13, decision 0424)
   const labels = usePartLabels()
+  const tx = useTexts()
+  const partTitleOf = usePartTitle()
   // the card edits the design: the assembly workspace does not show it (store/designLock.ts)
   const locked = useDesignLocked()
   // the findings ask for a field now and then (utils/cardFields askedFields); one list for every place (useFindings)
@@ -344,7 +349,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
         title={t('board.moveToGroup')}
       >
         {assemblies.map((a) => (
-          <option key={a.id} value={a.id} className={OPTION_DARK}>{assemblyPath(assemblies, a.id)}</option>
+          <option key={a.id} value={a.id} className={OPTION_DARK}>{assemblyPathIn(assemblies, a.id, tx)}</option>
         ))}
       </select>
     </div>
@@ -512,19 +517,22 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
           style={{ background: board.color }}
         />
         <span className="shrink-0 font-mono text-meta text-white/60" data-testid="card-part-label" title={t('partLabel.nrTitle')}>
-          {labels.get(board.id) ?? partLabel(assembly, board)}
+          {labels.get(board.id) ?? partLabelIn(assembly, board, tx)}
         </span>
+        {/* the name in the window's language; the other language behind its chip (components/ui/TextField) */}
         <CardField id="name" show={show} className="flex-1 min-w-0 flex">
-        <CommitInput
+        <div className="flex-1 min-w-0">
+        <TextField
           key={board.id}
-          type="text" /* part-name-ok: the field edits the name; the label stands just before it */
-          value={board.name}
-          // the name as the file check keeps it (one line, no spaces at the ends): saving and reopening change nothing
-          onCommit={(name) => updateBoard(assembly.id, board.id, { name: cleanName(name, board.name) })} /* part-name-ok: the old name stays when the field is emptied */
-          className="flex-1 bg-transparent text-[11px] font-medium text-white outline-none min-w-0 truncate"
+          target={{ board: board.id }} owner={board} path="name" required testId="card-part-name"
+          // the name as the file check keeps it (one line, no spaces at the ends): saving and reopening change nothing;
+          // the old name stays when the field is emptied
+          onPlain={(name) => { const clean = cleanName(name, ''); if (clean) updateBoard(assembly.id, board.id, { name: clean }) }}
+          className="w-full bg-transparent text-[11px] font-medium text-white outline-none min-w-0 truncate"
           title={t('board.editName')}
-          aria-label={t('board.name')}
+          label={t('board.name')}
         />
+        </div>
         </CardField>
         <CloseButton onClose={deselectAll} label={t('ui.deselect')} size="sm" />
       </div>
@@ -730,7 +738,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
             <MachiningEditor
               board={shown}
               joints={jointSteps}
-              label={(id) => { const p = allBoards.find((b) => b.id === id); return p ? partTitle(labels.get(id), p.name) : id }}
+              label={partTitleOf}
               onChange={(next) => handleUpdate({ machining: next.length ? next : undefined })}
             />
           </CardField>
@@ -754,7 +762,8 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
             {boardJoints.map(({ j, ownerId }) => {
               const partnerId = j.boardA === board.id ? j.boardB : j.boardA
               const partner = allBoards.find((b) => b.id === partnerId)
-              const detail = [...j.fasteners.map(fastenerLabel), j.note].filter(Boolean).join(', ')
+              // the note in the window's language, with its tag where it has none there
+              const detail = [...j.fasteners.map(fastenerLabel), plainShown(tx.shown('joint', j, 'note'))].filter(Boolean).join(', ')
               return (
                 <div key={j.id} className="flex items-start gap-1 mb-1 text-meta">
                   <button
@@ -763,7 +772,7 @@ export function FloatingPropertiesCard({ docked = false }: { docked?: boolean } 
                     className="flex-1 min-w-0 text-left text-white/70 rounded px-1 -mx-1 hover:bg-white/10 hover:text-white outline-none focus-visible:ring-1 focus-visible:ring-action"
                     title={t('func.jointEdit')}
                   >
-                    <span className="block truncate">{t(`joints.${j.type}`)} · {partner ? <PartName label={labels.get(partner.id)} name={partner.name} /> : '?'}</span>
+                    <span className="block truncate">{t(`joints.${j.type}`)} · {partner ? <PartTitle id={partner.id} /> : '?'}</span>
                     {detail && <span className="block truncate text-chrome-hint" title={detail}>{detail}</span>}
                   </button>
                   <button
