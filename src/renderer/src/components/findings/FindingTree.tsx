@@ -4,6 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import type { Finding, Severity } from '../../utils/findings'
 import type { FindingNode, SeverityCounts } from '../../utils/findingGroups'
 import { partRefs, shortPartName } from '../../utils/partRef'
+import { useTexts } from '../../hooks/useTexts'
 import { treeStep } from '../../utils/treeKeys'
 import { PartRef } from '../ui/PartRef'
 import { SeverityCountsView } from './FindingMarks'
@@ -138,6 +139,7 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
 ) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
+  const tx = useTexts()
   // what a person folded or unfolded, by row; a row not in here starts as `groupOpen` and `partsOpen` say
   const [opened, setOpened] = useState<Record<string, boolean>>({})
   // the finding the list is on: the one last clicked or walked onto, whose part the model shows and whose row is opened
@@ -247,8 +249,8 @@ export const FindingTree = forwardRef<FindingTreeHandle, FindingTreeProps>(funct
     }
   }), [groups, nodes, picked, onShow])
 
-  const refs = partRefs(assemblies)
-  const fold = (open: boolean) => <span aria-hidden="true" className="w-2.5 shrink-0 text-center text-chrome-muted">{open ? '▾' : '▸'}</span>
+  const refs = partRefs(assemblies, tx)
+  const fold =(open: boolean) => <span aria-hidden="true" className="w-2.5 shrink-0 text-center text-chrome-muted">{open ? '▾' : '▸'}</span>
 
   return (
     <ul role="tree" aria-label={label} ref={treeRef} data-finding-tree="" data-testid={testId} className={className} onFocus={onFocus}>

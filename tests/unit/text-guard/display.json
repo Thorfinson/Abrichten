@@ -1,0 +1,17 @@
+{
+  "part": "P3a",
+  "area": "The display primitives: the project's texts in the window's language, a text with its marks, the field that edits both languages, the output language, a part's label and chip",
+  "files": [
+    "hooks/useTexts.ts",
+    "hooks/usePartLabels.ts",
+    "utils/textMarks.ts",
+    "utils/partLabel.ts",
+    "utils/partRef.ts",
+    "components/ui/ShownText.tsx",
+    "components/ui/TextField.tsx",
+    "components/ui/PartRef.tsx",
+    "components/manufacturing/outputWords.ts",
+    "components/manufacturing/OutputFrame.tsx",
+    "components/manufacturing/OutputLanguageSwitch.tsx"
+  ]
+}

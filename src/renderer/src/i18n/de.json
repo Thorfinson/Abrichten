@@ -4770,12 +4770,50 @@
     "confirmText": "Ab jetzt tragen alle Werkstatt-Ausgaben den Vermerk „Freigegeben zum Zuschnitt“ – bis sich ein Teil ändert. Dann gilt die Freigabe nicht mehr, und die Ausgaben sagen, was sich geändert hat."
   },
   "texts": {
-    "mark": {},
-    "print": {},
+    "mark": {
+      "key": "Texte:",
+      "otherKey": "{{tag}} nicht übersetzt",
+      "otherTitle": "Nicht übersetzt: Hier steht der Text in der anderen Sprache ({{tag}}).",
+      "older": "älter als {{tag}}",
+      "olderTitle": "Der Text in {{tag}} wurde geändert, nachdem dieser geschrieben wurde: Dieser ist der ältere.",
+      "changed": "beide geändert",
+      "changedTitle": "Beide Sprachen wurden geändert, seit sie zuletzt dasselbe sagten – zu prüfen, welche gilt.",
+      "unread": "von keiner Person gelesen",
+      "unread_script": "Von einem Skript eingetragen, von keiner Person gelesen.",
+      "unread_assistant": "Vom Assistenten eingetragen, von keiner Person gelesen.",
+      "quote": "Übersetzung eines Zitats",
+      "quoteTitle": "Das Zitat bleibt, wie es gesagt wurde; dies ist seine Übersetzung.",
+      "confirm": "Gelesen, sagt dasselbe",
+      "confirmTitle": "Du hast beide Sprachen gelesen, und sie sagen dasselbe: Die Markierung geht. Das kann nur eine Person."
+    },
+    "print": {
+      "language": "Sprache",
+      "languageTitle": "Die Sprache, in der diese und jede andere Werkstatt-Ausgabe ihre Wörter und die Texte des Projekts zeigt und druckt",
+      "de": "Deutsch",
+      "en": "English",
+      "head": "Texte auf {{language}}",
+      "in_de": "Deutsch",
+      "in_en": "Englisch",
+      "tagged_one": "{{count}} in der anderen Sprache {{tag}}",
+      "tagged_other": "{{count}} in der anderen Sprache {{tag}}",
+      "unread_one": "{{count}} von keiner Person gelesen ({{mark}})",
+      "unread_other": "{{count}} von keiner Person gelesen ({{mark}})",
+      "foot": "{{mark}} Von einem Skript oder dem Assistenten eingetragen und von keiner Person gelesen."
+    },
     "door": {},
     "panel": {},
     "entries": {},
-    "field": {},
+    "field": {
+      "notTranslated": "{{tag}} · nicht übersetzt",
+      "showOther": "Den Text in {{tag}} zeigen",
+      "hideOther": "Den Text in {{tag}} ausblenden",
+      "otherLabel": "{{label}} ({{tag}})",
+      "inStep": "sagt dasselbe wie {{tag}}",
+      "same": "in beiden Sprachen gleich",
+      "askLanguage": "In welcher Sprache sind die Texte dieses Projekts geschrieben?",
+      "askLanguageHint": "Einmal festgelegt, kann neben jedem Text die andere Sprache stehen.",
+      "stateLanguage": "Festlegen"
+    },
     "load": {
       "gone": "der Text, zu dem diese Übersetzung gehört, ist nicht mehr da – sie bleibt unverändert erhalten und wird nicht gezeigt",
       "path": "kein Text, den diese App kennt – bleibt unverändert erhalten und wird nicht gezeigt",

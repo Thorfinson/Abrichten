@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { partRefs, partRefTooltip, shownPartRefs, sortedPartIds, PART_REFS_SHOWN } from '../../utils/partRef'
+import { useTexts } from '../../hooks/useTexts'
 import { showFindingPart } from '../findings/findingJump'
 
 /*
  * A part named by its number (decision 0322). Where a line or a row refers to a part, it shows this chip instead of
  * the part's name: the label the cutting list numbers the part by ("Regal 2", utils/partRef), in the monospace of the
- * lists. Its tooltip is the full name with the cut size; a click selects and frames the part in the model, as a click
+ * lists, in the window's language ("Shelf 2"; the number is the same). Its tooltip is the full name with the cut size; a click selects and frames the part in the model, as a click
  * on a finding does (components/findings/findingJump: in the assembly workspace a part of a later step is shown at its
  * step, in the design a part the eye hid comes back). It is a button whose accessible name is the full name, so the
  * keyboard and a screen reader get what the eye gets on hover. It knows no workspace and no list: the step panel, the
@@ -24,7 +25,8 @@ export function PartRef({ id, onPick, className = '' }: { id: string; onPick?: (
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const unit = useProjectStore((s) => s.project.displayUnit)
   const selected = useUIStore((s) => s.selectedBoardIds.includes(id))
-  const info = partRefs(assemblies).get(id)
+  const tx = useTexts()
+  const info = partRefs(assemblies, tx).get(id)
   // a part that is no longer in the project: its id, as text (nothing to select)
   if (!info) return <span className="font-mono text-meta text-chrome-muted" data-testid="part-ref-gone">{id}</span>
   return (

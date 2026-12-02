@@ -8,6 +8,7 @@ import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore
 import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
 import { computeJointPosition } from '../../utils/geometry'
 import { partRefs } from '../../utils/partRef'
+import { useTexts } from '../../hooks/useTexts'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
 import { fastenersByKind, fastenerTags } from '../../utils/stepFasteners'
 import { orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
@@ -112,6 +113,7 @@ function ShownStep({ index }: { index: number }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const assemblies = useProjectStore((s) => s.project.assemblies)
+  const tx = useTexts()
   const steps = useProjectStore((s) => s.project.assemblySteps)
   const numbers = useUIStore((s) => s.showStepNumbers)
   const waysOn = useUIStore((s) => s.showStepWays)
@@ -132,7 +134,7 @@ function ShownStep({ index }: { index: number }) {
     if (!numbers || !labelsHere || parts.length === 0) return NO_LABELS
     // the label the cutting list and the print call the part by, from the one place a reference to a part takes it
     // from (utils/partRef): the number on the model is the number of the step panel's chip
-    const refs = partRefs(assemblies)
+    const refs = partRefs(assemblies, tx)
     return calloutIds(ids, selected, pointed).flatMap((id) => {
       const ref = refs.get(id)
       if (!ref) return []
@@ -146,7 +148,7 @@ function ShownStep({ index }: { index: number }) {
         }
       }]
     })
-  }, [numbers, labelsHere, parts, ids, selected, pointed, assemblies])
+  }, [numbers, labelsHere, parts, ids, selected, pointed, assemblies, tx])
 
   // how the parts come in and what is out of reach: from the one run of the checks of every step, when it is of the
   // model as it is (never asked here, never worked out on the window's thread)
@@ -158,7 +160,7 @@ function ShownStep({ index }: { index: number }) {
   const arrows = waysOn ? allArrows : NO_ARROWS
   const marks = useMemo((): StepLabel[] => {
     if (!waysOn || !labelsHere || !ways || !checks) return NO_LABELS
-    const refs = partRefs(assemblies)
+    const refs = partRefs(assemblies, tx)
     const named = (id: string | undefined): string => (id ? refs.get(id)?.title ?? '' : '')
     return stepMarks(plan, index, ways, checks.reach).map((m) => ({
       id: m.id, kind: 'mark' as const, at: m.at, state: m.state,
@@ -166,7 +168,7 @@ function ShownStep({ index }: { index: number }) {
       hint: m.kind === 'reach' ? t(m.state === 'critical' ? 'montage.stepMarkReach' : 'montage.stepMarkReachOrder')
         : t(m.state === 'critical' ? 'montage.stepMarkBlocked' : 'montage.stepMarkUnknown', { part: named(m.partId) })
     }))
-  }, [waysOn, labelsHere, ways, checks, plan, index, assemblies, t])
+  }, [waysOn, labelsHere, ways, checks, plan, index, assemblies, tx, t])
 
   // the fasteners the step drives, by kind and size (the step panel's own counts): a tag each while they are few
   const joints = plan.steps[index]?.joints
