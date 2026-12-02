@@ -13,7 +13,7 @@ const PANEL_SETTERS = [
   'setShowBoringPanel', 'setShowParametersPanel', 'setShowTolerancePanel', 'setShowShopDrawingsPanel',
   'setShowBinderPanel', 'setShowPlanSetPanel', 'setShowKeyDimensionsPanel',
   'setShowKorpusPanel', 'setShowDrawerCalcPanel', 'setShowHingeCalcPanel', 'setShowPanelHub',
-  'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowMaterialsPanel', 'setShowRoomPanel', 'setShowCommandPalette',
+  'setShowStaticSummary', 'setShowMeasurementPanel', 'setShowTextsPanel', 'setShowMaterialsPanel', 'setShowRoomPanel', 'setShowCommandPalette',
   'setShowAssemblyDrawer', 'setShowShortcutsOverlay', 'setShowChatPanel', 'setSettingsOpen',
   // the release gate of the workshop outputs (decision 0080)
   'setShowReleasePanel',
