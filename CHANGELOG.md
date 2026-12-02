@@ -37,6 +37,7 @@ From an audit of the structural check with invented models against hand calculat
 
 ### The three repairs of the structural check together (integration)
 - **A post's minimum thickness is the one at which every plane it is read in passes** ([decision 0432](docs/decisions-log/0432-a-posts-minimum-thickness-is-the-one-at-which-every-plane-it-is-read-in-passes.md)). Read in both upright planes and advised by the column rule, a post took the advice of the worse plane, and in the plane across its own that advice grew the post's other side: a post 40 × 22 that buckles under 120 kg was advised 86 mm, where 35 mm passes with 20 % more load. Now it is the thickest any plane asks for; across its own plane the post grows in that plane, and the lever of a load on that face grows with it. **Reads different:** only the minimum thickness of posts; no rating changes.
+- The statics guide says that an appliance placeholder has a row in the summary's table, as decision 0411 has it; it still said it had none.
 
 ### One name per workshop output, one group in the Panels menu (tidy/names)
 From a survey of the workshop outputs: one output had several names, and the same outputs stood in different groups in the Panels menu, the command palette and the manufacturing workspace.
