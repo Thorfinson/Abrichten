@@ -1,4 +1,5 @@
 import { jointAir, type BoardStatic, type ContactClass, type UnsureReason } from '../services/static-sim'
+import { sagDigits, shownPercent } from '../services/static-calc'
 import { notCheckedText, type Translate } from '../services/contactText'
 
 /**
@@ -70,8 +71,9 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultMode, 
   // a shelf pin over what it carries: the shelf comes down, whatever the plate says
   if (r.pinLoad && pinsOver(r)) return t('sim.pinLoadShort', { kg: fmt(r.pinLoad.kg, lang), cap: fmt(r.pinLoad.capacityKg, lang) })
   if (r.wallLoad && wallOver(r)) return t('sim.wallLoadShort', { kg: fmt(r.wallLoad.kg, lang), cap: fmt(r.wallLoad.capacityKg!, lang) })
-  const u = Math.round(r.uMax * 100)
-  const sag = { d: fmt(r.deflectionMm, lang), allow: fmt(r.allowableDeflectionMm, lang) }
+  const u = shownPercent(r.uMax, r.gammaM)
+  const sagAt = sagDigits(r.deflectionMm, r.allowableDeflectionMm)
+  const sag = { d: fmt(r.deflectionMm, lang, sagAt), allow: fmt(r.allowableDeflectionMm, lang, sagAt) }
   if (mode === 'deflection') return r.allowableDeflectionMm > 0 ? t('sim.labelSag', sag) : t('sim.labelMax', { u: Math.round(r.sagMax * 100) })
   if (r.uMax >= 1) return r.governing === 'buckling' ? t('sim.labelBuckling', { u }) : t('sim.labelBreak', { u })
   if (sagGoverns(r)) return t('sim.labelSag', sag)

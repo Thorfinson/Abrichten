@@ -76,6 +76,8 @@ A board rated Warning or Critical gets a label and a ring at its worst point. Th
 
 With Result set to Deflection, the labels show the sag.
 
+A number beside a rating is never on the other side of its limit ([decision 0401](../decisions-log/0401-a-number-beside-a-rating-is-never-on-the-other-side-of-its-limit.md)): a utilisation is shown in whole per cent within its rating's band, so a Warning reads at most 99 % and an OK part of wood at most 76 %, and a sag over its limit is shown with the decimals it takes to read over it ("Sag 4.001 mm (allowed 4)"). Here, in the summary, the list of findings and what the assistant is told.
+
 After the rating, a label shows the most serious of its notes, also on a board rated OK, and how many more there are, "(+2)"; the summary lists them all. In this order:
 
 1. **Screw across 3 mm of air** (**Schraubenverbindung über 3 mm Luft**), with the joint type and the width, see [Gaps and air](#gaps-and-air): a mistake in the model.
