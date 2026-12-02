@@ -4,8 +4,7 @@ import { useUIStore } from '../../store/useUIStore'
 import { useProjectStore } from '../../store/useProjectStore'
 import { HINGE_CUP_EDGE_MM, hingeEdgeOf, hingePositionsMm, hardwareItems, withHinges } from '../../data/hardware'
 import { getMaterialById } from '../../data/materials'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
+import { usePartTitle } from '../../hooks/usePartTitle'
 import { boardFace } from '../../utils/boardFace'
 import { edgeAtSide, edgeSides, faceDrawing, type SheetSide } from '../../utils/faceDrawing'
 import { faceSideNames } from '../../utils/cutoutText'
@@ -164,7 +163,8 @@ export function HingeCalcPanel() {
   const customMaterials = useProjectStore((s) => s.project.customMaterials)
   const project = useProjectStore((s) => s.project)
   const door = useSelectedDoor()
-  const labels = usePartLabels()
+  // a part by its label and name in the window's language (spec 13)
+  const partTitleOf = usePartTitle()
 
   // the fields as typed: an empty one is no number (positions, rule and checks wait for it, never a silent 0)
   const thicknessField = useNumberField(18)
@@ -243,7 +243,7 @@ export function HingeCalcPanel() {
     const item = hardwareItems.find((h) => h.id === sys.hardwareId)
     const count = hardware.at(-1)?.quantity ?? hingeCount
     useUIStore.getState().setExportStatus(t('func.hingesApplied', {
-      count, hinge: item ? localName(item, lang) : sys.name, board: partTitle(labels.get(door.board.id), door.board.name),
+      count, hinge: item ? localName(item, lang) : sys.name, board: partTitleOf(door.board.id),
       side: sideNames[hingeSide]
     }))
     close()
@@ -267,7 +267,7 @@ export function HingeCalcPanel() {
           {/* Door from the selection */}
           <div className="text-xs text-chrome-muted">
             {door
-              ? t('func.hingeDoorFrom', { board: partTitle(labels.get(door.board.id), door.board.name) })
+              ? t('func.hingeDoorFrom', { board: partTitleOf(door.board.id) })
               : t('func.hingeSelectDoor')}
           </div>
 

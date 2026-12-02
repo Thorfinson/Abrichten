@@ -50,7 +50,8 @@ test('spruce graded C16 in the materials panel; the statics takes its values', a
   await expect(spruce.getByTestId('grade-summary')).toHaveText('Sortierklasse: keine (die Werte des Werkstoffs)')
   await spruce.getByTestId('grade-edit').click()
   await spruce.getByTestId('grade-class').selectOption('C16')
-  await spruce.getByTestId('grade-source').fill('Händler, visuell')
+  // the source is a text field of the project's texts now (spec 13): its field in the window's language
+  await spruce.getByTestId('grade-source').getByRole('textbox').first().fill('Händler, visuell')
   await spruce.getByTestId('grade-save').click()
   await expect(spruce.getByTestId('grade-summary')).toHaveText('Sortierklasse: C16 (Händler, visuell) – Statik rechnet mit f_m 16, E 8000, ρ 370')
   expect(await page.evaluate(() => window.__projectStore.getState().project.materialGrades)).toEqual({ fichte: { strengthClass: 'C16', source: 'Händler, visuell' } })

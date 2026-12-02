@@ -4835,6 +4835,9 @@
         "mixed": "different for its texts"
       }
     },
+    "model": {
+      "installSourceFirst": "Enter a size, a gap or a zone first – or write the source in {{language}}, the language of this part's texts"
+    },
     "panel": {},
     "entries": {
       "lang": {

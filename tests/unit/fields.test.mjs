@@ -67,8 +67,6 @@ test('no field keeps a recipe of its own: the glass fields, the calculators\' co
 
 /** Fields that switch the outline off without a focus style of their own, and why they show focus anyway */
 const NO_RING = {
-  'components/layout/AssemblyDrawer.tsx': 'the inline rename fields: open only while renaming, framed in the action blue',
-  'components/layout/Toolbar.tsx': 'the project name while it is renamed: framed in the action blue',
   'components/layout/CommandPalette.tsx': 'the palette\'s search: the one field, focused while the palette is open'
 }
 

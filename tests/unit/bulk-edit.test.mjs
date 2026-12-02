@@ -74,7 +74,8 @@ test('raise the top by 15: parts above the plane move, the sides across it stret
   assert.equal(p.links.formulaDropped, 'H', 'a size set by the edit replaces its formula')
   assert.equal(plan.leftOut, 1, 'the part of the unticked variant is counted, not changed')
   // the key dimension between bottom and top grows by 15
-  assert.deepEqual(plan.keyDims, [{ n: 1, name: 'Lichte Höhe', before: 702, after: 717 }])
+  // the plan carries the dimension itself, so the dialog names it in the window's language (spec 13)
+  assert.deepEqual(plan.keyDims.map(({ dim, ...k }) => ({ ...k, id: dim.id, name: dim.name })), [{ n: 1, id: 'k', name: 'Lichte Höhe', before: 702, after: 717 }])
 })
 
 test('a stretched part: cutouts keep their reference edges, the plan says which move and warns where that contradicts', () => {

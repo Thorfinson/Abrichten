@@ -5,6 +5,7 @@ import { pieceOfPart, pieces } from './pieces'
 import { chainSizes, toleranceChains } from './toleranceChains'
 import { needsAttention } from './findingStates'
 import type { Finding } from './findings'
+import { TEXT_LANGS, translationOf } from './texts'
 
 /**
  * The fields of the properties card and when each shows (decision 0251), in one list: a field that is set shows, a
@@ -111,7 +112,8 @@ const SET: Partial<Record<CardFieldId, (f: CardFieldFacts) => boolean>> = {
   carries: (f) => f.board.carriesNothing !== undefined || f.asked.has('carries'),
   pieceOf: (f) => f.board.pieceOf !== undefined || f.pieceMain,
   measured: (f) => f.measured || f.inChain,
-  materialReason: (f) => !!f.board.materialReason || f.asked.has('materialReason'),
+  // text-ok: whether a reason is written, in either language (spec 13): the field or its translation
+  materialReason: (f) => !!f.board.materialReason || TEXT_LANGS.some((l) => !!translationOf(f.board, 'materialReason', l)) || f.asked.has('materialReason'),
   edgeThickness: (f) => f.board.edgeBanding?.thickness !== undefined || Object.entries(f.board.edgeBanding ?? {}).some(([k, v]) => k !== 'thickness' && v === true)
 }
 

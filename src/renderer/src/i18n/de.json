@@ -4833,6 +4833,9 @@
         "mixed": "je nach Text verschieden"
       }
     },
+    "model": {
+      "installSourceFirst": "Zuerst ein Maß, einen Abstand oder einen Anschluss eintragen – oder die Quelle auf {{language}} schreiben, der Sprache der Texte dieses Teils"
+    },
     "panel": {},
     "entries": {
       "lang": {

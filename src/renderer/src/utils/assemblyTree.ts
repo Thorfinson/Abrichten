@@ -1,4 +1,6 @@
 import type { Assembly } from '../types/furniture'
+import { plainShown } from './textMarks'
+import type { Texts } from './texts'
 
 /**
  * Assemblies form a tree through `parentId`; the project keeps them in one flat
@@ -43,17 +45,27 @@ export function subtreeIds(assemblies: Assembly[], id: string): Set<string> {
   return ids
 }
 
-/** Names from the top level down, e.g. "Küche 1 › Backofen". */
-export function assemblyPath(assemblies: Assembly[], id: string): string {
+/** The assemblies from the top level down to `id`, each named by `name` */
+function pathOf(assemblies: Assembly[], id: string, name: (a: Assembly) => string): string {
   const byId = new Map(assemblies.map((a) => [a.id, a]))
   const names: string[] = []
   const seen = new Set<string>()
   for (let a = byId.get(id); a && !seen.has(a.id); a = a.parentId ? byId.get(a.parentId) : undefined) {
     seen.add(a.id)
-    names.unshift(a.name)
+    names.unshift(name(a))
   }
   return names.join(PATH_SEP)
 }
+
+/** Names from the top level down, e.g. "Küche 1 › Backofen", as the file holds them: for what is kept as it is (a
+ *  release's record). A path a person reads takes assemblyPathIn. */
+// text-ok: the names as written, in the fields' language: a record is the same in both languages
+export const assemblyPath = (assemblies: Assembly[], id: string): string => pathOf(assemblies, id, (a) => a.name)
+
+/** The path in the resolver's language (spec 13): each name as it stands there, the other language's with its tag
+ *  where it has none ("Küche 1 › Backofen [DE]") — a path is plain text, in a tooltip, an option or a list */
+export const assemblyPathIn = (assemblies: Assembly[], id: string, tx: Texts): string =>
+  pathOf(assemblies, id, (a) => plainShown(tx.shown('assembly', a, 'name')))
 
 /** Ids of all assemblies above the given one, nearest first. */
 export function ancestorIds(assemblies: Assembly[], id: string): string[] {
