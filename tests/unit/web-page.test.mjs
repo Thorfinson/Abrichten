@@ -5,8 +5,10 @@
 //    before any other module loads (the page's first import), and the auto-save database is never opened;
 //  - files as a browser can: the published example and a file the person chooses are observed, accepted by token and
 //    held as the main process holds a file; the example's entries come with it and are never written; what a browser
-//    cannot do (save into a file, notice a change on disk) is left out, so the window falls back by itself.
-// The page in a browser, under a sub-path, with the example: tests/e2e/180-web-page.spec.ts.
+//    cannot do (save into a file, notice a change on disk) is left out, so the window falls back by itself;
+//  - the page opens in the language its address names (?lang=de|en), else the first of the browser's languages the
+//    window speaks, else English (decision 0426); one place reads the address and the browser's languages for it.
+// The page in a browser, under a sub-path, with the example: tests/e2e/180-web-page.spec.ts, 339-web-page-language.spec.ts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
@@ -15,7 +17,7 @@ import { srcPath, relative } from './src-paths.mjs'
 // the app's sources in Node, with the import forms they use (scripts/lib/app.mjs registers the loader)
 import '../../scripts/lib/app.mjs'
 
-const { WEB_PAGE_META, EXAMPLE_NAME, IS_WEB_PAGE, webPage, webPageMark, readWebPageMark, memoryStorage, keepNothing } = await import('../../src/renderer/src/services/webPage.ts')
+const { WEB_PAGE_META, EXAMPLE_NAME, IS_WEB_PAGE, webPage, webPageMark, readWebPageMark, memoryStorage, keepNothing, langOf, pageLanguage } = await import('../../src/renderer/src/services/webPage.ts')
 const { createWebFiles, examplePath, webFiles } = await import('../../src/renderer/src/services/webFiles.ts')
 const { conflictOf } = await import('../../src/renderer/src/utils/changedFile.ts')
 const { designFileName } = await import('../../src/shared/designFile.ts')
@@ -73,6 +75,37 @@ test('the web page keeps nothing: a store that ends with the tab stands where th
   const fixed = {}
   Object.defineProperty(fixed, 'localStorage', { configurable: false, get: () => real('localStorage') })
   assert.equal(keepNothing(fixed), false)
+})
+
+test('the page opens in the language its address names, else the browser\'s, else English', () => {
+  // the address wins over the browser, beside the example's own parameter, in either order
+  assert.equal(pageLanguage('?lang=de', ['en-US']), 'de')
+  assert.equal(pageLanguage('?example=example-kitchen&lang=de', ['en-US', 'en']), 'de')
+  assert.equal(pageLanguage('?lang=en&example=example-kitchen', ['de-DE', 'de']), 'en')
+  // as a person types it: any case, with a region
+  assert.equal(pageLanguage('?lang=EN', ['de-DE']), 'en')
+  assert.equal(pageLanguage('?lang=de-AT', ['en-GB']), 'de')
+  // none named, or one the window does not speak: the first of the browser's languages it speaks, else English
+  assert.equal(pageLanguage('', ['de-DE']), 'de')
+  assert.equal(pageLanguage('?example=example-kitchen', ['en-GB', 'de']), 'en')
+  assert.equal(pageLanguage('?lang=fr', ['de-CH']), 'de')
+  assert.equal(pageLanguage('?lang=', ['fr-FR', 'de-DE', 'en']), 'de')
+  assert.equal(pageLanguage('?lang=deutsch', ['fr-FR']), 'en')
+  assert.equal(pageLanguage('', []), 'en')
+  for (const [tag, lang] of [['de', 'de'], ['DE', 'de'], ['de_CH', 'de'], ['en-US', 'en'], [' en ', 'en'], ['fr', null], ['', null], [null, null], [undefined, null], ['english', null]]) {
+    assert.equal(langOf(tag), lang, String(tag))
+  }
+})
+
+test('guard: one place reads the address and the browser\'s languages for the page\'s language, and the window starts in it', async () => {
+  const files = (await readdir(ROOT, { recursive: true })).map((f) => relative(ROOT, join(ROOT, f))).filter((f) => /\.tsx?$/.test(f))
+  const reads = []
+  for (const f of files) if (/\bnavigator\.languages?\b|\blocation\.search\b/.test(await source(f))) reads.push(f)
+  assert.deepEqual(reads, ['services/webPage.ts'])
+  // the window's language at the start: on the web page the page's, in the desktop app its own setting, as kept
+  const i18n = await source('i18n/index.ts')
+  assert.match(i18n, /if \(webPage\) return webPage\.lang\r?\n/)
+  assert.match(i18n, /localStorage\.getItem\(LANGUAGE_KEY\)/)
 })
 
 test('the store in the page behaves as localStorage does', () => {
