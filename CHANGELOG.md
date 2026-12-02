@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Steps, room and key dimensions in German and English (texts/assembly-room)
+In a project that states the language of its texts, the assembly workspace, the room and the key dimensions show every text in the window's language ([decision 0435](docs/decisions-log/0435-a-steps-texts-go-with-it-through-the-step-tools-in-both-languages-and-a-form-edits-both-and-saves-them-with-the-rest.md), spec 13 part P3d).
+- **A step's title and note, the parts' names, the joints' notes in its fixings, a room element's name, note and where each value comes from, a key dimension's name and source** stand in the window's language, with the other language's text and its tag where they have none, "older than EN" where one side changed after the other, and "†" where a script wrote it and no person read it. The step list, the band above the model, the overview, the hand move, the room's labels on the model, the key dimensions' labels and the statics' table follow too.
+- **Edited in the window's language**: a step's title and note in its planning tools, a room element's name, note and sources in its editor, a key dimension's name and source in its form — the other language a click away ("EN" / "DE"), with "Read, says the same" for a translation a script wrote.
+- **Merging two steps keeps both notes in both languages** and says where the English (or German) is now the older side; **splitting a step writes "(2)" in both languages**; a measured value replaced keeps the translation of its source and reason in its history; the joint an oven's fixing asks for takes the fixing's note in both languages.
+- **The assembly instruction prints in the outputs' language**, chosen beside "Print instruction" as in every output: a text without that language stands in the other with its tag, a text no person read with "†", and the cover says how many. The key dimensions' list follows the same choice in its frame.
+- A room read from a description asks which language its texts are in.
+
 ### The structural check hands every load on and checks what bears it (statics/loads)
 From an audit of the structural check with invented models against hand calculations: loads that were handed on wrongly or not at all, and a bearing that was rated in two places only.
 - **A load that enters a part at the bottom of a notch is handed on** ([decision 0413](docs/decisions-log/0413-a-load-enters-a-part-where-it-touches-material-and-what-a-solution-hands-on-nowhere-never-reaches-the-floor.md)). A post with a rail laid into a notch at its top counted the rail but handed on its own weight only, so what it stood on was rated without the rail: battens under two such posts read ok at 1.6 % where they break at 187 %. **Parts under a notched part can now read much worse**, as they are. Load a part's calculation hands on nowhere is never sent to the floor in the load balance any more: it counts as not arriving, and the part says so.
