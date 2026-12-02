@@ -6,7 +6,7 @@ import { buildState, finishedState, installedUpTo, type BuildState } from '../ut
 import type { StaticSimulation } from '../services/static-sim'
 import type { FindingsNow } from '../utils/findingStates'
 import { changedAspects, modelIndex, partFieldValue, resolveLink, type ModelIndex, type ResolvedLink } from './designRefs'
-import { entryDoor, type Agent, type DesignCheck, type DesignEntry, type DesignFile, type DesignHistoryRecord, type DesignLink, type EntryDoor, type HowKnown, type RelationKind } from './designModel'
+import { acceptedNow, entryDoor, type Agent, type DesignCheck, type DesignEntry, type DesignFile, type DesignHistoryRecord, type DesignLink, type EntryDoor, type HowKnown, type RelationKind } from './designModel'
 
 /*
  * What the entries say against the model as it is now (decisions 0071, 0072), computed every time and never
@@ -374,7 +374,8 @@ function buildReport(design: DesignFile, project: Project, findings: FindingsNow
     if (!links.length && !(e.relations ?? []).length && !pointedAt.has(e.id)) reasons.push({ kind: 'unchecked', code: 'isolated' })
     if (e.known === 'assumed' || e.known === 'open') reasons.push({ kind: 'uncertain', code: 'known', known: e.known })
     const agent = decidedBy(e)
-    if ((e.status === 'decided' || e.status === 'inModel') && (agent === 'ai' || agent === 'tool')) reasons.push({ kind: 'uncertain', code: 'decidedBy', agent })
+    // a person's word accepted it as it stands (decision 0444): an AI's or a tool's decision has a person behind it now
+    if ((e.status === 'decided' || e.status === 'inModel') && (agent === 'ai' || agent === 'tool') && base.door !== 'byWord' && !acceptedNow(e)) reasons.push({ kind: 'uncertain', code: 'decidedBy', agent })
     // it reads as a person's decision, but a script entered it and no person has confirmed it in the window (decision 0194)
     else if ((e.status === 'decided' || e.status === 'inModel') && base.door === 'script') reasons.push({ kind: 'uncertain', code: 'viaScript' })
     // the same for one the assistant entered: a person set its status in the window, which is no confirmation (decision 0342)

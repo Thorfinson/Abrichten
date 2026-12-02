@@ -184,9 +184,14 @@ const TEXT_ACTIONS = {
   setTexts: [{ board: 'a1' }, 'en', { name: 'One' }],
   setTextBase: [{ board: 'a2' }, 'en'],
   confirmTexts: [{ board: 'a1' }, 'en'],
+  // "confirm all shown" of the Texts panel (decision 0442): several objects in one change
+  confirmManyTexts: [[{ target: { board: 'a1' } }]],
   takeTextTable: ['en', [{ old: 'One', new: 'a1' }]],
   markTextsUnread: ['script', [{ target: { board: 'b1' }, lang: 'en', path: 'name' }]]
 }
+/** A script's only (the store refuses the window and the assistant), tested below as the script writes: a translation
+ *  accepted on a person's word (decision 0444) follows the lock of its text as any other change of it */
+const SCRIPT_ACTIONS = ['acceptByWord']
 /** Every action that changes the design where its arguments name the design */
 const LOCKED_ACTIONS = { ...DESIGN_ACTIONS, ...TEXT_ACTIONS }
 /** Design actions the manufacturing workspace takes all the same (decision 0320): the workshop
@@ -196,7 +201,7 @@ const MANUFACTURING_ACTIONS = ['setWorkshopSettings']
 const actionNames = () => Object.entries(store()).filter(([, v]) => typeof v === 'function').map(([k]) => k)
 
 test('every store action is sorted: design, plan or file (a new one must say which)', () => {
-  const known = new Set([...Object.keys(LOCKED_ACTIONS), ...Object.keys(PLAN_ACTIONS), ...FILE_ACTIONS])
+  const known = new Set([...Object.keys(LOCKED_ACTIONS), ...Object.keys(PLAN_ACTIONS), ...FILE_ACTIONS, ...SCRIPT_ACTIONS])
   const unsorted = actionNames().filter((n) => !known.has(n))
   assert.deepEqual(unsorted, [], `add these to DESIGN_ACTIONS or PLAN_ACTIONS: ${unsorted.join(', ')}`)
 })

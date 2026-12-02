@@ -1,4 +1,4 @@
-import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project, type Translations } from '../types/furniture'
+import { BOARD_ROLES, MACHINING_KINDS, type AcceptedTexts, type BoardRole, type JointType, type MachiningKind, type Project, type Translations, type WordStamp } from '../types/furniture'
 import {
   checkTranslations, confirmTexts, isLang, isQuote, otherLang, ownerTextRows, sameText, setTextBase, textAt, textHash, textPattern, textSides,
   translationOf, writeText, TEXT_LANGS, type Lang, type TextOwner, type TextWriter
@@ -7,6 +7,7 @@ import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
 import { attachmentFileName, isAttachmentHash, isAttachmentType } from '../../../shared/bundle'
 import type { FindingsNow } from '../utils/findingStates'
 import { modelIndex, resolveLink, fingerprint, fingerprints } from './designRefs'
+import { acceptOwnerTexts, acceptedCount, bareStamp as bareWordStamp, heldByWord, isWordScope, readAcceptedTexts, stampProblem, wordRefusal, wordStamp, type PersonWord } from '../utils/byWord'
 
 /*
  * The design module's entries (specs 06 and 09; decisions 0070, 0071): decisions, requirements, open
@@ -202,6 +203,17 @@ export interface DesignEntry {
   /** Its texts in the other language (types Translations, decision 0418; utils/texts TEXT_PATHS.entry): not part of what
    *  it says (entryStanding does not read them); the entries' actions for them are the design module's */
   translations?: Translations
+  /** A person accepted it on their word given outside the window, entered by a script (decision 0444, action
+   *  acceptByWord): it holds while the entry still is what `seen` names, and each translation while it is what `texts`
+   *  names. Not a confirmation in the window: it reads "accepted on the word of …, not read in the window" */
+  acceptedByWord?: EntryWordStamp
+}
+
+/** The stamp of a person's word on an entry or a bundle (decision 0444): the word, the entry as it stood when accepted
+ *  (entryStanding; none on a bundle), and the translations it accepted (utils/byWord acceptedHash) */
+export interface EntryWordStamp extends WordStamp {
+  seen?: string
+  texts?: AcceptedTexts
 }
 
 /** A set of entries released together (spec 09 part 7) */
@@ -212,6 +224,8 @@ export interface DesignBundle {
   released?: DesignStamp
   /** Its title in the other language (types Translations, decision 0418) */
   translations?: Translations
+  /** Its title's translation accepted on a person's word (decision 0444): only `texts` */
+  acceptedByWord?: EntryWordStamp
 }
 
 export interface DesignFile {
@@ -299,6 +313,16 @@ class Checker {
     this.word(v, 'via', VIAS, where)
     if (door) this.text(v, 'seen', where)
   }
+  /** The stamp of a person's word (decision 0444, utils/byWord): who, the day and the words may be missing (a file
+   *  published without provenance); the door is a script's; `seen` on an entry only; `texts` by language and path */
+  wordStamp(v: unknown, where: string, entry: boolean): void {
+    if (!isObj(v)) { this.problem('value', where, undefined, v); return }
+    this.fields(v, entry ? ['by', 'at', 'wording', 'via', 'seen', 'texts'] : ['by', 'at', 'wording', 'via', 'texts'], where)
+    const bad = stampProblem(v)
+    if (bad) this.problem(v[bad] === undefined ? 'missing' : 'value', where, bad, v[bad])
+    if (entry) this.text(v, 'seen', where)
+    if (v.texts !== undefined && !readAcceptedTexts(v.texts)) this.problem('value', where, 'texts', v.texts)
+  }
   /** The translations of an entry's or a bundle's texts (decision 0418, utils/texts checkTranslations): a record that does
    *  not read is a problem; a language or a path this build does not know, or whose text is gone, is kept and named */
   translations(o: Record<string, unknown>, kind: TextOwner, where: string): void {
@@ -335,7 +359,7 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
 }
 
 const ENTRY_FIELDS = ['id', 'kind', 'statement', 'reason', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
-  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments', 'web', 'translations'] as const
+  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments', 'web', 'translations', 'acceptedByWord'] as const
 
 function checkEntry(c: Checker, e: unknown, i: number): string | null {
   if (!isObj(e)) { c.problem('value', `entries[${i}]`, undefined, e); return null }
@@ -424,6 +448,7 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
     })
   }
   c.translations(e, 'entry', where)
+  if (e.acceptedByWord !== undefined) c.wordStamp(e.acceptedByWord, `${where}.acceptedByWord`, true)
   return isText(e.id) && e.id.trim() ? e.id : null
 }
 
@@ -513,12 +538,13 @@ export function readDesign(raw: unknown): DesignReading {
     else raw.bundles.forEach((b, i) => {
       const w = isObj(b) && isText(b.id) && b.id ? `bundle ${b.id}` : `bundles[${i}]`
       if (!isObj(b)) { c.problem('value', w, undefined, b); return }
-      c.fields(b, ['id', 'title', 'entries', 'released', 'translations'], w)
+      c.fields(b, ['id', 'title', 'entries', 'released', 'translations', 'acceptedByWord'], w)
       c.text(b, 'id', w, true)
       c.text(b, 'title', w, true)
       if (!Array.isArray(b.entries) || !b.entries.every(isText)) c.problem('list', w, 'entries')
       if (b.released !== undefined) c.stamp(b.released, `${w}.released`)
       c.translations(b, 'bundle', w)
+      if (b.acceptedByWord !== undefined) c.wordStamp(b.acceptedByWord, `${w}.acceptedByWord`, false)
     })
   }
   return out(newer)
@@ -574,12 +600,23 @@ export function entryStanding(e: DesignEntry): string {
  *  - unknown: the file does not say — written before the door was recorded, or changed since by something that did
  *    not record it (an older build, a hand). Unknown is never "window".
  */
-export type EntryDoor = 'confirmed' | 'window' | 'script' | 'assistant' | 'unknown'
+export type EntryDoor = 'confirmed' | 'window' | 'byWord' | 'script' | 'assistant' | 'unknown'
 export function entryDoor(e: DesignEntry): EntryDoor {
   const standing = entryStanding(e)
   if (e.confirmedInWindow?.seen === standing) return 'confirmed'
-  if (e.entered?.seen === standing) return enteredThrough(e) ?? 'unknown'
-  return 'unknown'
+  const through = e.entered?.seen === standing ? enteredThrough(e) : null
+  if (through === 'window') return 'window'
+  // a person's word given outside the window, entered by a script (decision 0444): no confirmation in the window
+  if (e.acceptedByWord?.seen === standing) return 'byWord'
+  return through ?? 'unknown'
+}
+
+/** Whether an entry stands as a person's word accepted it (decision 0444): its stamp names what it says now */
+export const acceptedNow = (e: DesignEntry): boolean => !!e.acceptedByWord?.seen && e.acceptedByWord.seen === entryStanding(e)
+
+/** The stamp of the word a translation of an entry or a bundle stands by now, or null (decision 0444) */
+export function textWordOf(h: DesignEntry | DesignBundle, lang: Lang, path: string): EntryWordStamp | null {
+  return h.acceptedByWord && heldByWord(h.acceptedByWord.texts, h, lang, path) ? h.acceptedByWord : null
 }
 
 /**
@@ -677,6 +714,8 @@ export function withoutProvenance(design: DesignFile): DesignFile {
         next[k] = where
       } else if (k === 'history') next[k] = (v as DesignHistoryRecord[]).map(bareStamp)
       else if (k === 'checked' || k === 'entered' || k === 'confirmedInWindow') next[k] = bareStamp(v as DesignStamp)
+      // a person's word: who, when and the words go; it reads as the owner's word (decision 0444)
+      else if (k === 'acceptedByWord' && isObj(v)) next[k] = bareWordStamp(v as unknown as EntryWordStamp)
       else if (k === 'translations' && isObj(v)) {
         const kept = translationsWithout(v as Translations, PROVENANCE_TEXTS)
         if (kept) next[k] = kept
@@ -686,13 +725,30 @@ export function withoutProvenance(design: DesignFile): DesignFile {
     // a door mark that held for the entry holds for what is left of it; one that did not, still does not
     const was = entryStanding(entry)
     const now = entryStanding(bare)
-    for (const k of ['entered', 'confirmedInWindow'] as const) {
-      if (bare[k] && entry[k]?.seen === was) bare[k] = { ...bare[k], seen: now }
+    for (const k of ['entered', 'confirmedInWindow', 'acceptedByWord'] as const) {
+      if (bare[k] && entry[k]?.seen === was) bare[k] = { ...bare[k], seen: now } as never
+    }
+    // a translation of a text left out goes with it, and so does what a word accepted of it
+    const texts = bare.acceptedByWord?.texts
+    if (texts) {
+      const kept: AcceptedTexts = {}
+      for (const l of TEXT_LANGS) {
+        const left = Object.entries(texts[l] ?? {}).filter(([path]) => !PROVENANCE_TEXTS.includes(path))
+        if (left.length) kept[l] = Object.fromEntries(left)
+      }
+      const { texts: _t, ...stamp } = bare.acceptedByWord as EntryWordStamp
+      bare.acceptedByWord = acceptedCount(kept) ? { ...stamp, texts: kept } : stamp
     }
     return bare
   })
   if (!design.bundles) return { ...design, entries }
-  return { ...design, entries, bundles: design.bundles.map((b) => (b.released ? { ...b, released: bareStamp(b.released) } : b)) }
+  return {
+    ...design, entries,
+    bundles: design.bundles.map((b) => {
+      const out = b.released ? { ...b, released: bareStamp(b.released) } : b
+      return out.acceptedByWord ? { ...out, acceptedByWord: bareWordStamp(out.acceptedByWord) } : out
+    })
+  }
 }
 
 // ── Actions ────────────────────────────────────────────────────────────────────
@@ -757,7 +813,10 @@ export const DESIGN_ACTIONS = Object.freeze({
   translateEntry: ['target', 'str', 'obj', 'obj?'],
   confirmTranslation: ['target', 'str', 'list?'],
   setEntryBase: ['target', 'str'],
-  takeTextTable: ['str', 'list']
+  takeTextTable: ['str', 'list'],
+  // a person's acceptance given in words outside the window, entered by a script (decision 0444): "all" or a list of
+  // ids of entries and bundles, and { by, at: "YYYY-MM-DD", wording } with the words as said
+  acceptByWord: ['scope', 'obj']
 } as const)
 export type DesignActionName = keyof typeof DESIGN_ACTIONS
 
@@ -814,6 +873,24 @@ function withTarget(design: DesignFile, t: TextTarget, owner: DesignEntry | Desi
 }
 
 const targetName = (t: TextTarget): string => (t.kind === 'entry' ? t.owner.id : `bundle ${t.owner.id}`)
+
+/** An entry or a bundle with a word's stamp, before its translations (they stay last, where every write puts them) */
+function withWordStamp<T extends DesignEntry | DesignBundle>(h: T, stamp: EntryWordStamp): T {
+  const { acceptedByWord: _a, translations, ...rest } = h as T & Record<string, unknown>
+  return { ...rest, acceptedByWord: stamp, ...(translations !== undefined ? { translations } : {}) } as unknown as T
+}
+
+/** An entry or a bundle without what a word held of the translations a person confirmed in the window (decision 0444) */
+function withoutWordTexts<T extends DesignEntry | DesignBundle>(h: T, lang: Lang, paths: readonly string[]): T {
+  const s = h.acceptedByWord
+  const held = s?.texts?.[lang]
+  if (!s || !held || !paths.some((p) => p in held)) return h
+  const left = Object.entries(held).filter(([p]) => !paths.includes(p))
+  const texts: AcceptedTexts = { ...s.texts, [lang]: Object.fromEntries(left) }
+  if (!left.length) delete texts[lang]
+  const { texts: _t, ...stamp } = s
+  return { ...h, acceptedByWord: acceptedCount(texts) ? { ...stamp, texts } : stamp }
+}
 
 /** A language as an action names it, or refused */
 function langArg(v: unknown, where: string): Lang {
@@ -1275,9 +1352,64 @@ const ACTIONS: Record<DesignActionName, (d: DesignFile, args: unknown[], ctx: De
     if (paths !== undefined && !(Array.isArray(paths) && paths.every(isText))) throw new DesignRefusal('invalid', { where: targetName(t), field: 'paths', value: show(paths) })
     const held = Object.keys(t.owner.translations?.[l] ?? {})
     const named = paths === undefined ? held : (paths as string[]).filter((p) => held.includes(p))
-    const owner = confirmTexts(t.kind, t.owner, named, textLanguageOf(ctx.project))
+    const confirmed = confirmTexts(t.kind, t.owner, named, textLanguageOf(ctx.project))
+    // read in the window: no longer "accepted on a word, not read" (decision 0444)
+    const owner = withoutWordTexts(confirmed, l, named)
     if (sameJson(owner, t.owner)) throw new DesignRefusal('noChange', { id: targetName(t) })
     return { design: withTarget(d, t, owner) }
+  },
+
+  /**
+   * A person's acceptance given in words outside the window, entered by a script (decision 0444): of every entry and
+   * bundle ('all'), or of those whose ids are named, what the person's word accepts as it stands now —
+   *  - the entry itself: it no longer reads "entered by a script (or by the assistant), not confirmed in the window", nor
+   *    "decided by an AI or a tool": a person's word stands behind it (its stamp's `seen`);
+   *  - a proposed entry becomes decided, by the person whose word it is; a question stays a question, open;
+   *  - every translation a script or the assistant wrote that no person read loses that mark, and one an earlier word
+   *    accepted that still stands so is accepted again (its stamp's `texts`).
+   * What it accepts reads "accepted on the word of …, not read in the window" — never as confirmed in the window. A later
+   * change of what it accepted ends it. Only through the script door, with a person as the agent, and only with a name,
+   * a day and the words as said; never the assistant's. A superseded entry keeps its status; its texts are accepted.
+   */
+  acceptByWord(d, [scope, word], ctx) {
+    if (ctx.via !== 'script' || ctx.agent !== 'person') throw new DesignRefusal('byWordScriptOnly')
+    if (!isWordScope(scope)) throw new DesignRefusal('invalid', { where: 'acceptByWord', field: 'scope', value: show(scope) })
+    const bad = wordRefusal(word)
+    if (bad) throw new DesignRefusal('byWordWords', { field: bad })
+    const w = word as PersonWord
+    const bundles = d.bundles ?? []
+    if (scope !== 'all') {
+      const known = new Set([...d.entries.map((e) => e.id), ...bundles.map((b) => b.id)])
+      const unknown = scope.filter((id) => !known.has(id))
+      if (unknown.length) throw new DesignRefusal('noEntry', { id: unknown.join(', ') })
+    }
+    const named = (id: string): boolean => scope === 'all' || scope.includes(id)
+    let entries = 0, texts = 0
+    const nextEntries = d.entries.map((e) => {
+      if (!named(e.id)) return e
+      let next: DesignEntry = e
+      // a proposal becomes the person's decision; a question is not answered by accepting it
+      if (e.status === 'proposed' && e.kind !== 'question') {
+        next = { ...next, status: 'decided', history: [...(e.history ?? []), { status: 'decided', at: w.at, by: w.by.trim(), agent: 'person', via: 'script' }] }
+      }
+      const done = acceptOwnerTexts(next, e.acceptedByWord?.texts)
+      const stamp: EntryWordStamp = { ...wordStamp(w), ...(e.status !== 'superseded' ? { seen: entryStanding(done.owner) } : {}), ...(acceptedCount(done.texts) ? { texts: done.texts } : {}) }
+      if (sameJson(stamp, e.acceptedByWord) && done.owner === next && next === e) return e
+      entries++
+      texts += acceptedCount(done.texts)
+      return withWordStamp(done.owner, stamp)
+    })
+    const nextBundles = bundles.map((b) => {
+      if (!named(b.id)) return b
+      const done = acceptOwnerTexts(b, b.acceptedByWord?.texts)
+      if (!acceptedCount(done.texts)) return b
+      const stamp: EntryWordStamp = { ...wordStamp(w), texts: done.texts }
+      if (sameJson(stamp, b.acceptedByWord) && done.owner === b) return b
+      texts += acceptedCount(done.texts)
+      return withWordStamp(done.owner, stamp)
+    })
+    if (!entries && nextBundles.every((b, i) => b === bundles[i])) throw new DesignRefusal('noChange', { id: scope === 'all' ? '*' : scope.join(', ') })
+    return { design: { ...d, entries: nextEntries, ...(d.bundles ? { bundles: nextBundles } : {}) }, returned: { entries, texts } }
   },
 
   /** States the language an entry's (or a bundle's) texts are written in, where it is not the project's: refused where it
@@ -1379,6 +1511,8 @@ function proposesOnly(d: DesignFile, name: DesignActionName, args: unknown[]): v
     return
   }
   if (name === 'setStatus' || name === 'supersede') throw new DesignRefusal('assistantDecides', { id: String(args[0]) })
+  // a person's word is entered by a script, never by the assistant (decision 0444)
+  if (name === 'acceptByWord') throw new DesignRefusal('byWordScriptOnly')
   if (name === 'confirm') throw new DesignRefusal('assistantChecks', { id: String(args[0]) })
   if (ON_PROPOSED.includes(name)) {
     // a bundle decides nothing
@@ -1416,7 +1550,7 @@ function throughDoor(before: DesignFile, after: DesignFile, ctx: DesignContext):
     } else if (door === null || door === 'window' || door === 'confirmed') {
       const { confirmedInWindow: _c, ...rest } = e
       next = { ...rest, entered: { ...stamp(ctx), seen: standing } }
-    } else if (door === 'script' || door === 'assistant') {
+    } else if (door === 'script' || door === 'assistant' || door === 'byWord') {
       next = { ...e, entered: { ...e.entered, seen: standing } }
     } else return e
     moved = true

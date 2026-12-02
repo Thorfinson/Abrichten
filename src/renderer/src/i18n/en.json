@@ -4800,7 +4800,9 @@
       "tagged_other": "{{count}} in the other language {{tag}}",
       "unread_one": "{{count}} not read by a person ({{mark}})",
       "unread_other": "{{count}} not read by a person ({{mark}})",
-      "foot": "{{mark}} Entered by a script or the assistant and not read by a person."
+      "foot": "{{mark}} Entered by a script or the assistant and not read by a person.",
+      "byWord_one": "{{count}} translation {{word}}",
+      "byWord_other": "{{count}} translations {{word}}"
     },
     "door": {
       "where": "Action {{n}} ({{action}})",
@@ -4833,9 +4835,132 @@
         "pair": "a name with two fields of its own (material, hardware): not taken",
         "notFound": "not found",
         "mixed": "different for its texts"
+      },
+      "byWordNotAssistant": "An acceptance on a person's word is entered by a script, with their name, the day and their words; never by the assistant.",
+      "byWordIds": "{{where}}: these ids name no object of the project: {{ids}}.",
+      "byWordWords": "{{where}}: the scope is \"all\" or a list of ids, and the word { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said } – none of them empty."
+    },
+    "panel": {
+      "title": "Texts",
+      "desc": "Every text of the project and its entries in German and English: find what is missing, older or not read, write it, confirm it",
+      "intro": "Every text of the project and its entries, German and English side by side. A click on a text writes it in that language. \"Read, says the same\" says that you read both.",
+      "count": "{{shown}} of {{total}} texts",
+      "filterLabel": "Which texts",
+      "filter": {
+        "missing": "Not translated",
+        "older": "Older",
+        "unread": "Not read",
+        "byWord": "Accepted on a word",
+        "all": "All"
+      },
+      "filterTitle": {
+        "missing": "Texts that lack one language",
+        "older": "Texts whose one language is older than the other, or where both changed",
+        "unread": "Translations a script or the assistant wrote that no person has read",
+        "byWord": "Translations a person accepted on their word outside the window that nobody has read here",
+        "all": "All texts"
+      },
+      "kindLabel": "Kind of object",
+      "kind": {
+        "all": "All kinds",
+        "project": "Project",
+        "assembly": "Assembly",
+        "board": "Part",
+        "joint": "Joint",
+        "step": "Assembly step",
+        "roomElement": "Room element",
+        "keyDimension": "Key dimension",
+        "hardware": "Hardware",
+        "material": "Material",
+        "entry": "Entry",
+        "bundle": "Bundle"
+      },
+      "column": {
+        "where": "Where",
+        "field": "Text",
+        "de": "Deutsch",
+        "en": "English",
+        "state": "State"
+      },
+      "state": {
+        "unstated": "language not stated",
+        "empty": "empty",
+        "untranslated": "{{tag}} missing",
+        "translatedOnly": "only {{tag}}",
+        "same": "the same in both languages",
+        "inStep": "say the same",
+        "translationOlder": "{{tag}} is older than {{base}}",
+        "originalOlder": "{{base}} is older than {{tag}}",
+        "bothChanged": "both changed – to check"
+      },
+      "missing": "not translated",
+      "editTitle": "Write in {{tag}} (Ctrl+Enter or leaving saves, Esc discards)",
+      "none": "No texts in this selection.",
+      "noEntries": "No entries the window can read lie beside this project file: the list shows the texts of the project.",
+      "entriesReadOnly": "The entries are read only here: {{why}}",
+      "unstated": "The project does not say yet which language its texts are written in. Only then is there another language to each text.",
+      "confirmAll_one": "Confirm all shown ({{count}})",
+      "confirmAll_other": "Confirm all shown ({{count}})",
+      "confirmAllTitle": "Every text this selection shows (on all pages) that you can confirm here: you say that you read both languages and that they say the same.",
+      "confirmAllAsk_one": "You confirm {{count}} text this selection shows – on all pages: {{project}} of the project, {{entries}} of the entries. It then reads \"read by a person\". Confirm only what you read in both languages.",
+      "confirmAllAsk_other": "You confirm {{count}} texts this selection shows – on all pages: {{project}} of the project, {{entries}} of the entries. Each then reads \"read by a person\". Confirm only what you read in both languages.",
+      "confirmAllNotHere_one": "{{count}} text shown is read only here and is not confirmed.",
+      "confirmAllNotHere_other": "{{count}} texts shown are read only here and are not confirmed.",
+      "confirmAllYes_one": "Confirm {{count}} text",
+      "confirmAllYes_other": "Confirm {{count}} texts",
+      "confirmAllNo": "Cancel",
+      "page": "{{from}}–{{to}} of {{count}}",
+      "back": "Back",
+      "next": "Next",
+      "field": {
+        "name": "Name",
+        "shortName": "Short word",
+        "note": "Note",
+        "title": "Title",
+        "source": "Source",
+        "materialReason": "Reason for the material",
+        "finishNote": "Finish · note",
+        "compensationNote": "Compensation · note",
+        "installationSource": "Installation · source",
+        "gapNote": "Installation · gap {{n}} · note",
+        "connectionName": "Installation · connection {{n}}",
+        "fixingNote": "Installation · fixing {{n}} · note",
+        "cutoutPurpose": "Cut-out {{id}} · purpose",
+        "wallFixingNote": "Wall fixing {{id}} · note",
+        "weightSource": "Weight · source",
+        "roleFinishNote": "Finish ({{id}}) · note",
+        "gradeSource": "Strength class ({{id}}) · source",
+        "zoneName": "Keep-free zone {{n}} · name",
+        "accessoryName": "Accessory {{n}}",
+        "basisSource": "Values · source"
+      },
+      "place": {
+        "x": "Position x",
+        "y": "Position y",
+        "z": "Position z",
+        "width": "Width",
+        "height": "Height",
+        "depth": "Depth",
+        "keepFree_depth": "Keep-free · depth",
+        "keepFree_margin": "Keep-free · margin",
+        "zone_depth": "Keep-free zone {{n}} · depth",
+        "zone_margin": "Keep-free zone {{n}} · margin",
+        "zoneSide": "Keep-free zone {{n}} · side {{side}}",
+        "source": "Source",
+        "reason": "Reason",
+        "history_source": "History {{n}} · source",
+        "history_reason": "History {{n}} · reason"
+      },
+      "scriptEntries": {
+        "title": "Every entry this selection shows that a script entered: you confirm it as it stands here.",
+        "button_one": "Confirm {{count}} shown entry a script entered",
+        "button_other": "Confirm all {{count}} shown entries a script entered",
+        "ask_one": "You confirm {{count}} entry a script entered that this selection shows, as it stands here: statement, reason, wording, status, who decided and what it points at. Confirm only what you read.",
+        "ask_other": "You confirm {{count}} entries a script entered that this selection shows, as they stand here: statement, reason, wording, status, who decided and what they point at. Confirm only what you read.",
+        "yes_one": "Confirm {{count}} entry",
+        "yes_other": "Confirm {{count}} entries"
       }
     },
-    "panel": {},
     "entries": {
       "lang": {
         "de": "German",
@@ -4920,6 +5045,19 @@
       "path": "no text this app knows – kept as it is and not shown",
       "unstated_one": "One object holds translations, but the project does not state the language of its texts – they are kept as they are and shown once it is stated",
       "unstated_other": "{{count}} objects hold translations, but the project does not state the language of its texts – they are kept as they are and shown once it is stated"
+    },
+    "byWord": {
+      "door": "Accepted on the word of {{by}} on {{at}}, not read in the window: “{{wording}}”",
+      "doorBy": "Accepted on the word of {{by}}, not read in the window",
+      "doorOwner": "Accepted on the owner's word, not read in the window",
+      "text": "accepted on the word of {{by}} on {{at}}, not read in the window (“{{wording}}”)",
+      "textBy": "accepted on the word of {{by}}, not read in the window",
+      "textOwner": "accepted on the owner's word, not read in the window",
+      "log": "{{entries}} entries and {{texts}} translations {{word}}.",
+      "refused": {
+        "byWordScriptOnly": "An acceptance on a person's word is entered only by a script, in a person's name (agent \"person\"); in the window a person confirms what they read, and the assistant accepts nothing.",
+        "byWordWords": "The word needs { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said }, none of them empty (missing or not readable: {{field}})."
+      }
     }
   }
 }
