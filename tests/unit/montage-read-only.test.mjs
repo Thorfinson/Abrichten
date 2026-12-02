@@ -35,6 +35,7 @@ const { useUIStore } = await import('../../src/renderer/src/store/useUIStore.ts'
 const { designChanged, refusesChange, isDesignLocked, setDesignLockedNotice, readOnlyHintText } = await import('../../src/renderer/src/store/designLock.ts')
 const { undo, redo } = await import('../../src/renderer/src/services/history.ts')
 const { materials } = await import('../../src/renderer/src/data/materials.ts')
+const { textHash } = await import('../../src/renderer/src/utils/texts.ts')
 const { hardwareItems } = await import('../../src/renderer/src/data/hardware.ts')
 
 const store = () => useProjectStore.getState()
@@ -55,15 +56,18 @@ const keyDim = (id) => ({ id, name: id, a: { boardId: 'a1', face: '+y' }, b: { b
 function fixture() {
   ui().setWorkspace('design')
   store().loadProject({
+    // texts in two languages (spec 13): two parts that say their own language and hold an English name, one read; a
+    // name of its own (the loader's word would stand in both languages, and the language of the texts hang on it)
+    name: 'Probe', textLanguage: 'de',
     parameters: { H: 720 },
     customMaterials: [{ ...materials[0], id: 'cm1', name: 'Eigen' }],
     // an item the assistant filled in: estimated until a person confirms it (decision 0364)
     customHardware: [{ id: 'h1', name: 'Griff', nameEn: 'Handle', category: 'handle', unitPrice: 3, basis: { status: 'estimated' } }],
     assemblies: [
-      { id: 'A', name: 'Korpus', boards: [board('a1', { heightFormula: 'H', partNo: 5 }), board('a2', { partNo: 7, cutouts: [{ id: 'c1', x: 100, z: 100, width: 50, depth: 50 }] })],
+      { id: 'A', name: 'Korpus', boards: [board('a1', { heightFormula: 'H', partNo: 5, translations: { base: 'de', en: { name: { text: 'A one', of: textHash('a1'), unread: 'script' } } } }), board('a2', { partNo: 7, cutouts: [{ id: 'c1', x: 100, z: 100, width: 50, depth: 50 }] })],
         joints: [{ id: 'j1', type: 'butt', boardA: 'a1', boardB: 'a2', position: { x: 0, y: 0, z: 0 }, fasteners: [] }] },
       // p1: a post through a1's thickness (a notch around it, decision 0151)
-      { id: 'B', name: 'Sockel', boards: [board('b1'), board('p1', { width: 40, height: 40, depth: 100, position: { x: 100, y: 100, z: -40 } })], joints: [] }
+      { id: 'B', name: 'Sockel', boards: [board('b1', { translations: { base: 'de', en: { name: { text: 'B one', of: textHash('b1') } } } }), board('p1', { width: 40, height: 40, depth: 100, position: { x: 100, y: 100, z: -40 } })], joints: [] }
     ],
     assemblySteps: [{ id: 's1', title: 'Eins', boardIds: ['a1'] }, { id: 's2', title: 'Zwei', boardIds: ['b1'] }],
     room: { elements: [wallElement('r0')] },
@@ -163,6 +167,8 @@ const PLAN_ACTIONS = {
   setProjectName: ['Neu'],
   setDisplayUnit: ['cm'],
   setLanguage: ['en'],
+  // the language the texts are written in is about the file (decision 0422)
+  setTextLanguage: ['en'],
   // the record of a printed plan set is about the documents (decision 0103)
   recordPlanSet: [],
   // a note on a finding that an earlier version left in the file is taken away (decision 0234): it changes no part and
@@ -171,6 +177,18 @@ const PLAN_ACTIONS = {
 }
 /** Not a change of the open project's content: tested on their own below. */
 const FILE_ACTIONS = ['markSaved', 'loadProject', 'resetProject']
+/** The texts in two languages: a translation follows the lock of its text (decision 0422) — a part's, as here, is the
+ *  design; a step's the plan (tests/unit/texts-actions.test.mjs). Not in the screen's scan below: utils/texts holds pure
+ *  functions of the same names (confirmTexts, setTextBase) that change no project. */
+const TEXT_ACTIONS = {
+  setTexts: [{ board: 'a1' }, 'en', { name: 'One' }],
+  setTextBase: [{ board: 'a2' }, 'en'],
+  confirmTexts: [{ board: 'a1' }, 'en'],
+  takeTextTable: ['en', [{ old: 'One', new: 'a1' }]],
+  markTextsUnread: ['script', [{ target: { board: 'b1' }, lang: 'en', path: 'name' }]]
+}
+/** Every action that changes the design where its arguments name the design */
+const LOCKED_ACTIONS = { ...DESIGN_ACTIONS, ...TEXT_ACTIONS }
 /** Design actions the manufacturing workspace takes all the same (decision 0320): the workshop
  *  settings are set where the sheets are cut. A release still holds them; the assembly workspace keeps them read only. */
 const MANUFACTURING_ACTIONS = ['setWorkshopSettings']
@@ -178,13 +196,13 @@ const MANUFACTURING_ACTIONS = ['setWorkshopSettings']
 const actionNames = () => Object.entries(store()).filter(([, v]) => typeof v === 'function').map(([k]) => k)
 
 test('every store action is sorted: design, plan or file (a new one must say which)', () => {
-  const known = new Set([...Object.keys(DESIGN_ACTIONS), ...Object.keys(PLAN_ACTIONS), ...FILE_ACTIONS])
+  const known = new Set([...Object.keys(LOCKED_ACTIONS), ...Object.keys(PLAN_ACTIONS), ...FILE_ACTIONS])
   const unsorted = actionNames().filter((n) => !known.has(n))
   assert.deepEqual(unsorted, [], `add these to DESIGN_ACTIONS or PLAN_ACTIONS: ${unsorted.join(', ')}`)
 })
 
 test('in the design workspace each design action does change the design (the check below is not empty)', () => {
-  for (const [name, args] of Object.entries(DESIGN_ACTIONS)) {
+  for (const [name, args] of Object.entries(LOCKED_ACTIONS)) {
     fixture()
     const before = store().project
     store()[name](...structuredClone(args))
@@ -193,7 +211,7 @@ test('in the design workspace each design action does change the design (the che
 })
 
 test('in the assembly workspace every design action is refused, says where it belongs and leaves no undo step', () => {
-  for (const [name, args] of Object.entries(DESIGN_ACTIONS)) {
+  for (const [name, args] of Object.entries(LOCKED_ACTIONS)) {
     fixture()
     ui().setWorkspace('assembly')
     const before = store().project
@@ -210,7 +228,7 @@ test('in the assembly workspace every design action is refused, says where it be
 // the design workspace (decision 0081), printing a plan set is about the documents and goes through; the workshop
 // settings change there (decision 0320, tested below)
 test('in the manufacturing workspace every design action but the workshop settings is refused as in the assembly workspace', () => {
-  for (const [name, args] of Object.entries(DESIGN_ACTIONS)) {
+  for (const [name, args] of Object.entries(LOCKED_ACTIONS)) {
     if (MANUFACTURING_ACTIONS.includes(name)) continue
     fixture()
     ui().setWorkspace('manufacturing')

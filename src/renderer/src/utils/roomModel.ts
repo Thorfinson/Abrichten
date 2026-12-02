@@ -3,7 +3,9 @@ import {
   type Room, type RoomElement, type RoomElementKind, type RoomFacing, type RoomKeepFree, type RoomKeepFreeZone, type RoomValue, type RoomValueLife,
   type RoomValueRecord, type RoomValueStatus
 } from '../types/furniture'
+import type { Lang } from '../types/furniture'
 import { cleanName, MAX_MM } from './validateProject'
+import { cleanTranslations } from './texts'
 
 /**
  * The room as reference geometry (spec 07): what a room element is, how its values are read from a file or a
@@ -65,15 +67,16 @@ function cleanRecord(v: Record<string, unknown>, usable: (n: number) => boolean,
   }
 }
 
-/** One room element from a file or a script; null when it is not an object (it is dropped). */
-export function validateRoomElement(raw: unknown): RoomElement | null {
+/** One room element from a file or a script; null when it is not an object (it is dropped). Its translations are read
+ *  as a file's are, with the project's text language where it is known (utils/texts cleanTranslations), and stand last. */
+export function validateRoomElement(raw: unknown, textLanguage?: Lang): RoomElement | null {
   if (!isRecord(raw)) return null
-  const { id, kind, name, position, width, height, depth, facing, tolerance, toleranceSides, keepFree, keepFreeZones, note, ...rest } = raw
+  const { id, kind, name, position, width, height, depth, facing, tolerance, toleranceSides, keepFree, keepFreeZones, note, translations, ...rest } = raw
   const pos = isRecord(position) ? position : {}
   const { x, y, z, ...posRest } = pos
   const sides = cleanToleranceSides(toleranceSides)
   const zones = Array.isArray(keepFreeZones) ? keepFreeZones.filter(isRecord).map(cleanZone) : undefined
-  return {
+  const element: RoomElement = {
     ...rest,
     id: typeof id === 'string' && id ? id : crypto.randomUUID(),
     // an unknown kind is checked as a solid box: reported, never silently waved through
@@ -90,6 +93,8 @@ export function validateRoomElement(raw: unknown): RoomElement | null {
     ...(zones?.length ? { keepFreeZones: zones } : {}),
     ...(typeof note === 'string' ? { note } : {})
   }
+  const texts = translations === undefined ? undefined : cleanTranslations(translations, 'roomElement', element, textLanguage).translations
+  return texts ? { ...element, translations: texts } : element
 }
 
 const isTolerance = (v: unknown): v is number => isFiniteNum(v) && v >= 0 && v <= MAX_ROOM_TOLERANCE_MM
@@ -122,12 +127,12 @@ function cleanZone(z: Record<string, unknown>): RoomKeepFreeZone {
  * reported). An element without an id gets one, an id used twice a new one (the first keeps it, so a cutout
  * that names it keeps pointing at the first). Unknown fields stay, on the room and on every element.
  */
-export function validateRoom(raw: unknown): Room | undefined {
+export function validateRoom(raw: unknown, textLanguage?: Lang): Room | undefined {
   if (!isRecord(raw)) return undefined
   const { elements, ...rest } = raw
   const seen = new Set<string>()
   const list = (Array.isArray(elements) ? elements : []).flatMap((e): RoomElement[] => {
-    const el = validateRoomElement(e)
+    const el = validateRoomElement(e, textLanguage)
     if (!el) return []
     const id = seen.has(el.id) ? crypto.randomUUID() : el.id
     seen.add(id)

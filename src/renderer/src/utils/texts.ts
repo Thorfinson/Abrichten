@@ -531,9 +531,10 @@ const sameRecord = (a: TranslatedText | undefined, b: TranslatedText | undefined
 /**
  * A text written in a language: in the owner's own language the field, in the other its translation. `text` null or
  * blank takes it away. The text is cleaned by its field's rule. What it does to the other side (design section 3):
- *  - a person writes a side that was the older one, or where both changed, or the first translation: both are in step
- *    (`of` the hash of the field's text, `ahead` dropped); a side that was not older: the other side becomes the older
- *    one (a new field's text leaves `of` as it is; a new translation gets `ahead`); what a person wrote is read;
+ *  - a person writes a side that was the older one, or where both changed, or the first translation, or a translation
+ *    a door wrote that no person had read: both are in step (`of` the hash of the field's text, `ahead` dropped); a side
+ *    that was not older: the other side becomes the older one (a new field's text leaves `of` as it is; a new
+ *    translation gets `ahead`); what a person wrote is read;
  *  - a script or the assistant writes a translation: `of` the hash of the field's text now (or the hash its request
  *    names, so a text changed since lands as older), `unread` its door; it writes a field's text: nothing else changes,
  *    the state follows from the hash.
@@ -570,7 +571,9 @@ export function writeText<T extends TextHolder & object>(kind: TextOwner, owner:
   // the same text again tells nothing new (a person reads and confirms with confirmTexts)
   if (r?.text === clean) return owner
   const state = relation(original, r)
-  const inStep = !r || !original || state === 'translationOlder' || state === 'bothChanged'
+  // a translation a door wrote and no person read: what the person writes in its place is the translation of the field
+  // as it is (decision 0422), not a change that makes the field the older side
+  const inStep = !r || !original || state === 'translationOlder' || state === 'bothChanged' || !!r.unread
   const made: TranslatedText = inStep ? { text: clean, of: textHash(original) } : { text: clean, of: (r as TranslatedText).of, ahead: true }
   return sameRecord(r, made) ? owner : withRecord(owner, lang, path, made)
 }
@@ -616,7 +619,8 @@ export function setTextBase<T extends TextHolder>(owner: T, lang: Lang): T {
 
 /**
  * After a run of a script or the assistant: every translation it made or changed reads "not read by a person" (the
- * door's mark, decision 0422 of the store's part); what it did not touch keeps its mark.
+ * door's mark, decision 0422 of the store's part); what it did not touch keeps its mark — also where the run wrote it
+ * back without the mark (only a person in the window takes a mark off).
  */
 export function unreadAfter<T extends TextHolder>(before: TextHolder | undefined, after: T, door: TextDoor): T {
   const t = after.translations
@@ -628,7 +632,12 @@ export function unreadAfter<T extends TextHolder>(before: TextHolder | undefined
     if (!isPlain(block)) continue
     const marked = Object.fromEntries(Object.entries(block).map(([path, r]) => {
       const was = before?.translations?.[lang]?.[path]
-      if (!readable(r) || r.unread === door || (readable(was) && sameRecord(was, r, false))) return [path, r]
+      if (!readable(r) || r.unread === door) return [path, r]
+      if (readable(was) && sameRecord(was, r, false)) {
+        if (r.unread || !was.unread) return [path, r]
+        changed = true
+        return [path, { ...r, unread: was.unread }]
+      }
       changed = true
       return [path, { ...r, unread: door }]
     }))

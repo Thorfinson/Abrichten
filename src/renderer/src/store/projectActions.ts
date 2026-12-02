@@ -1,4 +1,4 @@
-import type { Project } from '../types/furniture'
+import type { Lang, Project } from '../types/furniture'
 import { isParamName } from '../utils/formulaEval'
 import { roomReadingChanges } from '../utils/roomImport'
 import { describeDifferences, describeEdit, describeLoadChanges, formatLoadChange, type LoadChange } from '../utils/loadChanges'
@@ -9,6 +9,12 @@ import { validateProject } from '../utils/validateProject'
 import { projectFileContent } from '../../../shared/projectFile'
 import { lockedNoticeText, withLockedNotices, type LockedKind } from './designLock'
 import { randomId, setIdSource } from './idSource'
+import { withTextSource } from './textSource'
+import { cleanTranslations, isLang, type TextOwner } from '../utils/texts'
+import {
+  baseRefusal, confirmRefusal, marksRefusal, statedLanguage, tableRefusal, textsHangOnLanguage, textsRefusal, unreadByRun, unreadMarks,
+  type TableRowDone, type TextMark, type TextRefusal
+} from './textActions'
 
 /*
  * The door through which a script and the assistant change the design (docs/specs/01-headless-editing.md, spec 11
@@ -136,7 +142,26 @@ export const PROJECT_ACTIONS = Object.freeze({
   replaceMaterial: ['str', 'str', [true, false]],
   replaceHardware: ['str', 'str|null', [true, false]],
   // a cutout's place, size or reference edges { x?, z?, width?, depth?, uFrom?, vFrom? }
-  updateCutout: ['asm', 'board', 'id', 'obj']
+  updateCutout: ['asm', 'board', 'id', 'obj'],
+  // every text in German and English (spec 13; store/textActions). A translation a script or the assistant writes, by any
+  // action, reads "not read by a person" until a person confirms it in the window (decision 0422; translationsAfterRun).
+  // The language the texts are written in; null: not stated. Refused while a translation reads by it
+  setTextLanguage: [['de', 'en', null]],
+  // texts of one object in a language: the object ({ board: id } | { assembly } | { joint } | { step } | { roomElement } |
+  // { keyDimension } | { hardware } | { project: true }), the language, { path: text | null | { same: true } } by the paths
+  // of utils/texts TEXT_PATHS, and { of?: { path: hash }, quoteIn?: { path: 'de' | 'en' } }: in the object's own language
+  // its fields, in the other their translations, made against the field as it is or the hash `of` names
+  setTexts: ['obj', ['de', 'en'], 'obj', 'obj?'],
+  // the language an object's own fields are written in, where it is not the project's; null: the project's
+  setTextBase: ['obj', ['de', 'en', null]],
+  // a person read an object's texts in a language (the paths, else all) and says both say the same: only a person, in
+  // the window (personOnly below)
+  confirmTexts: ['obj', ['de', 'en'], 'ids?'],
+  // a table of texts written elsewhere (design section 6): the language of its `old` texts, its rows
+  // { old, new, oldLang?, kind?, id?, path? }; what each row did is the action's result
+  takeTextTable: [['de', 'en'], 'objs'],
+  // translations marked as written by a door and not read by a person, in the door's own name: [{ target, lang, path }]
+  markTextsUnread: [['script', 'assistant'], 'objs']
 }) as Readonly<Record<string, readonly ArgKind[]>>
 
 /** The kind of one argument: a word of the list above, or the values it may take */
@@ -396,12 +421,15 @@ function uiCheck(name: string, args: unknown[], project: Project, t: DoorWords):
  *
  * Neither confirms the assembly order (decision 0338): confirming says that a person has checked it, in the window.
  * Neither confirms an estimated value (decision 0364): confirming says that a person compared it with its source.
+ * Neither confirms a text in two languages (decision 0422): confirming says that a person read both in the window.
  */
 export function personOnly(name: string, args: unknown[], t: DoorWords, door: Door = 'script'): string | null {
   // an assembly order is confirmed by a person in the window (decision 0338): a script and the assistant suggest
   if (name === 'setAssemblyOrderState' && args[0] === 'confirmed') return t('door.confirmOrderByPerson')
   // an estimated value is confirmed by a person who compared it with its source, in the window (decision 0364)
   if (name === 'confirmEstimated') return t('door.confirmValueByPerson')
+  // a text in two languages is confirmed by a person who read both, in the window (decision 0422)
+  if (name === 'confirmTexts') return t('texts.door.confirmByPerson')
   if (door === 'assistant') {
     if (name === 'setReleased') return t('door.releaseByPerson')
     if (name === 'recordPlanSet') return t('door.planSetByPerson')
@@ -421,6 +449,76 @@ function roomRepairs(name: string, args: unknown[], lang: 'de' | 'en'): string[]
   if (name === 'setRoom' && args[0] === null) return []
   // the one rule, shared with the window's room import (utils/roomImport)
   return roomReadingChanges(name === 'setRoom' ? args[0] : { elements: [args[0]] }, lang)
+}
+
+/** A text action's refusal (store/textActions) in the door's words */
+function textRefusalText(r: TextRefusal, where: string, t: DoorWords): string {
+  switch (r.why) {
+    case 'wordTaken': return t('partLabel.taken', { word: r.word })
+    case 'baseTaken': return t('texts.door.baseTaken', { where, lang: r.lang })
+    case 'unstated': return t('texts.door.unstated')
+    case 'target': case 'lang': case 'empty': return t(`texts.door.${r.why}`, { where })
+    default: return t(`texts.door.${r.why}`, { where, path: r.path })
+  }
+}
+
+/** The room elements and the key dimension an action writes whole, with the kind of their texts */
+function describedOwners(name: string, args: unknown[]): { kind: TextOwner; raw: Record<string, unknown> }[] {
+  const obj = (v: unknown): v is Record<string, unknown> => isObj(v)
+  if (name === 'setRoomElement' && obj(args[0])) return [{ kind: 'roomElement', raw: args[0] }]
+  if (name === 'setKeyDimension' && obj(args[0])) return [{ kind: 'keyDimension', raw: args[0] }]
+  if (name === 'setRoom' && obj(args[0]) && Array.isArray(args[0].elements)) return args[0].elements.filter(obj).map((raw) => ({ kind: 'roomElement' as const, raw }))
+  return []
+}
+
+/**
+ * The door's checks of the text actions (store/textActions, decision 0422), with what each refuses in words: the store
+ * itself then refuses silently. A door marks with its own name only. And a room element or a key dimension written whole
+ * whose translations the store would read otherwise than given (one in the object's own language, one that does not
+ * read): said, not dropped.
+ */
+function textCheck(name: string, args: unknown[], project: Project, t: DoorWords, door: Door, n: number): ActionRefusal | null {
+  const where = t('texts.door.where', { n, action: name })
+  const refuse = (r: TextRefusal | null): ActionRefusal | null => (r ? new ActionRefusal('rule', textRefusalText(r, where, t), [`${n}: ${name}`]) : null)
+  switch (name) {
+    case 'setTextLanguage':
+      return (statedLanguage(project) ?? null) !== args[0] && textsHangOnLanguage(project) ? new ActionRefusal('rule', t('texts.door.languageTaken'), [`${n}: ${name}`]) : null
+    case 'setTexts': {
+      const opts = args[3] ?? {}
+      const bad = Object.keys(opts as object).filter((k) => k !== 'of' && k !== 'quoteIn')
+      if (!isObj(opts) || bad.length || (opts.of !== undefined && !isObj(opts.of)) || (opts.quoteIn !== undefined && !isObj(opts.quoteIn))) {
+        return new ActionRefusal('invalid-request', t('texts.door.options', { where }))
+      }
+      return refuse(textsRefusal(project, args[0], args[1], args[2], opts as never))
+    }
+    case 'setTextBase': return refuse(baseRefusal(project, args[0], args[1]))
+    case 'confirmTexts': return refuse(confirmRefusal(project, args[0], args[1], args[2]))
+    case 'takeTextTable': {
+      const r = tableRefusal(project, args[0], args[1])
+      if (!r) return null
+      if (r.why === 'rows') return new ActionRefusal('invalid-request', t('texts.door.rows', { where, rows: r.rows.join(', ') }))
+      return refuse({ why: r.why })
+    }
+    case 'markTextsUnread':
+      if (args[0] !== door) return new ActionRefusal('rule', t('texts.door.ownDoor', { where, door }), [`${n}: ${name}`])
+      return refuse(marksRefusal(project, args[1]))
+  }
+  const tl = statedLanguage(project)
+  const lines = describedOwners(name, args).flatMap(({ kind, raw }) => {
+    if (raw.translations === undefined) return []
+    const read = cleanTranslations(raw.translations, kind, raw, tl).translations as Record<string, unknown> | undefined
+    const given = isObj(raw.translations) ? raw.translations : {}
+    const changed = Object.keys(given).flatMap((k) => (isObj(given[k]) && isLang(k)
+      ? Object.keys(given[k] as object).filter((p) => JSON.stringify((given[k] as Record<string, unknown>)[p]) !== JSON.stringify((read?.[k] as Record<string, unknown> | undefined)?.[p])).map((p) => `${k}.${p}`)
+      : JSON.stringify(given[k]) !== JSON.stringify(read?.[k]) ? [k] : []))
+    return (isObj(raw.translations) ? changed : ['translations']).map((f) => `${typeof raw.id === 'string' ? raw.id : kind}: translations.${f}`.replace('translations.translations', 'translations'))
+  })
+  return lines.length ? new ActionRefusal('rule', t('texts.door.wouldChange', { where }), lines) : null
+}
+
+/** What each row of a table did, one line each, in words (a table that changes nothing says so) */
+function tableLines(rows: unknown, t: DoorWords): string[] {
+  return (Array.isArray(rows) ? rows as TableRowDone[] : []).map((r) => t('texts.door.row', { row: r.row, did: t(`texts.door.did.${r.did}`) }))
 }
 
 /** After the action: a refusal the store signals by its return value, in the window's words */
@@ -450,6 +548,13 @@ export interface RunContext {
   ids?: readonly (readonly string[])[]
   /** told each action as it has run: a caller that reports a refused run names the actions before it */
   onRun?: (run: ActionRun) => void
+  /**
+   * The language the texts of the objects the run makes are written in (a script's request `writtenIn`): where it is not
+   * the project's text language, each says so (store/textSource, textActions madeIn). Missing: the project's.
+   */
+  writtenIn?: Lang
+  /** told, after the run, how many translations it made or changed, each reading "not read by a person" (decision 0422) */
+  onTexts?: (texts: TranslationsAfterRun) => void
 }
 
 /** One action as it ran: what it returned, and every id the store took for what it made */
@@ -460,15 +565,19 @@ export interface ActionRun {
 }
 
 /**
- * The actions, one after the other, each through the store, each one a change. Refused (ActionRefusal) at the first
+ * The actions, one after the other, each through the store, each one a change, each written by the door
+ * (store/textSource: what it writes in a text reads "not read by a person"). Refused (ActionRefusal) at the first
  * that is not: an argument of another kind, a rule of the window, what only a person may do, an id that is taken, what
  * the store refuses and says (the design lock, the bounds a file may hold), an action that changes nothing. The store
  * then holds what the actions before it made: the caller runs on a store it can drop, or puts the project back.
+ * After the last action every translation the run made or changed is marked as the door's (translationsAfterRun): no
+ * caller can leave one that reads as read by a person.
  */
 export function runActions(store: ProjectStoreLike, actions: readonly ActionCall[], ctx: RunContext): ActionRun[] {
   const { t, lang, door } = ctx
   const state = (): { project: Project } & Record<string, (...args: unknown[]) => unknown> => store.getState() as never
   const runs: ActionRun[] = []
+  const start = state().project
   for (const [i, a] of actions.entries()) {
     const { action, args = [] } = a
     const kinds = PROJECT_ACTIONS[action]
@@ -479,6 +588,8 @@ export function runActions(store: ProjectStoreLike, actions: readonly ActionCall
     })
     const ui = uiCheck(action, args, before, t) ?? personOnly(action, args, t, door)
     if (ui) throw new ActionRefusal('rule', ui, [`${i + 1}: ${action}`])
+    const texts = textCheck(action, args, before, t, door, i + 1)
+    if (texts) throw texts
     const roomLines = roomRepairs(action, args, lang)
     if (roomLines.length) throw new ActionRefusal('rule', t('door.roomWouldChange', { n: i + 1, action }), roomLines)
     // the ids it names for what it makes: checked, then handed to the store in the order it asks for them
@@ -495,16 +606,18 @@ export function runActions(store: ProjectStoreLike, actions: readonly ActionCall
     const notices: LockedKind[] = []
     let returned: unknown
     try {
-      returned = withLockedNotices((kind) => { notices.push(kind) }, () => state()[action](...args))
+      // written by the door, in the language its request names (store/textSource)
+      returned = withTextSource({ writer: door, writtenIn: ctx.writtenIn }, () => withLockedNotices((kind) => { notices.push(kind) }, () => state()[action](...args)))
     } finally {
       setIdSource(null)
     }
     const refused = notices.length ? lockedNoticeText(t as never, notices[0], ctx.mac) : uiResult(action, args, returned, t)
     if (refused) throw new ActionRefusal('rule', refused, [`${i + 1}: ${action}`])
     const after = state().project
-    // a new time alone is no change (some of the store's actions stamp a call that changes nothing)
+    // a new time alone is no change (some of the store's actions stamp a call that changes nothing); a table that changes
+    // nothing says what each row did
     if (after === before || contentBesidesTime(after, before.updatedAt) === projectFileContent(before)) {
-      throw new ActionRefusal('no-op', t('door.actionNoOp', { n: i + 1, action }))
+      throw new ActionRefusal('no-op', t('door.actionNoOp', { n: i + 1, action }), action === 'takeTextTable' ? tableLines(returned, t) : [])
     }
     const unmade = ids.named.length ? ids.check(returned, after) : null
     if (unmade) throw new ActionRefusal('internal', `Action ${i + 1} (${action}): the store did not make the ids named (${unmade}).`)
@@ -512,6 +625,8 @@ export function runActions(store: ProjectStoreLike, actions: readonly ActionCall
     runs.push(run)
     ctx.onRun?.(run)
   }
+  const marked = translationsAfterRun(store, start, door, t)
+  if (marked) ctx.onTexts?.(marked)
   return runs
 }
 
@@ -554,6 +669,30 @@ export function estimatedAfterRun(store: ProjectStoreLike, loaded: Project, t: D
   if (!marks.length) return null
   ;(store.getState() as unknown as { markEstimated: (marks: EstimatedMark[]) => void }).markEstimated(marks)
   return { marks, text: t('door.markedEstimated', { count: marks.length }) }
+}
+
+/** What a run of a door made or changed of the translations, and that each reads "not read by a person" */
+export interface TranslationsAfterRun {
+  /** how many translations the run made or changed: each marked as its door's */
+  count: number
+  text: string
+}
+
+/**
+ * A translation a script or the assistant writes reads "not read by a person" until a person confirms it in the window
+ * (decision 0422): after the actions of a run, every translation it made or changed — by setTexts, by a table, by any
+ * action that carries translations (a part, a room element, a copy) — that does not say its door is marked through the
+ * store (markTextsUnread), and so is one whose mark the run took off. runActions asks it after its last action, so every
+ * door has it; asked with the project the run started from. Says how many the run made or changed, or null for none.
+ */
+export function translationsAfterRun(store: ProjectStoreLike, loaded: Project, door: Door, t: DoorWords): TranslationsAfterRun | null {
+  const marks: TextMark[] = unreadMarks(loaded, store.getState().project, door)
+  if (marks.length) {
+    ;(store.getState() as unknown as { markTextsUnread: (door: Door, marks: TextMark[]) => boolean }).markTextsUnread(door, marks)
+    if (unreadMarks(loaded, store.getState().project, door).length) throw new ActionRefusal('internal', 'The translations this run wrote could not be marked as not read by a person.')
+  }
+  const count = unreadByRun(loaded, store.getState().project)
+  return count ? { count, text: t('texts.door.unread', { count }) } : null
 }
 
 /** One change of an edit, in the words of the load report */
