@@ -2,14 +2,13 @@ import type { Board, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import type { Drilling, DrillingPlan } from './drillings'
-import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, type PairSay } from './drillingText'
+import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, pairSayOf, type PairSay } from './drillingText'
 import { drillingColor, drillingMarks } from './drillingDiagram'
 import { faceDrawing } from './faceDrawing'
 import { partLabelsIn, partTitle } from './partLabel'
 import { csvCell, escapeHtml } from './textSafety'
 import { markCsv, markFileName, markSvg, withReleaseMark, type ReleaseMark } from './releaseText'
 import { printTextsOf } from './textMarks'
-import type { TextPair } from './texts'
 import { listTextsHtml, listTextsLines, type ListTexts, type T } from './cutListDocument'
 
 /**
@@ -48,16 +47,8 @@ export function drillingParts(project: Project, tx: ListTexts = printTextsOf({},
   )
 }
 
-/** How a list says a fitting's name: by its two names through the print's resolver, each fitting counted once in its
- *  head line however many holes name it (one object per pair of names) */
-export function pairSayOf(tx: ListTexts): PairSay {
-  const one = new Map<string, TextPair>()
-  return (item) => {
-    const key = `${item.name}\u0000${item.nameEn ?? ''}`
-    if (!one.has(key)) one.set(key, { name: item.name, nameEn: item.nameEn })
-    return tx.printPair(one.get(key)!)
-  }
-}
+/** How a list says a fitting's name (utils/drillingText pairSayOf, the one rule): kept here for the lists' callers */
+export { pairSayOf }
 
 /** A part by its id in words ("Regal 2 Seite links"), the id when it does not count */
 export function partWordOf(parts: DrillingPart[]): (id: string) => string {

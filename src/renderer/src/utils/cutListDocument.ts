@@ -1,4 +1,4 @@
-import type { Assembly, Board, BoardCutout, BoardRole, PartOrigin, Project, Room } from '../types/furniture'
+import type { Assembly, Board, BoardCutout, BoardRole, PartOrigin, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { getMaterialById } from '../data/materials'
 import { assemblyPath } from './assemblyTree'
@@ -168,25 +168,6 @@ export function lengthFormat(project: Pick<Project, 'displayUnit' | 'customMater
   }
 }
 
-/** A cut-out's path among its part's texts; null for a cut-out the rule cannot address (no usable id, known defect E55) */
-const cutoutPath = (c: Pick<BoardCutout, 'id'>): string | null => (typeof c.id === 'string' && c.id && !/[.[\]]/.test(c.id) ? `cutouts[id:${c.id}].purpose` : null)
-
-/**
- * What a cut-out is for, in the output's language (spec 07, spec 13): its purpose and the room element it frees as the
- * resolver says them, put in words by the one rule (utils/roomText cutoutPurposeText), which is handed the words said —
- * the cut-out's purpose, and a room whose elements carry their said names and no translations. For every output that
- * names a cut-out's purpose (the DXF and the shop drawings too).
- */
-export function purposeSaid(room: Room | undefined, say: ListTexts, t: T): (b: Board) => (c: BoardCutout) => string | undefined {
-  const said: Room | undefined = room && { ...room, elements: room.elements.map((e) => ({ ...e, name: say('roomElement', e, 'name'), translations: undefined })) }
-  return (b) => (c) => {
-    const path = cutoutPath(c)
-    // text-ok: a cut-out the rule cannot address keeps its purpose as the file holds it (known defect E55)
-    const purpose = path ? say('board', b, path) : c.purpose
-    return cutoutPurposeText({ roomElementId: c.roomElementId, purpose }, said, t)
-  }
-}
-
 /** "E1 hinten + E3 links · 2 mm": each banded edge with its name in the room (utils/faceDrawing
  *  bandedEdges), and the band thickness the cut size allows for */
 function edgeBandingLabel(board: Board, t: T): string {
@@ -316,7 +297,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   const tt = (k: string, v?: Record<string, unknown>): string => t(k, v ?? {})
 
   // what a cutout is for, with the room element it frees (spec 07): in the list, the CSV, the print and the DXF
-  const purposeOf = purposeSaid(project.room, say, t)
+  const purposeOf = (b: Board) => (c: BoardCutout): string | undefined => cutoutPurposeText(c, project.room, t, { tx: say, board: b })
   // the part's surface finish, its own or its role's (utils/surfaceFinish): in the list, the CSV and the print
   const finishLine = (b: Board): string => { const f = finishOf(b, project.roleFinishes); return f ? `${t('finish.label')}: ${finishText(f, tt, b, finishNoteOf(b, project, say))}` : '' }
   const labels = partLabelsIn(project.assemblies, tx)

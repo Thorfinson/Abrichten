@@ -4,6 +4,7 @@ import { assemblyInstructionHtml, instructionChecks, type InstructionImages, typ
 import { reachProblems } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
+import type { PrintTexts } from './textMarks'
 
 /**
  * The assembly instruction as a document, for the assembly workspace's print (components/panels/AssemblyModePanel.tsx)
@@ -25,6 +26,9 @@ export interface InstructionContext {
   design?: (stepId: string) => StepLine[]
   /** every step's build state (utils/buildStates buildStates), when already worked out; missing: worked out here */
   states?: BuildState[]
+  /** the print's texts in `lang` (utils/textMarks printTextsOf), handed in by whoever counts them (utils/documentSet);
+   *  missing: the instruction makes its own */
+  tx?: PrintTexts
 }
 
 /** The printable assembly instruction of the project as it is */
@@ -33,7 +37,7 @@ export function assemblyInstructionDocument(project: Project, ctx: InstructionCo
   const images = ctx.images ?? { steps: plan.steps.map(() => undefined) }
   const checks = instructionChecks(project, plan, ctx.states)
   const design = ctx.design
-  return withReleaseMark(assemblyInstructionHtml(project, plan, images, ctx.t, ctx.lang, reachProblems(project), design ? { ...checks, design: plan.steps.map((s) => design(s.step.id)) } : checks), ctx.release)
+  return withReleaseMark(assemblyInstructionHtml(project, plan, images, ctx.t, ctx.lang, reachProblems(project), design ? { ...checks, design: plan.steps.map((s) => design(s.step.id)) } : checks, ctx.tx), ctx.release)
 }
 
 /** "Regal_assembly_Entwurf.html" */

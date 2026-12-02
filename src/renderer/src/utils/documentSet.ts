@@ -416,12 +416,14 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   if (want('barPlan')) {
     // the bar plan as its panel exports and prints it (decision 0383): the CSV, and the binder's section printed alone
     const csv = texts(), html = texts()
-    add({ file: barPlanFileName(project, 'csv', named), document: 'barPlan', format: 'csv', content: barPlanCsv(project, barPlan(project, settings.bars, t), withTexts({ ...base, csvDelimiter: settings.csvDelimiter }, csv)) }, csv)
+    add({ file: barPlanFileName(project, 'csv', named), document: 'barPlan', format: 'csv', content: barPlanCsv(project, barPlan(project, settings.bars, t, csv.tx), withTexts({ ...base, csvDelimiter: settings.csvDelimiter }, csv)) }, csv)
     add({ file: barPlanFileName(project, 'html', named), document: 'barPlan', format: 'html', content: barPlanPrintHtml(project, { ...base, date, rows: settings.rows, bars: settings.bars, tx: html.tx }) }, html)
   }
 
   if (want('nesting')) {
-    const sheets = nestingFiles(project, { ...settings.sheet }, named)
+    // each sheet in the set's language (its parts' names); a sheet says the texts of its whole layout, so its file
+    // reads as not counted (known defect E64)
+    const sheets = nestingFiles(project, { ...settings.sheet }, { ...named, lang })
     if (sheets.length === 0) notes.push('nesting: no sheet (no sheet parts that count, or no usable sheet size)')
     for (const s of sheets) add({ file: s.fileName, document: 'nesting', format: 'svg', content: s.svg, sheet: { material: s.group.materialName, thickness: s.group.thickness, n: s.sheetIndex + 1 } })
     // every sheet in one print, as the sheet layout's "print all sheets" makes it
@@ -473,8 +475,9 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
 
   if (want('findings')) {
     // every check worked out for the project as it is; every finding, whatever its severity
-    const list = findingsOfProject(project, t, lang, settings.findings, ctx.designFindings ?? null)
+    // said through the document's own resolver, so its head line and the manifest count what it prints
     const html = texts()
+    const list = findingsOfProject(project, t, lang, settings.findings, ctx.designFindings ?? null, html.tx)
     add({ file: findingsFileName(project, named), document: 'findings', format: 'html', content: findingsHtml(project, list, list.findings, withTexts(base, html)) }, html)
   }
 

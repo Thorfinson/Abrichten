@@ -515,10 +515,13 @@ test('--lang: the set in either language, each file says its language and what i
     }
   }
   // what the drawings, the DXF, the plan set and the binder printed: in English the back panel in German with its tag,
-  // the bottom with "†"; in German nothing marked
+  // the bottom with "†"; the drawings and the binder also name the key dimension under a part's drawing, which has no
+  // English: said in German with its tag and counted (the joins, decision 0446 — it stood as written, uncounted); in
+  // German nothing marked
   const texts = (m, document) => m.documents.find((d) => d.document === document).texts
+  const keyDimension = { shopDrawings: 1, dxf: 0, binder: 1 }
   for (const document of ['shopDrawings', 'dxf', 'binder']) {
-    assert.deepEqual(texts(mEn, document), { tagged: 1, unread: 1 }, `${document} in English`)
+    assert.deepEqual(texts(mEn, document), { tagged: 1 + keyDimension[document], unread: 1 }, `${document} in English`)
     assert.deepEqual(texts(mDe, document), { tagged: 0, unread: 0 }, `${document} in German`)
   }
   assert.deepEqual(texts(mEn, 'planSet'), { tagged: 0, unread: 0 }, 'the plan set names no part: its labels carry no tag')
@@ -530,7 +533,8 @@ test('--lang: the set in either language, each file says its language and what i
   const shop = (await read(join(dir, 'en'), mEn.documents.find((d) => d.document === 'shopDrawings').file)).toString('utf8')
   assert.match(shop, /<h1>Sample shelf<\/h1>/)
   assert.match(shop, />Bottom†<\/text>/)
-  assert.match(shop, /data-texts>Texts in English · 1 in the other language \[DE\] · 1 not read by a person \(†\)</)
+  assert.match(shop, /data-texts>Texts in English · 2 in the other language \[DE\] · 1 not read by a person \(†\)</)
+  assert.match(shop, /K1 Lichte Höhe \[DE\]/, 'the key dimension under a drawing, in German with its tag')
   const shopDe = (await read(join(dir, 'de'), mDe.documents.find((d) => d.document === 'shopDrawings').file)).toString('utf8')
   assert.match(shopDe, />Boden<\/text>/)
   assert.match(shopDe, /data-texts>Texte auf Deutsch</)

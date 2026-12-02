@@ -2,6 +2,7 @@ import type {
   Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Lang, Project, TranslatedText, Translations
 } from '../types/furniture'
 import { baseOf, otherLang, shownText, textHash, textState, type Texts } from './texts'
+import { saidText } from './saidText'
 import { hardwareById } from '../data/hardware'
 import { simulateStatics, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
@@ -366,7 +367,7 @@ export function fastenerLines(joints: Joint[], withNotes = true): FastenerLine[]
  */
 export function lineNote(l: Pick<FastenerLine, 'note' | 'noteOf'>, tx: Texts): string | undefined {
   if (!l.noteOf) return undefined
-  return tx.print('joint', l.noteOf, 'note').trim() || undefined
+  return saidText(tx, 'joint', l.noteOf, 'note').trim() || undefined
 }
 
 export interface PartLine {
@@ -395,7 +396,7 @@ export function partLines(boards: Board[], tx?: Texts): PartLine[] {
     const prev = lines.get(key)
     if (prev) { prev.qty++; prev.boardIds.push(b.id); continue }
     // part-name-ok: as above; text-ok: in the language of `tx` where a caller gives one, else as the file holds it
-    const name = tx ? tx.print('board', b, 'name') : b.name
+    const name = tx ? saidText(tx, 'board', b, 'name') : b.name
     lines.set(key, { name, materialId: b.materialId, role: b.role, length: d.length, width: d.width, thickness: d.thickness, qty: 1, boardIds: [b.id] })
   }
   return [...lines.values()]
@@ -1415,7 +1416,7 @@ export interface HardwareLine {
 export function accessoryName(l: Pick<HardwareLine, 'accessories' | 'own'>, i: number, tx: Texts): string {
   const a = l.accessories[i]
   if (!a) return ''
-  return l.own ? tx.print('hardware', l.own, `accessories[${i}].name`) || a.name : a.name
+  return l.own ? saidText(tx, 'hardware', l.own, `accessories[${i}].name`) || a.name : a.name
 }
 
 /**

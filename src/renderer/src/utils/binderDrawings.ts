@@ -16,14 +16,14 @@ import { EDGE_KEYS, bandedEdges, cutoutOnSheet, edgeSegment, edgeSides, faceDraw
 import { hardwareById, hingeEdgeOf } from '../data/hardware'
 import type { Drilling } from './drillings'
 import { drillingColor, drillingMarks } from './drillingDiagram'
-import { drillingIntoText, drillingLine, drillingSizeText, drillingSourceText } from './drillingText'
+import { drillingIntoText, drillingLine, drillingSizeText, drillingSourceText, pairSayOf } from './drillingText'
 import { isBuilt, partMachining, type JointMachining, type MiterMark } from './machining'
 import { workshopFor, type WorkshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
 import { clipOutline, faceCuts } from './endCuts'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionOnDrawing, keyDimensionsOf, toleranceText, type KeyDimCheck } from './keyDims'
 import { markFileName, markSvgText, withReleaseMark, type ReleaseMark } from './releaseText'
-import { finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
+import { finishNoteOf, finishOf, finishText, glueProblemText, glueProblems } from './surfaceFinish'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 import { STATE_COLORS } from './stateColors'
 import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, cutListOfPart } from './cutListDocument'
@@ -55,16 +55,6 @@ const SHEET_SCALE = 1
 export function materialName(board: Pick<Board, 'materialId'>, tx: PrintTexts, customMaterials?: Material[]): string {
   const mat = getMaterialById(board.materialId, customMaterials)
   return mat ? tx.printPair(mat) : board.materialId
-}
-
-/**
- * What a cutout is for, in the print's language: its purpose through the resolver (path "cutouts[id:c1].purpose"). A
- * cutout whose id a text's path cannot name (known defect E55) keeps its purpose as written.
- */
-export function cutoutPurposeIn(tx: Texts, board: Board, c: BoardCutout): string | undefined {
-  // text-ok: a cutout whose id no path can name (E55) is said as written, not left out
-  if (!c.id || /[.[\]]/.test(c.id)) return c.purpose
-  return tx('board', board, `cutouts[id:${c.id}].purpose`) || undefined
 }
 
 /** Shorten text to roughly fit widthPx at fontPx (SVG text does not wrap). Not escaped. */
@@ -357,7 +347,9 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
   const projectName = tx('project', project, 'name')
   // what a cutout is for, with the room element it frees (spec 07), its purpose in the print's language
   const purposeOf = (b: Board) => (c: BoardCutout): string | undefined =>
-    cutoutPurposeText({ purpose: cutoutPurposeIn(tx, b, c), roomElementId: c.roomElementId }, project.room, t)
+    cutoutPurposeText(c, project.room, t, { tx, board: b })
+  // a fitting's name in the print's language, counted once however many holes name it
+  const pair = pairSayOf(tx)
   // "längs – Pflicht (Statik)" where the structural check relies on the direction (utils/cuttingDims grainText)
   const grainText = (b: Board): string =>
     grainWords(cuttingDims(b, getMaterialById(b.materialId, project.customMaterials)), (key, params) => t(key, params ?? {}))
@@ -383,9 +375,9 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     // its drillings, as numbered on the drawing: on a part sheet a compact table — number, hole, X, Y, where, source —
     // which reads down its columns (decision 0333); on a card, which is too narrow for six columns, a line per hole
     const drillList = sheet
-      ? holeTable(drillings.map((d) => ({ d, size: drillingSizeText(d, t), into: drillingIntoText(board, d, t), source: drillingSourceText(d, t, lang, workshop.name) })),
+      ? holeTable(drillings.map((d) => ({ d, size: drillingSizeText(d, t), into: drillingIntoText(board, d, t), source: drillingSourceText(d, t, lang, workshop.name, pair) })),
         [t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', t('drilling.col.into'), t('drilling.col.source')])
-      : drillings.map((d) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(drillingLine(board, d, t, lang, workshop.name))}</div>`).join('')
+      : drillings.map((d) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(drillingLine(board, d, t, lang, workshop.name, pair))}</div>`).join('')
     const cuts = describeCutouts(board, t, purposeOf(board))
     // cutouts a resize cut back or left out: said under the drawing, not dropped silently
     const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
@@ -397,7 +389,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     const edges = bandedEdges(board).map((e) => `${e.key.toUpperCase()} ${t(`cutout.edge.${e.room}`)}`).join(' · ')
     const grain = grainText(board)
     // its surface finish, its own or its role's (decision 0136), and the glued joints on a face that takes no glue
-    const finish = finishText(finishOf(board, project.roleFinishes), (k, v) => t(k, v ?? {}), board)
+    const finish = finishText(finishOf(board, project.roleFinishes), (k, v) => t(k, v ?? {}), board, finishNoteOf(board, project, tx))
     const glue = glueAll.filter((p) => p.boardId === board.id).map((p) => glueProblemText(p, (k, v) => t(k, v ?? {}), workshop.name))
     // the check list and "not OK yet" of the optional design module (utils/partNotes): only with an entries file
     const design = noteLines(ctx, board.id)
@@ -419,7 +411,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     ${warnings.map((w) => `<div style="color:${STATE_COLORS.critical.print};font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
     ${machining.map((m) => `<div style="color:${m.warn ? STATE_COLORS.critical.print : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
     ${drillList}
-    ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? STATE_COLORS.critical.print : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, lang, workshop.name))}</div>`).join('')}
+    ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? STATE_COLORS.critical.print : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, tx, workshop.name))}</div>`).join('')}
     ${design.lines.map((l) => `<div style="color:${design.warn ? STATE_COLORS.warning.print : '#374151'};text-align:left" data-design-note>${escapeHtml(l)}</div>`).join('')}
   </div>
 </div>`
@@ -438,7 +430,7 @@ export function partsListSection(project: Project, ctx: DrawingContext, only?: s
   const t = ctx.t as T
   const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, ctx.lang, ctx.notes)
   // the cut list's words, and the print's texts for the cut list's builder to say its texts through (part P3c1 of
-  // spec 13), so the drawings count them once with their own
+  // spec 13), so the drawings count them once with their own: the rows printed, not the whole list
   const words = { t, lang: ctx.lang, tx: textsOfDrawing(project, ctx) }
   return `<div data-parts-list>${cutListBodyHtml(project, only === undefined ? list : cutListOfPart(list, only), words)}</div>`
 }

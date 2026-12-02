@@ -2,8 +2,9 @@ import type { Board } from '../types/furniture'
 import type { Drilling, DrillingNote } from './drillings'
 import { edgeRoomNames } from './faceDrawing'
 import { faceRoomName } from './machiningFace'
-import { pairText, type TextPair } from './texts'
+import { pairText, type TextPair, type Texts } from './texts'
 import { plainShown } from './textMarks'
+import { isPrintTexts } from './saidText'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -13,6 +14,19 @@ export type PairSay = (item: TextPair) => string
 
 /** A hardware item's name in a language as its two names hold it, with its tag where it has none in that language */
 const pairIn = (lang: 'de' | 'en'): PairSay => (item) => plainShown(pairText(item, lang))
+
+/** How an output says a fitting's name through its resolver: a print's by its two names (`tx.printPair`), each fitting
+ *  counted once in its head line however many holes or lines name it (one object per pair of names); the window's in
+ *  its language with its tag where it has none there */
+export function pairSayOf(tx: Texts): PairSay {
+  if (!isPrintTexts(tx)) return (item) => plainShown(tx.pair(item))
+  const one = new Map<string, TextPair>()
+  return (item) => {
+    const key = `${item.name}\u0000${item.nameEn ?? ''}`
+    if (!one.has(key)) one.set(key, { name: item.name, nameEn: item.nameEn })
+    return tx.printPair(one.get(key)!)
+  }
+}
 
 /**
  * A drilling in words, the same in the drilling list, its CSV, the shop drawing and the DXF: what it is, where it
