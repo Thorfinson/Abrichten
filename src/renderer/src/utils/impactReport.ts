@@ -68,21 +68,17 @@ function outputsOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossChe
   const labels = partLabels(project.assemblies)
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
   const title = (id: string, name: string): string => partTitle(labels.get(id), name)
-  const idsOfLabel = new Map<string, string[]>()
-  for (const b of boards) idsOfLabel.set(labels.get(b.id) ?? '', [...(idsOfLabel.get(labels.get(b.id) ?? '') ?? []), b.id])
   const o = settings.order
   const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, lang)
   const cut: Keyed = new Map()
-  const taken = new Map<string, number>()
   for (const r of [...list.rawRows]) {
     const label = r.labels[0]
-    const i = taken.get(label) ?? 0
-    taken.set(label, i + 1)
-    const id = idsOfLabel.get(label)?.[i] ?? `${label}#${i}`
+    // a row by the part it names, never by its label: the label's word follows the list's language (spec 13)
+    const id = r.ids[0]
     const { nr: _nr, ...row } = r
     cut.set(id, { name: partTitle(label, r.name), value: `${r.length} × ${r.width} × ${r.thickness} ${r.material}${r.ebLabel ? ` · ${r.ebLabel}` : ''}${r.cutLabel ? ` · ${r.cutLabel}` : ''}${r.machLabel ? ` · ${r.machLabel}` : ''}|${json(row)}` })
   }
-  for (const r of list.itemRows) cut.set(`item:${r.label}:${r.name}`, { name: partTitle(r.label, r.name), value: `${r.width} × ${r.height} × ${r.depth}` })
+  for (const r of list.itemRows) cut.set(`item:${r.id}`, { name: partTitle(r.label, r.name), value: `${r.width} × ${r.height} × ${r.depth}` })
   const bars: Keyed = new Map(barPlan(project, o.bars, t).groups.map((g) => [`${g.fromStock ? 'stock:' : ''}${g.materialId}:${g.width}:${g.thickness}`, {
     name: `${g.materialId} ${g.width} × ${g.thickness} mm`,
     value: `${g.bars.length}|${json(g.bars.map((b) => b.pieces.map((p) => [p.labels, p.length])))}|${json(g.tooLong.map((p) => p.labels))}`
