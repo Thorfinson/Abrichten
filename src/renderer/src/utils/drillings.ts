@@ -619,6 +619,13 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: placeAt(s),
       normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, length: f.length, placed
     })
+    // a nail too short to reach into the second part holds nothing: the rule of a screw, which the statics reads too
+    // (fastenerReaches, decision 0406)
+    if (rule.drilling === 'none' && passesThrough(f) && fastenerSized(f) && reachRest(f.length, along(first)) <= 0) {
+      note('tooShort', fx)
+      for (const s of spread.at) places.push(place(s, false))
+      continue
+    }
     if (rule.drilling === 'none') {
       note('noDrilling', { ...fx, count: spread.at.length })
       for (const s of spread.at) places.push(place(s, true))
@@ -744,6 +751,12 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
       jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: point(s, exit.plane),
       normal: n, firstSide: sideOf(first, exit.plane), firstAlong: stack, line, length: f.length, placed
     })
+    // a nail too short to reach through the part between into the far part (decision 0406)
+    if (rule.drilling === 'none' && fastenerSized(f) && reachRest(f.length, stack) <= 0) {
+      note('tooShort', fx)
+      for (const s of spread.at) places.push(place(s, false))
+      continue
+    }
     if (rule.drilling === 'none') {
       note('noDrilling', { ...fx, count: spread.at.length })
       for (const s of spread.at) places.push(place(s, true))

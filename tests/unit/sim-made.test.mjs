@@ -57,6 +57,17 @@ test('0406: a screw too short to reach through the post into the rail holds noth
   }
 })
 
+test('0406: a nail too short to reach the rail holds nothing, and the drilling list says so too', () => {
+  const nails = (length) => [{ id: 'n', type: 'nail', diameter: 3, length, quantity: 4, headType: 'flat', material: 'steel' }]
+  const boards = [post('p1', 0), post('p2', 940), rail]
+  for (const [length, holds] of [[90, true], [50, false]]) {
+    const joints = [joint('p1', 'rail', nails(length), { type: 'butt', fastenFrom: 'a' }), joint('p2', 'rail', nails(length), { type: 'butt', fastenFrom: 'a' })]
+    assert.equal(run(boards, joints).results.get('rail').status === 'ok', holds, `${length} mm`)
+    // before: the drilling list said only that nails are not drilled, whatever their length
+    assert.equal(drilled(boards, joints).notes.some((n) => n.reason === 'tooShort'), !holds, `${length} mm`)
+  }
+})
+
 test('0406: where the part a screw goes in through is not given, it holds where it reaches from either part', () => {
   // a batten 40 thick screwed face to face to a stud 60 thick, no direction: 50 mm reach from the batten (10 mm in), 40 mm
   // from neither
