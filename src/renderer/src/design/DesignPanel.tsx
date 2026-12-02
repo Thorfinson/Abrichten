@@ -21,6 +21,7 @@ import { ExternalLink } from '../components/ai/ExternalLink'
 import { printText } from '../utils/texts'
 import { EntryQuote, EntryText, useEntryLangs } from './EntryText'
 import { DesignTranslations } from './DesignTranslations'
+import { ConfirmScriptEntries } from './ConfirmScriptEntries'
 import { entryPrint, quotePrint } from './entryTexts'
 
 /**
@@ -170,6 +171,8 @@ function DesignDialog() {
               : <Button size="sm" onClick={() => setEditing('new')} title={t('design.action.newTitle')} data-testid="design-new">{t('design.action.new')}</Button>}
           </div>
         )}
+        {/* every entry the filter shows that a script entered, confirmed in one write (decision 0442) */}
+        {report && !why && <ConfirmScriptEntries shown={list} />}
         {report && list.length === 0 && <p className="mt-3 text-xs text-chrome-muted">{t('design.panel.none')}</p>}
         <div className="mt-2">
           {list.map((r) => (
@@ -260,7 +263,8 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
   const door = !r.superseded && (
     <span className={`inline-flex flex-wrap items-center gap-2 ${doorOpen ? notOkTone('uncertain') : 'text-chrome-muted'}`} data-testid="design-door" data-door={r.door}>
       <span>{doorText(r.door, e, t)}</span>
-      {edit && doorOpen && (
+      {/* accepted on a person's word, not read in the window (decision 0444): a person may still confirm it here */}
+      {edit && (doorOpen || r.door === 'byWord') && (
         <Button size="sm" onClick={() => { void applyInWindow('confirmInWindow', [e.id]) }} title={t('design.action.confirmInWindowTitle')} data-testid="design-confirm-in-window">
           {t('design.action.confirmInWindow')}
         </Button>
