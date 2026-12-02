@@ -267,7 +267,10 @@ test('a text field edits the window\'s language; without a text there it shows t
   assert.equal(textFieldModel('board', b('b3'), 'name', 'en', undefined).stated, false)
   assert.equal(targetKind({ board: 'b3' }), 'board')
   assert.equal(targetKind({ project: true }), 'project')
-  assert.equal(storeTextActions(), null, 'the store has no text actions until part P1 of spec 13 brings them')
+  // part P1 of spec 13 brought the store's text actions: the adapter finds them under the names the field calls
+  const found = storeTextActions()
+  assert.ok(found, 'the store has its text actions')
+  assert.deepEqual(['setTexts', 'setTextLanguage', 'confirmTexts'].map((k) => typeof found[k]), ['function', 'function', 'function'])
 
   const actions = { calls: [], setTexts(...a) { this.calls.push(['setTexts', ...a]) }, setTextLanguage(l) { this.calls.push(['setTextLanguage', l]) }, confirmTexts(...a) { this.calls.push(['confirmTexts', ...a]) } }
   const field = (props) => createElement(TextField, { target: { board: 'b3' }, path: 'name', label: 'Name', onPlain: () => {}, ...props })
