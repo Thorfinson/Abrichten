@@ -9,7 +9,7 @@ import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors
 import { usePartLabels } from '../../hooks/usePartLabels'
 import { PartName } from '../ui/PartName'
 import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
-import { GRAVITY, type StaticStatus } from '../../services/static-calc'
+import { GRAVITY, sagDigits, shownPercent, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
 import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
@@ -578,7 +578,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                       </td>
                       <td className={td}>{w.badge(r.status)}</td>
                       <td className={`${td} text-right tabular-nums font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
-                        {rated(r) ? `${Math.round(r.uMax * 100)} %` : '—'}
+                        {rated(r) ? `${shownPercent(r.uMax, r.gammaM)} %` : '—'}
                       </td>
                       <td className={`${td} text-chrome-muted`} title={row.assembly.name}>{row.assembly.name}</td>
                       <td className={`${td} text-right tabular-nums`}>{kgOfN(r.totalLoadN)}</td>
@@ -587,7 +587,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                         {rated(r) && r.model !== 'none' && r.uMax > 0 ? location(r) : '—'}
                       </td>
                       <td className={`${td} text-right tabular-nums`}>
-                        {spans ? `${num(r.deflectionMm)} / ${num(r.allowableDeflectionMm)}` : '—'}
+                        {spans ? `${num(r.deflectionMm, sagDigits(r.deflectionMm, r.allowableDeflectionMm))} / ${num(r.allowableDeflectionMm, sagDigits(r.deflectionMm, r.allowableDeflectionMm))}` : '—'}
                       </td>
                       <td className={`${td} text-right tabular-nums`} title={minThickness ? `${minThickness} / ${num(r.thicknessMm, 0)}` : undefined}>
                         {minThickness ? <span className={`font-semibold ${STATE_CLASSES[RATING_STATE[r.status]].soft}`}>{minThickness}</span> : '—'}
@@ -722,8 +722,8 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
     ...(r.payloadKg ? [[t('sim.boardLoad'), kg(r.payloadKg)] as [string, string]] : []),
     ...(r.placedKg ? [[t('sim.placedLoads'), kg(r.placedKg)] as [string, string]] : []),
     ...(rated && r.spanMm > 0 ? [[t('sim.colSpan'), `${Math.round(r.spanMm)}${r.cantilever ? ` (${t('sim.cantilever')})` : ''}`] as [string, string]] : []),
-    ...(rated ? [[t('sim.colUtilisation'), `${Math.round(r.uMax * 100)} %${r.governing === 'buckling' ? ` (${t('sim.level.buckling')})` : ''}`] as [string, string]] : []),
-    ...(rated && r.allowableDeflectionMm > 0 ? [[t('sim.colDeflection'), `${mmText(r.deflectionMm)} / ${mmText(r.allowableDeflectionMm)}`] as [string, string]] : []),
+    ...(rated ? [[t('sim.colUtilisation'), `${shownPercent(r.uMax, r.gammaM)} %${r.governing === 'buckling' ? ` (${t('sim.level.buckling')})` : ''}`] as [string, string]] : []),
+    ...(rated && r.allowableDeflectionMm > 0 ? [[t('sim.colDeflection'), `${formatPlain(r.deflectionMm, lang, { digits: sagDigits(r.deflectionMm, r.allowableDeflectionMm) })} / ${formatPlain(r.allowableDeflectionMm, lang, { digits: sagDigits(r.deflectionMm, r.allowableDeflectionMm) })}`] as [string, string]] : []),
     ...(rated ? [[t('sim.deflectionLimit'), deflectionLimitText(r, tr)] as [string, string]] : []),
     [t('sim.colMinThickness'), `${r.minThicknessMm === null ? '—' : Number.isFinite(r.minThicknessMm) ? r.minThicknessMm : t('sim.thickerNoHelp')} / ${Math.round(r.thicknessMm)}`]
   ]

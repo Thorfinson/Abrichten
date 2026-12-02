@@ -137,11 +137,13 @@ test('S58 control: without the mark, the battens of the cladded frame hold in bo
     const r = s.results.get(id)
     const other = otherOrder(r)
     // the front batten is ok in both orders (before decision 0314 a peak at the edge of a shim read 85 % one way, a
-    // warning), the side batten 4 % (3 %). The sill read 74 % (25 %) by its bending; since decision 0412 the panel's foot
-    // presses it across its grain, and in the order where the loop's couple runs through the panel (7.1 kN on its foot,
-    // S58) that bearing is 100 %, in the other 25 %: two ratings, so the sill is not known (decision 0311), never critical
-    const loop = id === 'sill' && r.notChecked?.reason === 'loop'
-    assert.ok((r.uMax < 1 || loop) && r.status !== 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
+    // warning), the side batten 4 % (3 %). The sill read 74 % (25 %) by its bending at its grid lines. Since decision 0412
+    // the panel's foot presses it across its grain, and in the order where the loop's couple runs through the panel (7.1 kN
+    // on its foot, S58) that bearing is 100 %, in the other 25 %; its moment read where it peaks (audit finding N10) is 104 %
+    // in one order: two ratings, so the sill is not known for the loop (decision 0311), never critical
+    assert.notEqual(r.status, 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
+    if (id === 'sill') { assert.ok(r.uMax < 1 || r.notChecked?.reason === 'loop', `sill: ${Math.round(r.uMax * 100)} %`); continue }
+    assert.ok(r.uMax < 1, `${id}: ${Math.round(r.uMax * 100)} %`)
     assert.ok(other === undefined || other < 1, `${id}: the other order ${Math.round((other ?? 0) * 100)} %`)
   }
   // the cross batten itself, inside the loop, reads 196 % one way and 0 % the other without the mark: the two states of

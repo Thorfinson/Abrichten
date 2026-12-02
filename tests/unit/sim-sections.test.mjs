@@ -34,6 +34,18 @@ function frame(battens, joints, box = { z0: 0, z1: 100 }, withBox = true) {
   return run([...posts, ...battens, ...(withBox ? [load] : [])], [...onPosts, ...joints])
 }
 const sag = (s, id) => s.results.get(id).deflectionMm
+/**
+ * By hand: the sag of one member of the summed section b × h (spruce C24, long-term) on two supports L apart under the 60 kg
+ * box (a patch 200 mm long at the middle) and the battens' own weight, with the shear's share (1.2 V / G A). A section of
+ * several parts is read from its grid and bears on the whole of what it rests on (decision 0398, known defect S61): its
+ * span is the clear span between the posts, which the app reports; a single batten bears at the posts' middles. So each is
+ * held against the hand value of its own span.
+ */
+function sagByHand(b, h, L) {
+  const E = 11000 / 1.6, G = E / 16, I = (b * h ** 3) / 12, P = 60 * 9.81, c = 200
+  const w = (1120 * b * h / 1e9) * 420 * 9.81 / 1120
+  return (P * (8 * L ** 3 - 4 * L * c * c + c ** 3)) / (384 * E * I) + (5 * w * L ** 4) / (384 * E * I) + (1.2 * (P / 2) * (L / 2)) / (G * b * h)
+}
 
 test('two battens on edge glued beside each other sag as their summed section, and share the load that rests on one', () => {
   const a = board('battenA', 1120, 80, 30, [0, 400, 0]), b = board('battenB', 1120, 80, 30, [0, 400, 30])
@@ -41,7 +53,11 @@ test('two battens on edge glued beside each other sag as their summed section, a
   const pair = frame([a, b], [joint('battenA', 'battenB', 'glued', 0)], { z0: 0, z1: 30 })
   const summed = frame([board('beam', 1120, 80, 60, [0, 400, 0])], [], { z0: 0, z1: 30 })
   const alone = frame([a], [], { z0: 0, z1: 30 })
-  assert.ok(Math.abs(sag(pair, 'battenA') / sag(summed, 'beam') - 1) < 0.05, `pair ${sag(pair, 'battenA')} mm, one batten 60 thick ${sag(summed, 'beam')} mm`)
+  // the pair against the hand value of the summed section over its span; the batten of the summed size against its own
+  // (before decision 0398 the two were held against each other: both bore over the posts' tops)
+  const span = pair.results.get('battenA').spanMm
+  assert.ok(Math.abs(sag(pair, 'battenA') / sagByHand(60, 80, span) - 1) < 0.05, `pair ${sag(pair, 'battenA')} mm over ${span}, by hand ${sagByHand(60, 80, span)} mm`)
+  assert.ok(Math.abs(sag(summed, 'beam') / sagByHand(60, 80, summed.results.get('beam').spanMm) - 1) < 0.05, `one batten 60 thick ${sag(summed, 'beam')} mm`)
   assert.ok(Math.abs(sag(pair, 'battenB') - sag(pair, 'battenA')) < 0.02 * sag(pair, 'battenA'), 'both sag alike')
   assert.ok(sag(pair, 'battenA') < 0.6 * sag(alone, 'battenA'), `alone ${sag(alone, 'battenA')} mm`)
   assert.deepEqual(pair.results.get('battenA').section, ['battenB'])
@@ -55,7 +71,10 @@ test('two battens on edge glued one on the other sag as one batten of their heig
   const lower = board('lower', 1120, 40, 36, [0, 400, 0]), upper = board('upper', 1120, 40, 36, [0, 440, 0])
   const pair = frame([lower, upper], [joint('lower', 'upper', 'glued', 0)], { z0: 0, z1: 36 })
   const deep = frame([board('deep', 1120, 80, 36, [0, 400, 0])], [], { z0: 0, z1: 36 })
-  assert.ok(Math.abs(sag(pair, 'lower') / sag(deep, 'deep') - 1) < 0.1, `pair ${sag(pair, 'lower')} mm, one 80 high ${sag(deep, 'deep')} mm`)
+  // each against the hand value of the batten 80 high over the span it is read with (see sagByHand)
+  const span = pair.results.get('lower').spanMm
+  assert.ok(Math.abs(sag(pair, 'lower') / sagByHand(36, 80, span) - 1) < 0.1, `pair ${sag(pair, 'lower')} mm over ${span}, by hand ${sagByHand(36, 80, span)} mm`)
+  assert.ok(Math.abs(sag(deep, 'deep') / sagByHand(36, 80, deep.results.get('deep').spanMm) - 1) < 0.1, `one 80 high ${sag(deep, 'deep')} mm`)
   assert.ok(Math.abs(sag(pair, 'upper') / sag(pair, 'lower') - 1) < 0.05, 'the upper sags with it')
   // the glue line is the middle of the deeper section: each half has its outer fibre and is rated from its own cells
   assert.ok(pair.results.get('upper').uMax > 0 && pair.results.get('lower').uMax > 0)

@@ -91,9 +91,10 @@ test('0316: two battens glued along their length, one held at one end and the ot
 test('0316: the pair is rated with that load: close to the hand value of a beam on two supports, and as the pair held at both ends of both battens', () => {
   const s = bay()
   const r = s.results.get('innen')
-  // a beam 80 × 60 of spruce C24 under an even load, on two supports 955 mm apart (the rail's face to the middle of the
-  // post's bearing length that carries), long-term: f_m = 24 × 0.6 N/mm², E = 11 000 / 1.6 N/mm²
-  const q = r.totalLoadN / 1000, L = 955, W = (80 * 60 ** 2) / 6, I = (80 * 60 ** 3) / 12
+  // a beam 80 × 60 of spruce C24 under an even load, on two supports 970 mm apart (the rail's face to the middle of the
+  // post, where it bears: decision 0398; it was 955, the middle of the part of the post's top that carried on a rigid
+  // support), long-term: f_m = 24 × 0.6 N/mm², E = 11 000 / 1.6 N/mm²
+  const q = r.totalLoadN / 1000, L = 970, W = (80 * 60 ** 2) / 6, I = (80 * 60 ** 3) / 12
   const uHand = (q * L ** 2) / 8 / W / (24 * 0.6), sagHand = (5 * q * L ** 4) / (384 * (11000 / 1.6) * I)
   assert.ok(Math.abs(r.uMax / uHand - 1) < 0.15, `utilisation ${r.uMax.toFixed(4)}, by hand ${uHand.toFixed(4)}`)
   assert.ok(Math.abs(r.deflectionMm / sagHand - 1) < 0.1, `sag ${r.deflectionMm.toFixed(3)} mm, by hand ${sagHand.toFixed(3)} mm`)

@@ -73,8 +73,9 @@ test('0314: a batten bent over its strength at mid-span is still critical, at wh
   const s = plinth({ postKg: 20, midKg: 600 })
   const batten = s.results.get('batten')
   assert.equal(batten.status, 'critical', `${Math.round(batten.uMax * 100)} %`)
-  // 600 kg at the middle of 840 mm between the pads: M = F·l / 4, σ = M / W with W = 40 · 60² / 6
-  const byHand = ((600 * 9.81 * 840) / 4 / ((40 * 60 ** 2) / 6)) / F_M
+  // 600 kg at the middle of the 900 mm between the pads' middles (the span a hand calculation takes, decision 0398; it was
+  // the 840 mm between their inner edges): M = F·l / 4, σ = M / W with W = 40 · 60² / 6
+  const byHand = ((600 * 9.81 * 900) / 4 / ((40 * 60 ** 2) / 6)) / F_M
   assert.ok(byHand > 3)
   near(batten.uMax, byHand, 0.12, 'its bending')
   // and it sags as before: the grid still gives the deflection
