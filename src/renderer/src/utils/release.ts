@@ -3,6 +3,7 @@ import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels } from './partLabel'
 import { assemblyPath } from './assemblyTree'
 import { resolvedWorkshop, workshopDiffers } from './workshopSettings'
+import { withoutTranslations } from './texts'
 
 /**
  * The release gate of the workshop outputs (decision 0080): cut list, nesting, drilling list, shop drawings, DXF
@@ -107,8 +108,9 @@ export function releaseSnapshot(project: Pick<Project, 'assemblies' | 'customMat
   const niches = activeAssemblies(project).flatMap((a) => a.boards).flatMap((b) => (b.installation?.niche ? [[b.id, b.installation.niche, b.installation.source ?? null]] : []))
   const extra = { ...(project.materialStock ? { stock: project.materialStock } : {}), ...(project.roleFinishes ? { roleFinishes: project.roleFinishes } : {}) }
   const data = {
-    materials: hashOf(Object.keys(extra).length ? [project.customMaterials ?? [], extra] : project.customMaterials ?? []), hardware: hashOf(project.customHardware ?? []),
-    ...(project.keyDimensions?.length || niches.length ? { keyDimensions: hashOf(niches.length ? [project.keyDimensions ?? [], niches] : project.keyDimensions) } : {}),
+    // the hardware and the key dimensions without their texts in the other language (decision 0419)
+    materials: hashOf(Object.keys(extra).length ? [project.customMaterials ?? [], extra] : project.customMaterials ?? []), hardware: hashOf(withoutTranslations(project.customHardware ?? [])),
+    ...(project.keyDimensions?.length || niches.length ? { keyDimensions: hashOf(niches.length ? [withoutTranslations(project.keyDimensions ?? []), niches] : withoutTranslations(project.keyDimensions)) } : {}),
     // the sheet and bar settings every layout and order is made for (decision 0265): only when they differ from the start
     // values, so a release made before them, or of a project that keeps the start values, still holds
     ...(workshopDiffers(project.workshopSettings) ? { workshop: hashOf(resolvedWorkshop(project.workshopSettings)) } : {})

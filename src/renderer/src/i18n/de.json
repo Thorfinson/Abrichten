@@ -4768,5 +4768,19 @@
     "confirm": "Ja, freigeben",
     "confirmQuestion": "Wirklich freigeben?",
     "confirmText": "Ab jetzt tragen alle Werkstatt-Ausgaben den Vermerk „Freigegeben zum Zuschnitt“ – bis sich ein Teil ändert. Dann gilt die Freigabe nicht mehr, und die Ausgaben sagen, was sich geändert hat."
+  },
+  "texts": {
+    "mark": {},
+    "print": {},
+    "door": {},
+    "panel": {},
+    "entries": {},
+    "field": {},
+    "load": {
+      "gone": "der Text, zu dem diese Übersetzung gehört, ist nicht mehr da – sie bleibt unverändert erhalten und wird nicht gezeigt",
+      "path": "kein Text, den diese App kennt – bleibt unverändert erhalten und wird nicht gezeigt",
+      "unstated_one": "Ein Objekt hat Übersetzungen, aber das Projekt nennt die Sprache seiner Texte nicht – sie bleiben unverändert erhalten und werden erst gezeigt, wenn die Sprache genannt ist",
+      "unstated_other": "{{count}} Objekte haben Übersetzungen, aber das Projekt nennt die Sprache seiner Texte nicht – sie bleiben unverändert erhalten und werden erst gezeigt, wenn die Sprache genannt ist"
+    }
   }
 }

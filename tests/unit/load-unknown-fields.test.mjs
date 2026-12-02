@@ -26,6 +26,8 @@ const full = () => ({
   // the file's format (decision 0170): this app's, so not kept in the project and not reported
   formatVersion: 2,
   id: 'p1', name: 'Regal', displayUnit: 'cm', language: 'en', createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  // the language of the texts and their other language beside them, on every kind of object that holds texts (decision 0418)
+  textLanguage: 'de', translations: { en: { name: { text: 'Shelf', of: '0a1b2c3d' } } },
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
   // how each material is bought, by material id: a glued sheet planed to thickness, of a batch not to be had again
   materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel', allowanceMm: 3, lengthAllowanceMm: 10, oneOff: true }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },
@@ -44,9 +46,11 @@ const full = () => ({
     articleNo: 'R-450', nominalLengthMm: 450, loadCapacityKg: 30, accessories: [{ name: 'Kupplung', articleNo: 'K-1', quantity: 2, unitPrice: 1.5 }],
     // where the item's data come from and how they are known (decision 0364)
     basis: { status: 'estimated', source: 'Datenblatt Schiene' },
-    drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 } }],
+    drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 },
+    translations: { en: { 'accessories[0].name': { text: 'Coupling', of: '93a4b5c6' } } } }],
   // a step with its own picture view (decision 0184)
-  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' } }],
+  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' },
+    translations: { en: { title: { text: 'Sides', of: '5f607182' } } } }],
   // where the order of the steps comes from (decision 0338, utils/assemblyOrderState)
   assemblyOrderState: 'suggested',
   // the room (spec 07): every field of an element, a value with a source, an open one
@@ -56,14 +60,15 @@ const full = () => ({
       width: { value: 80, status: 'estimated' }, height: { value: 80, status: 'assumed' }, depth: { status: 'open' },
       facing: '+z', tolerance: 2, toleranceSides: { '+z': 1 }, keepFree: { depth: { value: 60, status: 'measured' }, margin: { value: 10, status: 'estimated' } },
       keepFreeZones: [{ name: 'Kabel', depth: { value: 20, status: 'assumed' }, margin: { value: 0, status: 'assumed' }, sides: { '-y': { value: 300, status: 'assumed' } } }],
-      note: 'unter Putz' }
+      note: 'unter Putz',
+      translations: { base: 'de', en: { name: { text: 'Socket', of: '60718293' }, 'position.y.history[0].reason': { text: 'first estimate', of: '718293a4' } } } }
   ] },
   // the release for cutting (decision 0080): a time, a fingerprint, and per part, joint and data a hash
   release: { at: '2026-01-02T10:00:00.000Z', fingerprint: '0a1b2c3d4e5f60',
     parts: { b1: { label: 'Regal 1', name: 'Seite', groups: { name: '0a0a0a0a', size: '1b1b1b1b' } } },
     joints: { j1: { a: 'b2', b: 'b1', hash: '2c2c2c2c' } }, data: { materials: '3d3d3d3d', hardware: '4e4e4e4e' } },
   assemblies: [
-    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, front: '+x', boards: [
+    { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, front: '+x', translations: { en: { shortName: { text: 'Shelf', of: '1b2c3d4e', ahead: true } } }, boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', front: '+z', origin: 'stock', finish: { kind: 'oiled', faces: { min: 'raw' }, sealedEdges: true, note: 'Hartwachsöl' }, partNo: 1,
         edgeBanding: { e1: true, e2: false, e3: false, e4: false, thickness: 1 },
@@ -78,15 +83,18 @@ const full = () => ({
         wallFixings: [{ id: 'w1', kind: 'hanger', side: 'back', wallId: 'r1', quantity: 2, capacityKg: 40, heightMm: 650, note: 'Schiene' }],
         loads: [{ id: 'l1', x: 0, z: 0, kg: 5, w: 10, d: 10 }], heightFormula: 'H - 20',
         // the tolerance it takes up, and why its material differs (decisions 0153, 0152)
-        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite', carriesNothing: false, pieceOf: 'boden' },
+        compensation: { kind: 'shim', axis: 'y', minusMm: 2, plusMm: 5, note: 'Keile' }, materialReason: 'Sichtseite', carriesNothing: false, pieceOf: 'boden',
+        translations: { en: { name: { text: 'Side', of: '2c3d4e5f', unread: 'script' }, 'cutouts[id:c1].purpose': { of: '3d4e5f60', same: true } } } },
       { id: 'b2', name: 'Boden', width: 564, height: 18, depth: 300, position: { x: 18, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
         materialId: 'm1', color: '#d2b48c', partNo: 2, widthFormula: '564', depthFormula: '300',
         // an appliance's installation requirements (decision 0137), every field
         installation: { source: 'Anleitung S. 4', status: 'estimated', niche: { width: { min: 560, max: 570 }, height: { min: 590 }, depth: { min: 550 } },
           gaps: [{ side: '+y', mm: 5, note: 'Lüftung' }], connections: [{ name: 'Steckdose', x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }],
           fixings: [{ side: '-x', note: 'zwei Schrauben' }] } }
-    ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener(), bracket()], note: 'vorbohren', fastenFrom: 'a' }] },
-    { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [] }
+    ], joints: [{ id: 'j1', type: 'screw', boardA: 'b2', boardB: 'b1', position: { x: 18, y: 9, z: 150 }, fasteners: [fastener(), bracket()], note: 'vorbohren', fastenFrom: 'a',
+      translations: { en: { note: { text: 'pre-drill', of: '4e5f6071' } } } }] },
+    // an object whose own texts are in English in a German project: its German beside them (Translations.base)
+    { id: 'a2', name: 'Fach', parentId: 'a1', visible: true, boards: [], joints: [], translations: { base: 'en', de: { name: { text: 'Fach', of: 'a4b5c6d7' } } } }
   ],
   // the workshop's tolerances and a measured size (utils/toleranceChains)
   tolerances: { cutMm: 0.5, thicknessMm: 0.2, positionMm: 0.5 }, measured: { b1: { width: 18.2 } },
@@ -94,7 +102,7 @@ const full = () => ({
   workshopSettings: { sheetWidthMm: 2500, sheetHeightMm: 1250, sheetKerfMm: 4, allowRotation: true, sheetGrain: 'height', barStockMm: 3000, barKerfMm: 4, barTrimMm: 15 },
   // a key dimension (utils/keyDims): between the bottom's top face and … the side's top, with all its fields
   keyDimensions: [{ id: 'k1', name: 'Lichte Höhe', a: { boardId: 'b2', face: '+y' }, b: { boardId: 'b1', face: '+y' }, target: 682, minus: 0, plus: 1, limit: 'atMost',
-    source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false }],
+    source: 'Datenblatt', compensatedBy: 'b2', checkStepId: 's1', mark: false, translations: { en: { name: { text: 'Clear height', of: '8293a4b5' } } } }],
   // the change list of the plan sets (utils/planSetLog): a revision with a change, the parts the last set saw
   planSets: { revisions: [{ n: 1, date: '2026-01-02T00:00:00.000Z', fingerprint: '0a1b2c3d', changes: [{ kind: 'changed', label: 'Regal 1 Seite', what: ['size'] }] }],
     parts: { b1: { l: 'Regal 1 Seite', s: '18×700×300', p: '0,0,0', r: '0,0,0', m: 'm1', o: '01234567' } }, jointsHash: '89abcdef', roomHash: '0123abcd' }

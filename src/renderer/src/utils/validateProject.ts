@@ -5,12 +5,13 @@ import type {
   MachiningStep, MachiningKind, EndCut, EndCutFace, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
   Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, ValueBasis, WorkshopSettings, WorkshopTolerances
 } from '../types/furniture'
-import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView, TranslatedText, Translations } from '../types/furniture'
 import { cleanStepView } from './stepView'
+import { cleanTranslations, isLang, withDefaultText, type DefaultedOwner, type TextHolder, type TextOwner } from './texts'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
 import { validateRoom } from './roomModel'
 import { cleanRelease } from './release'
-import { validateKeyDimensions } from './keyDims'
+import { validateKeyDimension, validateKeyDimensions } from './keyDims'
 import { cleanMeasuredSizes, cleanTolerances } from './toleranceChains'
 import { cleanWorkshopSettings } from './workshopSettings'
 import { validatePlanSets } from './planSetLog'
@@ -77,13 +78,18 @@ const fieldsOf = <T>() => <const K extends readonly (keyof T & string)[]>(
 export const KNOWN_FIELDS = {
   project: fieldsOf<Project>()(['formatVersion', 'id', 'name', 'assemblies', 'displayUnit', 'language', 'createdAt', 'updatedAt', 'parameters',
     'materialPrices', 'customMaterials', 'customHardware', 'hardwareBridges', 'assemblySteps', 'laborHours', 'laborRate', 'overheadPct', 'room',
-    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings', 'assemblyOrderState']),
+    'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings', 'assemblyOrderState',
+    'textLanguage', 'translations']),
+  // the texts of an object in the other language (decision 0418, utils/texts): its languages hold maps by a text's path
+  // (MAP_KINDS), each a record of a translation
+  translations: fieldsOf<Translations>()(['base', 'de', 'en']),
+  translatedText: fieldsOf<TranslatedText>()(['text', 'of', 'ahead', 'same', 'unread']),
   // a note on a finding of the checks, as an earlier version wrote it (decisions 0211, 0234; utils/findingNotes cleanFindingNote)
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
-  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints']),
+  assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints', 'translations']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
     'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'endCuts', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
-    'compensation', 'materialReason', 'carriesNothing', 'pieceOf']),
+    'compensation', 'materialReason', 'carriesNothing', 'pieceOf', 'translations']),
   // an end of a part sawn at an angle, and each of its cuts (decision 0379, utils/endCuts cleanEndCuts)
   endCut: fieldsOf<EndCut>()(['end', 'across', 'cuts', 'ridge']),
   endCutFace: fieldsOf<EndCutFace>()(['angle', 'long']),
@@ -118,21 +124,21 @@ export const KNOWN_FIELDS = {
   machining: fieldsOf<MachiningStep>()(['id', 'kind', 'edge', 'face', 'offset', 'width', 'depth', 'size', 'length', 'start', 'startFrom']),
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
-  joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom']),
+  joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom', 'translations']),
   fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom', 'intoA', 'seat']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain', 'look']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
-    'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'basis', 'accessories', 'drawerBox']),
+    'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'basis', 'accessories', 'drawerBox', 'translations']),
   accessory: fieldsOf<HardwareAccessory>()(['name', 'articleNo', 'quantity', 'unitPrice']),
   drawerBox: fieldsOf<DrawerBoxRules>()(['sideDeductionMm', 'lengthDeductionMm', 'heightDeductionMm', 'bottomRaiseMm', 'sideThicknessMm', 'pushGapMm']),
-  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds', 'view']),
+  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds', 'view', 'translations']),
   // a step's own picture view (decision 0184, utils/stepView cleanStepView)
   stepView: fieldsOf<StepView>()(['from', 'frame']),
   // the room (spec 07, utils/roomModel validateRoom)
   room: fieldsOf<Room>()(['elements']),
   roomElement: fieldsOf<RoomElement>()(['id', 'kind', 'name', 'position', 'width', 'height', 'depth', 'facing', 'tolerance', 'toleranceSides', 'keepFree',
-    'keepFreeZones', 'note']),
+    'keepFreeZones', 'note', 'translations']),
   roomPosition: fieldsOf<RoomPosition>()(['x', 'y', 'z']),
   roomValue: fieldsOf<RoomValue>()(['value', 'status', 'source', 'at', 'life', 'reason', 'history']),
   roomValueRecord: fieldsOf<RoomValueRecord>()(['value', 'status', 'source', 'at', 'life', 'reason']),
@@ -142,7 +148,7 @@ export const KNOWN_FIELDS = {
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
   release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
   // key dimensions (utils/keyDims validateKeyDimension)
-  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark', 'limit']),
+  keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark', 'limit', 'translations']),
   keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
   // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
   planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash', 'roomHash']),
@@ -155,27 +161,29 @@ export type FileObjectKind = keyof typeof KNOWN_FIELDS
  *  named here hold plain values or maps (parameters, prices) whose keys are not fields. */
 export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>> = {
   project: { assemblies: 'assembly', customMaterials: 'material', customHardware: 'customHardware', assemblySteps: 'step', room: 'room',
-    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote', workshopSettings: 'workshopSettings' },
-  assembly: { boards: 'board', joints: 'joint' },
+    release: 'release', keyDimensions: 'keyDimension', planSets: 'planSets', consumables: 'consumables', tolerances: 'tolerances', stockOnHand: 'stockOnHand', findingNotes: 'findingNote', workshopSettings: 'workshopSettings',
+    translations: 'translations' },
+  translations: {}, translatedText: {},
+  assembly: { boards: 'board', joints: 'joint', translations: 'translations' },
   board: { position: 'vec3', rotation: 'vec3', edgeBanding: 'edgeBanding', cutouts: 'cutout', machining: 'machining', endCuts: 'endCut', loads: 'load', hardware: 'hardware', wallFixings: 'wallFixing', finish: 'finish', installation: 'installation',
-    compensation: 'compensation', weightBasis: 'valueBasis' },
+    compensation: 'compensation', weightBasis: 'valueBasis', translations: 'translations' },
   compensation: {}, consumables: {}, tolerances: {}, stockOnHand: {}, stockForm: {}, findingNote: {}, workshopSettings: {}, valueBasis: {},
   endCut: { cuts: 'endCutFace' }, endCutFace: {},
   installation: { niche: 'niche', gaps: 'installationGap', connections: 'installationZone', fixings: 'installationFixing' },
   niche: { width: 'sizeRange', height: 'sizeRange', depth: 'sizeRange' },
   sizeRange: {}, installationGap: {}, installationZone: {}, installationFixing: {},
-  joint: { position: 'vec3', fasteners: 'fastener' },
-  customHardware: { accessories: 'accessory', drawerBox: 'drawerBox', basis: 'valueBasis' },
-  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: { view: 'stepView' }, stepView: { from: 'vec3' }, wallFixing: {}, finish: {},
+  joint: { position: 'vec3', fasteners: 'fastener', translations: 'translations' },
+  customHardware: { accessories: 'accessory', drawerBox: 'drawerBox', basis: 'valueBasis', translations: 'translations' },
+  edgeBanding: {}, vec3: {}, cutout: {}, machining: {}, load: {}, hardware: {}, fastener: {}, material: {}, accessory: {}, drawerBox: {}, step: { view: 'stepView', translations: 'translations' }, stepView: { from: 'vec3' }, wallFixing: {}, finish: {},
   room: { elements: 'roomElement' },
-  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree', keepFreeZones: 'keepFreeZone' },
+  roomElement: { position: 'roomPosition', width: 'roomValue', height: 'roomValue', depth: 'roomValue', keepFree: 'keepFree', keepFreeZones: 'keepFreeZone', translations: 'translations' },
   roomPosition: { x: 'roomValue', y: 'roomValue', z: 'roomValue' },
   roomValue: { history: 'roomValueRecord' },
   roomValueRecord: {},
   keepFree: { depth: 'roomValue', margin: 'roomValue' },
   keepFreeZone: { depth: 'roomValue', margin: 'roomValue' },
   release: {},
-  keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd' },
+  keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd', translations: 'translations' },
   keyDimensionEnd: {},
   planSets: { revisions: 'planSetRevision' },
   planSetRevision: { changes: 'planSetChange' },
@@ -185,7 +193,9 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
  *  and what they hold is read as that kind — an unknown field in it is listed, and a file for an older format leaves
  *  out what that format does not know of it (utils/loadChanges, utils/fileFormat). */
 export const MAP_KINDS: Partial<Record<FileObjectKind, Record<string, FileObjectKind>>> = {
-  project: { materialStock: 'stockForm' }
+  project: { materialStock: 'stockForm' },
+  // the translations of one language, by the path of their text in the object (decision 0418)
+  translations: { de: 'translatedText', en: 'translatedText' }
 }
 
 /**
@@ -222,13 +232,15 @@ export function validateProject(raw: unknown): Project {
   // reads (none, 1, its own) it is not kept: the app writes its own on every save. Of a newer or an unreadable format it
   // is kept as it is, so the project stays read only, also restored from the auto-save (src/shared/projectFile.ts)
   const { formatVersion, ...rest } = raw
-  return {
+  return withTexts(raw, {
     ...(isReadOnlyFormat(formatVersion) ? { formatVersion } : {}),
     ...rest,
     id: str(raw.id, crypto.randomUUID()),
     name: cleanName(raw.name, 'Projekt'),
     displayUnit: raw.displayUnit === 'cm' || raw.displayUnit === 'm' ? raw.displayUnit : 'mm',
     language: raw.language === 'en' ? 'en' : 'de',
+    // the language the texts are written in (decision 0418): one of the two, else not stated (dropped, reported)
+    textLanguage: isLang(raw.textLanguage) ? raw.textLanguage : undefined,
     createdAt: str(raw.createdAt, new Date().toISOString()),
     updatedAt: str(raw.updatedAt, new Date().toISOString()),
     assemblies,
@@ -269,6 +281,57 @@ export function validateProject(raw: unknown): Project {
     findingNotes: cleanFindingNotes(raw.findingNotes),
     // where the order of the assembly steps comes from (decision 0338); missing or neither of the two: nothing is said
     assemblyOrderState: cleanAssemblyOrderState(raw.assemblyOrderState)
+  })
+}
+
+/**
+ * The texts of a loaded project in two languages (decision 0418, utils/texts): every owner's translations as
+ * cleanTranslations reads them, placed last in the owner; and where the file gave no text that reads and loading filled
+ * in its word, in a project that states the language of its texts, that word in both languages (withDefaultText; without
+ * a stated language the German word, as before). An owner without either is handed on as it is, so a file without
+ * translations loads as before, byte for byte. The raw file's owners pair up with the checked ones by place: loading
+ * never reorders them, and drops only what the checks of steps, room elements and key dimensions drop.
+ */
+function withTexts(raw: Record<string, unknown>, project: Project): Project {
+  const lang = project.textLanguage
+  const texts = <T extends TextHolder & object>(kind: TextOwner, owner: T): T => {
+    if (owner.translations === undefined) return owner
+    const { translations: _t, ...rest } = owner as T & Record<string, unknown>
+    const { translations } = cleanTranslations(owner.translations, kind, owner, lang)
+    return (translations ? { ...rest, translations } : rest) as unknown as T
+  }
+  const filled = <T extends TextHolder & object>(kind: DefaultedOwner, owner: T, given: unknown, n = 1): T =>
+    lang && !cleanName(given, '') ? withDefaultText(kind, owner, lang, n) : owner
+  const field = (v: unknown, k: string): unknown => (isRecord(v) ? v[k] : undefined)
+  const rawAssemblies = raw.assemblies as unknown[]
+  const assemblies = project.assemblies.map((a, i) => {
+    const rawBoards = field(rawAssemblies[i], 'boards') as unknown[]
+    const boards = a.boards.map((b, j) => filled('board', texts('board', b), field(rawBoards[j], 'name')))
+    const joints = a.joints.map((j) => texts('joint', j))
+    const own = filled('assembly', texts('assembly', a), field(rawAssemblies[i], 'name'))
+    return own === a && boards.every((b, j) => b === a.boards[j]) && joints.every((j, k) => j === a.joints[k]) ? a : { ...own, boards, joints }
+  })
+  // the entries the checks kept, with their place in the file (a step's word counts from it: "Schritt 3")
+  const kept = (list: unknown, keep: (v: unknown) => boolean): [unknown, number][] =>
+    (Array.isArray(list) ? list.map((v, i): [unknown, number] => [v, i]) : []).filter(([v]) => keep(v))
+  const rawSteps = kept(raw.assemblySteps, isRecord)
+  const rawElements = kept(field(raw.room, 'elements'), isRecord)
+  const rawDimensions = kept(raw.keyDimensions, (v) => validateKeyDimension(v) !== null)
+  const steps = project.assemblySteps?.map((s, i) => filled('step', texts('step', s), field(rawSteps[i]?.[0], 'title'), (rawSteps[i]?.[1] ?? i) + 1))
+  const elements = project.room?.elements.map((e, i) => filled('roomElement', texts('roomElement', e), field(rawElements[i]?.[0], 'name')))
+  const dimensions = project.keyDimensions?.map((k, i) => filled('keyDimension', texts('keyDimension', k), field(rawDimensions[i]?.[0], 'name')))
+  const hardware = project.customHardware?.map((h) => texts('hardware', h))
+  const same = <T>(a: T[] | undefined, b: T[] | undefined): boolean => a === b || (!!a && !!b && a.every((x, i) => x === b[i]))
+  const top = filled('project', texts('project', project), raw.name)
+  if (top === project && same(assemblies, project.assemblies) && same(steps, project.assemblySteps) && same(elements, project.room?.elements)
+    && same(dimensions, project.keyDimensions) && same(hardware, project.customHardware)) return project
+  return {
+    ...top,
+    assemblies,
+    ...(steps ? { assemblySteps: steps } : {}),
+    ...(project.room && elements ? { room: { ...project.room, elements } } : {}),
+    ...(dimensions ? { keyDimensions: dimensions } : {}),
+    ...(hardware ? { customHardware: hardware } : {})
   }
 }
 
