@@ -19,6 +19,6 @@ A structural review on 2026-12-02 found a post's reading depending on how the fr
 
 ## Consequences
 
-- Files are read as they are. **Reads worse:** a post whose own plane did not see a load off its axis now reads it (the square post along z: 2.66 %, where it read 1.34 %; the post turned with its broad face to the rail: 3.97 %, where it read 2.00 %). Nothing reads better. The published example reads as before.
+- Files are read as they are. **Reads worse:** a post whose own plane did not see a load off its axis now reads it (the square post along z: 2.66 %, where it read 1.34 %; the post turned with its broad face to the rail: 3.97 %, where it read 2.00 %). Nothing reads better. In the published example three upright timbers 55 × 35 of the frame read worse, none changes its rating: a wall post of the sink side 22.3 % → 27.7 %, a wall post of the hob side 9.7 % → 12.8 %, a tie block at a sink post 5.1 % → 8.7 %.
 - A post costs two solutions where it cost one: the statics of the published example took about 5 % longer.
 - Not built: bending in both planes at once (a corner post loaded from two sides is read in each plane with all its loads, the worse taken, not with the two bendings added); a load across a panel.
