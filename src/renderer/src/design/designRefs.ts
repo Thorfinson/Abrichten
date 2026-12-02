@@ -1,6 +1,7 @@
 import type { AssemblyStep, Board, BoardCutout, Joint, Project, RoomElement } from '../types/furniture'
 import { boardFace } from '../utils/boardFace'
 import { partLabels, partTitle } from '../utils/partLabel'
+import { withoutTranslations } from '../utils/texts'
 import type { FindingsNow } from '../utils/findingStates'
 import type { FindingKind } from '../utils/findings'
 import type { DesignLink, LinkKind, PartField } from './designModel'
@@ -215,7 +216,8 @@ export function fingerprints(index: ModelIndex, link: Pick<DesignLink, 'kind' | 
     return { self: fingerprint(rest) }
   }
   if (r.element) {
-    const { id: _id, name: _name, note: _note, ...rest } = r.element
+    // its texts in the other language are in no fingerprint (decision 0419)
+    const { id: _id, name: _name, note: _note, ...rest } = withoutTranslations(r.element)
     return { self: fingerprint(rest) }
   }
   if (r.step) {
