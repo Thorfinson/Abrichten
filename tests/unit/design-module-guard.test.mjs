@@ -57,7 +57,10 @@ const MOUNTS = {
   // the Texts panel (decision 0442): every text of the project and of its entries in both languages, an entry's written
   // and confirmed through the module's own write path
   'components/panels/TextsPanel.tsx': 'the entries\' texts beside the project\'s, written and confirmed through the module\'s own write path (designSync writeInWindow)',
-  'components/panels/textsPanelModel.ts': 'the rows of the entries\' texts in both languages (entryTexts entryTextRows) and the word that accepted a translation (designModel textWordOf)'
+  'components/panels/textsPanelModel.ts': 'the rows of the entries\' texts in both languages (entryTexts entryTextRows) and the word that accepted a translation (designModel textWordOf)',
+  // a release keeps the translations apart from its fingerprint, of the entries file too where the window holds one, and
+  // says when they changed (decision 0428): a hash and a count, handed to the store's release as a plain list of owners
+  'components/release/ReleasePanel.tsx': 'the entries file the window holds, handed to the release so it keeps a hash of the entries\' translations and says when they changed'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {
@@ -152,7 +155,9 @@ test('only the mount points import the design module; it imports nothing that im
 })
 
 test('the project file format has no field of the module', async () => {
-  const text = await readFile(join(ROOT, 'types/furniture.ts'), 'utf8')
+  // but what a release keeps of the entries file's translations (decision 0428): a hash and a count, no entry and no text
+  // of the module, so the release can say when they changed since
+  const text = (await readFile(join(ROOT, 'types/furniture.ts'), 'utf8')).replace(/^\s*entries\?: ReleaseTextsHash\r?$/m, '')
   assert.ok(!/entwurf|designEntr|entries\??:/i.test(text))
   assert.ok(!/design\//.test(await readFile(join(ROOT, 'utils/validateProject.ts'), 'utf8')))
 })

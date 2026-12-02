@@ -8,10 +8,11 @@ import { printHtml } from '../../utils/printHtml'
 import { BINDER_SECTIONS, BINDER_SECTION_TITLE, DEFAULT_SECTIONS, binderHtml, type BinderOptions, type BinderSection } from '../../utils/binder'
 import { useReleaseMark } from '../release/ReleaseMark'
 import { rowSettings, useRowFields } from '../../utils/drillingRows'
-import { withPrintedSet } from '../../utils/planSetLog'
+import { changeNames, withPrintedSet, type ChangeNames } from '../../utils/planSetLog'
 import { binderOptions, revisionText } from '../../utils/documentSet'
 import { usePlanSetSections } from '../../utils/planSetSettings'
 import { releaseMarkOf } from '../../utils/releaseText'
+import { printTextsOf } from '../../utils/textMarks'
 import { workshopOf } from '../../utils/workshopSettings'
 import { WorkshopSettingsLine } from './WorkshopSettingsFields'
 import { planAssembly } from '../../utils/assemblySteps'
@@ -55,7 +56,9 @@ export function BinderPanel() {
     ...workshopOf(p),
     rows: rowSettings(rowFields), planSections, revision, ...(notes ? { notes } : {})
   }, bt, lang)
-  const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, bt, lang)
+  // the revision line's parts by their labels and names in the binder's language (decision 0428)
+  const names = (p: Project): ChangeNames => changeNames(p, printTextsOf(p, lang))
+  const pendingLine = (p: Project): string => revisionText(withPrintedSet(p, new Date().toISOString()).revisions.at(-1)!, false, bt, lang, names(p))
   // the release mark on the binder's pages, in its words (the band above it says it in the window's)
   const html = useMemo(
     () => (show ? binderHtml(project, options(project, pendingLine(project)), { t: bt, lang, release: releaseMarkOf(project, bt, lang) }) : ''),
@@ -73,7 +76,7 @@ export function BinderPanel() {
       useProjectStore.getState().recordPlanSet()
       p = useProjectStore.getState().project
       const r = p.planSets?.revisions.at(-1)
-      if (r) revision = revisionText(r, true, bt, lang)
+      if (r) revision = revisionText(r, true, bt, lang, names(p))
     }
     const images = sections.includes('assembly') ? renderAssemblySnapshots(p, planAssembly(p)) : undefined
     // recording the plan set does not void a release (decision 0085): the mark is read from the project as printed

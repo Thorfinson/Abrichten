@@ -5071,6 +5071,25 @@
         "byWordScriptOnly": "Eine Annahme auf das Wort einer Person trägt nur ein Skript ein, im Namen einer Person (agent \"person\"); im Fenster bestätigt eine Person, was sie gelesen hat, und der Assistent nimmt nichts an.",
         "byWordWords": "Das Wort braucht { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt }, keins davon leer (fehlt oder liest sich nicht: {{field}})."
       }
+    },
+    "release": {
+      "line": "Die Freigabe gilt weiter – {{list}}",
+      "changed": "Übersetzungen seit der Freigabe geändert (bei der Freigabe {{then}}, jetzt {{now}})",
+      "changedEntries": "Übersetzungen der Einträge seit der Freigabe geändert (bei der Freigabe {{then}}, jetzt {{now}})",
+      "notRecorded": "Übersetzungen bei der Freigabe nicht festgehalten (jetzt {{count}})",
+      "notRecordedEntries": "Übersetzungen der Einträge bei der Freigabe nicht festgehalten (jetzt {{count}})",
+      "unread_one": "{{count}} Übersetzung von keiner Person gelesen ({{mark}})",
+      "unread_other": "{{count}} Übersetzungen von keiner Person gelesen ({{mark}})",
+      "unreadEntries_one": "{{count}} Übersetzung der Einträge von keiner Person gelesen ({{mark}})",
+      "unreadEntries_other": "{{count}} Übersetzungen der Einträge von keiner Person gelesen ({{mark}})",
+      "head": "Übersetzungen",
+      "holds": "Die Freigabe gilt weiter: Teile und Maße sind, wie sie freigegeben wurden. Neu freigeben nimmt die Übersetzungen von jetzt in die Freigabe auf.",
+      "kept": "Die Freigabe hält die Übersetzungen neben ihrem Fingerabdruck fest: Ändert sich danach eine, gilt sie weiter und sagt es hier und auf jeder Ausgabe.",
+      "before_one": "{{count}} Übersetzung hat ein Skript oder der Assistent eingetragen, und keine Person hat sie gelesen: Sie wird mit {{mark}} gedruckt. Freigeben geht trotzdem.",
+      "before_other": "{{count}} Übersetzungen hat ein Skript oder der Assistent eingetragen, und keine Person hat sie gelesen: Sie werden mit {{mark}} gedruckt. Freigeben geht trotzdem.",
+      "allRead": "Jede Übersetzung hat eine Person gelesen.",
+      "renew": "Mit den Übersetzungen von jetzt neu freigeben …",
+      "renewTitle": "Teile und Maße sind unverändert: Die neue Freigabe hält die Übersetzungen fest, wie sie jetzt sind."
     }
   }
 }

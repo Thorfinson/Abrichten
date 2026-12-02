@@ -122,6 +122,8 @@ export function ManufacturingColumn() {
         <h3 className="section-label text-chrome-hint mb-1">{t('manufacturing.release')}</h3>
         <p className={`font-medium ${rel ? rel.soft : 'text-chrome-text'}`} data-testid="manufacturing-release-title">{mark.title}</p>
         {mark.changes.length > 0 && <p className="mt-1 text-chrome-secondary" data-testid="manufacturing-release-changes">{t('release.changedSince', { list: mark.changes.join('; ') })}</p>}
+        {/* what changed in the translations since a release that holds (decision 0428) */}
+        {(mark.texts?.length ?? 0) > 0 && <p className="mt-1 text-chrome-secondary" data-testid="manufacturing-release-texts">{t('texts.release.line', { list: mark.texts!.join('; ') })}</p>}
         <p className="mt-1 text-meta text-chrome-hint">{t('manufacturing.releaseHere', { key: keyCombo('1', ['cmd']) })}</p>
         <button type="button" onClick={() => ui().setShowReleasePanel(true)} className="mt-1.5 rounded px-2 py-0.5 bg-chrome-surface hover:bg-chrome-hover text-meta" data-testid="manufacturing-open-release">
           {t('manufacturing.openRelease')}
