@@ -1,6 +1,6 @@
 # 0423. An entry's translation is not part of what it says: it moves no door, and the person's wording stays as said
 
-- **Status:** Accepted, 2026-12-02
+- **Status:** Accepted, 2026-12-02. Superseded in part by [0444](0444-a-persons-word-given-outside-the-window-is-entered-by-a-script-as-its-own-state-never-as-a-confirmation.md): what a script or the assistant wrote reads as accepted on a person's word, never as confirmed in the window, once a script enters that person's acceptance in their own words.
 - **Code:** `design/designModel.ts` (`translateEntry`, `confirmTranslation`, `setEntryBase`, `takeTextTable`, `textWriterOf`, `proposesOnly`, `withoutProvenance` with `PROVENANCE_TEXTS`, `addEntry` and `updateEntry`, `DesignContext.writtenIn`), `design/entryTexts.ts` (`entryShown`, `entryPrint`, `quoteIn`, `entryMatches`, `unreadIn`, `entryTextList`), `design/decisionsLog.ts`, `design/designText.ts` (`doorLineText`), `design/designView.ts`, `design/designOutputs.ts`, `components/findings/designFindingList.ts`, `design/EntryText.tsx`, `design/DesignTranslations.tsx`, `design/DesignEntryForm.tsx`, `design/designSync.ts` (`windowContext`), `scripts/edit-design.mjs` (`--texts`, `writtenIn`)
 - **Guard:** `tests/unit/design-translations.test.mjs`, `tests/unit/design-decisions-log.test.mjs`, `tests/unit/design-assistant-door.test.mjs`, `tests/unit/design-headless.test.mjs`, `tests/e2e/334-entries-two-languages.spec.ts`
 
