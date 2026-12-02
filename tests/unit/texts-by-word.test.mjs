@@ -156,6 +156,7 @@ function entries() {
   d = apply(d, 'addEntry', [{ kind: 'decision', statement: 'Rückwand genutet', status: 'decided', provenance: { agent: 'ai' }, links: [{ kind: 'part', id: 'sr' }] }], byScript({ agent: 'ai' }))
   d = apply(d, 'addEntry', [{ kind: 'question', statement: 'Sockel oder Füße?', links: [{ kind: 'part', id: 'fb' }] }], byScript())
   d = apply(d, 'translateEntry', ['E1', 'en', { statement: 'Sides of multiplex', reason: 'Edges visible' }], byScript())
+  d = apply(d, 'translateEntry', ['E2', 'en', { statement: 'Shelf 19 mm' }], byScript())
   return d
 }
 const reportOf = (d) => designReport(d, project)
@@ -174,7 +175,7 @@ test('in the entries file a word stands behind what a script entered and an AI d
   assert.throws(() => model.applyDesignAction(d0, 'acceptByWord', [['E9'], WORD], byScript()), (err) => err.code === 'noEntry')
 
   const out = model.applyDesignAction(d0, 'acceptByWord', ['all', WORD], byScript({ by: 'edit script' }))
-  assert.deepEqual(out.returned, { entries: 4, texts: 2 })
+  assert.deepEqual(out.returned, { entries: 4, texts: 3 })
   const d = out.design
   const [e1, e2, e3, e4] = d.entries
   // the door: the word's, never "confirmed in the window"
@@ -194,9 +195,13 @@ test('in the entries file a word stands behind what a script entered and an AI d
   // in words: who, the day and the words; the log says it once per entry and counts it in its head
   assert.equal(doorText('byWord', e1, de), 'Auf das Wort von the owner am 2026-12-02 angenommen, nicht im Fenster gelesen: „I accept all of it now.“')
   const log = decisionsLogMarkdown(d, { t: en, lang: 'en', unit: 'mm', index: modelIndex(project) }, { provenance: true, name: 'Musterregal' })
-  assert.match(log, /4 entries and 2 translations accepted on the word of the owner on 2026-12-02, not read in the window \(“I accept all of it now\.”\)\./)
+  assert.match(log, /4 entries and 3 translations accepted on the word of the owner on 2026-12-02, not read in the window \(“I accept all of it now\.”\)\./)
   assert.match(log, /- Accepted on the word of the owner on 2026-12-02, not read in the window: “I accept all of it now\.”/)
 
+  // a print counts them once per word, whichever entry holds its own stamp
+  const ptx = printTextsOf(project, 'en')
+  for (const e of d.entries) ptx('entry', e, 'statement')
+  assert.deepEqual(ptx.tally().byWord.map((w) => w.count), [2])
   // a later change by a script ends it: entered by a script again
   const later = apply(d, 'updateEntry', ['E1', { reason: 'Kanten bleiben sichtbar' }], byScript())
   assert.equal(model.entryDoor(later.entries[0]), 'script')
