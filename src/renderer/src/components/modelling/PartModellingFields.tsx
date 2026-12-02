@@ -6,6 +6,7 @@ import { COMPENSATION_KINDS, type Board, type Compensation, type CompensationKin
 import { compensationNoteText, compensationNotes, isCompensationWarning } from '../../utils/compensation'
 import { numberFieldValue } from '../../utils/units'
 import { usePartTitle } from './ToolDialog'
+import { useTexts } from '../../hooks/useTexts'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { activeAssemblies } from '../../utils/activeParts'
 import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/pieces'
@@ -33,6 +34,8 @@ export function PartModellingFields({ assemblyId, board, show }: { assemblyId: s
   const setMaterialReason = useProjectStore((s) => s.setMaterialReason)
   const updateBoard = useProjectStore((s) => s.updateBoard)
   const title = usePartTitle()
+  // a note's and a key dimension's name in the window's language (spec 13)
+  const tx = useTexts()
   const c = board.compensation
   const put = (next: Partial<Compensation>): void => setCompensation(assemblyId, board.id, { ...(c ?? { kind: 'shim', axis: 'y' }), ...next })
   const mm = (text: string): number | undefined => { const n = numberFieldValue(text); return n !== null && n >= 0 ? n : undefined }
@@ -84,7 +87,7 @@ export function PartModellingFields({ assemblyId, board, show }: { assemblyId: s
       </CardField>
       {notes.map((n) => (
         <div key={n.check.dim.id} className={`mt-0.5 text-meta ${isCompensationWarning(n) ? STATE_CLASSES.warning.soft : 'text-white/50'}`} data-testid="comp-note">
-          {compensationNoteText(n, (k, v) => t(k, v ?? {}), lang, title)}
+          {compensationNoteText(n, (k, v) => t(k, v ?? {}), lang, title, tx)}
         </div>
       ))}
       {/* whether the part carries what rests on it, or nothing but itself (Board.carriesNothing, decision 0220) */}

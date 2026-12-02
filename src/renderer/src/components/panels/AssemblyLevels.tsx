@@ -32,6 +32,7 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { WorkshopTips } from './WorkshopTips'
 import { StepName } from './AssemblyWorkspace'
 import { LineBody, StateDot, StateMark, StepLineList, StepLineView, leadClass } from './StepLines'
+import { saidText } from '../../utils/saidText'
 
 /*
  * The three levels of the assembly workspace's step panel (decision 0183): the overview — the plan's summary as chips
@@ -186,7 +187,7 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
                 <button type="button" onClick={() => { setStep(i); setLevel(2) }} data-testid="assembly-overview-step" data-step={i} aria-current={i === index ? 'step' : undefined}
                   className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-left text-meta hover:bg-white/5">
                   <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-meta">{i + 1}</span>
-                  <StepName title={tx.print('step', s.step, 'title')} className="flex-1" />
+                  <StepName title={saidText(tx, 'step', s.step, 'title')} className="flex-1" />
                   {/* every step: its marks, as the step list has them */}
                   {filter === 'all' && m.map((x) => (
                     <StateMark key={x.kind} state={x.severity} mark={x.kind}

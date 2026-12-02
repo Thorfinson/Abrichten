@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { compensationAtStep, compensationNoteText } from '../../utils/compensation'
-import { compensationGroups, partsMark, stepLine, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { boardIn, compensationGroups, partsMark, stepLine, type StepLine, type Translate } from '../../utils/assemblyInstructions'
+import { useTexts } from '../../hooks/useTexts'
 import { StepLineList } from '../panels/StepLines'
 
 /**
@@ -16,12 +17,14 @@ export function CompensationStepSection({ stepId }: { stepId: string }) {
   const lang = i18n.language
   const project = useProjectStore((s) => s.project)
   const tr = t as unknown as Translate
+  // the parts' notes and the key dimensions' names in the window's language (spec 13)
+  const tx = useTexts()
   const { parts, warnings } = compensationAtStep(project, stepId)
   if (parts.length === 0 && warnings.length === 0) return null
   const lines: StepLine[] = [
-    ...compensationGroups(parts.map((p) => ({ id: p.board.id, compensation: p.board.compensation! })), tr, lang)
+    ...compensationGroups(parts.map((p) => ({ id: p.board.id, compensation: p.board.compensation! })), tr, lang, { tx, board: boardIn(project) })
       .map((g) => stepLine('adjust', undefined, t('modelling.comp.atStepCount', { count: g.ids.length }), `${partsMark(g.ids)} – ${g.text}`)),
-    ...warnings.map((n) => stepLine('adjust', 'warning', undefined, compensationNoteText(n, tr, lang, (id) => partsMark([id]))))
+    ...warnings.map((n) => stepLine('adjust', 'warning', undefined, compensationNoteText(n, tr, lang, (id) => partsMark([id]), tx)))
   ]
   return (
     <section className="space-y-1" data-testid="assembly-step-compensation">

@@ -17,6 +17,7 @@ import { CALLOUTS_MAX } from '../../utils/stepCallouts'
 import { FASTENER_TAGS_MAX } from '../../utils/stepFasteners'
 import { Icon } from '../layout/Icon'
 import { useTexts } from '../../hooks/useTexts'
+import { saidText } from '../../utils/saidText'
 
 /*
  * The frame of the assembly workspace around the step panel (AssemblyModePanel):
@@ -142,7 +143,7 @@ export function AssemblyBand() {
     >
       <strong className="font-semibold">{t('montage.title')}</strong>
       {total > 0
-        ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={tx.print('step', plan.steps[index].step, 'title')} /></span>
+        ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={saidText(tx, 'step', plan.steps[index].step, 'title')} /></span>
         : <span className="truncate">{t('montage.noSteps')}</span>}
       {total > 0 && suggested && <span className="shrink-0" title={t('montage.order.suggested')} data-testid="assembly-band-order">· {t('montage.order.suggestedShort')}</span>}
       {/* what the step view draws beside the step: switches of the view, remembered, none of them changes the plan */}
@@ -271,7 +272,7 @@ export function AssemblyStepList() {
   // the titles in the window's language, as running text says them (spec 13: with its tag where one stands in the other
   // language); the runs of the titles as they are now: renaming a step regroups the list
   const tx = useTexts()
-  const titles = useMemo(() => plan.steps.map((s) => tx.print('step', s.step, 'title')), [plan, tx])
+  const titles = useMemo(() => plan.steps.map((s) => saidText(tx, 'step', s.step, 'title')), [plan, tx])
   const runs = useMemo(() => stepRuns(titles), [titles])
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
@@ -521,7 +522,7 @@ export function AssemblyTimeline() {
           const fill = state ? `${STATE_CLASSES[state].dot} text-chrome-deep`
             : current ? 'bg-chrome-text text-chrome-deep'
               : i < index ? 'bg-chrome-hover text-chrome-text' : 'bg-chrome-surface text-chrome-secondary'
-          const label = `${t('montage.step', { n: i + 1 })}: ${tx.print('step', s.step, 'title')}${attention ? ` – ${attention}` : ''}`
+          const label = `${t('montage.step', { n: i + 1 })}: ${saidText(tx, 'step', s.step, 'title')}${attention ? ` – ${attention}` : ''}`
           return (
             <li key={s.step.id} className="shrink-0 flex">
               <button

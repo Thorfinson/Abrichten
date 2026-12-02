@@ -3,15 +3,9 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { useTexts } from '../../hooks/useTexts'
 import type { Board, CustomHardwareItem } from '../../types/furniture'
-import type { EstimatedKind } from '../../utils/estimatedValues'
+import { ESTIMATED_SOURCE, type EstimatedKind } from '../../utils/estimatedValues'
 import { knownClass } from '../../utils/stateColors'
 import { plainShown } from '../../utils/textMarks'
-
-/** Where each kind of estimated value keeps its basis, and the path of its source among its owner's texts (spec 13) */
-const BASIS = {
-  weight: { kind: 'board', source: 'weightBasis.source' },
-  hardware: { kind: 'hardware', source: 'basis.source' }
-} as const
 
 /**
  * The mark of a value that is estimated (decision 0364): the assistant filled it in from a source and no person has
@@ -25,10 +19,11 @@ export function EstimatedMark(props: ({ kind: 'weight'; owner: Board } | { kind:
   const { t } = useTranslation()
   const tx = useTexts()
   const locked = useDesignLocked()
-  const at = BASIS[kind]
+  // where its source stands among its owner's texts: the one table (utils/estimatedValues ESTIMATED_SOURCE)
+  const at = ESTIMATED_SOURCE[kind]
   const basis = kind === 'weight' ? props.owner.weightBasis : props.owner.basis
   if (basis?.status !== 'estimated') return null
-  const source = plainShown(tx.shown(at.kind, owner, at.source))
+  const source = plainShown(tx.shown(at.owner, owner, at.path))
   return (
     <div className={`text-meta ${knownClass('estimated')}`} data-testid={testId} data-known="estimated">
       <span>{source ? t(`estimated.${kind}`, { source }) : t(`estimated.${kind}NoSource`)}</span>{' '}
