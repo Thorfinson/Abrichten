@@ -1,4 +1,5 @@
-import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project } from '../types/furniture'
+import { BOARD_ROLES, MACHINING_KINDS, type BoardRole, type JointType, type MachiningKind, type Project, type Translations } from '../types/furniture'
+import { checkTranslations, type TextOwner } from '../utils/texts'
 import { DESIGN_FORMAT, DESIGN_VERSION } from '../../../shared/designFile'
 import { attachmentFileName, isAttachmentHash, isAttachmentType } from '../../../shared/bundle'
 import type { FindingsNow } from '../utils/findingStates'
@@ -195,6 +196,9 @@ export interface DesignEntry {
   web?: DesignWebSource
   /** Every status it had, oldest first */
   history?: DesignHistoryRecord[]
+  /** Its texts in the other language (types Translations, decision 0418; utils/texts TEXT_PATHS.entry): not part of what
+   *  it says (entryStanding does not read them); the entries' actions for them are the design module's */
+  translations?: Translations
 }
 
 /** A set of entries released together (spec 09 part 7) */
@@ -203,6 +207,8 @@ export interface DesignBundle {
   title: string
   entries: string[]
   released?: DesignStamp
+  /** Its title in the other language (types Translations, decision 0418) */
+  translations?: Translations
 }
 
 export interface DesignFile {
@@ -290,6 +296,14 @@ class Checker {
     this.word(v, 'via', VIAS, where)
     if (door) this.text(v, 'seen', where)
   }
+  /** The translations of an entry's or a bundle's texts (decision 0418, utils/texts checkTranslations): a record that does
+   *  not read is a problem; a language or a path this build does not know, or whose text is gone, is kept and named */
+  translations(o: Record<string, unknown>, kind: TextOwner, where: string): void {
+    if (o.translations === undefined) return
+    const { bad, unknown } = checkTranslations(o.translations, kind, o)
+    for (const b of bad) this.problem('value', `${where}.translations`, b.field || undefined, b.value)
+    for (const u of unknown) this.unknown.push(`${where}.translations.${u}`)
+  }
 }
 
 function checkCriterion(c: Checker, v: unknown, where: string): void {
@@ -318,7 +332,7 @@ function checkCriterion(c: Checker, v: unknown, where: string): void {
 }
 
 const ENTRY_FIELDS = ['id', 'kind', 'statement', 'reason', 'wording', 'date', 'status', 'known', 'variants', 'provenance', 'links', 'relations',
-  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments', 'web'] as const
+  'check', 'checked', 'toCheck', 'groups', 'history', 'entered', 'confirmedInWindow', 'attachments', 'web', 'translations'] as const
 
 function checkEntry(c: Checker, e: unknown, i: number): string | null {
   if (!isObj(e)) { c.problem('value', `entries[${i}]`, undefined, e); return null }
@@ -406,6 +420,7 @@ function checkEntry(c: Checker, e: unknown, i: number): string | null {
       c.text(h, 'reason', w)
     })
   }
+  c.translations(e, 'entry', where)
   return isText(e.id) && e.id.trim() ? e.id : null
 }
 
@@ -495,11 +510,12 @@ export function readDesign(raw: unknown): DesignReading {
     else raw.bundles.forEach((b, i) => {
       const w = isObj(b) && isText(b.id) && b.id ? `bundle ${b.id}` : `bundles[${i}]`
       if (!isObj(b)) { c.problem('value', w, undefined, b); return }
-      c.fields(b, ['id', 'title', 'entries', 'released'], w)
+      c.fields(b, ['id', 'title', 'entries', 'released', 'translations'], w)
       c.text(b, 'id', w, true)
       c.text(b, 'title', w, true)
       if (!Array.isArray(b.entries) || !b.entries.every(isText)) c.problem('list', w, 'entries')
       if (b.released !== undefined) c.stamp(b.released, `${w}.released`)
+      c.translations(b, 'bundle', w)
     })
   }
   return out(newer)
