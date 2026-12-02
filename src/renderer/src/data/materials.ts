@@ -375,6 +375,32 @@ export const CRACK_FACTOR = 0.67
  */
 const UNGRADED = { shearOfBending: 1 / 6, shearAtMost: 4.0, tensionOfBending: 1 / 60, tensionAtMost: 0.4, compressionOfCompression: 0.11, e05OfMean: 0.67 }
 
+/**
+ * How a material buckles as a column (decision 0400): the 5 % modulus as a share of its mean modulus, the curve's
+ * imperfection factor and the relative slenderness from which it reduces (k_c of EN 1995-1-1 6.3.2, χ of EN 1993-1-1
+ * 6.3.1.2: the same form), and k_m for bending about its other axis (EN 1995-1-1 6.1.6(2)).
+ *  - solid wood: E_0,05 of its class (EN 338), else 0.67 of E_0,mean; β_c 0.2 from λ_rel 0.3 (6.3.2); k_m 0.7;
+ *  - wood-based panels: EN 1995-1-1 has no column rule for them; the curve of solid timber, E_0,05 0.8 of the mean (EN
+ *    12369-2 for plywood, below the 0.85 of EN 12369-1 for OSB, particleboard and fibreboard); k_m 1;
+ *  - metal: the curve c of EN 1993-1-1 (α 0.49, solid sections) taken from λ_rel 0, so it lies below class B of EN 1999-1-1
+ *    for aluminium as well; its modulus is no fractile; k_m 1;
+ *  - stone and glass: no standard gives a column curve for them; the curve d of EN 1993-1-1 (α 0.76) from λ_rel 0, the
+ *    most severe there is; k_m 1.
+ */
+export interface ColumnCurve { e05Share: number; beta: number; lambda0: number; km: number }
+export function columnCurve(m: Material): ColumnCurve {
+  switch (m.category) {
+    case 'solid_wood': {
+      const { strengthClass } = longTermFactors(m)
+      const cls = strengthClass ? strengthClassById(strengthClass) : undefined
+      return { e05Share: cls ? cls.eModul05 / cls.eModul : UNGRADED.e05OfMean, beta: 0.2, lambda0: 0.3, km: 0.7 }
+    }
+    case 'panel': return { e05Share: 0.8, beta: 0.2, lambda0: 0.3, km: 1 }
+    case 'metal': return { e05Share: 1, beta: 0.49, lambda0: 0, km: 1 }
+    default: return { e05Share: 1, beta: 0.76, lambda0: 0, km: 1 }
+  }
+}
+
 /** What the check needs of a solid wood beyond its stated values, under permanent load (× k_mod), N/mm² */
 export interface TimberValues {
   /** Shear along the grain, with the crack factor: k_cr · k_mod · f_v,k */

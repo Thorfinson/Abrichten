@@ -70,6 +70,48 @@ export function rateMember(uMax: number, deflectionPerSpan: number, gammaM: numb
   return 'ok'
 }
 
+/**
+ * A standing part as a column (decision 0400): the axial force N and the bending moment M in its plane that act together in
+ * its unbraced stretch (N, N·mm), its width in that plane La, its thickness t and the thickness it buckles with tb (mm),
+ * the stretch's length (mm); its strengths in compression and bending along its height under permanent load (N/mm²); the
+ * ratio f_c,k / E_0,05 of its characteristic values that turns a slenderness into a relative one; its column curve
+ * (data/materials ColumnCurve).
+ */
+export interface ColumnCheck {
+  N: number; M: number; La: number; t: number; tb: number; length: number
+  fc: number; fm: number; fckOverE05: number
+  beta: number; lambda0: number; km: number
+}
+
+/** The reduction factor k_c (χ) for a relative slenderness, EN 1995-1-1 (6.25)–(6.29), EN 1993-1-1 (6.49): 1 up to λ0 */
+export function columnFactor(lambdaRel: number, beta: number, lambda0: number): number {
+  if (lambdaRel <= lambda0) return 1
+  const k = 0.5 * (1 + beta * (lambdaRel - lambda0) + lambdaRel * lambdaRel)
+  return Math.min(1, 1 / (k + Math.sqrt(k * k - lambdaRel * lambdaRel)))
+}
+
+/**
+ * A column's utilisation by EN 1995-1-1 6.3.2, in the app's convention (strengths × k_mod, no partial factors): the
+ * larger of buckling across its plane, σ_c / (k_c,z f_c) + k_m σ_m / f_m (6.24), and in its plane, σ_c / (k_c,y f_c) +
+ * σ_m / f_m (6.23); where a relative slenderness is no more than λ0 that way does not buckle and its term is (σ_c / f_c)²
+ * (6.19, 6.20). σ_c = N / (La t), σ_m = M / (t La² / 6). `scale` k = t / t′ reads the same column at the thickness t′
+ * (the minimum-thickness advice): the stresses grow with 1/t′, the slenderness across with 1/t′, and the share `selfShare`
+ * of N and M that is the part's own weight grows with t′; `factor` scales the load (the advice's margin).
+ */
+export function columnUtilisation(c: ColumnCheck, scale = 1, selfShare = 0, factor = 1): number {
+  const s = Math.min(1, Math.max(0, selfShare))
+  const grow = factor * (1 - s + s / scale)
+  const t = c.t / scale, tb = c.tb / scale
+  const sc = (c.N * grow) / (c.La * t), sm = (c.M * grow) / ((t * c.La * c.La) / 6)
+  // the slenderness L / i with the radius of gyration √(I / A): across, I = La tb³ / 12 over A = La t (parts screwed beside
+  // each other buckle each about its own middle: tb is the thickness of their summed stiffness, t of their summed area)
+  const rel = (i: number): number => (c.length / i / Math.PI) * Math.sqrt(c.fckOverE05)
+  const press = (lambdaRel: number): number => (lambdaRel <= c.lambda0 ? (sc / c.fc) ** 2 : sc / (columnFactor(lambdaRel, c.beta, c.lambda0) * c.fc))
+  const across = press(rel(Math.sqrt(tb ** 3 / (12 * t)))) + (c.km * sm) / c.fm
+  const inPlane = press(rel(c.La / Math.sqrt(12))) + sm / c.fm
+  return Math.max(across, inPlane)
+}
+
 /** The thickest board the minimum-thickness advice looks at, as a multiple of the current one */
 const MAX_THICKNESS_FACTOR = 20
 
@@ -100,17 +142,17 @@ export function minBeamThickness(h: number, uMax: number, gammaM: number, deflec
 
 /**
  * Minimum thickness of a standing panel, post or rail on edge, as minBeamThickness: stresses in its plane
- * (compression, in-plane bending) scale with 1/t for the load it carries and not at all for its own weight; Euler
- * buckling about the weak axis with 1/t³ for the load and 1/t² for its own weight; the in-plane deflection as the
- * stress.
+ * (compression, in-plane bending) scale with 1/t for the load it carries and not at all for its own weight; buckling by
+ * the column rule itself at each thickness (`column`, columnUtilisation, decision 0400), else as Euler's, with 1/t³ for the
+ * load and 1/t² for its own weight; the in-plane deflection as the stress.
  */
 export function minPanelThickness(
-  t: number, uCompression: number, uBuckling: number, gammaM: number, deflectionMm = 0, allowableMm = 0, selfShare = 0
+  t: number, uCompression: number, uBuckling: number, gammaM: number, deflectionMm = 0, allowableMm = 0, selfShare = 0, column?: ColumnCheck
 ): number | null {
   const s = Math.min(1, Math.max(0, selfShare))
   return thicknessThatPasses(t, (k) =>
     LOAD_FACTOR * uCompression * gammaM * (s + (1 - s) * k) < 1 + 1e-9 &&
-    LOAD_FACTOR * uBuckling * gammaM * (s * k * k + (1 - s) * k ** 3) < 1 + 1e-9 &&
+    (column ? columnUtilisation(column, k, s, LOAD_FACTOR) * gammaM : LOAD_FACTOR * uBuckling * gammaM * (s * k * k + (1 - s) * k ** 3)) < 1 + 1e-9 &&
     (allowableMm <= 0 || LOAD_FACTOR * deflectionMm * (s + (1 - s) * k) <= allowableMm * (1 + 1e-9)))
 }
 

@@ -51,15 +51,16 @@ test('regression: solid wood with one value gives the numbers it gave before the
   // were 14000 and 12000), so the beech shelf sags 17 % more (0.34788353519753085); across the grain and in shear the
   // values of the class, shear with k_cr: the beech shelf across its grain 2.384 (2.4524269104003906), the spruce rail on
   // edge in shear 3.5 % (0.027159685268998146), the oak top across its grain 0.910, a warning (critical, 1.0906364917755127;
-  // f_t,90,k 0.6 of D30 against 30 / 60), its sides 0.2 % (0.0017398268853012805 and 0.001994454301893711)
+  // f_t,90,k 0.6 of D30 against 30 / 60), its sides 0.2 % (0.0017398268853012805 and 0.001994454301893711). Then again with
+  // decision 0400, buckling by the column rule of EN 1995-1-1: the sides 0.32 % (0.2 %), the posts 3.18 % and 1.18 % (3.04 %, 1.0 %)
   const before = {
-    'shelf-width:left': { status: 'ok', uMax: 0.0020297980328528604, deflectionMm: 0, totalLoadN: 136.91510928009023 },
+    'shelf-width:left': { status: 'ok', uMax: 0.0031762761554163057, deflectionMm: 0, totalLoadN: 136.91510928009023 },
     'shelf-width:shelf': { status: 'ok', uMax: 0.0487823523581028, deflectionMm: 0.4058641243978454, totalLoadN: 218.90677536 },
-    'shelf-depth:left': { status: 'ok', uMax: 0.0020366187673062086, deflectionMm: 0, totalLoadN: 136.9151092870704 },
+    'shelf-depth:left': { status: 'ok', uMax: 0.0031762761556145846, deflectionMm: 0, totalLoadN: 136.9151092870704 },
     'shelf-depth:shelf': { status: 'critical', uMax: 2.3843040466308594, deflectionMm: 11.958733784955589, totalLoadN: 218.90677536 },
-    'rail:pL': { status: 'ok', uMax: 0.030412867665290833, deflectionMm: 0, totalLoadN: 156.8407103999936 },
+    'rail:pL': { status: 'ok', uMax: 0.031835634261369705, deflectionMm: 0, totalLoadN: 156.8407103999936 },
     'rail:rail': { status: 'ok', uMax: 0.03546974062919617, deflectionMm: 0.053512992759384, totalLoadN: 304.18848 },
-    'oaktop:p1': { status: 'ok', uMax: 0.010020449757575989, deflectionMm: 0, totalLoadN: 145.7609040001528 },
+    'oaktop:p1': { status: 'ok', uMax: 0.011849858798086643, deflectionMm: 0, totalLoadN: 145.7609040001528 },
     'oaktop:top': { status: 'warning', uMax: 0.9095804691314697, deflectionMm: 0.7056046836212692, totalLoadN: 276.79896 }
   }
   const now = {}
