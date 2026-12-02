@@ -7,7 +7,7 @@ import { useTexts } from '../../hooks/useTexts'
 import { partRefs } from '../../utils/partRef'
 import { isDragActive } from '../../utils/transformLock'
 import { collectDrillings, type DrillingPlan } from '../../utils/drillings'
-import { collectFindings, withDesignFindings, withEntryFindings, type CrossCheckFinding, type Finding, type FindingList, type T } from '../../utils/findings'
+import { collectFindings, withDesignFindings, withEntryFindings, type CrossCheckFinding, type FindingList, type T } from '../../utils/findings'
 import { applyStates, boardsById, type StatedList } from '../../utils/findingStates'
 import { findingWords, withoutNote } from '../../utils/findingsDocument'
 import type { Texts } from '../../utils/texts'
@@ -104,11 +104,12 @@ export function useFindings(): StatedList | null {
  * The window's list said for a print (components/findings/FindingsPanel, spec 13): the same results of the checks the
  * window worked out for `project`, in `lang`'s words, every text a person wrote as `tx` says it — a print's resolver
  * (utils/textMarks printTextsOf): the newer side of an older text with its tag, and counted for the page's head line.
- * The entries' findings are taken as the window's list holds them (`entries`: the design module says them, in the
- * window's language). The same findings, keys and order as the window's list, without where the person stands with
- * them (a print does not carry it). Null while the window has no list of this version of the model.
+ * The entries' findings are taken as the window's list `shown` holds them (the design module says them, in the window's
+ * language); without an entries file they are not there, as in the window. The same findings, keys and order as the
+ * window's list, without where the person stands with them (a print does not carry it). Null while the window has no
+ * list of this version of the model.
  */
-export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts, entries: readonly Finding[]): FindingList | null {
+export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts, shown: FindingList): FindingList | null {
   const last = sharedList
   if (!last || last.project !== project) return null
   const light = last.light
@@ -121,7 +122,8 @@ export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts,
     suggested: last.steps?.suggested,
     design: null
   })
-  return withEntryFindings(list, entries.map(withoutNote))
+  if (shown.absent.includes('design')) return list
+  return withEntryFindings(list, shown.findings.filter((f) => f.kind === 'design').map(withoutNote))
 }
 
 /**

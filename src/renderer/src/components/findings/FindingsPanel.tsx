@@ -126,7 +126,7 @@ export function FindingsPanel() {
     // its tag, "†" where no person read one, counted in the page's head line. Their keys are the window's (no key reads
     // a text), so the filters' findings are picked by key
     const said = printTextsOf(project, lang)
-    const inPrint = findingsIn(project, lang, tr, said, all.filter((f) => f.kind === 'design')) ?? list
+    const inPrint = findingsIn(project, lang, tr, said, list) ?? list
     const keys = new Set(printed.map((f) => f.key))
     printHtml(findingsHtml(project, inPrint, inPrint.findings.filter((f) => keys.has(f.key)), { t: tr, lang, release: releaseMarkOf(project, tr, lang), tx: said }))
   }
