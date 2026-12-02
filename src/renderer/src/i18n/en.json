@@ -2833,6 +2833,7 @@
       "to": { "floor": "on the floor", "wall": "on the wall", "part": "to {{part}}" },
       "by": { "floor": "standing", "rests": "resting", "end": "at its end", "joint": "by a joint", "groove": "in a groove", "pins": "on shelf pins", "runner": "on its runner pair", "wall": "by its wall fixings" },
       "compared": { "pins": "the most loaded pin", "runner": "the pair", "wall": "the fixings together" },
+      "couple": ", held as a couple that presses {{kg}} kg more and pulls {{kg}} kg",
       "status": {
         "proven": "proven: {{what}} {{kg}} kg of {{cap}} kg it holds",
         "exceeded": "exceeded: {{what}} {{kg}} kg, it holds {{cap}} kg",

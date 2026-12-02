@@ -2833,6 +2833,7 @@
       "to": { "floor": "auf dem Boden", "wall": "an der Wand", "part": "an {{part}}" },
       "by": { "floor": "stehend", "rests": "aufliegend", "end": "an der Stirnseite", "joint": "durch eine Verbindung", "groove": "in einer Nut", "pins": "auf Bodenträgern", "runner": "auf dem Auszugspaar", "wall": "durch die Wandbefestigung" },
       "compared": { "pins": "der am stärksten belastete Träger", "runner": "das Paar", "wall": "die Befestigungen zusammen" },
+      "couple": ", gehalten als Kräftepaar, das {{kg}} kg mehr drückt und {{kg}} kg zieht",
       "status": {
         "proven": "nachgewiesen: {{what}} {{kg}} kg von {{cap}} kg, die er hält",
         "exceeded": "überschritten: {{what}} {{kg}} kg, er hält {{cap}} kg",

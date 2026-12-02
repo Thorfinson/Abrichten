@@ -1,6 +1,6 @@
 # 0027. Fastened joints hold as hinges first, and their pull is handed on
 
-- **Status:** Accepted
+- **Status:** Accepted. Superseded in part by [0405](0405-a-part-held-by-a-couple-in-one-joint-is-a-cantilever-and-its-pull-is-shown.md): a part held by a couple in one joint is unsure as a cantilever whatever mode held it, the couple's pull is shown, and a joint says what it carries net.
 - **Code:** `services/static-fe.ts` (`JointMode`), `services/static-sim.ts` (`fromFe`, `BoardStatic.pulls`)
 - **Guard:** `tests/unit/sim-joints.test.mjs`
 
