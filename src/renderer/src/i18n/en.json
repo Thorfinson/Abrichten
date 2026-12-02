@@ -2805,7 +2805,11 @@
       "schiene": "unsure: carries a drawer on its runner pair ({{kg}} kg), whose load capacity is not entered: the runner is not checked",
       "spalt": "unsure: its runner pair is mounted across {{kg}} mm, and the runner gives no range of the gap it bridges: whether it fits is not checked",
       "konsole": "unsure: fixed to the side of {{part}} as a block and carried in shear by that joint, not bent as a cantilever: {{kg}} kg on {{count}} screws ({{each}} kg each), acting {{mm}} mm off the face. The strength of the screws is not checked",
-      "konsolmoment": "unsure: {{part}} is fixed to it as a block; the moment that block's load brings is across this part's plane and not in its calculation"
+      "konsolmoment": "unsure: {{part}} is fixed to it as a block; the moment that block's load brings is across this part's plane and not in its calculation",
+      "verloren": "unsure: its own calculation hands on {{kg}} kg less than it carries; what carries it is rated without that, and the load balance counts it as not reaching the floor",
+      "teilung": "unsure: it does not bend and rests on {{count}} parts, more than statics fixes; its load is shared as on equal springs, {{kg}} kg to {{part}}, which could take up to {{max}} kg",
+      "anteil": "unsure: carries {{kg}} kg of {{part}}, which does not bend and rests on more parts than statics fixes; up to {{max}} kg of it could come here",
+      "druck": "unsure: {{part}} stands on it and presses it across its plane with {{p}} N/mm²; its material gives no compressive strength there, so that bearing is not checked"
 
     },
     "countNotChecked": "{{count}} not checked",
@@ -2847,11 +2851,11 @@
         "noCapacity": "its capacity is not entered"
       }
     },
-    "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support. The numbers of these parts do not hold.",
+    "balanceUnsure": "Unsure: {{lost}} of {{total}} kg do not reach the floor – {{loop}} kg not counted in loops (parts carrying each other), {{stuck}} kg in parts without support or not handed on by a part's calculation. The numbers of these parts do not hold.",
     "balanceOk": "Load balance: all {{total}} kg reach the floor (or a wall fixing).",
     "balanceUnknownWeight": "Unsure: the weight of {{count}} part(s) is unknown (material or density missing) and in no number.",
     "unsureShort": "unsure: {{why}}",
-    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "on a part turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held", "schiene": "runner not checked", "spalt": "runner gap not checked", "konsole": "block on its screws, not checked", "konsolmoment": "carries a block, its moment not computed" },
+    "unsureWhy": { "kreis": "parts carry each other", "wahl": "depends on the order of computation", "folge": "load above unsure", "gewicht": "weight above unknown", "eingespannt": "hangs as a cantilever", "einspannung": "carries a cantilever", "kippen": "tipping not checked", "bett": "elastic bed", "schief": "on a part turned at an angle", "wand": "wall fixing not checked", "zug": "pull not held", "schiene": "runner not checked", "spalt": "runner gap not checked", "konsole": "block on its screws, not checked", "konsolmoment": "carries a block, its moment not computed", "verloren": "load not handed on", "teilung": "share over its supports not fixed", "anteil": "share of a part above not fixed", "druck": "bearing not checked" },
     "moreNotes": "(+{{count}})",
     "labelSelect": "A click selects the part; every note is in the static summary.",
     "unprovenShort": "contact: {{class}}",
@@ -2890,6 +2894,8 @@
       "status": { "ok": "ok", "warning": "warning", "critical": "critical", "unsupported": "unsupported", "notChecked": "not checked" }
     },
     "balanceShort": "Unsure: {{lost}} of {{total}} kg do not reach the floor",
+    "applianceNote": "an appliance placeholder: not rated itself; its supports are asked whether they hold it, and its weight goes on to them by statics",
+    "pressedNote": "{{part}} presses on it across its plane with {{p}} N/mm² (timber across its grain: over its contact and up to 30 mm on each side along the grain), against {{f}} N/mm²: this bearing governs its rating",
     "noBoards": "No boards to analyse.",
     "colPart": "Part",
     "colGroup": "Group",

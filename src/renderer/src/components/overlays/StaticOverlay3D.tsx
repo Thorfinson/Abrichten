@@ -78,7 +78,8 @@ const noRaycast = (): void => {}
 
 const heatAlpha = (v: number): number => MIN_ALPHA + (1 - MIN_ALPHA) * Math.min(1, Math.max(0, v) / SOLID_FROM)
 const fmt = (v: number, lang: string, digits = 1): string => formatPlain(v, lang, { digits })
-const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked'
+// an appliance placeholder is not rated itself (decision 0411): drawn flat and neutral, as when it had no row
+const isRated = (r: BoardStatic): boolean => r.status !== 'unsupported' && r.status !== 'notChecked' && !r.appliance
 const isLying = (r: BoardStatic): boolean => r.field.axes[1] === 'z'
 
 function heatRgba(v: number): Rgba {
@@ -90,7 +91,7 @@ function heatRgba(v: number): Rgba {
 /** Colour of a board's outline and label accent. */
 function accentColor(r: BoardStatic): string {
   if (r.status === 'unsupported') return UNSUPPORTED_COLOR
-  if (r.status === 'notChecked') return NEUTRAL_COLOR
+  if (r.status === 'notChecked' || r.appliance) return NEUTRAL_COLOR
   if (r.status === 'critical') return BREAK_COLOR
   if (r.status === 'warning') return WARNING_COLOR
   return utilisationCss(r.uMax)

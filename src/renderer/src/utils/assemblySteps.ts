@@ -419,11 +419,11 @@ const NOT_RATED = '(not rated)'
  * drops out because a stiffer neighbour takes the load. Every part gets the same stand-in weight, so a part of
  * unknown weight has its supports too. Only who hands load to whom is read from this run, never a number: it rates
  * nothing and says nothing about how much a part carries (that is finishedStatics). It costs no finite-element
- * solution.
+ * solution. The run says so (supportsOnly): elsewhere a part that does not bend shares its load by statics.
  */
 export function supportStatics(project: Project): StaticSimulation {
   const { boards, options } = staticInputs(project)
-  return simulateStatics(boards.map((b) => ({ ...b, materialId: NOT_RATED, weightKg: 1 })), { ...options, payloadKg: 0, contacts: false })
+  return simulateStatics(boards.map((b) => ({ ...b, materialId: NOT_RATED, weightKg: 1 })), { ...options, payloadKg: 0, contacts: false, supportsOnly: true })
 }
 
 /** The support graph of the finished piece; `supports`: its supports, when already read (supportStatics) */

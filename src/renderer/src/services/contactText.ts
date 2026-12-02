@@ -53,7 +53,11 @@ export function unsureText(u: StaticUnsure, t: Translate, titleOf: (id: string) 
   const params = {
     part: u.withId ? titleOf(u.withId) : '', kg: kg(Math.abs(u.kg)), count: u.count ?? 1, u: Math.round((u.uOther ?? 0) * 100),
     // a block on its screws (decision 0313): what each holds, and how far off the face the load acts
-    each: kg(Math.round((Math.abs(u.kg) / (u.count || 1)) * 10) / 10), mm: Math.round(u.leverMm ?? 0)
+    each: kg(Math.round((Math.abs(u.kg) / (u.count || 1)) * 10) / 10), mm: Math.round(u.leverMm ?? 0),
+    // a share statics does not fix (decision 0411): the most that could come there
+    max: kg(u.maxKg ?? 0),
+    // a pressure across a part's plane (decision 0412)
+    p: pressureText(u.pressure ?? 0)
   }
   const key = u.reason === 'kreis' ? (u.role === 'fehlt' ? 'unsureMissing' : 'unsureLoop')
     : u.reason === 'wahl' ? 'unsureChoice' : u.reason === 'folge' ? 'unsureDownstream' : `unsure.${u.reason}`
@@ -119,6 +123,17 @@ export function bearingText(r: Pick<BoardStatic, 'bearing' | 'status'>, t: Trans
   if (!b || r.status === 'notChecked') return null
   const parts = b.on.map(titleOf).join(', ')
   return b.strength ? t('sim.bearingNote', { parts, p: pressureText(b.pressure), f: pressureText(b.strength) }) : t('sim.bearingOpen', { parts, p: pressureText(b.pressure) })
+}
+
+/**
+ * What presses a lying part across its plane where that bearing governs its utilisation (services/static-sim
+ * BoardStatic.pressed, decision 0412), in words: the window, the AI context. Null where it does not, or its strength is not
+ * given (then its unsure note 'druck' says it).
+ */
+export function pressedText(r: Pick<BoardStatic, 'pressed'>, t: Translate, titleOf: (id: string) => string): string | null {
+  const p = r.pressed
+  if (!p || !p.strength) return null
+  return t('sim.pressedNote', { part: titleOf(p.by), p: pressureText(p.pressure), f: pressureText(p.strength) })
 }
 
 /**

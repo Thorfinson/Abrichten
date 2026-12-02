@@ -7,7 +7,7 @@ import { partLabels, partTitle } from '../utils/partLabel'
 import { GRAVITY } from './static-calc'
 import { simulateStatics, type BoardStatic, type StaticSimulation } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
-import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pullText, runnerText, sectionText, bearingText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
+import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
 
@@ -59,6 +59,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
     ...(r.fittingsNotRead ? [fittingsText(r, t, hardwareOf)!] : []),
     ...(r.section ? [sectionText(r, t, nameOf)!] : []),
     ...(bearingText(r, t, nameOf) ? [bearingText(r, t, nameOf)!] : []),
+    ...(pressedText(r, t, nameOf) ? [pressedText(r, t, nameOf)!] : []),
     ...(r.loadPath ? [loadPathText(r, t, nameOf)!] : []),
     ...(unsupportedText(r, t, nameOf) ? [unsupportedText(r, t, nameOf)!] : []),
     ...carriedByLines(r, t, nameOf, kg, true),
@@ -300,8 +301,8 @@ export function staticsInWords(project: Project, language: 'de' | 'en', payloadK
   if (lostKg > 0.5) {
     const totalKg = sim.balance.inN / GRAVITY
     context += isDe
-      ? `\nLastbilanz: ${lostKg.toFixed(1)} von ${totalKg.toFixed(0)} kg kommen nicht am Boden an (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg in Kreisen nicht gezählt, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in Teilen ohne Auflager). Die Statik ist unsicher; „ok“ ist kein Beleg.\n`
-      : `\nLoad balance: ${lostKg.toFixed(1)} of ${totalKg.toFixed(0)} kg do not reach the floor (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg not counted in loops, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in parts without support). The statics are unsure; "ok" is no proof.\n`
+      ? `\nLastbilanz: ${lostKg.toFixed(1)} von ${totalKg.toFixed(0)} kg kommen nicht am Boden an (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg in Kreisen nicht gezählt, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in Teilen ohne Auflager oder von der Rechnung eines Teils nicht weitergegeben). Die Statik ist unsicher; „ok“ ist kein Beleg.\n`
+      : `\nLoad balance: ${lostKg.toFixed(1)} of ${totalKg.toFixed(0)} kg do not reach the floor (${(sim.balance.droppedN / GRAVITY).toFixed(1)} kg not counted in loops, ${(sim.balance.stuckN / GRAVITY).toFixed(1)} kg in parts without support or not handed on by a part's calculation). The statics are unsure; "ok" is no proof.\n`
   }
 
   return context
