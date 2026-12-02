@@ -7,17 +7,18 @@ import { overlapDepth, projectCollisions } from '../utils/collision'
 import { estimatedValues } from '../utils/estimatedValues'
 import type { Finding, FindingKind } from '../utils/findings'
 import { installationChecks } from '../utils/installation'
-import { installationCheckLines } from '../utils/installationText'
+import { installationCheckLines, installationSource } from '../utils/installationText'
 import { keyDimensionChecks, keyDimensionLine } from '../utils/keyDims'
-import { partLabels, partTitle } from '../utils/partLabel'
 import { roomReport } from '../utils/roomChecks'
 import { roomValues } from '../utils/roomModel'
 import { roomFieldWord, roomValueText, type RoomWords } from '../utils/roomText'
+import { saidPair, saidText } from '../utils/saidText'
 import { STABILITY_REQUIRED } from '../utils/stability'
 import { ratedText } from '../utils/staticReason'
 import { TOOL_BUDGET, withinBudget } from './budget'
 import { entriesAnswer, unmetOn } from './entries'
 import { findParts, findingsRead } from './readings'
+import { partTitles, saidRoom, toldTexts } from './toldTexts'
 import type { AssistantToolResult } from './toolTypes'
 import { payloadNow, projectNow, staticsOf, words, type Words } from './window'
 
@@ -127,11 +128,8 @@ const KIND: Readonly<Record<FindingKind, { looks: string; clears: string }>> = {
   }
 }
 
-function titles(project: Project): (id: string) => string {
-  const labels = partLabels(project.assemblies)
-  const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  return (id) => { const b = byId.get(id); return b ? partTitle(labels.get(id), b.name) : id }
-}
+/** A part as the assistant names it: its label and name in the window's language, as it is told them (./toldTexts) */
+const titles = (project: Project, w: Words): ((id: string) => string) => partTitles(project.assemblies, toldTexts(project, w.lang))
 
 /**
  * The estimated values a finding rests on (utils/estimatedValues.ts, decision 0364), each in the words the checks use
@@ -145,16 +143,21 @@ function titles(project: Project): (id: string) => string {
 function estimatedUnder(kind: FindingKind | null, partIds: readonly string[], project: Project, w: Words): string[] {
   const all = estimatedValues(project)
   if (!all.length) return []
-  const title = titles(project)
+  const tx = toldTexts(project, w.lang)
+  const title = partTitles(project.assemblies, tx)
   const boards = project.assemblies.flatMap((a) => a.boards)
   const involved = new Set(partIds)
   const run = kind === 'statics' || kind === 'stability'
+  // a weight's and a hardware item's source is a citation: it stays as it was said (utils/texts, a quote)
   const from = (source: string | undefined): string => (source ? w.t('findings.text.estimatedFrom', { source }) : w.t('findings.text.estimatedNoSource'))
   const out: string[] = []
   for (const v of all) {
     if (v.kind === 'installation') {
       if (!involved.has(v.id) || !(kind === null || kind === 'installation' || kind === 'keyDimension' || kind === 'compensation')) continue
-      out.push(`${title(v.id)}: ${v.source ? w.t('install.estimated', { source: v.source }) : w.t('install.estimatedNoSource')}`)
+      // the requirements' source is a text of the part: in the told language
+      const board = boards.find((b) => b.id === v.id)
+      const source = board ? installationSource(v, { tx, board }) : v.source
+      out.push(`${title(v.id)}: ${source ? w.t('install.estimated', { source }) : w.t('install.estimatedNoSource')}`)
     } else if (v.kind === 'weight') {
       if (!(involved.has(v.id) || (run && v.counts))) continue
       out.push(`${title(v.id)}: ${w.t('findings.text.weightEstimated', { kg: boards.find((b) => b.id === v.id)?.weightKg ?? '?' })} ${from(v.source)}`)
@@ -162,7 +165,7 @@ function estimatedUnder(kind: FindingKind | null, partIds: readonly string[], pr
       const carried = boards.some((b) => involved.has(b.id) && b.hardware?.some((h) => h.hardwareId === v.id))
       if (!(carried || (run && v.counts && v.bridges))) continue
       const item = hardwareById(v.id, project.customHardware)
-      out.push(`${w.t('findings.text.hardwareEstimated', { name: (w.lang === 'de' ? item?.name : item?.nameEn) ?? item?.name ?? v.id })} ${from(v.source)}`)
+      out.push(`${w.t('findings.text.hardwareEstimated', { name: item ? saidPair(tx, item) : v.id })} ${from(v.source)}`)
     }
   }
   if (!out.length) return []
@@ -181,7 +184,7 @@ async function staticsBlock(project: Project, partIds: readonly string[], w: Wor
   } catch (err) {
     return [`the statics: not worked out (${err instanceof Error ? err.message : String(err)}). This is not "holds".`]
   }
-  const title = titles(project)
+  const title = titles(project, w)
   const shown = partIds.slice(0, PARTS_IN_WORDS)
   const rated = shown.flatMap((id) => { const r = sim.results.get(id); const line = r ? ratedText(r, w.t as unknown as Translate, w.lang, title) : null; return line ? [`- ${title(id)}: ${line}`] : [] })
   const text = staticsInWords(project, w.lang, payloadNow(), ui.staticOutsideLoad, { sim, only: new Set(shown) })
@@ -194,7 +197,8 @@ async function staticsBlock(project: Project, partIds: readonly string[], w: Wor
 
 /** The numbers a finding's check used, as far as the checks hand them on, by the finding's kind */
 async function numbers(f: Finding, project: Project, w: Words): Promise<string[]> {
-  const title = titles(project)
+  const tx = toldTexts(project, w.lang)
+  const title = partTitles(project.assemblies, tx)
   const t = w.t
   const out: string[] = []
   if (f.value !== undefined) {
@@ -236,17 +240,22 @@ async function numbers(f: Finding, project: Project, w: Words): Promise<string[]
           out.push(`the room check: ${r.kind === 'intersects' ? 'the part reaches into the element' : 'the part enters the space that must stay free'} · state ${r.state}${r.depth !== undefined ? ` · reaches in ${round(r.depth)} mm` : ''}${r.gap !== undefined ? ` · keeps off ${round(r.gap)} mm` : ''}${r.tol !== undefined ? ` · the element's tolerance there ± ${r.tol} mm` : ''}${r.open?.length ? ` · open values it waits for: ${r.open.join(', ')}` : ''}`)
         }
         if (element) {
-          const rw: RoomWords = { t, unit: project.displayUnit, lang: w.lang, part: title, room }
-          out.push(`the room element ${element.name} [id ${element.id}], each value with how it is known: ${roomValues(element).map(({ field, value }) => `${roomFieldWord(field, t)}: ${roomValueText(value, rw, field)}`).join(' · ')}`)
+          const rw: RoomWords & { tx: typeof tx } = { t, unit: project.displayUnit, lang: w.lang, part: title, room: saidRoom(room, tx), tx }
+          out.push(`the room element ${saidText(tx, 'roomElement', element, 'name')} [id ${element.id}], each value with how it is known: ${roomValues(element).map(({ field, value }) => `${roomFieldWord(field, t)}: ${roomValueText(value, rw, field)}`).join(' · ')}`)
         }
       }
       break
     }
     case 'installation': {
+      const boards = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
       for (const c of installationChecks(project)) {
         if (!f.partIds.includes(c.boardId)) continue
-        out.push(`the installation check of ${title(c.boardId)}${c.source ? ` (source: ${c.source})` : ''}, each line met (ok), not met (out) or not known:`)
-        out.push(...installationCheckLines(c, t, title).map((l) => `- [${l.state}] ${l.text}`))
+        // the requirements' texts in the told language, from the part (utils/installationText)
+        const board = boards.get(c.boardId)
+        const from = board ? { tx, board } : undefined
+        const source = installationSource(c, from)
+        out.push(`the installation check of ${title(c.boardId)}${source ? ` (source: ${source})` : ''}, each line met (ok), not met (out) or not known:`)
+        out.push(...installationCheckLines(c, t, title, from).map((l) => `- [${l.state}] ${l.text}`))
       }
       break
     }
@@ -328,7 +337,7 @@ export async function explainFinding(input: unknown): Promise<AssistantToolResul
   // a part: what the checks say about it, each finding with its key, and its statics in words
   const board = project.assemblies.flatMap((a) => a.boards).find((b) => b.id === partId)
   if (!board) return { ok: false, text: `not in the project: ${partId}` }
-  const title = titles(project)
+  const title = titles(project, w)
   const about = read.list.findings.filter((f) => f.partIds.includes(partId) && f.severity !== 'info')
   const head = [
     `what the checks say about ${title(partId)} [id ${partId}]: ${about.length} ${about.length === 1 ? 'finding' : 'findings'} (for the record ones left out)`,

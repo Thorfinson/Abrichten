@@ -1,19 +1,22 @@
-import type { RoomElement, RoomValue } from '../types/furniture'
+import type { Assembly, Lang, Project, RoomElement, RoomValue, Translations } from '../types/furniture'
 import { isDesignLocked } from '../store/designLock'
 import { randomId } from '../store/idSource'
 import type { ActionCall } from '../store/projectActions'
+import { statedLanguage } from '../store/textActions'
 import { assemblyCounts } from '../utils/activeParts'
 import { impactLines, impactReport } from '../utils/impactReport'
-import { partLabels, partTitle } from '../utils/partLabel'
 import { roomValues } from '../utils/roomModel'
+import { saidText } from '../utils/saidText'
+import { otherLang, textsOf } from '../utils/texts'
 import { pairedByName, variantCopy, withVariantInPlace } from '../utils/variantCopy'
 import { countingIds, withCounting } from '../utils/variants'
 import { TOOL_BUDGET, withinBudget } from './budget'
 import { tryEntries } from './entries'
 import { researchNotes } from './proposalNotes'
-import { checkEffect, effectLines, entryLines, makeDesignProposal } from './propose'
+import { appTextInBoth, checkEffect, effectLines, entryLines, makeDesignProposal, stringsIn, writtenInOf } from './propose'
+import { partTitles, toldTexts } from './toldTexts'
 import type { AssistantToolResult } from './toolTypes'
-import { payloadNow, projectNow, words } from './window'
+import { payloadNow, projectNow, words, type Words } from './window'
 
 /*
  * Build: talk, measurements, options (spec 11 part 7, decision 0366).
@@ -67,22 +70,27 @@ export async function proposeMeasurement(input: unknown): Promise<AssistantToolR
   const wording = text(q.wording)
   if (!wording) return refuse('The person\'s own words are needed ("wording"): a measurement is recorded as the person gave it.')
   const mm = num(q.mm)
-  const source = w.t('measurement.source', { date: today(), wording })
+  // where it is from, in the app's words of a language; the person's wording inside it as said (a quote)
+  const sourceIn = (lng: Lang): string => w.t('measurement.source', { date: today(), wording, lng })
   if (isObj(q.room) && isObj(q.part)) return refuse('A measurement has one place: name "room" or "part", not both.')
 
   if (isObj(q.room)) {
     if (mm === undefined) return refuse('room: "mm" is needed, the measured value in millimetres.')
     const project = projectNow()
+    const tx = toldTexts(project, w.lang)
     const element = project.room?.elements.find((e) => e.id === (q.room as Record<string, unknown>).element_id)
     if (!element) return refuse(`room: no room element ${String((q.room as Record<string, unknown>).element_id)}. The room tool lists the elements with their ids.`)
+    const elementName = saidText(tx, 'roomElement', element, 'name')
     const field = text((q.room as Record<string, unknown>).value)
     const old = roomValues(element).find((v) => v.field === field)?.value
     const at = (q.room as Record<string, unknown>).at
-    const value: RoomValue = { value: mm, status: 'measured', source, ...(at === 'min' || at === 'middle' || at === 'max' ? { at } : old?.at ? { at: old.at } : {}) }
+    // the value's source in the language the element's texts are written in, and in the other beside it (spec 13)
+    const source = appTextInBoth(project, element, { roomElement: element.id }, `${field}.source`, sourceIn, w)
+    const value: RoomValue = { value: mm, status: 'measured', source: source.text, ...(at === 'min' || at === 'middle' || at === 'max' ? { at } : old?.at ? { at: old.at } : {}) }
     const next = (ROOM_VALUE_FIELDS as readonly string[]).includes(field) ? withRoomValue(element, field, value) : null
-    if (!next) return refuse(`room: ${element.name} has no value "${field}". Its values: ${roomValues(element).map((v) => v.field).filter((f) => (ROOM_VALUE_FIELDS as readonly string[]).includes(f)).join(', ')}.`)
-    const title = text(q.title) || w.t('measurement.roomTitle', { element: element.name })
-    return makeDesignProposal({ title, actions: [{ action: 'setRoomElement', args: [next] }] }, { notes: [w.t('measurement.roomNote', { wording })] })
+    if (!next) return refuse(`room: ${elementName} has no value "${field}". Its values: ${roomValues(element).map((v) => v.field).filter((f) => (ROOM_VALUE_FIELDS as readonly string[]).includes(f)).join(', ')}.`)
+    const title = text(q.title) || w.t('measurement.roomTitle', { element: elementName })
+    return makeDesignProposal({ title, actions: [{ action: 'setRoomElement', args: [next] }, ...source.actions] }, { notes: [w.t('measurement.roomNote', { wording })], given: new Set() })
   }
 
   if (isObj(q.part)) {
@@ -93,7 +101,7 @@ export async function proposeMeasurement(input: unknown): Promise<AssistantToolR
     if (!board) return refuse(`part: not a part of the project: ${String(id)}`)
     const size = (q.part as Record<string, unknown>).size
     if (!(PART_SIZES as readonly unknown[]).includes(size)) return refuse('part: "size" is width, height or depth, the name of the size in the model (part_details gives them).')
-    const title = text(q.title) || w.t('measurement.partTitle', { part: partTitle(partLabels(project.assemblies).get(board.id), board.name) })
+    const title = text(q.title) || w.t('measurement.partTitle', { part: partTitles(project.assemblies, toldTexts(project, w.lang))(board.id) })
     return makeDesignProposal({ title, actions: [{ action: 'setMeasured', args: [board.id, { ...(project.measured?.[board.id] ?? {}), [size as string]: mm }] }] },
       { notes: [w.t('measurement.partNote', { wording })] })
   }
@@ -156,38 +164,75 @@ export async function proposeVariant(input: unknown): Promise<AssistantToolResul
   const project = projectNow()
   const original = project.assemblies.find((a) => a.id === q.assembly_id)
   if (!original) return refuse(`Not an assembly of the project: ${String(q.assembly_id)}. project_outline lists the assemblies with their ids.`)
-  if (!assemblyCounts(original)) return refuse(`${original.name} does not count (it is unticked: a variant itself). Copy the assembly that counts, or propose the change on this one with propose_changes.`)
-  if (project.assemblies.some((a) => a.parentId === original.id)) return refuse(`${original.name} has sub-assemblies, which a variant does not copy. Name the sub-assembly that holds the parts to change.`)
-  if (!original.boards.length) return refuse(`${original.name} has no parts.`)
+  // the original as the assistant is told it; the variant's name in the language the proposal writes in (spec 13)
+  const told = saidText(toldTexts(project, w.lang), 'assembly', original, 'name')
+  if (!assemblyCounts(original)) return refuse(`${told} does not count (it is unticked: a variant itself). Copy the assembly that counts, or propose the change on this one with propose_changes.`)
+  if (project.assemblies.some((a) => a.parentId === original.id)) return refuse(`${told} has sub-assemblies, which a variant does not copy. Name the sub-assembly that holds the parts to change.`)
+  if (!original.boards.length) return refuse(`${told} has no parts.`)
   if (!Array.isArray(q.changes) || !q.changes.length) return refuse('The variant needs its changes: a non-empty list of actions, written with the ids of the original.')
-  const name = text(q.name) || w.t('variant.name', { name: original.name })
-  if (project.assemblies.some((a) => a.name === name)) return refuse(`An assembly is called "${name}" already: give the variant a name of its own.`)
+  const writtenIn = writtenInOf(q, w)
+  const named = variantNames(project, original, text(q.name), writtenIn, w)
+  if (project.assemblies.some((a) => textsOf(project, writtenIn)('assembly', a, 'name') === named.name)) return refuse(`An assembly is called "${named.name}" already: give the variant a name of its own.`)
+  const name = named.name
 
   // the copy: every part, cut-out and joint of the assembly under a new id; a joint to a part outside keeps that end
   const mark = `v${randomId().replace(/[^A-Za-z0-9]/g, '').slice(0, 4)}`
-  const { id: variantId, boards, joints, ids } = variantCopy(original, mark, randomId)
+  const copy = variantCopy(original, mark, randomId)
+  const { id: variantId, ids } = copy
+  // the copies' texts are the originals', in the language those are written in, whatever the proposal writes in
+  const boards = copy.boards.map((b) => keptLanguage(b, project, writtenIn)), joints = copy.joints.map((j) => keptLanguage(j, project, writtenIn))
   const changes = (q.changes as unknown[]).map((c) => remapped(c, ids)) as ActionCall[]
   const actions: ActionCall[] = [
     { action: 'addAssemblyWithBoards', id: variantId, args: [name, boards] },
+    // its name in the other language too: the app's word "variant" in both (the owner's word, spec 13)
+    ...(named.other ? [{ action: 'setTexts', args: [{ assembly: variantId }, named.other.lang, { name: named.other.name }] }] : []),
     ...(joints.length ? [{ action: 'addJoints', args: [joints] }] : []),
     ...changes,
     // the copy does not count: exactly the assemblies that counted before still do
     { action: 'setCountingAssemblies', args: [countingIds(project)] }
   ]
   const title = text(q.title) || w.t('variant.title', { name })
-  const out = await makeDesignProposal({ title, actions }, {
+  const out = await makeDesignProposal({ title, actions, written_in: writtenIn }, {
     compared: (after) => withVariantInPlace(after, original.id, variantId, ids),
-    notes: [w.t('variant.note', { variant: name, original: original.name })]
+    notes: [w.t('variant.note', { variant: name, original: told })],
+    // the texts the model gave: its changes and the name it chose
+    given: stringsIn([q.changes, q.name])
   })
   if (!out.ok) return out
   return {
     ...out,
     text: [
-      `variant "${name}" [id ${variantId}]: a copy of ${original.name} [id ${original.id}] that does not count, with the changes made on the copy. The copies' ids are the originals' with "${mark}-" before them.`,
-      `The effect below is the comparison, not what accepting does: what the checks would say if the variant stood in place of ${original.name} — each copy read as the part it copies, so a finding that "would go" is one the original has and the variant has not. Accepting adds the variant and changes nothing that counts; choosing it is the person's (the tick in the list of assemblies).`,
+      `variant "${name}" [id ${variantId}]: a copy of ${told} [id ${original.id}] that does not count, with the changes made on the copy. The copies' ids are the originals' with "${mark}-" before them.`,
+      `The effect below is the comparison, not what accepting does: what the checks would say if the variant stood in place of ${told} — each copy read as the part it copies, so a finding that "would go" is one the original has and the variant has not. Accepting adds the variant and changes nothing that counts; choosing it is the person's (the tick in the list of assemblies).`,
       out.text
     ].join('\n')
   }
+}
+
+/**
+ * A variant's name: the one the model gave, in the language the proposal writes in; else the app's word "variant" with
+ * the original's name, in that language and — where the project states the language of its texts — in the other beside
+ * it (the app's words in both languages, spec 13).
+ */
+function variantNames(project: Project, original: Assembly, given: string, lang: Lang, w: Words): { name: string; other?: { lang: Lang; name: string } } {
+  const nameIn = (l: Lang): string => textsOf(project, l)('assembly', original, 'name')
+  if (given) return { name: given }
+  const name = w.t('variant.name', { name: nameIn(lang), lng: lang })
+  if (!statedLanguage(project)) return { name }
+  const other = otherLang(lang)
+  return { name, other: { lang: other, name: w.t('variant.name', { name: nameIn(other), lng: other }) } }
+}
+
+/**
+ * A copied part or joint keeps the language its texts are written in. The store takes an object made in a run that
+ * writes in another language than the project's texts as written in that language (store/textActions madeIn) — right for
+ * what the run writes, wrong for a copy, whose texts are the original's: so a copy without translations of its own says
+ * its language. Where the project states none, or the run writes in the project's, nothing is added.
+ */
+function keptLanguage<T extends { translations?: Translations }>(o: T, project: Project, writtenIn: Lang): T {
+  const tl = statedLanguage(project)
+  if (!tl || writtenIn === tl || o.translations !== undefined) return o
+  return { ...o, translations: { base: tl } }
 }
 
 /**
@@ -207,7 +252,9 @@ export async function compareOptions(input: unknown): Promise<{ ok: boolean; tex
   if (!b.length) return refuse('Name the assemblies that count in the option to compare ("counting"). project_outline lists the assemblies with their ids; an unticked one is a variant.')
   const unknown = [...a, ...b].filter((id) => !known.has(id))
   if (unknown.length) return refuse(`Not assemblies of the project: ${[...new Set(unknown)].join(', ')}`)
-  const name = (id: string): string => project.assemblies.find((x) => x.id === id)?.name ?? id
+  // an assembly by its name as the assistant is told it (./toldTexts)
+  const tx = toldTexts(project, w.lang)
+  const name = (id: string): string => { const held = project.assemblies.find((x) => x.id === id); return held ? saidText(tx, 'assembly', held, 'name') : id }
   const left = withCounting(project, a)
   // one assembly exchanged for one other: what names a part of the first is read on the part of the same name in the second
   const out = a.filter((id) => !b.includes(id)), come = b.filter((id) => !a.includes(id))

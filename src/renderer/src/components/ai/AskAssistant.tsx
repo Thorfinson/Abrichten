@@ -2,8 +2,9 @@ import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { askAssistant, canAskAssistant } from '../../assistant/ask'
+import { useTexts } from '../../hooks/useTexts'
 import type { Finding } from '../../utils/findings'
-import { partLabels, partTitle } from '../../utils/partLabel'
+import { partRefs } from '../../utils/partRef'
 
 /*
  * "Ask the assistant" (spec 11 part 6, decision 0361): the entry point that needs no typing, at a finding and at a
@@ -28,14 +29,15 @@ export function AskAssistant({ finding, partId, className = '', menuItem = false
   onAsked?: () => void
 }) {
   const { t } = useTranslation()
+  const tx = useTexts()
   const can = useUIStore((s) => canAskAssistant(s.workspace))
   const ask = (): void => {
     if (finding) {
       askAssistant(t('ai.ask.finding', { text: finding.text.replace(/\s+/g, ' ').trim(), key: finding.key }))
     } else if (partId) {
+      // the part as the window names it: label and name in the window's language, with its tag where it has one
       const project = useProjectStore.getState().project
-      const board = project.assemblies.flatMap((a) => a.boards).find((b) => b.id === partId)
-      askAssistant(t('ai.ask.part', { part: board ? partTitle(partLabels(project.assemblies).get(partId), board.name) : partId, id: partId }))
+      askAssistant(t('ai.ask.part', { part: partRefs(project.assemblies, tx).get(partId)?.title ?? partId, id: partId }))
     }
     onAsked?.()
   }

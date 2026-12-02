@@ -8,10 +8,11 @@ import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore, viewHiddenIds } from '../store/useUIStore'
 import type { ViewMode } from '../types/measurement'
 import { assemblyCounts } from '../utils/activeParts'
-import { partLabels, partTitle } from '../utils/partLabel'
 import { realisticShown } from '../utils/viewLook'
 import { pictureSourceFor } from './pictureSource'
 import { shownProposal, useProposals } from './proposals'
+import { partTitles, toldTexts } from './toldTexts'
+import { words } from './window'
 
 /*
  * A picture of the model as it is (spec 11 part 4, decision 0360): the one function that makes one, for the assistant
@@ -198,8 +199,9 @@ export async function modelPicture(request: PictureRequest = {}): Promise<Pictur
   }
   const dataBase64 = out.toDataURL('image/png').replace(/^data:image\/png;base64,/, '')
 
-  const labels = partLabels(project.assemblies)
-  const names = chosen.map((b) => partTitle(labels.get(b.id), b.name))
+  // the parts in the window's language, as the assistant is told them (./toldTexts)
+  const title = partTitles(project.assemblies, toldTexts(project, words().lang))
+  const names = chosen.map((b) => title(b.id))
   const states = shownStates()
   const framing = current ? t('ai.picture.asShown') : chosen.length ? t('ai.picture.parts', { count: chosen.length, parts: names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '') }) : t('ai.picture.whole')
   return {

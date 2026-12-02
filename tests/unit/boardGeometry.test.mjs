@@ -155,6 +155,7 @@ test('cutouts are read in one place (clampCutouts) — every consumer goes throu
     'design/designRefs.ts': 'finds a cutout a design entry points at by its id, and fingerprints a part\'s cutouts; places none',
     'utils/release.ts': 'hashes them as stored for the release fingerprint (decision 0080); places nothing',
     'utils/findings.ts': 'names a finding about a cutout by the cutout\'s id, which stays when another cutout goes (decision 0233); places none',
+    'assistant/readings.ts': 'says a cutout\'s purpose in the room check\'s sentence by the cutout\'s id, as utils/findings does (decision 0440); places none',
     // the modelling tools (decisions 0150, 0151, 0158): they change the stored list, and place through faceCutout / cutoutPlace
     'store/useProjectStore.ts': 'adds a notch to a part, changes one cutout of the list (notchAround, updateCutout)',
     // the door a script and the assistant change the design through (spec 11): the rule came out of scripts/edit-project.mjs
