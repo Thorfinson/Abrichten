@@ -4804,7 +4804,74 @@
     },
     "door": {},
     "panel": {},
-    "entries": {},
+    "entries": {
+      "lang": {
+        "de": "German",
+        "en": "English"
+      },
+      "refused": {
+        "translationsByAction": "\"{{field}}\" is written neither by addEntry nor by updateEntry: translateEntry writes the texts in the other language. A new entry may only say which language it is written in (translations.base).",
+        "noText": "{{id}}: \"{{path}}\" is no text of an entry.",
+        "textNotHeld": "{{id}}: there is no \"{{path}}\" here.",
+        "textLanguageUnstated": "{{id}}: which language the texts are in is not stated – state the language of the project's texts first, or this entry's (setEntryBase).",
+        "ownLanguage": "{{id}}: \"{{path}}\" is in {{lang}} already. What an entry says is changed by updateEntry, not by a translation; a quote stays as it was said.",
+        "noTextToMatch": "{{id}}: \"{{path}}\" is empty – there is nothing that could read the same in both languages.",
+        "confirmTranslationInWindowOnly": "Only a person in the window confirms a translation; a script or the assistant cannot ({{id}}).",
+        "baseTaken": "{{id}}: there are translations in {{lang}} already; which language is its own is not swapped."
+      },
+      "unread": {
+        "script": "translated by a script, not read by a person",
+        "assistant": "translated by the assistant, not read by a person"
+      },
+      "quoteTranslation": "translation",
+      "log": {
+        "language": "The texts are in {{language}}.",
+        "other": "Only in the other language, and so with its tag ([DE], [EN]): {{count}} texts.",
+        "unread": "Translated by a script or the assistant and not read by a person ({{mark}}): {{count}} texts.",
+        "wordingTranslation": "Translation of the wording"
+      },
+      "ai": {
+        "pathTopicOther": "text contains \"{{topic}}\" in the other language"
+      },
+      "field": {
+        "statement": "Statement",
+        "reason": "Reason",
+        "toCheck": "To check",
+        "variantText": "Variant {{n}}",
+        "variantReason": "Reason for variant {{n}}",
+        "historyReason": "Reason for status {{n}}",
+        "wording": "Wording",
+        "source": "Source",
+        "webTitle": "Title of the page",
+        "webPassage": "Passage",
+        "title": "Title"
+      },
+      "panel": {
+        "both": "Both languages",
+        "bothTitle": "Every text of this entry in German and in English: write the one in the other language, and confirm that both say the same",
+        "notTranslated": "not translated",
+        "save": "Save",
+        "confirm": "Read, says the same",
+        "confirmTitle": "You have read the texts in both languages and they say the same: what a script or the assistant translated then counts as read, and what was older as current",
+        "unstated": "Which language the texts here are in is not stated.",
+        "writtenIn": "Written in {{lang}}",
+        "quote": "Quote – stays as it was said; its translation beside it",
+        "translationOfQuote": "Translation of the quote"
+      },
+      "mark": {
+        "notTranslated": "not translated – the text here is in {{lang}}",
+        "older": "older than the text in {{lang}}",
+        "olderWord": "older",
+        "bothChanged": "changed in both languages since they said the same – to check",
+        "checkWord": "to check",
+        "same": "the same in both languages",
+        "translatedOnly": "only in {{lang}}"
+      },
+      "form": {
+        "foreign": "You are writing in {{lang}}: statement, reason and variants are saved as the text in {{lang}}; the one in {{other}} stays as it is. Variants are added or removed in {{other}}.",
+        "otherText": "{{lang}}: {{text}}"
+      }
+    },
     "field": {
       "notTranslated": "{{tag}} · not translated",
       "showOther": "Show the {{tag}} text",

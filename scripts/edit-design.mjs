@@ -8,6 +8,7 @@
  *   node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE REQUEST.json
  *   node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE -          (request on stdin)
  *   node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE
+ *   node scripts/edit-design.mjs --texts de|en [--state missing|older|unread|all] [--lang de|en] PROJECT_FILE
  *
  * The request:
  *   {
@@ -20,6 +21,8 @@
  *     "at": "YYYY-MM-DD",                           // optional, the date stamped; default today
  *     "payloadKg": 20,                              // optional: the payload per shelf the findings are worked out for
  *                                                   // (only read when an entry points at a finding); default 20
+ *     "writtenIn": "de" | "en",                     // optional: the language the texts of the entries it adds are in;
+ *                                                   // where the project states the other, they say so (decision 0423)
  *     "actions": [ { "action": "addEntry", "args": [{ "kind": "decision", "statement": "…", "reason": "<why, about the piece>",
  *                    "wording": "<the person's own words>", "provenance": { "source": "<where it is recorded>" },
  *                    "links": [{ "kind": "part", "id": "<board id>" }] }] } ]
@@ -38,7 +41,13 @@
  * each acceptance holds ("accepted"), is of a finding that changed since ("changed"), is no longer needed ("gone") or
  * cannot be told ("unknown").
  *
- * As a module: import { editDesign, showDesign, DESIGN_ACTIONS } from './scripts/edit-design.mjs'.
+ * The texts in the other language (spec 13, decision 0423) are written by the actions translateEntry, setEntryBase and
+ * takeTextTable; what this script writes reads "translated by a script, not read by a person" until a person confirms it
+ * in the window (confirmTranslation is the window's only). --texts lists, read only, every text of the entries and
+ * bundles to be had in the language named, with the hash a translation made against it names ("of"): a translator
+ * fills the listing in, and it comes back as translateEntry with that "of", so a text changed since lands as older.
+ *
+ * As a module: import { editDesign, showDesign, showTexts, DESIGN_ACTIONS } from './scripts/edit-design.mjs'.
  * Needs Node.js 22.18 or later (it imports the app's TypeScript directly, as the unit tests do).
  */
 import { readFile } from 'node:fs/promises'
@@ -56,6 +65,7 @@ const { designReport } = await app('renderer/src/design/designChecks.ts')
 const { modelIndex } = await app('renderer/src/design/designRefs.ts')
 const { problemText, reasonText, refusalText } = await app('renderer/src/design/designText.ts')
 const { designView, designViewText } = await app('renderer/src/design/designView.ts')
+const { entryTextList, TEXT_LIST_STATES } = await app('renderer/src/design/entryTexts.ts')
 const { designFileContent } = await app('shared/designFile.ts')
 // the list of findings, every check worked out, for the entries that point at a finding (decision 0233)
 const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
@@ -84,7 +94,7 @@ class Refusal extends Error {
 /** The request as the fixed list allows it, or a refusal */
 function checkRequest(request) {
   if (!isObj(request)) throw new Refusal('invalid-request', 'The request is not a JSON object.')
-  const extra = Object.keys(request).filter((k) => !['expectedSha256', 'agent', 'by', 'at', 'payloadKg', 'actions'].includes(k))
+  const extra = Object.keys(request).filter((k) => !['expectedSha256', 'agent', 'by', 'at', 'payloadKg', 'writtenIn', 'actions'].includes(k))
   if (extra.length) throw new Refusal('invalid-request', `Unknown fields in the request: ${extra.join(', ')}.`)
   if (!(request.expectedSha256 === null || (isStr(request.expectedSha256) && /^[0-9a-f]{64}$/.test(request.expectedSha256)))) {
     throw new Refusal('invalid-request', 'The request must name the SHA-256 of the entries file it was written against (expectedSha256, 64 hex digits), or null when there is none yet.')
@@ -93,6 +103,7 @@ function checkRequest(request) {
   if (request.by !== undefined && !(isStr(request.by) && request.by.trim())) throw new Refusal('invalid-request', 'by is a text.')
   if (request.at !== undefined && !(model.isDateText(request.at) && request.at.length === 10)) throw new Refusal('invalid-request', 'at is a date YYYY-MM-DD.')
   if (request.payloadKg !== undefined && !(typeof request.payloadKg === 'number' && Number.isFinite(request.payloadKg) && request.payloadKg >= 0)) throw new Refusal('invalid-request', 'payloadKg is a number of kg, 0 or more.')
+  if (request.writtenIn !== undefined && request.writtenIn !== 'de' && request.writtenIn !== 'en') throw new Refusal('invalid-request', 'writtenIn is "de" or "en": the language the texts of the entries added are in.')
   if (!Array.isArray(request.actions) || request.actions.length === 0) throw new Refusal('invalid-request', 'The request needs a non-empty list of actions.')
   request.actions.forEach((a, i) => {
     if (!isObj(a) || !isStr(a.action)) throw new Refusal('invalid-request', `Action ${i + 1}: { "action": name, "args": [...] } expected.`)
@@ -230,7 +241,7 @@ export async function editDesign(projectFile, request, { dryRun = false, lang = 
     // the door is this script, whoever the request says writes (decision 0194): set here, never taken from the request
     // an entry names only a file that is in attachments/ now, with the bytes its name says (decision 0355)
     const attachments = soundAttachmentNames(await listAttachments(projectPath))
-    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), findings, attachments, via: 'script' }
+    const ctx = { project, at: request.at ?? model.todayText(), agent: request.agent, ...(request.by ? { by: request.by } : {}), ...(request.writtenIn ? { writtenIn: request.writtenIn } : {}), findings, attachments, via: 'script' }
     result.actions = []
     for (const [i, { action, args = [] }] of request.actions.entries()) {
       try {
@@ -307,25 +318,69 @@ export async function showDesign(projectFile, { partIds = [], topic, lang = 'de'
   }
 }
 
+/**
+ * Every text of the entries and bundles to be had in `textsLang`, read only (decision 0423): of each, the text in its own
+ * language with the hash a translation made against it names ("of"), its state, and its translation where there is one;
+ * `state` picks those not translated ("missing"), older than their text ("older"), translated by a script or the
+ * assistant and not read by a person ("unread"), or all. Texts whose language is not stated are counted, not listed.
+ * Reads both files, writes nothing.
+ */
+export async function showTexts(projectFile, { textsLang, state = 'all', lang = 'de' } = {}) {
+  const t = translateFrom(words[lang])
+  const projectPath = resolve(projectFile)
+  const result = { ok: false, file: projectPath, version: packageVersion }
+  try {
+    if (textsLang !== 'de' && textsLang !== 'en') throw new Refusal('invalid-request', '--texts names the language the texts are to be had in: de or en.')
+    if (!TEXT_LIST_STATES.includes(state)) throw new Refusal('invalid-request', `--state is one of ${TEXT_LIST_STATES.join(', ')}.`)
+    const { project } = await loadModel(projectPath, t, lang)
+    const entries = await loadEntries(projectPath)
+    result.entriesFile = entries.path
+    result.sha256 = entries.hash
+    if (entries.reading && !entries.reading.design) {
+      throw new Refusal('needs-repair', t('design.panel.problems', { name: entries.path.split(/[\\/]/).pop() }), entries.reading.problems.map((p) => problemText(p, t)))
+    }
+    const design = entries.reading?.design ?? model.emptyDesign(project.id)
+    const textLanguage = model.textLanguageOf(project)
+    const { texts, unstated } = entryTextList([...design.entries, ...(design.bundles ?? [])], textLanguage, textsLang, state)
+    result.ok = true
+    Object.assign(result, { lang: textsLang, state, textLanguage: textLanguage ?? null, texts, unstated })
+    return result
+  } catch (err) {
+    if (!(err instanceof Refusal)) throw err
+    result.error = { code: err.code, message: err.message, ...(err.details.length ? { details: err.details } : {}) }
+    return result
+  }
+}
+
 // ── Command line ────────────────────────────────────────────────────────────
 const USAGE = [
   'Usage: node scripts/edit-design.mjs [--dry-run] [--lang de|en] PROJECT_FILE REQUEST.json|-',
-  '       node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE'
+  '       node scripts/edit-design.mjs --show [--lang de|en] [--part ID ...] [--topic WORD] PROJECT_FILE',
+  '       node scripts/edit-design.mjs --texts de|en [--state missing|older|unread|all] [--lang de|en] PROJECT_FILE'
 ].join('\n')
 
 async function main(argv) {
-  const flags = { dryRun: false, lang: 'de', show: false, partIds: [], topic: undefined }
+  const flags = { dryRun: false, lang: 'de', show: false, partIds: [], topic: undefined, textsLang: undefined, state: undefined }
   const rest = []
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--dry-run') flags.dryRun = true
     else if (a === '--show') flags.show = true
     else if (a === '--lang' && (argv[i + 1] === 'de' || argv[i + 1] === 'en')) flags.lang = argv[++i]
+    else if (a === '--texts' && (argv[i + 1] === 'de' || argv[i + 1] === 'en')) flags.textsLang = argv[++i]
+    else if (a === '--state' && TEXT_LIST_STATES.includes(argv[i + 1])) flags.state = argv[++i]
     else if (a === '--part' && argv[i + 1]) flags.partIds.push(argv[++i])
     else if (a === '--topic' && argv[i + 1]) flags.topic = argv[++i]
     else if (a.startsWith('--')) return usage(`unknown option ${a}`)
     else rest.push(a)
   }
+  if (flags.textsLang) {
+    if (rest.length !== 1 || flags.dryRun || flags.show || flags.partIds.length || flags.topic) return usage()
+    const result = await showTexts(rest[0], flags)
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n')
+    return result.ok ? 0 : 1
+  }
+  if (flags.state) return usage('--state goes with --texts')
   if (flags.show) {
     if (rest.length !== 1 || flags.dryRun) return usage()
     const result = await showDesign(rest[0], flags)
