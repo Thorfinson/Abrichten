@@ -9,6 +9,7 @@ import { clampCutouts } from '../utils/geometry'
 import { isBuilt, jointGroove } from '../utils/machining'
 import { pieceStability, type OutsideLoad, type StabilityInput, type StabilityResult } from '../utils/stability'
 import { fastenerPath, pathReached, passesThrough } from '../utils/fastenerPath'
+import { fastenerReaches } from '../utils/drillings'
 import { GRAVITY, DEFLECTION_LIMITS, STONE_DEFLECTION_LIMITS, deflectionLimitsOf, isDeflectionLimit, rateMember, minBeamThickness, minPanelThickness, type DeflectionLimits, type StaticStatus } from './static-calc'
 import {
   solveLying, solveStanding, layerField, plateRigidity, plateRigidityEitherWay, restingField, clearContactMemo, SHELF_PIN_INSET_MM,
@@ -437,9 +438,14 @@ export interface StaticContact {
  *  loose      laid in loose on purpose (a shelf, a pane): it presses, it does not hold an end
  *  face       a part nothing holds touches another face to face or at an edge, and no joint is drawn between them (an end
  *             panel hung on a post by a fitting the model does not have as a joint, a cladding with no joint to its posts)
- * A pair with several joints is one contact; the first kind in the order loose, bed, screwless, dado, grooveFault, butt names it.
+ *  tooShort   a joint whose screws or nails are all too short to reach from the part they go in through into the other, as
+ *             the drilling list finds them (decision 0406): it holds nothing
+ *  edgeOnly   a joint between two parts that touch along an edge line or at a corner only: no fastener or glue goes between
+ *             them (decision 0406), it holds nothing
+ * A pair with several joints is one contact; the first kind in the order loose, bed, edgeOnly, tooShort, screwless, dado,
+ * grooveFault, butt names it.
  */
-export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'grooveFault' | 'overlap' | 'bed' | 'loose' | 'face'
+export type UnprovenKind = 'end' | 'butt' | 'screwless' | 'dado' | 'grooveFault' | 'overlap' | 'bed' | 'loose' | 'face' | 'tooShort' | 'edgeOnly'
 
 /**
  * Support not proven: this board's end face touches another board, but
@@ -773,7 +779,7 @@ export interface SimulationOptions {
    * Joints between the boards (Assembly.joints of the visible assemblies): connections; a glued one explains
    * a gap up to the glue bed. A butt or mitre joint counts only with fasteners (fastenedJoint).
    */
-  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter' | 'quantity'>>)[]; position?: Joint['position'] })[]
+  joints?: (Pick<Joint, 'boardA' | 'boardB'> & { type?: JointType; fasteners?: (Pick<Fastener, 'type'> & Partial<Pick<Fastener, 'length' | 'diameter' | 'quantity' | 'fastenFrom'>>)[]; position?: Joint['position']; fastenFrom?: Joint['fastenFrom'] })[]
   /** Project hardware, to recognise custom shelf pins and the gaps hardware bridges */
   customHardware?: CustomHardwareItem[]
   /** The gaps catalogue hardware bridges in this project (Project.hardwareBridges) */
@@ -2580,7 +2586,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   const members = boards.map((b, i) => buildMember(b, i, options))
   const pinsInModel = members.some((m) => m.pins)
   const indexById = new Map(members.map((m) => [m.raw.id, m.index]))
-  const all = throughJoints(sizedJoints(options.joints ?? []), members)
+  const all = throughJoints(madeJoints(sizedJoints(options.joints ?? []), members), members)
   const pairs = pairJoints(all, members)
   const explain = gapExplainer(options, pairs)
   findSupports(members, explain, pairs)
@@ -3226,18 +3232,47 @@ export function fastenedJoint(j: { type?: JointType; fasteners?: unknown[] }): b
 }
 
 /**
- * A fastener that is there (decision 0197): one whose length or diameter is given as 0 or less is none. A screw of no
- * length holds nothing, whatever the file says of it; the file check lets any size through (utils/validateProject
- * validateFastener). A size that is not given at all (the trial joints of withContacts) is not judged.
+ * A fastener that is there (decision 0197): one whose length or diameter is given as 0 or less is none, and so is one
+ * entered with no pieces, a quantity of 0 or less (decision 0406; the drilling list drills none). A screw of no length
+ * holds nothing, whatever the file says of it; the file check lets any size through (utils/validateProject
+ * validateFastener). A size or quantity that is not given at all (the trial joints of withContacts) is not judged.
  */
-export function fastenerHolds(f: { length?: unknown; diameter?: unknown }): boolean {
+export function fastenerHolds(f: { length?: unknown; diameter?: unknown; quantity?: unknown }): boolean {
   const none = (v: unknown): boolean => typeof v === 'number' && !(v > 0)
-  return !none(f.length) && !none(f.diameter)
+  return !none(f.length) && !none(f.diameter) && !none(f.quantity)
 }
 
 /** The joints with only the fasteners that are there (fastenerHolds): what every rule below counts as "has a fastener" */
 function sizedJoints(joints: JointIn[]): JointIn[] {
   return joints.map((j) => (j.fasteners?.some((f) => !fastenerHolds(f)) ? { ...j, fasteners: j.fasteners.filter(fastenerHolds) } : j))
+}
+
+/**
+ * A joint as it can be made (decision 0406). Of two parts that touch, a fastener driven from one into the other that the
+ * drilling list finds too short to reach the second part (utils/drillings fastenerReaches) is none, and the joint says
+ * so (`tooShort`) where none of its fasteners is left. Two parts that touch along an edge line or at a corner only give
+ * no joint at all (`edgeOnly`): no fastener or glue goes between them, as the drilling list says ("the parts do not
+ * touch"). Both hold nothing and are reported (pairJoints, PairJoints.notHolding). Parts apart, or turned at an angle, are
+ * judged elsewhere (throughJoints, the air of applyJoints, realContacts).
+ */
+function madeJoints(joints: JointIn[], members: Member[]): (JointIn & { tooShort?: true; edgeOnly?: true })[] {
+  const byId = new Map(members.map((m) => [m.raw.id, m]))
+  return joints.map((j) => {
+    const a = byId.get(j.boardA), b = byId.get(j.boardB)
+    if (!a || !b || a === b || turnedOffGrid(a.raw) || turnedOffGrid(b.raw) || isAir(separation(a.box, b.box))) return j
+    if (touchArea(a.box, b.box) === 'edge') return { ...j, edgeOnly: true as const }
+    const fasteners = j.fasteners ?? []
+    const kept = fasteners.filter((f) => fastenerReaches(f, j.fastenFrom, a.raw, b.raw) !== false)
+    return kept.length === fasteners.length ? j : { ...j, fasteners: kept, ...(kept.length ? {} : { tooShort: true as const }) }
+  })
+}
+
+/** How two boxes that touch meet: over an area, or along an edge line or at a corner only (they overlap by more than
+ *  rounding along at most one axis); null where they are apart */
+function touchArea(a: StaticBox, b: StaticBox): 'area' | 'edge' | null {
+  if (isAir(separation(a, b))) return null
+  const wide = [[a.x0, a.x1, b.x0, b.x1], [a.y0, a.y1, b.y0, b.y1], [a.z0, a.z1, b.z0, b.z1]].filter(([p0, p1, q0, q1]) => overlap(p0, p1, q0, q1) > MIN_OVERLAP_MM).length
+  return wide >= 2 ? 'area' : 'edge'
 }
 
 const GROOVE_JOINTS: readonly (JointType | undefined)[] = ['dado', 'rabbet']
@@ -3287,7 +3322,7 @@ function throughJoints(joints: JointIn[], members: Member[]): JointIn[] {
     const fasteners = (j.fasteners ?? []).filter(passesThrough)
     if (!a || !c || a === c || !fasteners.length || !isAir(separation(a.box, c.box))) return [j]
     const path = fastenerPath(a.raw, c.raw, boards)
-    if (!path || !pathReached(fasteners, path)) return [j]
+    if (!path || !pathReached(fasteners, path, j.fastenFrom)) return [j]
     return [{ ...j, boardA: a.raw.id, boardB: path.via.id }, { ...j, boardA: path.via.id, boardB: c.raw.id }]
   })
 }
@@ -3325,9 +3360,9 @@ interface PairJoints {
 }
 
 /** The order in which a pair's joints that do not hold name it (PairJoints.notHolding). */
-const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end' | 'overlap'>[] = ['loose', 'bed', 'screwless', 'dado', 'grooveFault', 'butt']
+const NOT_HOLDING_ORDER: readonly Exclude<UnprovenKind, 'end' | 'overlap'>[] = ['loose', 'bed', 'edgeOnly', 'tooShort', 'screwless', 'dado', 'grooveFault', 'butt']
 
-function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoints> {
+function pairJoints(joints: (JointIn & { tooShort?: true; edgeOnly?: true })[], members: Member[]): Map<string, PairJoints> {
   const raw = new Map(members.map((m) => [m.raw.id, m.raw]))
   const out = new Map<string, PairJoints>()
   const sorted = [...joints].sort((p, q) => byKey(p, q, (j) => `${j.type ?? ''}|${j.fasteners?.length ?? 0}`))
@@ -3337,13 +3372,16 @@ function pairJoints(joints: JointIn[], members: Member[]): Map<string, PairJoint
     const key = idPair(j.boardA, j.boardB)
     const [a, b] = j.boardA < j.boardB ? [j.boardA, j.boardB] : [j.boardB, j.boardA]
     const p = out.get(key) ?? { a, b, holds: false, pullsAcross: false, claims: false, glued: false, bed: false, notHolding: null, screwless: false, type: undefined }
-    const holds = jointHolds(j, ba, bb)
+    // a joint that cannot be made holds nothing (madeJoints, decision 0406): parts that touch along an edge line only,
+    // fasteners too short to reach the second part
+    const holds = !j.edgeOnly && jointHolds(j, ba, bb)
     p.pullsAcross ||= holds && !(GROOVE_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0)
-    const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0
+    const screwless = SCREW_JOINTS.includes(j.type) && (j.fasteners?.length ?? 0) === 0 && !j.tooShort
     const groove = GROOVE_JOINTS.includes(j.type) ? jointGrooveDepth(j, ba, bb) : null
     if (typeof groove === 'number') p.grooveMm = Math.max(p.grooveMm ?? 0, groove)
     const kind: Exclude<UnprovenKind, 'end' | 'overlap'> = j.type === 'loose' || j.type === 'bed' ? j.type
-      : screwless ? 'screwless' : groove === 'fault' ? 'grooveFault' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
+      : j.edgeOnly ? 'edgeOnly' : j.tooShort ? 'tooShort'
+        : screwless ? 'screwless' : groove === 'fault' ? 'grooveFault' : GROOVE_JOINTS.includes(j.type) ? 'dado' : 'butt'
     if (holds && !p.holds) p.type = j.type
     if (!holds && !p.holds && (p.notHolding === null || NOT_HOLDING_ORDER.indexOf(kind) < NOT_HOLDING_ORDER.indexOf(p.notHolding))) { p.notHolding = kind; p.type = j.type }
     p.holds ||= holds

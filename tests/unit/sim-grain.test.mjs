@@ -29,7 +29,7 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
   materialId: 'buche', color: '#fff', ...extra
 })
-const screw = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 's', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel' }] })
+const screw = (a, b) => ({ id: `${a}-${b}`, type: 'screw', boardA: a, boardB: b, position: { x: 0, y: 0, z: 0 }, fasteners: [{ id: 's', type: 'wood_screw', diameter: 4, length: 100, quantity: 4, headType: 'countersunk', material: 'steel' }] })
 const near = (a, b, rel = 1e-9, msg = '') => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-12), `${msg} ${a} ≠ ${b}`)
 
 /** A shelf of `shelf` screwed between two beech sides standing upright with their grain, 20 kg on it, and `more` */

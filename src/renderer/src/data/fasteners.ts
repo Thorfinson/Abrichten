@@ -61,11 +61,20 @@ export interface FastenerRule {
 const half = (mm: number): number => Math.round(mm * 2) / 2
 const sized = (f: Fastener): boolean => f.diameter > 0 && f.length > 0
 
+/**
+ * What is left of a fastener of `length` mm for the part after the `firstAlong` mm it goes in through, in the half
+ * millimetres drills come in: 0 or less, it does not reach into that part ('tooShort'). The one rule of the drilling list
+ * and the statics (utils/drillings fastenerReaches, utils/fastenerPath pathReached; decision 0406).
+ */
+export function reachRest(length: number, firstAlong: number): number {
+  return half(length - firstAlong)
+}
+
 /** A screw: a clearance hole through the first part (its diameter), a pilot hole in the second for the rest of its
  *  length (0.6 × its diameter, guide value for chipboard and softwood), and a countersink for a countersunk head. */
 const screw = (pilotOf: (d: number) => number, countersinkOf: (d: number) => number) =>
   (f: Fastener, first: PartAt, second: PartAt): ReturnType<NonNullable<FastenerRule['holes']>> => {
-    const rest = half(f.length - first.along)
+    const rest = reachRest(f.length, first.along)
     const clearance: HoleSpec = { kind: 'clearance', diameter: half(f.diameter), depth: 'through', ...(f.headType === 'countersunk' ? { countersink: half(countersinkOf(f.diameter)) } : {}) }
     if (rest <= 0) return { first: [clearance], second: [], problem: 'tooShort' }
     const pilot: HoleSpec = { kind: 'pilot', diameter: Math.max(1, half(pilotOf(f.diameter))), depth: rest }
