@@ -7,8 +7,7 @@ import { orderList } from './orderList'
 import { dxfDocument } from './dxfDocument'
 import { collectDrillings } from './drillings'
 import { partLabelsIn, partTitle } from './partLabel'
-import { textsOf } from './texts'
-import { plainShown } from './textMarks'
+import { printTextsOf } from './textMarks'
 import { getMaterialById } from '../data/materials'
 import type { Board } from '../types/furniture'
 import { releaseMarkOf } from './releaseText'
@@ -69,11 +68,12 @@ const draft = (p: Project): Project => ({ ...p, release: undefined })
 
 /** The outputs of one version, each keyed by what it lists (a part by its id, a group, a line) */
 function outputsOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossCheckSettings): Record<ImpactOutput, Keyed> {
-  // the project's texts in the report's language, as the outputs say them (spec 13): labels, names, the steps' texts
-  const tx = textsOf(project, lang)
+  // the project's texts in the report's language, as the outputs print them (spec 13, the print rule: an older side
+  // never as current): labels, names, the steps' texts
+  const tx = printTextsOf(project, lang)
   const labels = partLabelsIn(project.assemblies, tx)
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
-  const title = (id: string, b: Board): string => partTitle(labels.get(id), tx.print('board', b, 'name'))
+  const title = (id: string, b: Board): string => partTitle(labels.get(id), tx('board', b, 'name'))
   const o = settings.order
   const list = cutList(project, DEFAULT_CUT_LIST_VIEW, t, lang)
   const cut: Keyed = new Map()
@@ -87,7 +87,7 @@ function outputsOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossChe
   for (const r of list.itemRows) cut.set(`item:${r.id}`, { name: partTitle(r.label, r.name), value: `${r.width} × ${r.height} × ${r.depth}` })
   // a group of the bar plan and of the sheet layout by its material's name in the report's language (two names of
   // their own: its tag where it has none there), never its id
-  const materialOf = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? plainShown(tx.pair(m)) : id }
+  const materialOf = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? tx.printPair(m) : id }
   const bars: Keyed = new Map(barPlan(project, o.bars, t).groups.map((g) => [`${g.fromStock ? 'stock:' : ''}${g.materialId}:${g.width}:${g.thickness}`, {
     name: `${materialOf(g.materialId)} ${g.width} × ${g.thickness} mm`,
     value: `${g.bars.length}|${json(g.bars.map((b) => b.pieces.map((p) => [p.labels, p.length])))}|${json(g.tooLong.map((p) => p.labels))}`
@@ -110,7 +110,7 @@ function outputsOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossChe
     if (part) dxf.set(b.id, { name: title(b.id, b), value: `${part.text}|${hash(part.shape)}` })
   })
   // a step by its title and what it says, in the report's language: what the instruction prints in it
-  const steps: Keyed = new Map((project.assemblySteps ?? []).map((s, i) => [s.id, { name: `${i + 1}. ${tx.print('step', s, 'title')}`, value: `${i}|${json(s.boardIds)}|${tx.print('step', s, 'note')}` }]))
+  const steps: Keyed = new Map((project.assemblySteps ?? []).map((s, i) => [s.id, { name: `${i + 1}. ${tx('step', s, 'title')}`, value: `${i}|${json(s.boardIds)}|${tx('step', s, 'note')}` }]))
   return { cutList: cut, barPlan: bars, nesting, orderList: orders, dxf, drillings, assembly: steps }
 }
 
@@ -129,11 +129,11 @@ function hash(s: string): string {
 
 /** The checks of one version */
 function checksOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossCheckSettings, payloadKg: number): Record<ImpactCheck, { summary: string; items: Keyed }> {
-  // the parts and key dimensions in the report's language (spec 13)
-  const tx = textsOf(project, lang)
+  // the parts and key dimensions in the report's language, by the print rule as the outputs (spec 13)
+  const tx = printTextsOf(project, lang)
   const labels = partLabelsIn(project.assemblies, tx)
   const all = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  const title = (id: string): string => { const b = all.get(id); return b ? partTitle(labels.get(id), tx.print('board', b, 'name')) : id }
+  const title = (id: string): string => { const b = all.get(id); return b ? partTitle(labels.get(id), tx('board', b, 'name')) : id }
   // statics: the window's scope (utils/activeParts staticInputs) and its start payload
   const { boards, options } = staticInputs(project)
   const sim = simulateStatics(boards, { payloadKg, ...options })

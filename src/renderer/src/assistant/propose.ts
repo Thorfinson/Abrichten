@@ -93,7 +93,7 @@ export async function checkEffect(before: Project, after: Project, w: Words): Pr
   const keyDimensions: CheckEffect['keyDimensions'] = []
   for (const id of new Set([...dimsBefore.keys(), ...dimsAfter.keys()])) {
     const b = dimsBefore.get(id), a = dimsAfter.get(id)
-    const lineBefore = b ? keyDimensionLine(b, w.t, w.lang, titleBefore) : null, lineAfter = a ? keyDimensionLine(a, w.t, w.lang, titleAfter) : null
+    const lineBefore = b ? keyDimensionLine(b, w.t, txBefore, titleBefore) : null, lineAfter = a ? keyDimensionLine(a, w.t, txAfter, titleAfter) : null
     if (lineBefore === lineAfter) continue
     keyDimensions.push({ id, name: a ? keyDimName(a, txAfter) : keyDimName(b!, txBefore), before: lineBefore, after: lineAfter, stateBefore: b?.state ?? null, stateAfter: a?.state ?? null })
   }

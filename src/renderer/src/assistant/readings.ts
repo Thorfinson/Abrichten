@@ -267,7 +267,7 @@ export async function partDetails(input: unknown): Promise<Reading> {
       json.length > PART_JSON_BUDGET ? `  fields (cut after ${PART_JSON_BUDGET} of ${json.length} characters): ${json.slice(0, PART_JSON_BUDGET)} …` : `  fields: ${json}`,
       ...(texts.length ? ['  texts in both languages (setTexts with { "board": id } writes one; the language its fields are in first):', ...texts.map((l) => `  ${l}`)] : []),
       ...(joints.length ? [`  joints that count (${joints.length}):`, ...joints.map((j) => `  - ${j.type} [id ${j.id}] with ${title(j.boardA === id ? j.boardB : j.boardA)} [id ${j.boardA === id ? j.boardB : j.boardA}], ${j.fasteners?.length ?? 0} fastener kinds`)] : ['  joints that count: none']),
-      ...(names.length ? ['  key dimensions that name it:', ...names.map((c) => `  - ${keyDimensionLine(c, w.t, w.lang, title)}`)] : [])
+      ...(names.length ? ['  key dimensions that name it:', ...names.map((c) => `  - ${keyDimensionLine(c, w.t, tx, title)}`)] : [])
     ])
   }
   const head = [
@@ -384,7 +384,7 @@ export async function keyDimensions(): Promise<Reading> {
   const checks = keyDimensionChecks(project)
   if (!checks.length) return { ok: true, data: [], text: 'key dimensions: none' }
   const c = keyDimCounts(checks)
-  const line = (k: KeyDimCheck): string => `- ${keyDimensionLine(k, w.t, w.lang, title)} [id ${k.dim.id}]`
+  const line = (k: KeyDimCheck): string => `- ${keyDimensionLine(k, w.t, tx, title)} [id ${k.dim.id}]`
   const head = [`key dimensions: ${checks.length} · ${c.out.length} out of their limits, ${c.unknown.length} not checked, ${c.mark.length} to mark (✓ within its limits, ✗ out, ✎ to mark at the bench, "not checked" is never ok):`]
   return {
     ok: true,
