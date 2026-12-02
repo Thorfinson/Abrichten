@@ -203,7 +203,7 @@ test('the window: a panel of its own in the one frame, with the bars; listed aft
   assert.match(panel, /title=\{t\('cutting\.barPlan'\)\}/)
   assert.match(panel, /<OutputReleaseMark mark=\{release\} \/>/)
   assert.match(panel, /<WorkshopSettingsFields show="bars" \/>/, 'the bars are edited where the plan is read')
-  assert.match(panel, /barPlan\(project, workshopOf\(project\)\.bars, t\)/, 'the plan is the builder\'s, at the project\'s bars')
+  assert.match(panel, /barPlan\(project, workshopOf\(project\)\.bars, ot, printTextsOf\(project, lang\)\)/, 'the plan is the builder\'s, at the project\'s bars, in the outputs\' language (spec 13)')
   assert.match(panel, /barPlanCsv\(project, plan,/)
   assert.match(panel, /barPlanPrintHtml\(project,/)
   assert.match(panel, /data-testid="bar-row" data-part-id=\{barPartIds\(b\)\.join\(' '\) \|\| undefined\}/, 'a bar\'s row names its parts')

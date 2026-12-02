@@ -88,7 +88,10 @@ test('the docked frame has the one hook; a panel only names its rows\' parts', a
   assert.match(hook, /MutationObserver/, 'the marks follow rows a panel renders anew')
   // the four panels with a link: the cut list's rows, the drilling list's parts, the sheet layout's pieces, and the
   // shop drawings' one sheet (a sandboxed page: the part shown is the one chosen)
-  assert.equal(((await read('components/panels/CuttingList.tsx')).match(/data-part-id=\{partIds\(r\)\}/g) ?? []).length, 2, 'sawn rows and item rows')
+  // by their ids, the same in both languages (spec 13: a row's labels follow the outputs' language)
+  const cut = await read('components/panels/CuttingList.tsx')
+  assert.match(cut, /data-part-id=\{r\.ids\.join\(' '\)\} data-testid="cut-row"/, 'sawn rows')
+  assert.match(cut, /data-part-id=\{r\.id\} data-testid="cut-item"/, 'item rows')
   // the drilling list is a tree of parts (decision 0332; it was a table with a group of hole rows per part): a part's
   // row names its part, and the part chosen in the model is unfolded
   const boring = await read('components/panels/BoringPanel.tsx')

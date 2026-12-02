@@ -1,0 +1,29 @@
+{
+  "part": "P3c1",
+  "area": "The workshop lists: the cut list, the bar plan, the sheet layout, the drilling list and its diagrams, the order list, the cost list, their prints, CSV and the cross-checks of the outputs, each said in the output's language and the same list in both",
+  "files": [
+    "utils/cutListDocument.ts",
+    "utils/barPlanDocument.ts",
+    "utils/nesting.ts",
+    "utils/nestingDocument.ts",
+    "utils/drillingBodies.ts",
+    "utils/drillingDiagram.ts",
+    "utils/drillingDocument.ts",
+    "utils/drillingReach.ts",
+    "utils/drillingRows.ts",
+    "utils/drillingText.ts",
+    "utils/drillingTree.ts",
+    "utils/drillings.ts",
+    "utils/orderList.ts",
+    "utils/orderListDocument.ts",
+    "utils/outputCrossCheck.ts",
+    "utils/listRows.ts",
+    "utils/surfaceFinish.ts",
+    "components/panels/CuttingList.tsx",
+    "components/panels/BarPlanPanel.tsx",
+    "components/panels/NestingPanel.tsx",
+    "components/panels/BoringPanel.tsx",
+    "components/panels/OrderListPanel.tsx",
+    "components/panels/CostPanel.tsx"
+  ]
+}

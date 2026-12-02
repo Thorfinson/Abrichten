@@ -4,6 +4,7 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { partRefs, partRefTooltip, shownPartRefs, sortedPartIds, PART_REFS_SHOWN } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
+import type { Lang } from '../../types/furniture'
 import { showFindingPart } from '../findings/findingJump'
 
 /*
@@ -19,13 +20,14 @@ import { showFindingPart } from '../findings/findingJump'
 const CHIP = 'inline-block align-baseline font-mono text-meta leading-4 px-1 rounded whitespace-nowrap bg-white/10 text-chrome-text hover:bg-white/20 outline-none focus-visible:ring-2 focus-visible:ring-action'
 const FOLD = 'inline-block align-baseline font-mono text-meta leading-4 px-1 rounded whitespace-nowrap text-chrome-secondary hover:text-chrome-text hover:bg-white/10 outline-none focus-visible:ring-2 focus-visible:ring-action'
 
-/** One part by its number; `onPick` replaces what a click does (default: select and frame it in the model) */
-export function PartRef({ id, onPick, className = '' }: { id: string; onPick?: (id: string) => void; className?: string }) {
+/** One part by its number; `onPick` replaces what a click does (default: select and frame it in the model). `lang`: in
+ *  an output's language (a list in the outputs' language, spec 13); missing: the window's */
+export function PartRef({ id, onPick, className = '', lang }: { id: string; onPick?: (id: string) => void; className?: string; lang?: Lang }) {
   const { i18n } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const unit = useProjectStore((s) => s.project.displayUnit)
   const selected = useUIStore((s) => s.selectedBoardIds.includes(id))
-  const tx = useTexts()
+  const tx = useTexts(lang)
   const info = partRefs(assemblies, tx).get(id)
   // a part that is no longer in the project: its id, as text (nothing to select)
   if (!info) return <span className="font-mono text-meta text-chrome-muted" data-testid="part-ref-gone">{id}</span>
@@ -42,7 +44,7 @@ export function PartRef({ id, onPick, className = '' }: { id: string; onPick?: (
  * in place. `count`: the words of their number ("98 parts") — the list then starts folded to those words alone, for a
  * long list that is information (the parts not checked at a step), and unfolds to every chip.
  */
-export function PartRefs({ ids, max = PART_REFS_SHOWN, count, onPick }: { ids: readonly string[]; max?: number; count?: string; onPick?: (id: string) => void }) {
+export function PartRefs({ ids, max = PART_REFS_SHOWN, count, onPick, lang }: { ids: readonly string[]; max?: number; count?: string; onPick?: (id: string) => void; lang?: Lang }) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const [open, setOpen] = useState(false)
@@ -57,7 +59,7 @@ export function PartRefs({ ids, max = PART_REFS_SHOWN, count, onPick }: { ids: r
   const { shown, more } = shownPartRefs(sorted, open, max)
   return (
     <span data-testid="part-refs" data-count={sorted.length}>
-      {shown.map((id, i) => <span key={id}>{i > 0 ? ' ' : ''}<PartRef id={id} onPick={onPick} /></span>)}
+      {shown.map((id, i) => <span key={id}>{i > 0 ? ' ' : ''}<PartRef id={id} onPick={onPick} lang={lang} /></span>)}
       {more > 0 && <> <button type="button" className={FOLD} aria-expanded={false} aria-label={t('partRef.more', { count: more })} title={t('partRef.more', { count: more })}
         onClick={() => setOpen(true)} data-testid="part-refs-more">+{more}</button></>}
       {open && (count || sorted.length > max + 1) && <> <button type="button" className={FOLD} aria-expanded={true} aria-label={t('partRef.less')} title={t('partRef.less')}

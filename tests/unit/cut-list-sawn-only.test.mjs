@@ -172,7 +172,7 @@ test('the window: the cut list\'s panel draws the sawn parts and one folded line
   const panel = await read('components/panels/CuttingList.tsx')
   assert.doesNotMatch(panel, /fastenerRows|fastener-row|cutting\.fasteners|joints\.fastener/)
   assert.match(panel, /const \[itemsOpen, setItemsOpen\] = useState\(false\)/, 'folded until the person opens it')
-  assert.match(panel, /<FoldButton open=\{itemsOpen\} onToggle=\{\(\) => setItemsOpen\(!itemsOpen\)\} testId="cut-items-toggle">\{t\('cutting\.itemsCount', \{ count: itemRows\.length \}\)\}<\/FoldButton>/)
+  assert.match(panel, /<FoldButton open=\{itemsOpen\} onToggle=\{\(\) => setItemsOpen\(!itemsOpen\)\} testId="cut-items-toggle">\{ot\('cutting\.itemsCount', \{ count: itemRows\.length \}\)\}<\/FoldButton>/)
   assert.match(panel, /\{itemsOpen && \(/)
   // the line stands under the list's own scroll box, so it is in view however long the list is
   const table = panel.indexOf('data-testid="cut-table"')
