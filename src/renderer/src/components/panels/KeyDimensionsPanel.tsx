@@ -25,6 +25,7 @@ import { chainText, toleranceChains, TOLERANCE_KINDS, type ChainState } from '..
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { CommitInput } from '../ui/CommitInput'
 import { PART_FACES, type Board, type KeyDimension, type PartFace } from '../../types/furniture'
+import { saidText } from '../../utils/saidText'
 
 /** The state of a key dimension, as the 3D label shows it (decision 0181): within its limits the ok grey (no proof,
  *  never green), outside critical, to mark a warning, not known violet */
@@ -194,7 +195,7 @@ export function KeyDimensionsPanel() {
   const stepWords = (id: string | undefined): string => {
     if (!id) return ''
     const i = plan.steps.findIndex((s) => s.step.id === id)
-    return i < 0 ? out.t('keyDims.stepMissing') : out.t('keyDims.checkAt', { n: i + 1, title: out.tx.print('step', plan.steps[i].step, 'title') })
+    return i < 0 ? out.t('keyDims.stepMissing') : out.t('keyDims.checkAt', { n: i + 1, title: saidText(out.tx, 'step', plan.steps[i].step, 'title') })
   }
   // a new key dimension is written in the window's language: it says so where the project's texts are in the other
   const newTexts = (name: string): DimTexts => madeIn<DimTexts>({ name }, isLang(project.textLanguage) ? project.textLanguage : undefined, tx.lang)
@@ -372,7 +373,7 @@ export function KeyDimensionsPanel() {
           <label className="col-span-2"><span className={LABEL_CLASS}>{t('keyDims.step')}</span>
             <select className={FIELD_CLASS} value={draft.checkStepId} onChange={(e) => upd({ checkStepId: e.target.value })}>
               <option value="">{t('keyDims.noStep')}</option>
-              {plan.steps.map((s, i) => <option key={s.step.id} value={s.step.id}>{`${i + 1} · ${tx.print('step', s.step, 'title')}`}</option>)}
+              {plan.steps.map((s, i) => <option key={s.step.id} value={s.step.id}>{`${i + 1} · ${saidText(tx, 'step', s.step, 'title')}`}</option>)}
             </select></label>
           <label className="col-span-2 flex items-center gap-2 self-end text-xs">
             <input type="checkbox" className={CHECK_CLASS} checked={draft.mark} onChange={(e) => upd({ mark: e.target.checked })} />

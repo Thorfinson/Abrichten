@@ -21,6 +21,7 @@ import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlace
 import { lineText, wallFixingLines } from '../../utils/assemblyInstructions'
 import { formatPlain } from '../../utils/units'
 import { uiLang } from '../../utils/localName'
+import { saidText } from '../../utils/saidText'
 
 /**
  * A rating in the palette's colours (utils/stateColors, decision 0181): no support does not hold, so it is critical;
@@ -594,7 +595,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                       <td className={`${td} text-right tabular-nums font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
                         {rated(r) ? `${shownPercent(r.uMax, r.gammaM)} %` : '—'}
                       </td>
-                      <td className={`${td} text-chrome-muted`} title={tx.print('assembly', row.assembly, 'name')}><ShownText kind="assembly" owner={row.assembly} path="name" /></td>
+                      <td className={`${td} text-chrome-muted`} title={saidText(tx, 'assembly', row.assembly, 'name')}><ShownText kind="assembly" owner={row.assembly} path="name" /></td>
                       <td className={`${td} text-right tabular-nums`}>{kgOfN(r.totalLoadN)}</td>
                       <td className={`${td} text-right tabular-nums`} title={span}>{span}</td>
                       <td className={`${td} text-right tabular-nums text-chrome-secondary`}>

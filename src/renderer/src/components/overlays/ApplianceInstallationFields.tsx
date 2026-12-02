@@ -157,7 +157,7 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
           {check.turned && <div className={STATE_CLASSES.unknown.soft}>{t('install.turned')}</div>}
           {check.niche.length > 0 && partFront(seen) !== '+z' && <div className="text-chrome-hint" data-testid="install-axes">{t('install.nicheAxes', { width: axes.width, depth: axes.depth })}</div>}
           {/* one line per niche size, gap, zone and fixing side, in the words the assistant is told too (utils/installationText) */}
-          {installationCheckLines(check, (key, values) => t(key, values ?? {}), name).map((line) => (
+          {installationCheckLines(check, (key, values) => t(key, values ?? {}), name, { tx, board }).map((line) => (
             <div key={line.key} data-state={line.state} className={line.state === 'out' ? STATE_CLASSES.critical.soft : line.state === 'unknown' ? STATE_CLASSES.unknown.soft : 'text-white/60'}>
               {line.text}
             </div>

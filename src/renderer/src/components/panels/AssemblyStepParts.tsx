@@ -11,6 +11,7 @@ import { PartRef } from '../ui/PartRef'
 import { ShownText } from '../ui/ShownText'
 import { BTN, LABEL } from './AssemblyLevels'
 import { StateDot, StateMark } from './StepLines'
+import { saidText } from '../../utils/saidText'
 
 /** The value of "not planned" among the steps a part can be moved to */
 const UNPLANNED = '__unplanned'
@@ -77,7 +78,7 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
   const options = (
     <>
       {plan.steps.map((s, i) => (
-        <option key={s.step.id} value={s.step.id} disabled={i === index} className={OPTION}>{`${i + 1} · ${tx.print('step', s.step, 'title')}`}</option>
+        <option key={s.step.id} value={s.step.id} disabled={i === index} className={OPTION}>{`${i + 1} · ${saidText(tx, 'step', s.step, 'title')}`}</option>
       ))}
       <option value={UNPLANNED} className={OPTION}>{t('montage.unplan')}</option>
     </>

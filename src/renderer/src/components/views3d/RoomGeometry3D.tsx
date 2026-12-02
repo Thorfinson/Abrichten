@@ -15,6 +15,7 @@ import { roomLabelOrder, roomShortName } from '../../utils/roomLabels'
 import { STATE_COLORS } from '../../utils/stateColors'
 import { clampCentre, placeLabels, type Point2D, type Size2D } from '../layout/layoutRules'
 import { CANVAS, HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
+import { saidText } from '../../utils/saidText'
 
 /**
  * The room (spec 07) in every view, drawn so that it never reads as a part: translucent fills with their own edges in
@@ -276,7 +277,7 @@ export function RoomGeometry3D({ only }: { only?: ReadonlySet<string> } = {}) {
     // on the top edge of a wall, the front edge of a floor; a marker above itself
     const at: [number, number, number] = e.kind === 'floor' ? [mid[0], mid[1], b.maxZ] : [mid[0], b.maxY, mid[2]]
     // its name in the window's language, as plain text says it (its tag where it stands in the other, spec 13)
-    const name = tx.print('roomElement', e, 'name')
+    const name = saidText(tx, 'roomElement', e, 'name')
     return [{
       id: e.id, shape: d.shape, name, short: roomShortName(name), at,
       full: t(d.shape === 'surface' ? 'room.view.surfaceOpen' : 'room.view.markerOpen', { name, open }),

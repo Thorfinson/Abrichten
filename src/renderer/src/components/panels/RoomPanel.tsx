@@ -20,6 +20,7 @@ import { wordsAround } from '../ui/WordsAround'
 import { useTexts } from '../../hooks/useTexts'
 import { Icon } from '../layout/Icon'
 import { roomSummary } from '../../utils/roomSummary'
+import { saidText } from '../../utils/saidText'
 
 /**
  * The room list (spec 07): the room as it was measured — every value exactly as the file holds it, with how
@@ -178,7 +179,7 @@ function RoomDialog() {
         return (
           <div key={e.id} className="mb-2 rounded border border-chrome-border px-2 py-1.5 text-xs" data-testid="room-element" data-id={e.id} data-expanded={unfolded}>
             <div className="flex flex-wrap items-center gap-x-2">
-              <button type="button" onClick={() => toggle(e.id)} aria-expanded={unfolded} aria-label={t('room.panel.toggle', { name: tx.print('roomElement', e, 'name') })}
+              <button type="button" onClick={() => toggle(e.id)} aria-expanded={unfolded} aria-label={t('room.panel.toggle', { name: saidText(tx, 'roomElement', e, 'name') })}
                 data-testid="room-element-toggle" className="-ml-1 flex items-center gap-1 rounded px-1 outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-action">
                 <Icon name={unfolded ? 'chevronDown' : 'chevronRight'} className="h-3 w-3 text-chrome-muted" />
                 <ShownText kind="roomElement" owner={e} path="name" className="font-semibold" testId="room-element-name" />
@@ -190,7 +191,7 @@ function RoomDialog() {
               {e.toleranceSides && <span className="text-chrome-muted" data-testid="room-tolerance-sides">{t('room.panel.toleranceSides', {
                 sides: Object.entries(e.toleranceSides).map(([side, v]) => `${side} ± ${formatValue(v ?? 0, unit, i18n.language)}`).join(', ')
               })}</span>}
-              {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((_z, i) => tx.print('roomElement', e, `keepFreeZones[${i}].name`) || t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
+              {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((_z, i) => saidText(tx, 'roomElement', e, `keepFreeZones[${i}].name`) || t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
               {open.length > 0 && (() => {
                 // drawn past the model (a wall, a floor), flat where known (a marker), or not drawn
                 const shape = drawn.get(e.id)

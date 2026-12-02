@@ -18,6 +18,7 @@ import { roomFieldWord, roomValueText } from '../../utils/roomText'
 import { baseOf, isLang, textAt, writeText } from '../../utils/texts'
 import { MAX_MM } from '../../utils/validateProject'
 import { formatNumber, parseInput } from '../../utils/units'
+import { saidText } from '../../utils/saidText'
 
 /**
  * Creating and editing one room element in the window (spec 07): its kind, name, position, size, the side facing
@@ -291,7 +292,7 @@ export function RoomElementEditor({ element, onDone }: { element: RoomElement | 
 
   return (
     <div data-testid="room-edit-form" className="text-xs">
-      <h3 className="mb-2 text-sm font-semibold">{element ? t('room.edit.titleEdit', { name: tx.print('roomElement', element, 'name') }) : t('room.edit.titleNew')}</h3>
+      <h3 className="mb-2 text-sm font-semibold">{element ? t('room.edit.titleEdit', { name: saidText(tx, 'roomElement', element, 'name') }) : t('room.edit.titleNew')}</h3>
       <div className="mb-3 grid grid-cols-[auto_1fr_auto_1fr] items-center gap-x-3 gap-y-2">
         <label htmlFor="room-edit-kind" className="text-chrome-muted">{t('room.edit.kind')}</label>
         <select id="room-edit-kind" data-testid="room-edit-kind" value={kind} disabled={locked} onChange={(e) => setKind(e.target.value as RoomElementKind)} className={FIELD_CLASS}>

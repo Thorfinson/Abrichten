@@ -5,7 +5,8 @@ import { useUIStore } from '../../store/useUIStore'
 import { useModellingStore } from '../../store/useModellingStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
-import { CommitInput } from '../ui/CommitInput'
+import { TextField } from '../ui/TextField'
+import { ShownText } from '../ui/ShownText'
 import { ToolDialog, usePartTitle } from './ToolDialog'
 import { sameMaterialFindings, type SameMaterialFinding } from '../../utils/sameMaterial'
 import { getMaterialById } from '../../data/materials'
@@ -30,6 +31,9 @@ export function SameMaterialDialog() {
   const result = useMemo(() => sameMaterialFindings(project), [project])
   const material = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? localName(m, lang) : id }
   const assemblyOf = (id: string): string | undefined => project.assemblies.find((a) => a.boards.some((b) => b.id === id))?.id
+  // a part's reason is its text (Board.materialReason): shown and typed in the window's language, the other behind its
+  // chip (spec 13)
+  const boardOf = (id: string) => project.assemblies.flatMap((a) => a.boards).find((b) => b.id === id)
   const select = (id: string): void => { const a = assemblyOf(id); if (a) useUIStore.getState().selectBoard(a, id) }
   const open = result.findings.filter((f) => f.state === 'open').length
 
@@ -47,10 +51,14 @@ export function SameMaterialDialog() {
           <li key={d.id} className="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" className="hover:text-action" onClick={() => select(d.id)}>{title(d.id)}</button>
             <span className="text-chrome-muted">{material(d.materialId)} · {d.thickness} mm · {t(`modelling.same.what.${d.what}`)}</span>
-            {locked ? (d.reason && <span className="text-chrome-secondary" title={readOnly}>{t('modelling.same.reason')}: {d.reason}</span>) : (
-              <CommitInput value={d.reason ?? ''} onCommit={(text) => { const a = assemblyOf(d.id); if (a) setMaterialReason(a, [d.id], text) }}
-                placeholder={t('modelling.same.reasonPlaceholder')} aria-label={`${t('modelling.same.reason')}: ${title(d.id)}`} className={`${FIELD_CLASS} w-64`} data-testid="same-reason" />
-            )}
+            {(() => {
+              const b = boardOf(d.id)
+              if (!b) return null
+              return locked ? (d.reason && <span className="text-chrome-secondary" title={readOnly}>{t('modelling.same.reason')}: <ShownText kind="board" owner={b} path="materialReason" /></span>) : (
+                <TextField key={d.id} target={{ board: d.id }} owner={b} path="materialReason" onPlain={(text) => { const a = assemblyOf(d.id); if (a) setMaterialReason(a, [d.id], text) }}
+                  placeholder={t('modelling.same.reasonPlaceholder')} label={`${t('modelling.same.reason')}: ${title(d.id)}`} className={`${FIELD_CLASS} w-64`} testId="same-reason" />
+              )
+            })()}
           </li>
         ))}
       </ul>
