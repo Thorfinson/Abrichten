@@ -16,7 +16,8 @@ const field = (page: Page, kind: string, f: string) => page.getByTestId(`room-ed
 async function setValue(page: Page, f: string, text: string, status: string, source = ''): Promise<void> {
   await field(page, 'number', f).fill(text)
   await field(page, 'status', f).selectOption(status)
-  if (source) await field(page, 'source', f).fill(source)
+  // where a value comes from is a text: a text field (components/ui/TextField, spec 13), its own language's input first
+  if (source) await field(page, 'source', f).getByRole('textbox').first().fill(source)
 }
 
 test('an element is created in the window with every value, its status and source, and a keep-free zone', async ({ page }) => {
@@ -27,7 +28,7 @@ test('an element is created in the window with every value, its status and sourc
   await expect(dialog(page).getByTestId('room-empty')).toBeVisible()
   await dialog(page).getByTestId('room-add').click()
   await page.getByTestId('room-edit-kind').selectOption('socket')
-  await page.getByTestId('room-edit-name').fill('Steckdose Probe')
+  await page.getByTestId('room-edit-name').getByRole('textbox').first().fill('Steckdose Probe')
   await page.getByTestId('room-edit-facing').selectOption('+z')
   await page.getByTestId('room-edit-tolerance').fill('2')
   await setValue(page, 'position.x', '400', 'measured', 'Aufmaß 1')

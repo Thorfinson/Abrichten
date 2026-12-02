@@ -22,6 +22,8 @@ import { drillingNoteText } from '../../utils/drillingText'
 import { wayIn, type PartInsertion } from '../../utils/insertionPaths'
 import { handMoveSvg } from '../../utils/assemblyLinePictures'
 import { PartRef } from '../ui/PartRef'
+import { ShownText } from '../ui/ShownText'
+import { useTexts } from '../../hooks/useTexts'
 import type { ReachProblem } from '../../utils/drillingReach'
 import type { KeyDimCheck } from '../../utils/keyDims'
 import { cuttingDims } from '../../utils/cuttingDims'
@@ -124,6 +126,8 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
   const { t, i18n } = useTranslation()
   const tr = t as unknown as Translate
   const lang = i18n.language as 'de' | 'en'
+  // a step's title in the window's language, as running text says it (spec 13)
+  const tx = useTexts()
   const setStep = useUIStore((s) => s.setAssemblyStep)
   const setLevel = useUIStore((s) => s.setAssemblyLevel)
   const filter = useUIStore((s) => s.assemblyOverview)
@@ -182,7 +186,7 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
                 <button type="button" onClick={() => { setStep(i); setLevel(2) }} data-testid="assembly-overview-step" data-step={i} aria-current={i === index ? 'step' : undefined}
                   className="w-full flex items-center gap-1.5 px-2 py-1 rounded text-left text-meta hover:bg-white/5">
                   <span className="w-5 h-5 shrink-0 rounded-full bg-white/10 grid place-items-center font-mono text-meta">{i + 1}</span>
-                  <StepName title={s.step.title} className="flex-1" />
+                  <StepName title={tx.print('step', s.step, 'title')} className="flex-1" />
                   {/* every step: its marks, as the step list has them */}
                   {filter === 'all' && m.map((x) => (
                     <StateMark key={x.kind} state={x.severity} mark={x.kind}
@@ -249,6 +253,8 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
   const { t, i18n } = useTranslation()
   const tr = t as unknown as Translate
   const lang = i18n.language as 'de' | 'en'
+  // the project's texts in the window's language (spec 13)
+  const tx = useTexts()
   const step = plan.steps[index]
   const [picture, setPicture] = useState<{ key: string; src: string | null } | null>(null)
   const lines = step ? fastenerLines(step.joints) : []
@@ -289,7 +295,7 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
     if (support) checks.push(needSupportLine([board.id], support.until, tr))
     const two = stepChecks(project, plan, index, state ?? undefined)
     if (two.twoPeople?.id === board.id) checks.push(checkLines({ ...two, items: [], weightUnknown: [] }, tr, lang)[0])
-    checks.push(...keyDimensionStepLines(keyChecks.filter((c) => c.dim.a.boardId === board.id || c.dim.b.boardId === board.id), step.step.id, tr, lang))
+    checks.push(...keyDimensionStepLines(keyChecks.filter((c) => c.dim.a.boardId === board.id || c.dim.b.boardId === board.id), step.step.id, tr, tx))
     checks.push(...reachLines(reach.filter((x) => x.throughId === board.id), index, tr))
   } else {
     const jointIds = new Set(joints.map((j) => j.id))
@@ -302,8 +308,8 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
     ? tipsFor({ roles: [board.role], fasteners: fastenersOfPart(step.joints, board) })
     : tipsFor({ fasteners: line!.kind === 'fastener' ? [line!.type] : [], traits: glued ? ['glue'] : [] })
   const dims = board ? (() => { const d = cuttingDims(board); return [d.length, d.width, d.thickness].map((v) => formatNumber(v, project.displayUnit, lang)).join(' × ') })() : ''
-  // part-name-ok: the chip with the part's label stands right before its name
-  const name = board?.name
+  // the chip with the part's label stands right before its name, in the window's language with its marks
+  const name = board ? <ShownText kind="board" owner={board} path="name" /> : null
 
   return (
     <div className="space-y-3" data-testid="assembly-handgrip" data-kind={focus.kind}>
@@ -319,7 +325,7 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
           </div>
         ) : (
           <div className="space-y-1">
-            <p className="text-body text-chrome-text break-words"><span className="font-mono font-bold">{line!.qty} ×</span> {fastenerLabel(line!, tr, lang)}{line!.note ? <span className="text-chrome-muted font-normal">, {line!.note}</span> : null}</p>
+            <p className="text-body text-chrome-text break-words"><span className="font-mono font-bold">{line!.qty} ×</span> {fastenerLabel(line!, tr, lang)}{line!.noteOf ? <span className="text-chrome-muted font-normal">, <ShownText kind="joint" owner={line!.noteOf} path="note" /></span> : null}</p>
             <ul data-testid="assembly-handgrip-joins"><StepLineView line={stepLine(undefined, undefined, t('montage.grip.joins'), partsMark(ids))} /></ul>
           </div>
         )}

@@ -1,6 +1,7 @@
 import type {
-  Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Project
+  Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Lang, Project, TranslatedText, Translations
 } from '../types/furniture'
+import { baseOf, otherLang, shownText, textHash, textState, type Texts } from './texts'
 import { hardwareById } from '../data/hardware'
 import { simulateStatics, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
@@ -112,36 +113,130 @@ export function cleanSteps(steps: AssemblyStep[], boardIds: ReadonlySet<string>)
 
 /**
  * The step `stepId` split in two: `boardIds` (those of them in the step) go into a new step `added` right after it,
- * the rest stays, each in its order. Unchanged (the same array) when none or all of the step's parts would move.
+ * the rest stays, each in its order. Unchanged (the same array) when none or all of the step's parts would move. The
+ * step that stays keeps its title, note and their translations; the new one takes `added`'s title and translations
+ * (splitTitle: in both languages where the step's title is).
  */
-export function splitStep(steps: AssemblyStep[], stepId: string, boardIds: string[], added: { id: string; title: string }): AssemblyStep[] {
+export function splitStep(steps: AssemblyStep[], stepId: string, boardIds: string[], added: { id: string; title: string; translations?: Translations }): AssemblyStep[] {
   const i = steps.findIndex((s) => s.id === stepId)
   if (i < 0) return steps
   const move = new Set(boardIds.filter((id) => steps[i].boardIds.includes(id)))
   if (move.size === 0 || move.size === steps[i].boardIds.length) return steps
   const stay: AssemblyStep = { ...steps[i], boardIds: steps[i].boardIds.filter((id) => !move.has(id)) }
-  const next: AssemblyStep = { id: added.id, title: added.title, boardIds: steps[i].boardIds.filter((id) => move.has(id)) }
+  const next: AssemblyStep = { id: added.id, title: added.title, boardIds: steps[i].boardIds.filter((id) => move.has(id)), ...(added.translations ? { translations: added.translations } : {}) }
   return [...steps.slice(0, i), stay, next, ...steps.slice(i + 1)]
 }
 
+// ── A step's texts through the step tools, in both languages (spec 13, decision 0435) ───────────────────────────
+
+/** Which side of a text a change left older: its field's language, the other one, both, or none */
+type OlderSides = { field: boolean; other: boolean }
+
+/** The record of the other language of a text made from pieces, by which side is older (utils/texts relation): in step;
+ *  the other side older (`of` matches no field); the field older (`ahead`); both (`of` matches none, `ahead`) */
+function madeRecord(field: string, other: string, older: OlderSides, unread: TranslatedText['unread']): TranslatedText {
+  const of = !field ? '' : older.other ? '' : textHash(field)
+  return {
+    ...(other === field && !older.field && !older.other ? { same: true as const } : { text: other }), of,
+    ...(older.field && field ? { ahead: true as const } : {}), ...(unread ? { unread } : {})
+  }
+}
+
+/** Which side of a step's text is older, by its state (utils/texts textState), as languages */
+function olderLangs(s: AssemblyStep, path: 'title' | 'note', textLanguage: Lang): Set<Lang> {
+  const base = baseOf(s, textLanguage) ?? textLanguage
+  const state = textState('step', s, path, textLanguage)
+  if (state === 'translationOlder') return new Set([otherLang(base)])
+  if (state === 'originalOlder') return new Set([base])
+  if (state === 'bothChanged') return new Set([base, otherLang(base)])
+  return new Set()
+}
+
+/** Translations with the record of one text in a language set, or taken away (null); an empty language goes */
+function withTextRecord(t: Translations | undefined, lang: Lang, path: string, record: TranslatedText | null): Translations | undefined {
+  const { [path]: _old, ...rest } = t?.[lang] ?? {}
+  const block = record ? { ...rest, [path]: record } : rest
+  const { [lang]: _lang, ...others } = t ?? {}
+  const out: Translations = Object.keys(block).length ? { ...others, [lang]: block } : others
+  return Object.keys(out).length ? out : undefined
+}
+
 /**
- * The step `stepId` and the one after it as one step: the parts of both in order, the first one's title, both notes.
- * It keeps the first one's id, or the second one's when only that is named elsewhere (`named`: the step ids a key
- * dimension checks at, utils/keyDims), so the dimension stays at the step. Unchanged when there is no next step.
+ * The note of two steps merged (mergeWithNext), in both languages: in each language the notes of both as they stand
+ * there, one after the other. The merged step's fields are the first step's language: its note there is the field, the
+ * other language's is its translation. They say the same where both notes did in both languages; a note that has no
+ * text in a language, or whose text there was the older side, leaves that side of the merged note the older one (a
+ * person sees "older" and looks), and what a script or the assistant wrote and no person read stays so marked. A project
+ * that states no language joins the fields as before.
  */
-export function mergeWithNext(steps: AssemblyStep[], stepId: string, named: ReadonlySet<string> = new Set()): AssemblyStep[] {
+function mergedNote(a: AssemblyStep, b: AssemblyStep, textLanguage: Lang | undefined): { note?: string; translations?: Translations } {
+  const join = (xs: (string | undefined)[]): string => xs.filter((n): n is string => !!n?.trim()).join('\n')
+  const base = baseOf(a, textLanguage)
+  // text-ok: no language is stated: the fields joined as written, as the step tool always did
+  if (!base || !textLanguage) return { note: join([a.note, b.note]) || undefined, translations: a.translations }
+  const other = otherLang(base)
+  // what stands of a step's note in a language where it has a text of its own there
+  const own = (s: AssemblyStep, l: Lang): ReturnType<typeof shownText> | null => {
+    const x = shownText('step', s, 'note', l, textLanguage)
+    return x.own && x.text.trim() ? x : null
+  }
+  const parts = [a, b].filter((s) => own(s, base) || own(s, other))
+  const field = join(parts.map((s) => own(s, base)?.text))
+  const there = join(parts.map((s) => own(s, other)?.text))
+  if (!there) return { ...(field ? { note: field } : {}), translations: withTextRecord(a.translations, other, 'note', null) }
+  const older: OlderSides = {
+    field: parts.some((s) => !own(s, base) || olderLangs(s, 'note', textLanguage).has(base)),
+    other: parts.some((s) => !own(s, other) || olderLangs(s, 'note', textLanguage).has(other))
+  }
+  const unread = parts.map((s) => own(s, other)?.unread).find((u) => u)
+  return { ...(field ? { note: field } : {}), translations: withTextRecord(a.translations, other, 'note', madeRecord(field, there, older, unread)) }
+}
+
+/**
+ * The step `stepId` and the one after it as one step: the parts of both in order, the first one's title, both notes —
+ * in both languages (mergedNote), the first one's title with its translation. It keeps the first one's id, or the
+ * second one's when only that is named elsewhere (`named`: the step ids a key dimension checks at, utils/keyDims), so
+ * the dimension stays at the step. Unchanged when there is no next step. `textLanguage`: the project's.
+ */
+export function mergeWithNext(steps: AssemblyStep[], stepId: string, named: ReadonlySet<string> = new Set(), textLanguage?: Lang): AssemblyStep[] {
   const i = steps.findIndex((s) => s.id === stepId)
   if (i < 0 || i + 1 >= steps.length) return steps
   const [a, b] = [steps[i], steps[i + 1]]
-  const note = [a.note, b.note].filter((n) => n?.trim()).join('\n')
+  const { note, translations } = mergedNote(a, b, textLanguage)
+  // text-ok: the fields left out of the copy (mergedNote gives the merged note in both languages)
+  const { note: _note, translations: _t, ...rest } = a
   const merged: AssemblyStep = {
-    ...a,
+    ...rest,
     id: named.has(b.id) && !named.has(a.id) ? b.id : a.id,
-    boardIds: [...a.boardIds, ...b.boardIds.filter((id) => !a.boardIds.includes(id))]
+    boardIds: [...a.boardIds, ...b.boardIds.filter((id) => !a.boardIds.includes(id))],
+    ...(note ? { note } : {}),
+    ...(translations ? { translations } : {})
   }
-  if (note) merged.note = note
-  else delete merged.note
   return [...steps.slice(0, i), merged, ...steps.slice(i + 2)]
+}
+
+/**
+ * The title of the step a split makes (splitStep), in the app's words `say(lang, title)` ("{{title}} (2)") around the
+ * step's title, in both languages where the step's title is: in the language the step's fields are in its field, in
+ * the other its translation, standing to each other as the step's title did (in step, one side older, not read by a
+ * person). A title with no text of its own in the other language gets none there. The new step's fields are in the
+ * step's language, and it says so where the window writes in the other (store/textActions madeIn would take the
+ * window's). No language stated: the window's words around the title, as before.
+ */
+export function splitTitle(step: AssemblyStep, say: (lang: Lang, title: string) => string, textLanguage: Lang | undefined, writing: Lang): Pick<AssemblyStep, 'title' | 'translations'> {
+  const base = baseOf(step, textLanguage)
+  // text-ok: no language is stated: the title as written, in the words of the language the window writes in
+  if (!base || !textLanguage) return { title: say(writing, step.title) }
+  const other = otherLang(base)
+  const field = say(base, shownText('step', step, 'title', base, textLanguage).text)
+  const there = shownText('step', step, 'title', other, textLanguage)
+  const older = olderLangs(step, 'title', textLanguage)
+  const record = there.own && there.text ? madeRecord(field, say(other, there.text), { field: older.has(base), other: older.has(other) }, there.unread) : null
+  const translations: Translations = {
+    ...(base !== textLanguage || writing !== textLanguage ? { base } : {}),
+    ...(record ? { [other]: { title: record } } : {})
+  }
+  return { title: field, ...(Object.keys(translations).length ? { translations } : {}) }
 }
 
 /**
@@ -223,25 +318,31 @@ export function planAssembly(project: Project): AssemblyPlan {
   }
 }
 
+/** `note`: the joints' note as the file holds it — the line's group key, the same in both languages (a list is the same
+ *  list in both, decision 0431); `noteOf`: the first joint of the line, whose note the line shows in a language
+ *  (lineNote, or `tx.shown('joint', noteOf, 'note')` with its marks) */
 export type FastenerLine =
-  | { kind: 'fastener'; type: FastenerType; diameter: number; length: number; headType: HeadType; qty: number; note?: string }
+  | { kind: 'fastener'; type: FastenerType; diameter: number; length: number; headType: HeadType; qty: number; note?: string; noteOf?: Joint }
   /** A joint without fasteners (glued, a groove …), counted by joint type */
-  | { kind: 'joint'; jointType: JointType; qty: number; note?: string }
+  | { kind: 'joint'; jointType: JointType; qty: number; note?: string; noteOf?: Joint }
 
 /**
  * Fasteners of the joints, summed by type, size and head — per joint note too with
  * `withNotes` ("26 × wood screw 4 × 40, pre-drilled"). Joints without fasteners
- * count by joint type. Sorted: fasteners by type and size, then the joints.
+ * count by joint type. Sorted: fasteners by type and size, then the joints. Grouped and sorted by the notes as the file
+ * holds them, so the lines are the same in both languages; each says its note in a language through lineNote.
  */
 export function fastenerLines(joints: Joint[], withNotes = true): FastenerLine[] {
   const lines = new Map<string, FastenerLine>()
   for (const j of joints) {
+    // text-ok: the group key, the note as the file holds it; the line says it in a language (lineNote, noteOf)
     const note = (withNotes && j.note?.trim()) || undefined
+    const noteOf = note ? { noteOf: j } : {}
     const fasteners = j.fasteners.filter((f) => f.quantity > 0)
     if (fasteners.length === 0) {
       const key = `j|${j.type}|${note ?? ''}`
       const prev = lines.get(key)
-      lines.set(key, prev ? { ...prev, qty: prev.qty + 1 } : { kind: 'joint', jointType: j.type, qty: 1, note })
+      lines.set(key, prev ? { ...prev, qty: prev.qty + 1 } : { kind: 'joint', jointType: j.type, qty: 1, note, ...noteOf })
       continue
     }
     for (const f of fasteners) {
@@ -249,13 +350,23 @@ export function fastenerLines(joints: Joint[], withNotes = true): FastenerLine[]
       const prev = lines.get(key)
       lines.set(key, prev
         ? { ...prev, qty: prev.qty + f.quantity }
-        : { kind: 'fastener', type: f.type, diameter: f.diameter, length: f.length, headType: f.headType, qty: f.quantity, note })
+        : { kind: 'fastener', type: f.type, diameter: f.diameter, length: f.length, headType: f.headType, qty: f.quantity, note, ...noteOf })
     }
   }
   const rank = (l: FastenerLine): string => l.kind === 'fastener'
     ? `0|${l.type}|${String(l.diameter).padStart(8, '0')}|${String(l.length).padStart(8, '0')}|${l.headType}|${l.note ?? ''}`
     : `1|${l.jointType}|${l.note ?? ''}`
   return [...lines.values()].sort((a, b) => rank(a).localeCompare(rank(b)))
+}
+
+/**
+ * A fastener line's note in the language of `tx` (fastenerLines): its first joint's note as running text says it — in
+ * the window with its tag where it stands in the other language, on paper as the print says it (utils/textMarks
+ * printTextsOf, counted for its head line). Undefined for a line without a note.
+ */
+export function lineNote(l: Pick<FastenerLine, 'note' | 'noteOf'>, tx: Texts): string | undefined {
+  if (!l.noteOf) return undefined
+  return tx.print('joint', l.noteOf, 'note').trim() || undefined
 }
 
 export interface PartLine {
@@ -270,17 +381,22 @@ export interface PartLine {
   boardIds: string[]
 }
 
-/** Boards summed by name, material, role and cut size, in first-seen order. */
-export function partLines(boards: Board[]): PartLine[] {
+/**
+ * Boards summed by name, material, role and cut size, in first-seen order. Grouped by the names as the file holds them,
+ * so the lines are the same in both languages; a line's `name` is its first part's in the language of `tx` as running
+ * text says it (a print's: with its tag and "†", counted), else as the file holds it.
+ */
+export function partLines(boards: Board[], tx?: Texts): PartLine[] {
   const lines = new Map<string, PartLine>()
   for (const b of boards) {
     const d = cuttingDims(b)
     // part-name-ok: the name is the grouping key; the print puts the labels in front (joinLabels)
-    const key = `${b.name}|${b.materialId}|${b.role ?? ''}|${d.length}|${d.width}|${d.thickness}`
+    const key = `${b.name}|${b.materialId}|${b.role ?? ''}|${d.length}|${d.width}|${d.thickness}` // text-ok: the group key, the same list in both languages
     const prev = lines.get(key)
     if (prev) { prev.qty++; prev.boardIds.push(b.id); continue }
-    // part-name-ok: as above
-    lines.set(key, { name: b.name, materialId: b.materialId, role: b.role, length: d.length, width: d.width, thickness: d.thickness, qty: 1, boardIds: [b.id] })
+    // part-name-ok: as above; text-ok: in the language of `tx` where a caller gives one, else as the file holds it
+    const name = tx ? tx.print('board', b, 'name') : b.name
+    lines.set(key, { name, materialId: b.materialId, role: b.role, length: d.length, width: d.width, thickness: d.thickness, qty: 1, boardIds: [b.id] })
   }
   return [...lines.values()]
 }
@@ -1109,7 +1225,10 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
       if (a !== undefined && b !== undefined && Math.max(a, b) >= 0) made[Math.max(a, b)].push(joint)
     }
     // a group that comes in parts (it waited for a carrier, for a fastener to be driven, for a part to be put in) says
-    // which of its parts each step installs (decision 0337)
+    // which of its parts each step installs (decision 0337). The words go into a suggested step's stored title, worked out
+    // without a language (in the background): the parts by their names as the file holds them; the app's own words of a
+    // stored title in both languages are part P6 of spec 13 (decision 0427)
+    // text-ok: the labels of a stored title, as the fields' language has them (P6 writes the title in both)
     const labels = partLabels(project.assemblies)
     const homeOf = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, string] => [b.id, a.id])))
     const parentOf = new Map(project.assemblies.map((a): [string, string | undefined] => [a.id, a.parentId]))
@@ -1129,8 +1248,9 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
     // a name is one word, shared whole or not at all (utils/nameWords)
     const partsName = (ids: readonly string[]): string => {
       const boards = ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))
+      // text-ok: a stored title's words, as the fields hold them (P6 writes the title in both languages)
       if (boards.length === 1) return partTitle(labels.get(boards[0].id), boards[0].name)
-      // part-name-ok: what several parts share is said without their labels, which differ
+      // part-name-ok: what several parts share is said without their labels, which differ; text-ok: as above
       return sharedName(boards.map((b) => b.name))
     }
     const stepsOfGroup = new Map<Group, number[]>()
@@ -1283,8 +1403,19 @@ export interface HardwareLine {
   qty: number
   /** Neither the project's nor the catalogue's (deleted, an older file): listed under its id */
   missing: boolean
-  /** Per accessory: pieces for this many items (quantity per piece × qty), not rounded */
+  /** Per accessory: pieces for this many items (quantity per piece × qty), not rounded. `name` as the item holds it;
+   *  an item of the project's own (`own`) says it in a language through accessoryName */
   accessories: { name: string; articleNo?: string; qty: number }[]
+  /** The project's own item (its accessories' names are texts of the project, in two languages) */
+  own?: CustomHardwareItem
+}
+
+/** The name of accessory `i` of a hardware line in the language of `tx`: an item of the project's own says it as running
+ *  text does (a print: with its tag and "†", counted), a catalogue item's is the catalogue's */
+export function accessoryName(l: Pick<HardwareLine, 'accessories' | 'own'>, i: number, tx: Texts): string {
+  const a = l.accessories[i]
+  if (!a) return ''
+  return l.own ? tx.print('hardware', l.own, `accessories[${i}].name`) || a.name : a.name
 }
 
 /**
@@ -1308,7 +1439,11 @@ export function hardwareLines(boards: Board[], customHardware?: CustomHardwareIt
   }
   for (const line of lines.values()) {
     const item = hardwareById(line.hardwareId, customHardware)
+    // text-ok: an accessory's name as the item holds it; a view says it in a language (accessoryName, `own`)
     line.accessories = (item?.accessories ?? []).map((a) => ({ name: a.name, ...(a.articleNo ? { articleNo: a.articleNo } : {}), qty: Math.round(a.quantity * line.qty * 1000) / 1000 }))
+    // the project's own item (data/hardware hardwareById finds it first): its accessories' names are texts of the project
+    const own = item && customHardware?.includes(item as CustomHardwareItem) ? item as CustomHardwareItem : undefined
+    if (own) line.own = own
   }
   return [...lines.values()].sort((x, y) => x.name.localeCompare(y.name) || x.hardwareId.localeCompare(y.hardwareId))
 }

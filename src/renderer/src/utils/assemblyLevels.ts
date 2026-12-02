@@ -94,6 +94,7 @@ export const cannotBeUndone = (traits: readonly StepTrait[]): boolean => IRREVER
 /** The joints of a step a fastener line of it sums up (utils/assemblySteps fastenerLines), with its notes or without */
 export function jointsOfLine(joints: readonly Joint[], line: FastenerLine, withNotes = true): Joint[] {
   return joints.filter((j) => {
+    // text-ok: the line's group key, the note as the file holds it (fastenerLines)
     const note = (withNotes && j.note?.trim()) || undefined
     if (note !== line.note) return false
     const fasteners = j.fasteners.filter((f) => f.quantity > 0)

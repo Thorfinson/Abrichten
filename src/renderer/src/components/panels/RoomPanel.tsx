@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { topModal, useUIStore } from '../../store/useUIStore'
@@ -15,6 +15,9 @@ import { RoomElementEditor } from '../room/RoomElementEditor'
 import { RoomImport } from '../room/RoomImport'
 import { STATE_CLASSES, knownClass, knownKind } from '../../utils/stateColors'
 import { KnownKey } from '../ui/KnownKey'
+import { ShownText, TextMarkKey } from '../ui/ShownText'
+import { wordsAround } from '../ui/WordsAround'
+import { useTexts } from '../../hooks/useTexts'
 import { Icon } from '../layout/Icon'
 import { roomSummary } from '../../utils/roomSummary'
 
@@ -44,6 +47,10 @@ function RoomDialog() {
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const setShow = useUIStore((s) => s.setShowRoomPanel)
   const words = useRoomWords()
+  // the room's texts in the window's language (spec 13): names, notes, zones, where a value comes from and why
+  const tx = useTexts()
+  /** The app's words around a text with its marks: "Quelle: " before it, as each language orders them */
+  const said = (key: string, name: string, text: ReactNode): ReactNode => wordsAround(t, key, name, text)
   const locked = useDesignLocked()
   const { readOnly } = useDesignHint()
   const [mode, setMode] = useState<Mode>({ kind: 'list' })
@@ -124,6 +131,8 @@ function RoomDialog() {
       <p className="text-xs text-chrome-muted" data-testid="room-never-counts">{t('room.neverCounts')}</p>
       {/* how the values below are known: one key, the same colours in every view (decision 0218), read before the values */}
       {elements.length > 0 && <KnownKey className="mt-1" />}
+      {/* and the marks of a text in two languages, where the project states the language of its texts (decision 0431) */}
+      {elements.length > 0 && tx.textLanguage && <TextMarkKey className="mt-1" />}
       {message && <p role="status" className="mt-1 text-xs text-chrome-secondary" data-testid="room-message">{message}</p>}
 
       {/* what the room check finds comes first: "does it fit?" is why the list is opened (decision 0282) */}
@@ -169,10 +178,10 @@ function RoomDialog() {
         return (
           <div key={e.id} className="mb-2 rounded border border-chrome-border px-2 py-1.5 text-xs" data-testid="room-element" data-id={e.id} data-expanded={unfolded}>
             <div className="flex flex-wrap items-center gap-x-2">
-              <button type="button" onClick={() => toggle(e.id)} aria-expanded={unfolded} aria-label={t('room.panel.toggle', { name: e.name })}
+              <button type="button" onClick={() => toggle(e.id)} aria-expanded={unfolded} aria-label={t('room.panel.toggle', { name: tx.print('roomElement', e, 'name') })}
                 data-testid="room-element-toggle" className="-ml-1 flex items-center gap-1 rounded px-1 outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-action">
                 <Icon name={unfolded ? 'chevronDown' : 'chevronRight'} className="h-3 w-3 text-chrome-muted" />
-                <span className="font-semibold">{e.name}</span>
+                <ShownText kind="roomElement" owner={e} path="name" className="font-semibold" testId="room-element-name" />
               </button>
               <span className="text-chrome-muted">{t(`room.kind.${e.kind}`)}</span>
               {e.facing && <span className="text-chrome-muted">{t('room.field.facing')}: {t(`room.facing.${e.facing}`)}</span>}
@@ -181,7 +190,7 @@ function RoomDialog() {
               {e.toleranceSides && <span className="text-chrome-muted" data-testid="room-tolerance-sides">{t('room.panel.toleranceSides', {
                 sides: Object.entries(e.toleranceSides).map(([side, v]) => `${side} ± ${formatValue(v ?? 0, unit, i18n.language)}`).join(', ')
               })}</span>}
-              {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((z, i) => z.name ?? t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
+              {e.keepFreeZones?.length ? <span className="text-chrome-muted">{t('room.panel.zones', { names: e.keepFreeZones.map((_z, i) => tx.print('roomElement', e, `keepFreeZones[${i}].name`) || t('room.zone', { n: i + 2 })).join(', ') })}</span> : null}
               {open.length > 0 && (() => {
                 // drawn past the model (a wall, a floor), flat where known (a marker), or not drawn
                 const shape = drawn.get(e.id)
@@ -201,16 +210,21 @@ function RoomDialog() {
             {shown.length > 0 && (
               <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-3">
                 {shown.map(({ field, value }) => {
-                  const history = [...(value.history ?? [])].reverse()
+                  // newest first; each record keeps its place in the file's history for the path of its texts
+                  const count = value.history?.length ?? 0
+                  const history = [...(value.history ?? [])].map((h, k) => ({ h, at: `${field}.history[${k}]` })).reverse()
                   const historyKey = `${e.id}:${field}`
                   const historyOpen = histories.has(historyKey)
+                  // where a value comes from and why it replaced the one before, in the window's language with their marks
+                  const text = (path: string) => (tx(`roomElement`, e, path).trim() ? <ShownText kind="roomElement" owner={e} path={path} /> : null)
+                  const source = text(`${field}.source`), reason = text(`${field}.reason`)
                   return (
-                    <div key={field} className="contents" data-testid="room-value" data-field={field} data-status={value.status}>
+                    <div key={field} className="contents" data-testid="room-value" data-field={field} data-status={value.status} data-history={count || undefined}>
                       <span className="text-chrome-muted">{roomFieldWord(field, words.t)}</span>
                       <span className={knownClass(knownKind(value.status, value.life))} data-known={knownKind(value.status, value.life)}>
                         {roomValueText(value, words, field)}
-                        {value.source && <span className="text-chrome-muted"> · {t('room.panel.source', { source: value.source })}</span>}
-                        {value.reason && <span className="text-chrome-muted"> · {t('room.panel.reason', { reason: value.reason })}</span>}
+                        {source && <span className="text-chrome-muted" data-testid="room-value-source"> · {said('room.panel.source', 'source', source)}</span>}
+                        {reason && <span className="text-chrome-muted" data-testid="room-value-reason"> · {said('room.panel.reason', 'reason', reason)}</span>}
                         {/* what it replaced: kept, never used; behind its own fold */}
                         {history.length > 0 && <>
                           {' '}
@@ -218,13 +232,16 @@ function RoomDialog() {
                             className="rounded px-1 text-chrome-muted underline decoration-chrome-divider underline-offset-2 outline-none hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action">
                             {t('room.panel.history', { count: history.length })}
                           </button>
-                          {historyOpen && history.map((h, i) => (
-                            <span key={i} className="block text-chrome-muted" data-testid="room-value-before">
-                              {t('room.panel.before', { value: roomValueText(h, words, field) })}
-                              {h.source && ` · ${t('room.panel.source', { source: h.source })}`}
-                              {h.reason && ` · ${t('room.panel.reason', { reason: h.reason })}`}
-                            </span>
-                          ))}
+                          {historyOpen && history.map(({ h, at }) => {
+                            const hSource = text(`${at}.source`), hReason = text(`${at}.reason`)
+                            return (
+                              <span key={at} className="block text-chrome-muted" data-testid="room-value-before">
+                                {t('room.panel.before', { value: roomValueText(h, words, field) })}
+                                {hSource && <> · {said('room.panel.source', 'source', hSource)}</>}
+                                {hReason && <> · {said('room.panel.reason', 'reason', hReason)}</>}
+                              </span>
+                            )
+                          })}
                         </>}
                       </span>
                     </div>
@@ -232,7 +249,7 @@ function RoomDialog() {
                 })}
               </div>
             )}
-            {unfolded && e.note && <div className="mt-1 text-chrome-muted whitespace-pre-wrap">{e.note}</div>}
+            {unfolded && tx('roomElement', e, 'note').trim() && <div className="mt-1 text-chrome-muted whitespace-pre-wrap" data-testid="room-element-note"><ShownText kind="roomElement" owner={e} path="note" /></div>}
             {hidden > 0 && (
               <button type="button" onClick={() => toggle(e.id)} data-testid="room-element-more"
                 className="mt-1 rounded px-1 text-[11px] text-chrome-muted outline-none hover:text-chrome-text focus-visible:ring-2 focus-visible:ring-action">

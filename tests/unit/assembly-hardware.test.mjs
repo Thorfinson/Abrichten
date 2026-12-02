@@ -36,7 +36,10 @@ test('the step that fits the drawers lists their runners with article number and
   const plan = planAssembly(project())
   const drawerStep = plan.steps[1]
   const lines = hardwareLines(drawerStep.boards.map((p) => p.board), project().customHardware)
-  assert.deepEqual(lines, [
+  // an item of the project's own is handed on with its line (`own`): its accessories' names are texts of the project, said
+  // in a language from it (spec 13, utils/assemblySteps accessoryName)
+  assert.equal(lines[0].own?.id, 'ms')
+  assert.deepEqual(lines.map(({ own: _own, ...l }) => l), [
     { hardwareId: 'ms', name: 'Musterschiene', nameEn: 'Sample runner', articleNo: 'MS-450', qty: 2, missing: false,
       accessories: [{ name: 'Kupplung', articleNo: 'K-2', qty: 4 }, { name: 'Gleichlaufstange', qty: 1 }] },
     { hardwareId: 'weg', name: 'weg', nameEn: 'weg', qty: 2, missing: true, accessories: [] }

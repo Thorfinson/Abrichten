@@ -3,9 +3,9 @@ import {
   type Room, type RoomElement, type RoomElementKind, type RoomFacing, type RoomKeepFree, type RoomKeepFreeZone, type RoomValue, type RoomValueLife,
   type RoomValueRecord, type RoomValueStatus
 } from '../types/furniture'
-import type { Lang } from '../types/furniture'
+import type { Lang, TranslatedText, Translations } from '../types/furniture'
 import { cleanName, MAX_MM } from './validateProject'
-import { cleanTranslations } from './texts'
+import { TEXT_LANGS, cleanTranslations, textAt } from './texts'
 
 /**
  * The room as reference geometry (spec 07): what a room element is, how its values are read from a file or a
@@ -177,36 +177,71 @@ export function elementBox(e: RoomElement): RoomBox {
  * the value it replaces in its history, with that value's reason, so a new measurement supersedes the old one
  * and the old one stays (spec 07). A value that brings its own history is taken as it is (the outside tool is
  * the source of the room data then). Values that did not change keep their history.
+ *
+ * Where it comes from and why go with a replaced value in both languages (spec 13): the translations of its source and
+ * reason go with it into its history ("width.history[2].source"); at the value's own place stays the one of its source
+ * where the new value comes from the same, and none that was the old value's own otherwise.
  */
 export function withHistory(before: RoomElement | undefined, next: RoomElement): RoomElement {
   if (!before) return next
-  const keep = (old: RoomValue | undefined, now: RoomValue): RoomValue => {
+  // the values replaced: their place in the element, and the place of the record each left in its history
+  const moved: { place: string; k: number }[] = []
+  const keep = (place: string, old: RoomValue | undefined, now: RoomValue): RoomValue => {
     if (!old || now.history) return now
     const same = old.value === now.value && old.status === now.status && (old.at ?? 'min') === (now.at ?? 'min')
     if (same) return old.history ? { ...now, history: old.history } : now
     // an open value that said nothing else was no reading: nothing to keep
+    // text-ok: only whether it said anything, in either language its field is in
     if (old.status === 'open' && !old.source && !old.reason && !old.history) return now
     const { history: earlier = [], ...record } = old
+    moved.push({ place, k: earlier.length })
     return { ...now, history: [...earlier, record] }
   }
-  const pos = { ...next.position, x: keep(before.position.x, next.position.x), y: keep(before.position.y, next.position.y), z: keep(before.position.z, next.position.z) }
-  return {
+  const pos = { ...next.position, x: keep('position.x', before.position.x, next.position.x), y: keep('position.y', before.position.y, next.position.y), z: keep('position.z', before.position.z, next.position.z) }
+  const out: RoomElement = {
     ...next,
     position: pos,
-    width: keep(before.width, next.width),
-    height: keep(before.height, next.height),
-    depth: keep(before.depth, next.depth),
+    width: keep('width', before.width, next.width),
+    height: keep('height', before.height, next.height),
+    depth: keep('depth', before.depth, next.depth),
     ...(next.keepFree ? { keepFree: {
       ...next.keepFree,
-      depth: keep(before.keepFree?.depth, next.keepFree.depth),
-      ...(next.keepFree.margin ? { margin: keep(before.keepFree?.margin, next.keepFree.margin) } : {})
+      depth: keep('keepFree.depth', before.keepFree?.depth, next.keepFree.depth),
+      ...(next.keepFree.margin ? { margin: keep('keepFree.margin', before.keepFree?.margin, next.keepFree.margin) } : {})
     } } : {}),
     // the further zones, by their place in the list
     ...(next.keepFreeZones ? { keepFreeZones: next.keepFreeZones.map((z, i) => {
       const old = before.keepFreeZones?.[i]
-      return { ...z, depth: keep(old?.depth, z.depth), ...(z.margin ? { margin: keep(old?.margin, z.margin) } : {}) }
+      return { ...z, depth: keep(`keepFreeZones[${i}].depth`, old?.depth, z.depth), ...(z.margin ? { margin: keep(`keepFreeZones[${i}].margin`, old?.margin, z.margin) } : {}) }
     }) } : {})
   }
+  return moved.length && before.translations ? withMovedTexts(before, out, moved) : out
+}
+
+/** The translations of the source and reason of each replaced value moved with it into its history (withHistory) */
+function withMovedTexts(before: RoomElement, next: RoomElement, moved: readonly { place: string; k: number }[]): RoomElement {
+  const t: Translations = { ...(next.translations ?? {}) }
+  const same = (a: TranslatedText | undefined, b: TranslatedText): boolean => JSON.stringify(a) === JSON.stringify(b)
+  let changed = false
+  for (const lang of TEXT_LANGS) {
+    const block: Record<string, TranslatedText> = { ...(t[lang] ?? {}) }
+    for (const { place, k } of moved) {
+      for (const field of ['source', 'reason'] as const) {
+        const path = `${place}.${field}`
+        const r = before.translations?.[lang]?.[path]
+        if (!r) continue
+        const kept = `${place}.history[${k}].${field}`
+        if (!(kept in block)) { block[kept] = r; changed = true }
+        // the record at the value's own place was the old value's: it leaves with it, unless the new value says the same
+        if (same(block[path], r) && textAt(next, path).text !== textAt(before, path).text) { delete block[path]; changed = true }
+      }
+    }
+    if (Object.keys(block).length) t[lang] = block
+    else delete t[lang]
+  }
+  if (!changed) return next
+  const { translations: _old, ...rest } = next
+  return Object.keys(t).length ? { ...rest, translations: t } : rest
 }
 
 /** Every open value of the box, named once */
@@ -299,6 +334,7 @@ function zoneBox(e: RoomElement, zone: RoomKeepFree & Pick<RoomKeepFreeZone, 'si
 export function keepFreeBoxes(e: RoomElement): { zone?: number; name?: string; box: RoomBox }[] {
   return [
     ...(e.keepFree ? [{ box: zoneBox(e, e.keepFree, 'keepFree') }] : []),
+    // text-ok: the zone's name as the file holds it, for the record; a view says it in a language by `zone` (utils/roomText)
     ...(e.keepFreeZones ?? []).map((z, i) => ({ zone: i, ...(z.name ? { name: z.name } : {}), box: zoneBox(e, z, `keepFreeZones[${i}]`) }))
   ]
 }

@@ -4921,6 +4921,9 @@
       "askLanguageHint": "Once it is stated, the other language can stand beside every text.",
       "stateLanguage": "State it"
     },
+    "room": {
+      "importLanguage": "The description's texts are in"
+    },
     "load": {
       "gone": "the text this translation belongs to is gone – it is kept as it is and not shown",
       "path": "no text this app knows – kept as it is and not shown",

@@ -6,12 +6,12 @@ import * as THREE from 'three'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { useViewHidden } from '../../hooks/useViewHidden'
-import { usePartLabels } from '../../hooks/usePartLabels'
+import { useTexts } from '../../hooks/useTexts'
+import { partRefs } from '../../utils/partRef'
 import { planAssembly } from '../../utils/assemblySteps'
 import { boardBox } from '../../utils/snap'
 import { keyDimensionChecks, keyDimensionLine, type KeyDimCheck } from '../../utils/keyDims'
 import { keyDimShortText, keyDimsInView, labelOrder, ofSelected } from '../../utils/keyDimView'
-import { partTitle } from '../../utils/partLabel'
 import { clampCentre, labelAnchor, placeLabels, type Point2D, type Size2D } from '../layout/layoutRules'
 import { HTML_Z_RANGE, sceneLabelStyle } from '../canvasTheme'
 import type { Board } from '../../types/furniture'
@@ -76,9 +76,11 @@ export function KeyDimensions3D() {
   const shown = useUIStore((s) => s.keyDimsShown)
   const selectedIds = useUIStore((s) => s.selectedBoardIds)
   const hidden = useViewHidden()
-  const labels = usePartLabels()
+  // the parts and the key dimensions' names in the window's language (spec 13): plain text on the model, with a tag
+  // where a text stands in the other language
+  const tx = useTexts()
   const [hovered, setHovered] = useState<string | null>(null)
-  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions]) // eslint-disable-line react-hooks/exhaustive-deps
+  const checks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.textLanguage]) // eslint-disable-line react-hooks/exhaustive-deps
   const stepId = useMemo(() => {
     if (workspace !== 'assembly') return null
     const plan = planAssembly(project)
@@ -138,7 +140,8 @@ export function KeyDimensions3D() {
   const keep = useCallback((id: string) => (el: HTMLSpanElement | null) => { if (el) els.current.set(id, el); else els.current.delete(id) }, [])
 
   if (drawn.length === 0) return null
-  const title = (id: string): string => { const b = project.assemblies.flatMap((x) => x.boards).find((x) => x.id === id); return b ? partTitle(labels.get(id), b.name) : id }
+  const refs = partRefs(project.assemblies, tx)
+  const title = (id: string): string => refs.get(id)?.title ?? id
   const leave = (id: string) => () => setHovered((h) => (h === id ? null : h))
   return (
     <group>
@@ -172,7 +175,7 @@ export function KeyDimensions3D() {
                 ...(isFull && { whiteSpace: 'normal', width: 'max-content', maxWidth: FULL_MAX_PX, zIndex: c.dim.id === hovered ? 2 : 1 })
               }}
             >
-              {head}{isFull ? keyDimensionLine(c, t, lang, title) : keyDimShortText(c, lang)}
+              {head}{isFull ? keyDimensionLine(c, t, tx, title) : keyDimShortText(c, lang)}
             </span>
           )
         })}
