@@ -24,6 +24,16 @@
  * The room (spec 07) is written the same way, as the file holds it (docs/dev/file-format.md#room):
  *   { "action": "setRoom", "args": [{ "elements": [...] }] }, "setRoomElement" for one element by its id,
  *   "removeRoomElement" with an id; a description the app would read differently is refused.
+ * Every text in German and English (spec 13, decision 0422): "setTextLanguage" states the language the texts are
+ * written in; "setTexts" writes texts of one object in a language ({ "board": id } … { "project": true }, "de" | "en",
+ * { path: text }), "takeTextTable" a table of texts written elsewhere ("de" | "en", [{ "old", "new", "oldLang"?,
+ * "kind"?, "id"?, "path"? }]). Every translation the request makes or changes, by whichever action, reads "not read by a
+ * person" until a person confirms it in the window ("confirmTexts" is refused here); the result says how many
+ * ("translations"). "writtenIn": "de" | "en" in the request is the language of the texts of the objects it makes, where
+ * that is not the project's. A listing for a translator, read only:
+ *   node scripts/edit-project.mjs --texts de|en [--state missing|older|unread|all] FILE
+ * gives every text with its object, path, field, `of` and its text in that language (store/textActions textsFor); a
+ * text filled in comes back through setTexts with that `of`, and lands as older if its field changed meanwhile.
  * Refused besides: a file of a newer or an unreadable format (decision 0170, code "newer-format"), and a file a running
  * app holds with unsaved changes, or before it has said whether it has any (its state file, decision 0171, code
  * "app-unsaved"; --even-if-unsaved edits all the same, the app then asks which version holds). The result names the
@@ -54,6 +64,8 @@ const { partLabels } = await app('renderer/src/utils/partLabel.ts')
 const { FORMAT_VERSION, formatState, isReadOnlyFormat } = await app('shared/projectFile.ts')
 const { contentHash, writeProjectFile, writeTarget } = await app('main/safeWrite.ts')
 const { setClock, setIdSource } = await app('renderer/src/store/idSource.ts')
+const { LISTED_STATES, textsFor } = await app('renderer/src/store/textActions.ts')
+const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 
 const store = () => useProjectStore.getState()
 
@@ -74,8 +86,11 @@ const AT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z$/
 /** The request as the fixed list allows it, or a refusal */
 function checkRequest(request) {
   if (!isObj(request)) throw new Refusal('invalid-request', 'The request is not a JSON object.')
-  const extra = Object.keys(request).filter((k) => !['expectedSha256', 'workspace', 'at', 'actions'].includes(k))
+  const extra = Object.keys(request).filter((k) => !['expectedSha256', 'workspace', 'at', 'writtenIn', 'actions'].includes(k))
   if (extra.length) throw new Refusal('invalid-request', `Unknown fields in the request: ${extra.join(', ')}.`)
+  if (request.writtenIn !== undefined && request.writtenIn !== 'de' && request.writtenIn !== 'en') {
+    throw new Refusal('invalid-request', 'writtenIn is "de" or "en": the language of the texts of the objects the request makes.')
+  }
   if (!isStr(request.expectedSha256) || !/^[0-9a-f]{64}$/.test(request.expectedSha256)) {
     throw new Refusal('invalid-request', 'The request must name the SHA-256 of the file it was written against (expectedSha256, 64 hex digits).')
   }
@@ -206,10 +221,12 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
 
     // the actions, one after the other, each through the store, each one a change: the app's own run, with the
     // window's checks, what only a person may do and the ids the request names (store/projectActions.ts)
+    // what it writes in a text reads "not read by a person" until a person confirms it in the window (decision 0422)
     result.actions = []
     runActions(useProjectStore, request.actions, {
-      t, lang, door: 'script', mac: process.platform === 'darwin',
-      onRun: ({ action, returned }) => { result.actions.push({ action, ...(returned !== undefined ? { returned } : {}) }) }
+      t, lang, door: 'script', mac: process.platform === 'darwin', ...(request.writtenIn ? { writtenIn: request.writtenIn } : {}),
+      onRun: ({ action, returned }) => { result.actions.push({ action, ...(returned !== undefined ? { returned } : {}) }) },
+      onTexts: (texts) => { result.translations = { unread: texts.count, text: texts.text } }
     })
 
     // an order a person confirmed that this run changed is a suggestion again (decision 0338): what a script put in
@@ -254,21 +271,64 @@ export async function editProject(file, request, { dryRun = false, lang = 'de', 
   }
 }
 
+/**
+ * The texts of `file` for a translator into `lang` (read only): each with its object, path, the field's language and
+ * text, its `of`, its text in `lang` and how the two stand; `state` keeps those without a text in `lang` ("missing"),
+ * those whose text in `lang` is the older side ("older"), those a door wrote there and no person read ("unread"), or all.
+ * The file's hash comes with it, for the request that brings the texts back. Never throws for a file that does not read.
+ */
+export async function listProjectTexts(file, { lang, state = 'all' } = {}) {
+  const path = resolve(file)
+  const result = { ok: false, file: path, version: packageVersion, lang, state }
+  try {
+    if (lang !== 'de' && lang !== 'en') throw new Refusal('invalid-request', '--texts takes "de" or "en".')
+    if (!LISTED_STATES.includes(state)) throw new Refusal('invalid-request', `--state is one of ${LISTED_STATES.join(', ')}.`)
+    const bytes = await readFile(path).catch((err) => { throw new Refusal('invalid-file', err.code ?? err.message) })
+    result.sha256 = contentHash(bytes)
+    let raw
+    try {
+      raw = JSON.parse(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes))
+    } catch (err) {
+      throw new Refusal('invalid-file', err.message)
+    }
+    const project = validateProject(raw)
+    result.textLanguage = project.textLanguage ?? null
+    result.texts = textsFor(project, lang, state)
+    result.count = result.texts.length
+    result.ok = true
+    return result
+  } catch (err) {
+    if (!(err instanceof Refusal)) throw err
+    result.error = { code: err.code, message: err.message }
+    return result
+  }
+}
+
 // ── Command line ────────────────────────────────────────────────────────────
-const USAGE = 'Usage: node scripts/edit-project.mjs [--dry-run] [--lang de|en] [--even-if-unsaved] [--app-state DIR] FILE REQUEST.json|-'
+const USAGE = 'Usage: node scripts/edit-project.mjs [--dry-run] [--lang de|en] [--even-if-unsaved] [--app-state DIR] FILE REQUEST.json|-\n' +
+  '       node scripts/edit-project.mjs --texts de|en [--state missing|older|unread|all] FILE'
 
 async function main(argv) {
   const flags = { dryRun: false, lang: 'de' }
   const rest = []
+  let texts = null, state
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--dry-run') flags.dryRun = true
     else if (argv[i] === '--lang' && (argv[i + 1] === 'de' || argv[i + 1] === 'en')) flags.lang = argv[++i]
     else if (argv[i] === '--even-if-unsaved') flags.ignoreAppState = true
     else if (argv[i] === '--app-state' && argv[i + 1]) flags.appStateDir = resolve(argv[++i])
+    else if (argv[i] === '--texts' && (argv[i + 1] === 'de' || argv[i + 1] === 'en')) texts = argv[++i]
+    else if (argv[i] === '--state' && LISTED_STATES.includes(argv[i + 1])) state = argv[++i]
     else if (argv[i].startsWith('--')) return usage(`unknown option ${argv[i]}`)
     else rest.push(argv[i])
   }
-  if (rest.length !== 2) return usage()
+  if (texts) {
+    if (rest.length !== 1) return usage()
+    const listed = await listProjectTexts(rest[0], { lang: texts, ...(state ? { state } : {}) })
+    process.stdout.write(JSON.stringify(listed, null, 2) + '\n')
+    return listed.ok ? 0 : 1
+  }
+  if (state || rest.length !== 2) return usage()
   let request
   try {
     const text = rest[1] === '-' ? await readStdin() : await readFile(rest[1], 'utf8')

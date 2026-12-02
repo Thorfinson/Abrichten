@@ -1,4 +1,5 @@
-import type { Project } from '../types/furniture'
+import type { Project, Translations } from '../types/furniture'
+import type { TextOwner } from '../utils/texts'
 import type { Workspace } from './useUIStore'
 import { keyCombo } from '../utils/shortcutKeys'
 import type { EndCutProblem } from '../utils/endCuts'
@@ -14,16 +15,20 @@ import type { EndCutProblem } from '../utils/endCuts'
  * workspace shown from the one source below and asks this file what that workspace may change.
  *
  * Besides the plan, the assembly workspace keeps what is about the file, not the design:
- * the project's name, display unit and language, the time of the last change, and the record
+ * the project's name, display unit and language, the language its texts are written in (textLanguage, decision 0422),
+ * the time of the last change, and the record
  * of the printed plan sets (planSets: printing a set is about the documents, decision 0103), and the notes on the
  * findings of the checks that an earlier version left in the file (findingNotes: taking one away changes no part and
  * no output, decisions 0211, 0234).
+ * A translation follows the lock of its text (decision 0422): it stands in the object that holds the text, so a step's
+ * title in the other language changes where the step does, a part's name where the part does; of the project's own
+ * texts only the name's translation changes beside the plan (projectTextsMayChange).
  * The manufacturing workspace is locked the same way (decision 0182): it reads the design and
  * its outputs, and releasing for cutting waits for the design workspace (decision 0081). It may change one thing more,
  * the workshop settings (sheet, kerf, rotation, grain; bar length, kerf, trim): they are set where the sheets are cut,
  * and a release still holds them, so a change there makes the outputs a draft again (decision 0320).
  */
-const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'assemblyOrderState', 'updatedAt', 'name', 'displayUnit', 'language', 'planSets', 'findingNotes'])
+const ASSEMBLY_FIELDS: ReadonlySet<string> = new Set<keyof Project>(['assemblySteps', 'assemblyOrderState', 'updatedAt', 'name', 'displayUnit', 'language', 'textLanguage', 'planSets', 'findingNotes'])
 const MANUFACTURING_FIELDS: ReadonlySet<string> = new Set<string>([...ASSEMBLY_FIELDS, 'workshopSettings' satisfies keyof Project])
 
 /** What each workspace but the design workspace may change; the design workspace changes everything */
@@ -44,10 +49,53 @@ export function refusesChange(before: Project, after: Project, workspace: Worksp
   const keys = new Set([...Object.keys(before), ...Object.keys(after)])
   for (const key of keys) {
     if (fields.has(key)) continue
+    if (key === 'translations' && projectTextsMayChange(before.translations, after.translations, fields)) continue
     if ((before as unknown as Record<string, unknown>)[key] !== (after as unknown as Record<string, unknown>)[key]) return true
   }
   return false
 }
+
+/** The first field a text's path names: "name", "roleFinishes" of "roleFinishes.worktop.note" */
+const fieldOfPath = (path: string): string => path.split(/[.[]/)[0]
+
+/**
+ * Whether the project's own translations changed only where the workspace may change their texts (a translation follows
+ * the lock of its text, decision 0422): the project's name, not the note of a role's finish or a grade's source. Its own
+ * language and anything else of the field count as the design.
+ */
+function projectTextsMayChange(before: Translations | undefined, after: Translations | undefined, fields: ReadonlySet<string>): boolean {
+  if (before === after) return true
+  const b = (before ?? {}) as Record<string, unknown>, a = (after ?? {}) as Record<string, unknown>
+  for (const key of new Set([...Object.keys(b), ...Object.keys(a)])) {
+    if (b[key] === a[key]) continue
+    if (key !== 'de' && key !== 'en') return false
+    const was = (b[key] ?? {}) as Record<string, unknown>, now = (a[key] ?? {}) as Record<string, unknown>
+    for (const path of new Set([...Object.keys(was), ...Object.keys(now)])) {
+      if (was[path] !== now[path] && !fields.has(fieldOfPath(path))) return false
+    }
+  }
+  return true
+}
+
+/** Where a text of each kind of object stands in the project: the field the lock reads for it */
+const TEXT_HOME: Readonly<Record<Exclude<TextOwner, 'project' | 'entry' | 'bundle'>, keyof Project>> = {
+  assembly: 'assemblies', board: 'assemblies', joint: 'assemblies', step: 'assemblySteps', roomElement: 'room', keyDimension: 'keyDimensions', hardware: 'customHardware'
+}
+
+/**
+ * A text of a project's object, in either language, is read only in `workspace`: its translation follows the lock of
+ * the text (decision 0422) — a part's name in the design workspace, a step's title in the assembly workspace too, the
+ * project's name everywhere. The window greys a text's field and its other language by this; the store refuses by
+ * refusesChange, which holds the same. The entries file's texts are the design module's (not this lock's).
+ */
+export function textLockedIn(workspace: Workspace, kind: TextOwner, path: string): boolean {
+  const fields = fieldsOf(workspace)
+  if (!fields || kind === 'entry' || kind === 'bundle') return false
+  return !fields.has(kind === 'project' ? fieldOfPath(path) : TEXT_HOME[kind])
+}
+
+/** A text is read only in the workspace shown (textLockedIn) */
+export const isTextLocked = (kind: TextOwner, path: string): boolean => textLockedIn(lockedNow(), kind, path)
 
 /** True when `after` differs from `before` in anything the assembly workspace may not change: a change of the design. */
 export function designChanged(before: Project, after: Project): boolean {

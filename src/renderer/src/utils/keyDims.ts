@@ -1,5 +1,7 @@
 import { PART_FACES, type Board, type KeyDimension, type KeyDimensionEnd, type PartFace, type Project } from '../types/furniture'
+import type { Lang } from '../types/furniture'
 import { cleanName, MAX_MM } from './validateProject'
+import { cleanTranslations } from './texts'
 import { assemblyCounts } from './activeParts'
 import { boardBox } from './snap'
 import { squareToRoom, toFace } from './machiningFace'
@@ -206,14 +208,14 @@ function validateEnd(v: unknown): KeyDimensionEnd | null {
  * is a `limit` that is neither 'atLeast' nor 'atMost' (the dimension is then judged on both sides);
  * texts are one line; unknown fields stay. A part or step it names that is not there is kept: the check says so.
  */
-export function validateKeyDimension(raw: unknown): KeyDimension | null {
+export function validateKeyDimension(raw: unknown, textLanguage?: Lang): KeyDimension | null {
   if (!isRecord(raw)) return null
   const a = validateEnd(raw.a), b = validateEnd(raw.b), target = mm(raw.target)
   if (!a || !b || target === undefined) return null
-  const { minus: _m, plus: _p, source: _s, compensatedBy: _c, checkStepId: _st, mark: _mk, limit: _l, ...rest } = raw
+  const { minus: _m, plus: _p, source: _s, compensatedBy: _c, checkStepId: _st, mark: _mk, limit: _l, translations, ...rest } = raw
   const source = typeof raw.source === 'string' ? cleanName(raw.source, '') : ''
   const minus = mm(raw.minus), plus = mm(raw.plus)
-  return {
+  const dim: KeyDimension = {
     ...rest,
     id: id(raw.id) ?? crypto.randomUUID(),
     name: cleanName(raw.name, 'Maß'),
@@ -226,6 +228,9 @@ export function validateKeyDimension(raw: unknown): KeyDimension | null {
     ...(id(raw.checkStepId) && { checkStepId: raw.checkStepId as string }),
     ...(typeof raw.mark === 'boolean' && { mark: raw.mark })
   }
+  // its translations, read as a file's are, with the project's text language where it is known (utils/texts), last
+  const texts = translations === undefined ? undefined : cleanTranslations(translations, 'keyDimension', dim, textLanguage).translations
+  return texts ? { ...dim, translations: texts } : dim
 }
 
 /** The project's key dimensions as loading reads them: entries that are none dropped, a repeated id renewed. */
