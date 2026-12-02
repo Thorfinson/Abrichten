@@ -137,8 +137,12 @@ test('S58 control: without the mark, the battens of the cladded frame hold in bo
     const r = s.results.get(id)
     const other = otherOrder(r)
     // the front batten is ok in both orders (before decision 0314 a peak at the edge of a shim read 85 % one way, a
-    // warning), the side batten 4 % (3 %), the sill 74 % (25 %)
-    assert.ok(r.uMax < 1 && r.status !== 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
+    // warning), the side batten 4 % (3 %). The sill read 74 % (25 %) at its grid lines; its moment read where it peaks,
+    // between two lines under the loop's push and pull (audit finding N10), is 104 % in one order: not known for the loop
+    // (decision 0311), not critical
+    assert.notEqual(r.status, 'critical', `${id}: ${Math.round(r.uMax * 100)} %`)
+    if (id === 'sill') { assert.ok(r.uMax < 1 || r.notChecked?.reason === 'loop', `sill: ${Math.round(r.uMax * 100)} %`); continue }
+    assert.ok(r.uMax < 1, `${id}: ${Math.round(r.uMax * 100)} %`)
     assert.ok(other === undefined || other < 1, `${id}: the other order ${Math.round((other ?? 0) * 100)} %`)
   }
   // the cross batten itself, inside the loop, reads 196 % one way and 0 % the other without the mark: the two states of

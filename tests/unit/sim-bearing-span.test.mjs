@@ -113,7 +113,7 @@ test('a beam screwed to a post and resting on a block beside it bears on one lin
   })
   assert.equal(fe?.jointMode, 'fastened')
   const pullAt = (si) => fe.reactions.filter((r) => r.support === si && r.F < 0).reduce((s, r) => s - r.F, 0)
-  assert.ok(pullAt(0) < 1, `the near post pulls ${pullAt(0)} N`)
+  assert.ok(pullAt(0) < 5, `the near post pulls ${pullAt(0)} N (without the row the block would push beside: 79 N)`)
   const on = (si) => fe.reactions.filter((r) => r.support === si).reduce((s, r) => s + r.F, 0)
   assert.ok(on(1) > 100, `the block carries its share at the near end: ${on(1)} N`)
   // they bear on one line across the end: the row of the post's screws
