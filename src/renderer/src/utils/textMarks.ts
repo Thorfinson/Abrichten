@@ -129,7 +129,8 @@ export function printTextsOf(project: Pick<Project, 'textLanguage' | 'acceptedBy
   const base = textsOf(project, lang)
   const tagged = new WeakMap<object, Set<string>>(), unread = new WeakMap<object, Set<string>>(), accepted = new WeakMap<object, Set<string>>()
   let nTagged = 0, nUnread = 0
-  const words = new Map<WordStamp, number>()
+  // by the word as said: every entry keeps a stamp of its own, and one word is said once
+  const words = new Map<string, { word: WordStamp; count: number }>()
   // the word a translation printed in its own language stands by (decision 0444): an entry's or a bundle's own stamp,
   // else the project's acceptances
   const wordOf = (kind: TextOwner, owner: TextHolder & object, path: string): WordStamp | null => {
@@ -151,7 +152,10 @@ export function printTextsOf(project: Pick<Project, 'textLanguage' | 'acceptedBy
     if (p.tag && note(tagged, owner, path)) nTagged++
     if (p.unread && note(unread, owner, path)) nUnread++
     const word = p.why === 'own' && !p.unread ? wordOf(kind, owner, path) : null
-    if (word && note(accepted, owner, path)) words.set(word, (words.get(word) ?? 0) + 1)
+    if (word && note(accepted, owner, path)) {
+      const key = JSON.stringify([word.by ?? null, word.at ?? null, word.wording ?? null])
+      words.set(key, { word: words.get(key)?.word ?? word, count: (words.get(key)?.count ?? 0) + 1 })
+    }
     return p.text ? `${p.text}${p.unread ? UNREAD_MARK : ''}${p.tag ? textTag(p.tag) : ''}` : ''
   }
   const printPair = (item: TextPair): string => {
@@ -163,7 +167,7 @@ export function printTextsOf(project: Pick<Project, 'textLanguage' | 'acceptedBy
   return Object.assign(tx, {
     lang, textLanguage: base.textLanguage,
     shown: base.shown, matches: base.matches, pair: base.pair, print, printPair,
-    tally: (): PrintTally => ({ lang, stated: base.textLanguage !== undefined, tagged: nTagged, unread: nUnread, ...(words.size ? { byWord: [...words].map(([word, count]) => ({ word, count })) } : {}) })
+    tally: (): PrintTally => ({ lang, stated: base.textLanguage !== undefined, tagged: nTagged, unread: nUnread, ...(words.size ? { byWord: [...words.values()] } : {}) })
   })
 }
 
