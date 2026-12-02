@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### The window's language is the app's (texts/window-language)
+Part of [spec 13](docs/specs/13-two-languages.md): the language of the window belongs to the app on this computer, not to the project ([decision 0421](docs/decisions-log/0421-the-windows-language-is-the-apps-switching-it-changes-no-project-and-the-assistant-answers-in-it.md)).
+- **Switching the language in the settings changes nothing in the project.** Before, it wrote the project's `language`: the project showed "Ungespeicherte Änderungen" and its time moved, though nothing in it had changed. Now it stays saved, and nothing is added to undo.
+- **The assistant answers in the window's language,** and is told the materials and the entries in it. Before, it answered in the language the project was last saved in: on the web page, a German visitor of the published example got an assistant answering in English. A language switched in a conversation holds from the next message.
+- **The key dimensions an appliance's niche gives are named in the window's language,** "Nische Breite" or "Niche width", in the key dimension list, the HUD, the assembly step, the findings, the plane edit's summary and the assistant's answers; a print names them in its own language. Before, they followed the project's language (the HUD always said them in German).
+- **Files are unchanged:** `language` is read and written back as before; a new project has "de". Nothing in the app reads it any more; a script can still set it. The web page starts in the browser's language, as before.
+- For other code: `utils/keyDims.ts` `keyDimName(check, lang)` is the one place a key dimension is named; `tests/unit/window-language.test.mjs` fails for a new reader of `Project.language` until it says why.
+
 ### Every project text in German and English: the file format and the one rule (texts/format)
 The first part of [spec 13](docs/specs/13-two-languages.md): every text a person reads is to stand in German and in English. This part puts the other language into the files and fixes the one rule for it; nothing in the window shows a translation yet.
 - **A project file says which language its texts are written in** (`textLanguage`), and holds the other language beside each text, in the object that holds it (`translations`): a part's name and its cut-outs' purposes, a joint's note, a step's title, a room element's sources, a key dimension's name, the project's name and more ([file format](docs/dev/file-format.md#translations), [decision 0418](docs/decisions-log/0418-a-text-keeps-its-own-language-in-its-field-and-its-translation-stands-beside-it-in-the-object-that-holds-it.md)). The entries file holds them on an entry and a bundle. A person's wording and quotes stay as said, with their translation beside them.

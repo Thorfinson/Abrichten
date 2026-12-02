@@ -4,7 +4,7 @@ Open them with the gear button ("Settings") at the right end of the toolbar, or 
 
 ## General
 
-- **Language**: "Deutsch" or "English". Applies at once and is remembered on this computer.
+- **Language**: "Deutsch" or "English". Applies at once and is remembered on this computer. It is the app's language, not the project's: switching it changes nothing in the project, which stays saved. The assistant answers in it and is told the materials and the entries in it, and the key dimensions an appliance's niche gives ("Nische Breite", "Niche width") are named in it ([decision 0421](../decisions-log/0421-the-windows-language-is-the-apps-switching-it-changes-no-project-and-the-assistant-answers-in-it.md)). On the web page the window starts in the browser's language, German or else English.
 - **Input device**: how a wheel event is read. Applies at once and is remembered on this computer. The buttons are the same for every device: a right drag orbits in 3D (2D: pans), Shift + right drag pans, Alt + left drag does the same ([shortcuts](shortcuts.md#mouse)).
   - "Automatic" (the default) tells for every gesture whether a mouse wheel or a trackpad sent it.
   - "Mouse": every wheel event is a wheel notch and zooms to the pointer; nothing is taken for a trackpad.
