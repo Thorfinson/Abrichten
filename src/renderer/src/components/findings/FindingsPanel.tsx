@@ -12,8 +12,9 @@ import { groupFindings } from '../../utils/findingGroups'
 import { oldNotes, type OldNote } from '../../utils/findingNotes'
 import { findingsHtml } from '../../utils/findingsDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
+import { printTextsOf } from '../../utils/textMarks'
 import { FIELD_CLASS, CHECK_CLASS, CloseButton, segmentClass } from '../ui/Dialog'
-import { useFindings } from './useFindings'
+import { findingsIn, useFindings } from './useFindings'
 import { acceptFinding, useAcceptBlocked } from './designFindings'
 import { StateDot } from '../panels/StepLines'
 import { SeverityDot } from './FindingMarks'
@@ -121,7 +122,13 @@ export function FindingsPanel() {
       certainties: onlyUnsure ? ['unsure'] : undefined,
       partId
     })
-    printHtml(findingsHtml(project, list, printed, { t: tr, lang, release: releaseMarkOf(project, tr, lang) }))
+    // the same findings said as a print says the texts a person wrote (spec 13): the newer side of an older text with
+    // its tag, "†" where no person read one, counted in the page's head line. Their keys are the window's (no key reads
+    // a text), so the filters' findings are picked by key
+    const said = printTextsOf(project, lang)
+    const inPrint = findingsIn(project, lang, tr, said, list) ?? list
+    const keys = new Set(printed.map((f) => f.key))
+    printHtml(findingsHtml(project, inPrint, inPrint.findings.filter((f) => keys.has(f.key)), { t: tr, lang, release: releaseMarkOf(project, tr, lang), tx: said }))
   }
   // what an acceptance says, without a value: the finding's own words are read from the list, live
   const statement = (f: Pick<Finding, 'kind'>): string => t('findings.accept.statement', { kind: t(`findings.kind.${f.kind}`) })

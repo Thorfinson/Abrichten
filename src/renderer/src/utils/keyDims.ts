@@ -1,7 +1,8 @@
 import { PART_FACES, type Board, type KeyDimension, type KeyDimensionEnd, type PartFace, type Project } from '../types/furniture'
 import type { Lang } from '../types/furniture'
 import { cleanName, MAX_MM } from './validateProject'
-import { cleanTranslations } from './texts'
+import { cleanTranslations, type Texts } from './texts'
+import { saidText } from './saidText'
 import { assemblyCounts } from './activeParts'
 import { boardBox } from './snap'
 import { squareToRoom, toFace } from './machiningFace'
@@ -145,12 +146,16 @@ export function mmText(v: number, lang: string): string {
 }
 
 /**
- * A key dimension's name in a language (the window's, or a print's): a stated one by the name the project gives it, a
- * niche size an appliance states by the app's word in that language, never in the project's (decision 0421). The one
- * place a key dimension is named: every line, list and answer asks here.
+ * A key dimension's name in a language (the window's, or a print's): a niche size an appliance states by the app's word
+ * in that language, never in the project's (decision 0421); a stated one by the name the project gives it, said through
+ * the resolver `tx` where one is handed in (utils/saidText: in its language, with its tag where it stands in the other;
+ * spec 13, decision 0434), else as the file holds it. The one place a key dimension is named: every line, list and
+ * answer asks here.
  */
-export function keyDimName(c: { dim: Pick<KeyDimension, 'name'>; from?: { dim: NicheDim } }, lang: string): string {
-  return c.from ? nicheName(c.from.dim, lang) : c.dim.name
+export function keyDimName(c: { dim: Pick<KeyDimension, 'name' | 'translations'>; from?: { dim: NicheDim } }, lang: string, tx?: Texts): string {
+  if (c.from) return nicheName(c.from.dim, lang)
+  // text-ok: without a resolver (a caller whose area of spec 13 is not converted yet), the name as the file holds it
+  return tx ? saidText(tx, 'keyDimension', c.dim, 'name') : c.dim.name
 }
 
 /** "712 +0,5 / −0", the toleranced value; "712 (Grenzen fehlen)" without limits. */

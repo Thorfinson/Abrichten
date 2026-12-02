@@ -192,6 +192,9 @@ test('where a person stands with a finding is in no document: the window\'s list
   const print = panel.slice(panel.indexOf('const print = (): void => {'), panel.indexOf('// what an acceptance says, without a value'))
   assert.ok(print.length > 100, 'the print function is found')
   assert.match(print, /const printed = filterFindings\(all, \{/)
-  assert.match(print, /printHtml\(findingsHtml\(project, list, printed, /)
+  // the same findings said as a print says the texts (spec 13, decision 0434): picked by key from the list said for the
+  // print, which has the window's keys
+  assert.match(print, /const keys = new Set\(printed\.map\(\(f\) => f\.key\)\)/)
+  assert.match(print, /printHtml\(findingsHtml\(project, inPrint, inPrint\.findings\.filter\(\(f\) => keys\.has\(f\.key\)\), /)
   assert.doesNotMatch(print, /states:|needsAttention|\bshown\b/)
 })

@@ -4,7 +4,7 @@ import { notCheckedText, pieceName } from '../services/contactText'
 import { problemPlaces } from './staticLevels'
 import { shownPercent } from '../services/static-calc'
 import { overlapDepth, projectCollisionUnknowns, projectCollisions } from './collision'
-import { isCutoutProblem, isCutoutUnknown, roomReport } from './roomChecks'
+import { isCutoutProblem, isCutoutUnknown, roomReport, type CutoutCheck, type RoomFinding } from './roomChecks'
 import { cutoutCheckText, roomFindingText } from './roomText'
 import { drillingNoteText } from './drillingText'
 import type { DrillingPlan, DrillingNote } from './drillings'
@@ -34,6 +34,13 @@ import { escapeHtml } from './textSafety'
 import { groupFindings } from './findingGroups'
 import { BODY_SEVERITY, bodyProblemKey, fastenerBodyCheck } from './fastenerBodyCheck'
 import { bodyProblemText } from './fastenerBodyText'
+import { textsOf, type TextHolder, type TextOwner, type Texts } from './texts'
+import { isPrintTexts, saidPair, saidText } from './saidText'
+import { printTextsFoot, printTextsLine } from './textMarks'
+import { zoneName, type InstallationTexts } from './installationText'
+import { partLabels, partTitle } from './partLabel'
+import { sortedPartIds } from './partRef'
+import { roomElementsById } from './roomModel'
 
 /**
  * One list of what every check of the app finds (decision 0180): the statics and the stability, collisions and the
@@ -50,6 +57,13 @@ import { bodyProblemText } from './fastenerBodyText'
  * Where the person stands with a finding — open, seen, accepted — is not worked out here: utils/findingStates
  * applyStates lays it over the list (decision 0233), from the entries that accept a finding (handed in as this list's
  * own type, FindingAcceptance) and from the window's marks, and fills `state`.
+ *
+ * Every text a person wrote that a finding names — a part's name, a key dimension's, a cut-out's purpose, a zone's,
+ * where a value comes from — is said in the list's language through the resolver handed in (FindingWords.tx; spec 13,
+ * decision 0434): in the window with its tag and "†" where it has them, on paper as the print says it. What tells a
+ * finding from another one does not read a text: its key, its mark (utils/findingStates), the checks' groups and the
+ * list's order are the same in both languages, so a finding seen or accepted in one language is seen or accepted in the
+ * other.
  */
 
 export const FINDING_KINDS = ['statics', 'stability', 'collision', 'room', 'drilling', 'fastenerBody', 'machining', 'cutout', 'glue', 'insertion',
@@ -176,8 +190,15 @@ export interface FindingWords {
   t: T
   lang: 'de' | 'en'
   unit: Unit
-  /** A part as the app names it: its label and name (utils/partLabel partTitle) */
+  /** A part as the app names it: its label and name in the list's language (utils/partRef partRefs `title`; on paper
+   *  as the print says it, utils/findingsDocument findingWords) */
   part: (id: string) => string
+  /**
+   * The project's texts in the list's language, through which every text a person wrote is said (utils/saidText): the
+   * window's resolver (hooks/useTexts), or a print's (utils/textMarks printTextsOf), which says them as the print does
+   * and counts them for its head line. Missing: the resolver of `lang` (utils/texts textsOf).
+   */
+  tx?: Texts
 }
 
 /**
@@ -236,23 +257,42 @@ export function findingKeyParts(key: string, isPart: (id: string) => boolean): s
 }
 
 const kindAt = new Map<FindingKind, number>(FINDING_KINDS.map((k, i) => [k, i]))
-/** Worst first, then by check, step and words */
+/** Worst first, then by check and step */
 const byRank = (a: Finding, b: Finding): number =>
-  RANK[a.severity] - RANK[b.severity] || kindAt.get(a.kind)! - kindAt.get(b.kind)! || (a.step ?? -1) - (b.step ?? -1) || a.text.localeCompare(b.text, undefined, { numeric: true })
+  RANK[a.severity] - RANK[b.severity] || kindAt.get(a.kind)! - kindAt.get(b.kind)! || (a.step ?? -1) - (b.step ?? -1)
+/** Two sort keys, numbers as numbers ("Regal 2" before "Regal 10", "E2" before "E12") */
+const byWords = (a: string, b: string): number => a.localeCompare(b, undefined, { numeric: true })
+/** Two lists of sort keys, key by key; the shorter first where one begins the other */
+function byOrder(a: readonly string[], b: readonly string[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) { const c = byWords(a[i], b[i]); if (c) return c }
+  return a.length - b.length
+}
+/** Sorts after every name: an id that is no part */
+const LAST = String.fromCharCode(0xffff)
 
 /**
  * A list worked out without the design module's entries (FindingSources.design null), with them added: the entries not
- * OK yet as findings, in the list's order, and "design" no longer among the checks that are not there. Null: the list
- * as it is. The window reads the entries after the other checks, because an entry may point at a finding of theirs
- * (components/findings/useFindings); collectFindings with `design` handed in gives the same list.
+ * OK yet as findings, in the list's order (among themselves by the entry's id), and "design" no longer among the checks
+ * that are not there. Null: the list as it is. The window reads the entries after the other checks, because an entry
+ * may point at a finding of theirs (components/findings/useFindings); collectFindings with `design` handed in gives the
+ * same list. The other findings keep their order (the sort keeps the order of equal ones).
  */
 export function withDesignFindings(list: FindingList, design: DesignFinding[] | null | undefined): FindingList {
   if (!design) return list
-  const added = design.map((d): Finding => {
+  return withEntryFindings(list, design.map((d): Finding => {
     const severity = designSeverity(d.kinds)
     const certainty: Certainty = d.kinds.includes('uncertain') ? 'unsure' : severity === 'unknown' ? 'open' : 'decided'
     return { key: `design:${d.entryId}`, kind: 'design', severity, certainty, partIds: d.partIds, text: d.text, detail: { view: 'design', entryId: d.entryId } }
-  })
+  }))
+}
+
+/**
+ * A list with the findings of the design module's entries as they were made (withDesignFindings makes them; a print
+ * takes those of the window's list as they stand, components/findings/useFindings findingsIn): in the list's order,
+ * among themselves by the entry's id, and "design" no longer among the checks that are not there.
+ */
+export function withEntryFindings(list: FindingList, entries: readonly Finding[]): FindingList {
+  const added = entries.filter((f) => f.kind === 'design').sort((a, b) => byWords(a.key, b.key))
   return { findings: [...list.findings.filter((f) => f.kind !== 'design'), ...added].sort(byRank), pending: list.pending, absent: list.absent.filter((k) => k !== 'design') }
 }
 
@@ -264,15 +304,16 @@ const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesT
 /** How much a note of the drilling list asks for: the one rule, read by the list of findings and by the drilling list's own rows */
 export const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
 
-/** What an appliance's installation requirements are not met by, and what is not known, in the card's words */
-function installationLines(c: InstallationCheck, w: FindingWords): { out: string[]; unknown: string[] } {
+/** What an appliance's installation requirements are not met by, and what is not known, in the card's words (a zone by
+ *  its name in the list's language: `from`, utils/installationText) */
+function installationLines(c: InstallationCheck, w: FindingWords, from: InstallationTexts | undefined): { out: string[]; unknown: string[] } {
   const { t } = w
   const side = (s: string): string => t(`install.side.${s}`)
   const out: string[] = [], unknown: string[] = []
   if (c.turned) unknown.push(t('install.turned'))
   // the niche sizes are key dimensions the appliance states (decision 0222): listed there, once
   for (const g of c.gaps) if (g.state === 'out' && g.gap !== null) out.push(t('install.gapOut', { side: side(g.side), need: g.need, mm: g.gap, part: w.part(g.partId!) }))
-  for (const z of c.connections) if (z.state === 'out') out.push(t('install.zoneOut', { name: z.name, parts: z.parts.map(w.part).join(', ') }))
+  c.connections.forEach((z, i) => { if (z.state === 'out') out.push(t('install.zoneOut', { name: zoneName(c, i, from), parts: z.parts.map(w.part).join(', ') })) })
   for (const f of c.fixings) if (f.state === 'out') out.push(t('install.fixingOut', { side: side(f.side) }))
   return { out, unknown }
 }
@@ -298,16 +339,31 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   const joined = (ids: readonly string[]): string => [...ids].sort().join(',')
   const keys = new Map<string, number>()
   const firstOf = new Map<string, Finding>()
+  // the texts a person wrote, in the list's language (spec 13): said inside a sentence with their tag and "†"
+  const tx = w.tx ?? textsOf(project, lang)
+  const say = (kind: TextOwner, owner: TextHolder & object, path: string): string => saidText(tx, kind, owner, path)
+  // what orders a finding among those of its severity, check and step: the parts it is about by their labels and names
+  // as the file holds them (else by its key), a key dimension by its number — never its words, so the list is in the
+  // same order in both languages (spec 13)
+  // text-ok: the labels of a sort key, as the file holds them
+  const labels = partLabels(project.assemblies)
+  // text-ok: a sort key, from the fields as written: the same order in both languages (an id that is no part last)
+  const storedTitle = (id: string): string => { const b = boardOf.get(id); return b ? partTitle(labels.get(id), b.name) : `${LAST}${id}` }
+  const orderOf = new Map<Finding, readonly string[]>()
   // how sure: as the check says (`certainty`), else open for what it could not decide and decided for the rest
-  const add = (g: Omit<Finding, 'certainty'> & { certainty?: Certainty }): void => {
+  const add = (g: Omit<Finding, 'certainty'> & { certainty?: Certainty }, order: readonly string[] = g.partIds.map(storedTitle)): void => {
     const f: Finding = { ...g, certainty: g.certainty ?? (g.severity === 'unknown' || g.severity === 'notChecked' ? 'open' : 'decided') }
     const n = (keys.get(f.key) ?? 0) + 1
     keys.set(f.key, n)
-    if (n === 1) { firstOf.set(f.key, f); out.push(f); return }
+    if (n === 1) { firstOf.set(f.key, f); out.push(f); orderOf.set(f, order); return }
     // told apart by a count: both are findings by their place in the check's list
     firstOf.get(f.key)!.byPlace = true
-    out.push({ ...f, key: `${f.key}#${n}`, byPlace: true })
+    const counted: Finding = { ...f, key: `${f.key}#${n}`, byPlace: true }
+    out.push(counted)
+    orderOf.set(counted, order)
   }
+  /** A key dimension's place in the order: its number ("K2" before "K10") */
+  const dimOrder = (n: number): string[] => [`K${n}`]
 
   // the statics and the stability (one simulation: store/useStaticStore staticSimulation)
   const sim = sources.statics
@@ -374,17 +430,27 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
       text: t(`layout.hud.unknown_${u.reason}`, { a: w.part(u.hostId), b: w.part(other) }), detail: { view: 'collision' } })
   }
 
-  // the room (spec 07): reference geometry, checked against the parts that count
+  // the room (spec 07): reference geometry, checked against the parts that count. The report is the model's, the same
+  // in both languages: a further zone's name and a cut-out's purpose are said here from the element and the part
   if (project.room) {
     const report = roomReport(project)
-    const words = { t, unit: w.unit, lang, part: w.part, room: project.room }
+    const words = { t, unit: w.unit, lang, part: w.part, room: project.room, tx }
+    const elements = roomElementsById(project.room)
     for (const f of report.findings) {
       const severity: Severity = f.state === 'conflict' ? 'critical' : f.state === 'tolerance' ? 'warning' : 'unknown'
-      add({ key: `room:${f.boardId}:${f.elementId}:${f.kind}:${f.zone ?? ''}`, kind: 'room', severity, partIds: [f.boardId], text: roomFindingText(f, words), detail: { view: 'room' } })
+      const element = f.zone !== undefined ? elements.get(f.elementId) : undefined
+      const zone = element ? say('roomElement', element, `keepFreeZones[${f.zone}].name`) : ''
+      const said: RoomFinding = element ? { ...f, ...(zone ? { zoneName: zone } : {}) } : f
+      add({ key: `room:${f.boardId}:${f.elementId}:${f.kind}:${f.zone ?? ''}`, kind: 'room', severity, partIds: [f.boardId], text: roomFindingText(said, words), detail: { view: 'room' } })
     }
     for (const c of report.purposes) {
       const severity: Severity | null = isCutoutUnknown(c) ? 'unknown' : !isCutoutProblem(c) ? null : c.state === 'blocked' ? 'critical' : 'warning'
-      if (severity) add({ key: `room-cutout:${c.boardId}:${cutoutRef(c.boardId, c.n)}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(c, words), detail: { view: 'room' } })
+      if (!severity) continue
+      // the cut-out by its number in the part's list (utils/geometry numberedCutouts), its purpose by the cut-out's id
+      const board = boardOf.get(c.boardId), cut = board?.cutouts?.[c.n - 1]
+      const purpose = board && cut?.id ? say('board', board, `cutouts[id:${cut.id}].purpose`) : ''
+      const said: CutoutCheck = purpose ? { ...c, purpose } : c
+      add({ key: `room-cutout:${c.boardId}:${cutoutRef(c.boardId, c.n)}`, kind: 'room', severity, partIds: [c.boardId], text: cutoutCheckText(said, words), detail: { view: 'room' } })
     }
   }
 
@@ -439,8 +505,9 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     if (sources.suggested === undefined) pending.push('insertion')
     for (const p of sources.suggested ?? []) {
       if (p.state === 'free') continue
-      const by = [...new Set(p.state === 'blocked' ? p.closedBy ?? [] : INSERT_WAYS.flatMap((way) => (p.ways[way].state === 'unknown' ? p.ways[way].by.map((b) => b.id) : [])))]
-        .map(w.part).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(', ')
+      // in the order of their labels and names as the file holds them: the same sentence in both languages
+      const by = sortedPartIds(project.assemblies, [...new Set(p.state === 'blocked' ? p.closedBy ?? [] : INSERT_WAYS.flatMap((way) => (p.ways[way].state === 'unknown' ? p.ways[way].by.map((b) => b.id) : [])))])
+        .map(w.part).join(', ')
       // blocked along an order the app assumed, not one that was planned: the check says itself that it is a hint (decision 0216)
       add({ key: `insertion:suggested:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'warning' : 'unknown', ...(p.state === 'blocked' ? { certainty: 'unsure' as const } : {}), partIds: [p.id],
         text: t(p.state === 'blocked' ? 'findings.insertSuggestedBlocked' : 'findings.insertSuggestedUnknown', { part: w.part(p.id), by }), detail: { view: 'card' } })
@@ -485,7 +552,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   const keyChecks = keyDimensionChecks(project)
   for (const c of keyChecks) {
     const severity: Severity | null = c.state === 'out' ? 'critical' : c.state === 'unknown' ? 'unknown' : c.state === 'mark' ? 'info' : null
-    if (severity) add({ key: `keyDimension:${c.dim.id}`, kind: 'keyDimension', severity, partIds: [c.dim.a.boardId, c.dim.b.boardId], text: keyDimensionLine(c, t, lang, w.part), detail: { view: 'keyDimensions' } })
+    if (severity) add({ key: `keyDimension:${c.dim.id}`, kind: 'keyDimension', severity, partIds: [c.dim.a.boardId, c.dim.b.boardId], text: keyDimensionLine(c, t, lang, w.part), detail: { view: 'keyDimensions' } }, dimOrder(c.n))
   }
 
   // compensation (decision 0153): a key dimension whose compensating part is missing, does not count, is not marked,
@@ -493,7 +560,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // record, beside the key dimension that is out of its limits
   for (const n of compensationNotes(project, keyChecks)) {
     const severity: Severity | null = isCompensationWarning(n) ? 'warning' : n.state === 'within' ? 'info' : null
-    if (severity) add({ key: `compensation:${n.check.dim.id}`, kind: 'compensation', severity, partIds: [n.partId], text: compensationNoteText(n, t, lang, w.part), detail: { view: 'keyDimensions' } })
+    if (severity) add({ key: `compensation:${n.check.dim.id}`, kind: 'compensation', severity, partIds: [n.partId], text: compensationNoteText(n, t, lang, w.part, tx), detail: { view: 'keyDimensions' } }, dimOrder(n.check.n))
   }
 
   // tolerance chains (decision 0226): a key dimension whose chain, worst case, lies outside its limits with nothing to
@@ -501,7 +568,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   for (const c of toleranceChains(project, keyChecks)) {
     if (!isChainProblem(c)) continue
     add({ key: `chain:${c.check.dim.id}`, kind: c.state === 'forecastOut' ? 'keyDimension' : 'compensation', severity: c.state === 'forecastOut' ? 'critical' : 'warning', partIds: c.parts,
-      text: `K${c.check.n} ${keyDimName(c.check, lang)}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } })
+      text: `K${c.check.n} ${keyDimName(c.check, lang, tx)}: ${chainText(c, t, lang, w.part)}`, detail: { view: 'keyDimensions' } }, dimOrder(c.check.n))
   }
 
   // a piece of several plates (decision 0223): a leg whose main plate is not usable, plates apart, turned or of two materials
@@ -513,24 +580,30 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // the installation check says it of its requirements, below
   for (const v of estimatedValues(project)) {
     if (!v.counts || v.kind === 'installation') continue
-    const from = v.source ? t('findings.text.estimatedFrom', { source: v.source }) : t('findings.text.estimatedNoSource')
+    // where the value comes from, as its part or hardware item holds it (a citation: a quote, said as the resolver says one)
+    const board = v.kind === 'weight' ? boardOf.get(v.id) : undefined
+    const item = v.kind === 'hardware' ? hardwareById(v.id, project.customHardware) : undefined
+    const source = board ? say('board', board, 'weightBasis.source') : item ? say('hardware', item, 'basis.source') : ''
+    const from = source ? t('findings.text.estimatedFrom', { source }) : t('findings.text.estimatedNoSource')
     if (v.kind === 'weight') {
       add({ key: `statics:weightEstimated:${v.id}`, kind: 'statics', severity: 'warning', certainty: 'unsure', partIds: [v.id],
-        text: `${w.part(v.id)}: ${t('findings.text.weightEstimated', { kg: boardOf.get(v.id)?.weightKg ?? '?' })} ${from}`, detail: { view: 'card' } })
+        text: `${w.part(v.id)}: ${t('findings.text.weightEstimated', { kg: board?.weightKg ?? '?' })} ${from}`, detail: { view: 'card' } })
     } else if (v.bridges) {
-      const item = hardwareById(v.id, project.customHardware)
       const carriers = activeAssemblies(project).flatMap((a) => a.boards).filter((b) => b.hardware?.some((h) => h.hardwareId === v.id)).map((b) => b.id)
       add({ key: `statics:hardwareEstimated:${v.id}`, kind: 'statics', severity: 'warning', certainty: 'unsure', partIds: carriers,
-        text: `${t('findings.text.hardwareEstimated', { name: (lang === 'de' ? item?.name : item?.nameEn) ?? v.id })} ${from}`, detail: carriers.length ? { view: 'statics', boardId: carriers[0] } : { view: 'stability' } })
+        text: `${t('findings.text.hardwareEstimated', { name: item ? saidPair(tx, item) : v.id })} ${from}`, detail: carriers.length ? { view: 'statics', boardId: carriers[0] } : { view: 'stability' } })
     }
   }
 
   // an appliance's installation requirements against the furniture around it (decision 0137)
   for (const c of installationChecks(project)) {
+    // the requirements' source and the zones' names are texts of the appliance's part, said in the list's language
+    const appliance = boardOf.get(c.boardId)
+    const from = appliance ? { tx, board: appliance } : undefined
     // requirements that are estimated: every result below is a result against values nobody has confirmed (decision 0364)
-    const estimated = installationEstimatedText(c, t)
+    const estimated = installationEstimatedText(c, t, from)
     if (estimated) add({ key: `installation:estimated:${c.boardId}`, kind: 'installation', severity: 'warning', certainty: 'unsure', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${estimated}`, detail: { view: 'card' } })
-    const { out: notMet, unknown } = installationLines(c, w)
+    const { out: notMet, unknown } = installationLines(c, w, from)
     if (notMet.length) add({ key: `installation:${c.boardId}`, kind: 'installation', severity: 'critical', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${notMet.join('; ')}`, detail: { view: 'card' } })
     if (unknown.length) add({ key: `installation?:${c.boardId}`, kind: 'installation', severity: 'unknown', partIds: [c.boardId], text: `${w.part(c.boardId)}: ${unknown.join('; ')}`, detail: { view: 'card' } })
     // a fixing side with a part to fix into and no joint (decision 0229): the fixing is in no list, step or drilling yet
@@ -542,7 +615,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   // same function, same material (decision 0152): a group whose parts differ without a reason is to look at; a group
   // whose differing parts all give their reason is accepted and no finding. Parts without a role are not compared: said
   const same = sameMaterialFindings(project)
-  const materialName = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? (lang === 'de' ? m.name : m.nameEn) : id }
+  const materialName = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? saidPair(tx, m) : id }
   for (const f of openFindings(same)) {
     add({ key: `sameMaterial:${f.kind}:${f.role}:${[...f.group].sort().join(',')}`, kind: 'sameMaterial', severity: 'warning', partIds: f.differ.map((d) => d.id),
       text: sameMaterialText(f, t, w.part, materialName), detail: { view: 'sameMaterial' } })
@@ -568,7 +641,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     }
   }
 
-  out.sort(byRank)
+  out.sort((a, b) => byRank(a, b) || byOrder(orderOf.get(a) ?? [], orderOf.get(b) ?? []) || byWords(a.key, b.key))
   return withDesignFindings({ findings: out, pending, absent }, sources.design)
 }
 
@@ -651,11 +724,17 @@ export function findingsPrintHtml(projectName: string, list: FindingList, shown:
     ...(list.absent.length ? [t('findings.absent', { kinds: list.absent.map((k) => t(`findings.kind.${k}`)).join(', ') })] : []),
     t('findings.limits')
   ]
+  // a print's resolver (utils/textMarks printTextsOf) said the texts of its findings and its parts: the language they
+  // are in and what it printed in the other language or with "†", under the title; what "†" means, at the foot. Read
+  // after the rows, which say the last of them
+  const tally = w.tx && isPrintTexts(w.tx) ? w.tx.tally() : null
+  const head = tally ? printTextsLine(tally, t) : null
+  const foot = tally ? printTextsFoot(tally, t) : null
   return `<!doctype html><html><head><meta charset="utf-8"><title>${e(t('findings.printTitle', { project: projectName }))}</title>
 <style>body{font:11px sans-serif;color:#111;margin:16mm}h1{font-size:16px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:3px 5px;text-align:left;vertical-align:top}th{background:#f3f4f6}tr[data-check] th{background:#e5e7eb;font-size:12px;padding-top:7px}th.part{background:#fafafa;padding-left:14px}tr{break-inside:avoid}p{color:#444}</style>
 </head><body><h1>${e(t('findings.printTitle', { project: projectName }))}</h1>
-<p>${e(t('findings.shownOf', { shown: shown.length, total: list.findings.length }))}</p>
+${head ? `<p data-texts="${tally!.lang}">${e(head)}</p>\n` : ''}<p>${e(t('findings.shownOf', { shown: shown.length, total: list.findings.length }))}</p>
 <table><thead><tr><th>${e(t('findings.severityLabel'))}</th><th></th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>
-${notes.map((n) => `<p>${e(n)}</p>`).join('')}
+${notes.map((n) => `<p>${e(n)}</p>`).join('')}${foot ? `\n<p data-texts-foot>${e(foot)}</p>` : ''}
 </body></html>`
 }

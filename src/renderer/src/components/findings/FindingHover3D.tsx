@@ -5,8 +5,8 @@ import { Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
+import { useTexts } from '../../hooks/useTexts'
+import { partRefs } from '../../utils/partRef'
 import { isDragActive } from '../../utils/transformLock'
 import { SEVERITY_STATE, findingValueText, findingsOf } from '../../utils/findings'
 import { needsAttention } from '../../utils/findingStates'
@@ -38,7 +38,7 @@ function Hover() {
   const camera = useThree((s) => s.camera)
   const scene = useThree((s) => s.scene)
   const project = useProjectStore((s) => s.project)
-  const labels = usePartLabels()
+  const tx = useTexts()
   const list = useFindings()
   const [hit, setHit] = useState<{ id: string; at: [number, number, number] } | null>(null)
   const boards = useMemo(() => new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b])), [project.assemblies])
@@ -83,7 +83,8 @@ function Hover() {
     <Html position={hit.at} zIndexRange={HTML_Z_RANGE} style={{ pointerEvents: 'none' }}>
       <div data-testid="finding-hover" data-part={hit.id}
         className="ml-3 mt-3 w-64 rounded border border-chrome-border bg-chrome-bg/95 px-2 py-1.5 text-meta text-chrome-text shadow-lg">
-        <div className="font-semibold truncate">{partTitle(labels.get(board.id), board.name)}</div>
+        {/* the part as its chip names it, in the window's language: plain text, with its tag and "†" where it has them */}
+        <div className="font-semibold truncate">{partRefs(project.assemblies, tx).get(board.id)?.title ?? board.id}</div>
         <ul className="mt-0.5 space-y-0.5">
           {mine.slice(0, HOVER_MAX).map((f) => {
             const c = STATE_CLASSES[SEVERITY_STATE[f.severity]]
