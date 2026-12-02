@@ -5,7 +5,7 @@ import type {
   MachiningStep, MachiningKind, EndCut, EndCutFace, ProjectRelease, WallFixing, WallFixingKind, WallSide, SurfaceFinish, ApplianceInstallation, SizeRange,
   Compensation, ConsumableSettings, FindingNote, StockForm, StockOnHand, ValueBasis, WorkshopSettings, WorkshopTolerances
 } from '../types/furniture'
-import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, StepView, TranslatedText, Translations } from '../types/furniture'
+import type { KeyDimension, KeyDimensionEnd, PlanSetChange, PlanSetLog, PlanSetRevision, ReleaseTexts, ReleaseTextsHash, StepView, TranslatedText, Translations } from '../types/furniture'
 import { cleanStepView } from './stepView'
 import { cleanTranslations, isLang, withDefaultText, type DefaultedOwner, type TextHolder, type TextOwner } from './texts'
 import { MACHINING_KINDS, WALL_FIXING_KINDS, WALL_SIDES } from '../types/furniture'
@@ -146,14 +146,17 @@ export const KNOWN_FIELDS = {
   // a further zone to keep free (decision 0133); `sides` is a map by side
   keepFreeZone: fieldsOf<RoomKeepFreeZone>()(['name', 'depth', 'margin', 'sides']),
   // the release for cutting (utils/release cleanRelease); its parts, joints and data are maps by id
-  release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data']),
+  release: fieldsOf<ProjectRelease>()(['at', 'fingerprint', 'parts', 'joints', 'data', 'texts']),
+  // the translations at the release, apart from its fingerprint (decision 0428): per file a hash and a count
+  releaseTexts: fieldsOf<ReleaseTexts>()(['project', 'entries']),
+  releaseTextsHash: fieldsOf<ReleaseTextsHash>()(['hash', 'count']),
   // key dimensions (utils/keyDims validateKeyDimension)
   keyDimension: fieldsOf<KeyDimension>()(['id', 'name', 'a', 'b', 'target', 'minus', 'plus', 'source', 'compensatedBy', 'checkStepId', 'mark', 'limit', 'translations']),
   keyDimensionEnd: fieldsOf<KeyDimensionEnd>()(['boardId', 'face']),
   // the change list of the plan sets (utils/planSetLog validatePlanSets); `parts` is a map by part id
   planSets: fieldsOf<PlanSetLog>()(['revisions', 'parts', 'jointsHash', 'roomHash']),
   planSetRevision: fieldsOf<PlanSetRevision>()(['n', 'date', 'fingerprint', 'changes']),
-  planSetChange: fieldsOf<PlanSetChange>()(['kind', 'label', 'what'])
+  planSetChange: fieldsOf<PlanSetChange>()(['kind', 'label', 'what', 'id'])
 } as const
 export type FileObjectKind = keyof typeof KNOWN_FIELDS
 
@@ -182,7 +185,8 @@ export const FIELD_KINDS: Record<FileObjectKind, Record<string, FileObjectKind>>
   roomValueRecord: {},
   keepFree: { depth: 'roomValue', margin: 'roomValue' },
   keepFreeZone: { depth: 'roomValue', margin: 'roomValue' },
-  release: {},
+  release: { texts: 'releaseTexts' },
+  releaseTexts: { project: 'releaseTextsHash', entries: 'releaseTextsHash' }, releaseTextsHash: {},
   keyDimension: { a: 'keyDimensionEnd', b: 'keyDimensionEnd', translations: 'translations' },
   keyDimensionEnd: {},
   planSets: { revisions: 'planSetRevision' },

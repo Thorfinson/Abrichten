@@ -1,14 +1,30 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
+import { useDesignStore, type DesignState } from '../../design/useDesignStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
+import { useTexts } from '../../hooks/useTexts'
 import { Dialog, Button, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { activeAssemblies, countingJoints } from '../../utils/activeParts'
 import { GATE_STATES, releaseGateRows, type GateGroup, type GateRow } from '../../utils/releaseChecks'
+import { releaseTextsNotes, translationsNow, type EntriesTexts } from '../../utils/release'
+import { releaseMarkOf } from '../../utils/releaseText'
+import { UNREAD_MARK } from '../../utils/texts'
 import { useFindings } from '../findings/useFindings'
-import { releaseLook, useReleaseMark } from './ReleaseMark'
+import { releaseLook } from './ReleaseMark'
+
+/** No entries file beside the project: nothing of it to translate */
+const NO_ENTRIES: EntriesTexts = { entries: [] }
+
+/**
+ * The entries file as the window holds it, for the release (decision 0428): read, with or without problems; none beside
+ * the project file (an empty one: nothing of it is translated); null where it is not known (no project file held, or one
+ * that cannot be read). A selector of the design module's store: the same object while the file is the same.
+ */
+export const windowEntries = (s: Pick<DesignState, 'status' | 'design'>): EntriesTexts | null =>
+  s.status === 'none' ? NO_ENTRIES : (s.status === 'loaded' || s.status === 'invalid') && s.design ? s.design : null
 
 /**
  * The release gate (decision 0080): the workshop outputs are a draft until the designer releases them for
@@ -16,6 +32,10 @@ import { releaseLook, useReleaseMark } from './ReleaseMark'
  * it, and every output says so and names what changed. Releasing is a change of the design: in the assembly
  * workspace it is locked like every other (store/designLock.ts), and the store refuses it there anyway.
  * It shows what the checks report now (decision 0273): informing, never blocking.
+ * And the translations (decision 0428): before releasing, how many a script or the assistant wrote that no person read
+ * (printed with "†"; nothing blocks); while released, what changed in them since — of the project file and of the entries
+ * file the window holds — with the way to release again with the translations of now. A release keeps them apart from
+ * its fingerprint: a change to them never voids it.
  */
 export function ReleasePanel() {
   const show = useUIStore((s) => s.showReleasePanel)
@@ -23,9 +43,17 @@ export function ReleasePanel() {
 }
 
 function ReleaseDialog() {
-  const { t } = useTranslation()
-  const mark = useReleaseMark()
+  const { t, i18n } = useTranslation()
   const project = useProjectStore((s) => s.project)
+  // the entries file beside the project, as the window holds it: its translations are kept with the release too
+  const entries = useDesignStore(windowEntries)
+  const tx = useTexts()
+  const mark = useMemo(() => releaseMarkOf(project, (k, p) => t(k, p ?? {}), i18n.language, { tx, entries }), [project, t, i18n.language, tx, entries])
+  const texts = useMemo(() => {
+    const now = translationsNow(project, entries)
+    const notes = project.release && mark.state === 'released' ? releaseTextsNotes(project.release, now) : []
+    return { count: now.project.count + (now.entries?.count ?? 0), unread: now.project.unread + (now.entries?.unread ?? 0), renew: notes.some((n) => n.what !== 'unread') }
+  }, [project, entries, mark.state])
   const setReleased = useProjectStore((s) => s.setReleased)
   const setShow = useUIStore((s) => s.setShowReleasePanel)
   const locked = useDesignLocked()
@@ -36,7 +64,7 @@ function ReleaseDialog() {
   const joints = countingJoints(project.assemblies).length
   const release = (): void => {
     setAsking(false)
-    if (!locked) setReleased(true)
+    if (!locked) setReleased(true, entries)
   }
   const withdraw = (): void => {
     if (!locked) setReleased(false)
@@ -54,6 +82,9 @@ function ReleaseDialog() {
           <Button onClick={() => setAsking(false)} data-testid="release-cancel">{t('release.cancel')}</Button>
           <Button variant="primary" onClick={release} disabled={locked} data-testid="release-confirm">{t('release.confirm')}</Button>
         </> : <>
+          {mark.state === 'released' && texts.renew && (
+            <Button onClick={() => setAsking(true)} disabled={locked} title={locked ? readOnly : t('texts.release.renewTitle')} data-testid="release-renew">{t('texts.release.renew')}</Button>
+          )}
           {mark.state === 'released'
             ? <Button variant="danger" onClick={withdraw} disabled={locked} title={locked ? readOnly : undefined} data-testid="release-withdraw">{t('release.withdraw')}</Button>
             : <Button variant="primary" onClick={() => setAsking(true)} disabled={locked || parts === 0} title={locked ? readOnly : undefined} data-testid="release-start">
@@ -73,6 +104,21 @@ function ReleaseDialog() {
           </div>
         )}
         <OpenChecks onGo={close} />
+        {(texts.count > 0 || (mark.texts?.length ?? 0) > 0) && (
+          <section data-testid="release-texts-section" aria-labelledby="release-texts-head">
+            <h3 id="release-texts-head" className={SECTION_LABEL_CLASS}>{t('texts.release.head')}</h3>
+            {mark.state === 'released' && (mark.texts?.length ?? 0) > 0 && <>
+              <ul className="ml-4 mt-1 list-disc" data-testid="release-texts-notes">{mark.texts!.map((x, i) => <li key={i}>{x}</li>)}</ul>
+              {texts.renew && <p className="mt-1 text-chrome-secondary" data-testid="release-texts-holds">{t('texts.release.holds')}</p>}
+            </>}
+            {mark.state !== 'released' && (
+              <p className="mt-1 text-chrome-secondary" data-testid="release-texts-unread" data-count={texts.unread}>
+                {texts.unread > 0 ? t('texts.release.before', { count: texts.unread, mark: UNREAD_MARK }) : t('texts.release.allRead')}
+              </p>
+            )}
+            <p className="mt-1 text-chrome-muted">{t('texts.release.kept')}</p>
+          </section>
+        )}
         <div className="grid grid-cols-2 gap-4" data-testid="release-scope">
           <div>
             <h3 className={SECTION_LABEL_CLASS}>{t('release.appliesHead')}</h3>

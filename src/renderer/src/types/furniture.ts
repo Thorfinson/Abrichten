@@ -854,6 +854,23 @@ export interface ProjectRelease {
   /** A hash of the project's own materials and of its own hardware (what the outputs read of them), and of its key
    *  dimensions when it has any (decision 0085) */
   data: Record<string, string>
+  /** The translations as they were at the release, apart from the fingerprint (utils/release releaseTexts, decision
+   *  0428): a change to them leaves the release in force and is said beside it. Missing: a release made before it was
+   *  kept ("not recorded at the release"); an older build keeps it as an unknown field. */
+  texts?: ReleaseTexts
+}
+
+/** What a release keeps of the translations of a file: one hash over them, and how many texts had one */
+export interface ReleaseTextsHash {
+  hash: string
+  count: number
+}
+
+/** The translations at a release (decision 0428): of the project file, and of the entries file beside it where the
+ *  window held one (a script's release reads no entries file: missing) */
+export interface ReleaseTexts {
+  project: ReleaseTextsHash
+  entries?: ReleaseTextsHash
 }
 
 /**
@@ -1004,8 +1021,12 @@ export interface PlanSetPart {
  *  the sheets show (decision 0201; an older build drops a change of this kind, reported). */
 export interface PlanSetChange {
   kind: 'added' | 'removed' | 'changed' | 'joints' | 'room'
-  /** the part's label and name when the change was found ('' for the joints and the room) */
+  /** the part's label and name when the change was found ('' for the joints and the room), in the language its texts
+   *  were written in: a record, said as kept where the part is gone */
   label: string
+  /** the part's id, so a line names a part that is still there by its label and name in the line's language (decision
+   *  0428); missing in a change recorded before it was kept, and for the joints and the room */
+  id?: string
   what?: ('size' | 'position' | 'rotation' | 'material' | 'details')[]
 }
 

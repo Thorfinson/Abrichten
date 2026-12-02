@@ -142,8 +142,9 @@ export const NOT_TRANSLATED: Readonly<Record<RegistryKind, Readonly<Record<strin
     'materialStock.<id>[i].supplier': 'properName', 'stockOnHand[i].materialId': 'id', 'materialGrades.<id>.strengthClass': 'formula',
     'release.at': 'time', 'release.fingerprint': 'hash', 'release.parts.<id>.label': 'record', 'release.parts.<id>.name': 'record',
     'release.parts.<id>.groups.<id>': 'hash', 'release.joints.<id>.a': 'id', 'release.joints.<id>.b': 'id', 'release.joints.<id>.hash': 'hash',
-    'release.data.<id>': 'hash',
+    'release.data.<id>': 'hash', 'release.texts.project.hash': 'hash', 'release.texts.entries.hash': 'hash',
     'planSets.revisions[i].date': 'time', 'planSets.revisions[i].fingerprint': 'hash', 'planSets.revisions[i].changes[i].label': 'record',
+    'planSets.revisions[i].changes[i].id': 'id',
     'planSets.parts.<id>.l': 'record', 'planSets.parts.<id>.s': 'record', 'planSets.parts.<id>.p': 'record', 'planSets.parts.<id>.r': 'record',
     'planSets.parts.<id>.m': 'id', 'planSets.parts.<id>.o': 'hash', 'planSets.jointsHash': 'hash', 'planSets.roomHash': 'hash',
     // notes on findings an earlier version wrote: kept as they were, never written again (decision 0234)
