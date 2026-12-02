@@ -2,7 +2,9 @@ import type { Project } from '../../types/furniture'
 import type { CrossCheckFinding } from '../../utils/findings'
 import { crossCheckOutputs, crossCheckSameText, crossDifferenceText, type CrossCheckReport } from '../../utils/outputCrossCheck'
 import { activeAssemblies } from '../../utils/activeParts'
-import { partLabels, partTitle } from '../../utils/partLabel'
+import { partLabel, partLabelIn, partTitle } from '../../utils/partLabel'
+import { plainShown, printTextsOf } from '../../utils/textMarks'
+import { TEXT_LANGS, textsOf } from '../../utils/texts'
 
 /**
  * The one reading of the cross-checks of the outputs for the list of findings and the manufacturing workspace
@@ -17,15 +19,33 @@ import { partLabels, partTitle } from '../../utils/partLabel'
 
 type T = (key: string, values?: Record<string, unknown>) => string
 
-/** A report of the cross-checks as items of the findings list */
-export function crossCheckFindings(report: CrossCheckReport, project: Pick<Project, 'assemblies'>, t: T): CrossCheckFinding[] {
-  // a difference names its part by label and name (utils/partLabel partTitle): back to the id where that is one part
-  const labels = partLabels(project.assemblies)
-  const byTitle = new Map<string, string[]>()
-  for (const b of activeAssemblies(project).flatMap((a) => a.boards)) {
-    const title = partTitle(labels.get(b.id), b.name)
-    byTitle.set(title, [...(byTitle.get(title) ?? []), b.id])
+/**
+ * Every way an output may name a part (label and name): as the file holds them, and in each language as the window
+ * shows them and a print says them (spec 13) — so a difference names the same part, and gets the same key, whatever
+ * language the outputs were made in.
+ */
+function partsByTitle(project: Pick<Project, 'assemblies' | 'textLanguage'>): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>()
+  const note = (title: string, id: string): void => { const ids = out.get(title) ?? new Set<string>(); ids.add(id); out.set(title, ids) }
+  const said = TEXT_LANGS.map((lang) => ({ tx: textsOf(project, lang), print: printTextsOf(project, lang) }))
+  for (const a of activeAssemblies(project)) {
+    for (const b of a.boards) {
+      // text-ok: the title as the file holds it, the way an output not converted to a language names a part
+      note(partTitle(partLabel(a, b), b.name), b.id)
+      for (const { tx, print } of said) {
+        const label = partLabelIn(a, b, tx)
+        const shown = tx.shown('board', b, 'name')
+        for (const name of [shown.text, plainShown(shown), print('board', b, 'name')]) note(partTitle(label, name), b.id)
+      }
+    }
   }
+  return out
+}
+
+/** A report of the cross-checks as items of the findings list */
+export function crossCheckFindings(report: CrossCheckReport, project: Pick<Project, 'assemblies' | 'textLanguage'>, t: T): CrossCheckFinding[] {
+  // a difference names its part by label and name (utils/partLabel partTitle): back to the id where that is one part
+  const byTitle = partsByTitle(project)
   const out: CrossCheckFinding[] = []
   for (const c of report.checks) {
     if (!c.differences.length) {
@@ -33,9 +53,10 @@ export function crossCheckFindings(report: CrossCheckReport, project: Pick<Proje
       continue
     }
     for (const d of c.differences) {
-      const ids = byTitle.get(d.part) ?? []
-      // the key names the part by its id where the difference names one part (a title changes with a rename), and never
-      // the difference's place in the check's list; two of one check about the same part get a count (utils/findings)
+      const ids = [...(byTitle.get(d.part) ?? [])]
+      // the key names the part by its id where the difference names one part (a title changes with a rename and with the
+      // language), and never the difference's place in the check's list; two of one check about the same part get a
+      // count (utils/findings)
       out.push({ key: `${c.id}:${d.what}:${ids.length === 1 ? ids[0] : d.part}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
     }
   }

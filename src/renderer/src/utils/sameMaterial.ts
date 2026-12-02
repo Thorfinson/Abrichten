@@ -39,6 +39,8 @@ export interface SameMaterialFinding {
   /** every part of the group, the reference (most of them) and the parts that differ */
   group: string[]
   reference?: { materialId: string; thickness: number }
+  /** the parts that differ; `reason`: the part records why, as the file holds it (Board.materialReason) — a view shows
+   *  it from the part, in the window's language (spec 13) */
   differ: { id: string; materialId: string; thickness: number; what: 'material' | 'thickness' | 'both'; reason?: string }[]
   /** no majority: as many parts one way as another */
   tie: boolean
@@ -74,6 +76,7 @@ function judge(kind: SameMaterialFinding['kind'], role: BoardRole, group: Part[]
   const differ = differing.map((p) => {
     const material = p.b.materialId !== ref.b.materialId, thick = p.t !== ref.t
     return { id: p.b.id, materialId: p.b.materialId, thickness: p.t, what: (material && thick ? 'both' : material ? 'material' : 'thickness') as 'material' | 'thickness' | 'both',
+      // text-ok: whether the part gives its reason decides the finding, the same in both languages; a view says the reason from the part, through the resolver
       ...(p.b.materialReason ? { reason: p.b.materialReason } : {}) }
   })
   return {
