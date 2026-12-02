@@ -34,6 +34,7 @@ export function designFindingsOf(report: DesignReport, words: DesignWords): Desi
 export function findingAcceptancesOf(report: DesignReport, words?: Pick<DesignWords, 'lang' | 'index'>): FindingAcceptance[] {
   const tl = words ? textLanguageOf(words.index.project) : undefined
   return report.entries.flatMap((r) => acceptedFindings(r.entry).map((l) => ({
+    // text-ok: without words, the reason as the entry holds it (a script that reads the raw record)
     key: l.id, entryId: r.entry.id, reason: (words ? entryPrint(r.entry, 'reason', words.lang, tl) : r.entry.reason ?? '').trim(), ...(l.seen?.self ? { mark: l.seen.self } : {})
   })))
 }

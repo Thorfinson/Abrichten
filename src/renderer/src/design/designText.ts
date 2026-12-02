@@ -55,13 +55,15 @@ export function linkTitle(link: Pick<DesignLink, 'kind' | 'id'>, w: DesignWords)
   }
   if (r.ambiguous) return w.t('design.link.ambiguous', { kind, id: link.id })
   if (!r.exists) return w.t('design.link.missing', { kind, id: link.id })
-  if (r.board) return partTitleOf(w.index, r.board.id)
-  if (r.joint) return w.t('design.link.joint', { type: w.t(`joints.${r.joint.type}`), a: partTitleOf(w.index, r.joint.boardA), b: partTitleOf(w.index, r.joint.boardB) })
+  if (r.board) return partTitleOf(w.index, r.board.id, w.lang)
+  if (r.joint) return w.t('design.link.joint', { type: w.t(`joints.${r.joint.type}`), a: partTitleOf(w.index, r.joint.boardA, w.lang), b: partTitleOf(w.index, r.joint.boardB, w.lang) })
   // the project's texts in the words' language, as a print says them (utils/texts printText, decision 0420)
   const tl = textLanguageOf(w.index.project)
   if (r.cutout) {
+    // text-ok: whether the cut-out names a purpose; said through the resolver (printText), as written for a cut-out no path names (E55)
     const purpose = r.host && r.cutout.purpose ? printText('board', r.host, `cutouts[id:${r.cutout.id}].purpose`, w.lang, tl) : ''
-    return w.t('design.link.cutout', { what: purpose || r.cutout.purpose || link.id, part: r.host ? partTitleOf(w.index, r.host.id) : '?' })
+    // text-ok: as above
+    return w.t('design.link.cutout', { what: purpose || r.cutout.purpose || link.id, part: r.host ? partTitleOf(w.index, r.host.id, w.lang) : '?' })
   }
   if (r.step) return w.t('design.link.step', { n: (r.stepIndex ?? 0) + 1, title: printText('step', r.step, 'title', w.lang, tl) })
   return w.t('design.link.roomElement', { name: r.element ? printText('roomElement', r.element, 'name', w.lang, tl) || link.id : link.id })
@@ -90,6 +92,7 @@ export const dayOf = (at: string): string => at.slice(0, 10)
  * read — "„Einbau“ · https://… · gelesen am 2026-11-30". A result without a day says that it is not known.
  */
 export function webSourceLine(web: DesignWebSource, t: Translate): string {
+  // text-ok: a quote, as it was read (decision 0418): its translation stands beside it where the entry is shown (EntryQuote, decisionsLog)
   return [web.title?.trim() ? t('design.web.titled', { title: web.title.trim() }) : '', web.url, web.readAt ? t('design.web.readAt', { date: dayOf(web.readAt) }) : t('design.web.readAtUnknown')].filter(Boolean).join(' · ')
 }
 
@@ -118,7 +121,7 @@ export const whyText = (why: UnknownWhy, t: Translate): string => t(`design.why.
 
 /** A criterion's result on one part, with the value it read: "Regal 2 Boden: nicht erfüllt (16 mm)" */
 export function resultText(r: PartResult, w: DesignWords): string {
-  const part = (r.partId ? partTitleOf(w.index, r.partId) : w.t('design.why.noPart')) + (r.step ? ` ${atStepText(r.step, w)}` : '')
+  const part = (r.partId ? partTitleOf(w.index, r.partId, w.lang) : w.t('design.why.noPart')) + (r.step ? ` ${atStepText(r.step, w)}` : '')
   const result = w.t(`design.result.${r.result}`)
   const detail = [r.value !== undefined ? mm(r.value, w) : '', r.why && r.partId ? whyText(r.why, w.t) : ''].filter(Boolean).join(', ')
   return detail ? w.t('design.resultDetail', { part, result, detail }) : w.t('design.resultLine', { part, result })
@@ -130,7 +133,7 @@ export function reasonText(r: DesignReason, w: DesignWords): string {
   switch (r.code) {
     case 'neverChecked': case 'noCriterion': case 'isolated': case 'openQuestion': case 'cycle': case 'viaScript': case 'viaAssistant':
       return t(`design.reason.${r.code}`)
-    case 'criterionUnknown': return t('design.reason.criterionUnknown', { part: (r.part ? partTitleOf(w.index, r.part) : '—') + (r.step ? ` ${atStepText(r.step, w)}` : ''), why: whyText(r.why, t) })
+    case 'criterionUnknown': return t('design.reason.criterionUnknown', { part: (r.part ? partTitleOf(w.index, r.part, w.lang) : '—') + (r.step ? ` ${atStepText(r.step, w)}` : ''), why: whyText(r.why, t) })
     case 'known': return t(`design.reason.${r.known}`)
     case 'decidedBy': return t(r.agent === 'ai' ? 'design.reason.decidedByAi' : 'design.reason.decidedByTool')
     case 'restsOnProposal': case 'restsOnQuestion': case 'supersededSource': case 'supersedesLive':
@@ -146,7 +149,7 @@ export function reasonText(r: DesignReason, w: DesignWords): string {
     case 'missingEntry': return t('design.reason.missingEntry', { relation: t(`design.relation.${r.relation}`), entry: r.entry })
     // the mark in the words' language, as a print says it (decision 0423)
     case 'marked': return t('design.reason.marked', { reason: r.of ? entryPrint(r.of, 'toCheck', w.lang, textLanguageOf(w.index.project)) || r.reason : r.reason })
-    case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part) + (r.step ? ` ${atStepText(r.step, w)}` : '') })
+    case 'notMetInModel': return t('design.reason.notMetInModel', { part: partTitleOf(w.index, r.part, w.lang) + (r.step ? ` ${atStepText(r.step, w)}` : '') })
   }
 }
 

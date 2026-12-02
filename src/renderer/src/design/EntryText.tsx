@@ -1,18 +1,18 @@
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../store/useProjectStore'
-import type { Translate } from '../services/contactText'
 import { STATE_CLASSES, knownClass } from '../utils/stateColors'
-import { otherLang, UNREAD_MARK, type Lang, type ShownText } from '../utils/texts'
+import { otherLang, UNREAD_MARK, type Lang, type ShownText as Shown } from '../utils/texts'
+import { textMarkClass, textMarks, textMarkWords } from '../utils/textMarks'
+import { ShownText } from '../components/ui/ShownText'
 import { textLanguageOf } from './designModel'
-import { entryShown, quoteIn, type EntryHolder } from './entryTexts'
+import { entryShown, holderLangs, quoteIn, type EntryHolder } from './entryTexts'
 
 /*
- * An entry's text as the window shows it (spec 13, decision 0423): in the window's language, through the one rule of
- * utils/texts, with its marks — the other language's text with its tag where it has none in this one ("DE", muted), a
- * side older than the other ("older", the colour of "to look at"), and a text a script or the assistant translated that
- * no person has read since (the look of an estimated value, decision 0364, with "†"). A quote stands as said, and where
- * it was said in the other language its translation beside it, marked as the translation of a quote. The entries'
- * own view: the display primitives of the project's texts are another part's, and this reads P0's resolver directly.
+ * An entry's text as the window shows it (spec 13, decisions 0423, 0431): in the window's language through the one
+ * rule of utils/texts, with the marks every text of the project carries (components/ui/ShownText, utils/textMarks) —
+ * the other language's text with its tag where it has none in this one, a side older than the other, a text a script
+ * or the assistant translated that no person has read since (the look of an estimated value, with "†"). A quote stands
+ * as said, and where it was said in the other language its translation beside it, marked as the translation of a quote.
  */
 
 /** The window's language and the project's stated text language: what every entry's text is read in */
@@ -22,43 +22,25 @@ export function useEntryLangs(): { lang: Lang; tl: Lang | undefined } {
   return { lang: i18n.language === 'en' ? 'en' : 'de', tl }
 }
 
-/** The marks of a text as shown: what is said about it in a title, and the classes it is shown in */
-export function shownMarks(s: ShownText, t: Translate): { classes: string; title: string } {
-  const name = (l: Lang): string => t(`texts.entries.lang.${l}`)
-  const titles: string[] = []
-  let classes = ''
-  if (!s.own && s.lang) {
-    classes = 'text-chrome-muted'
-    titles.push(t('texts.entries.mark.notTranslated', { lang: name(s.lang) }))
-  }
-  if (s.older) {
-    classes = STATE_CLASSES.warning.soft
-    titles.push(s.state === 'bothChanged' ? t('texts.entries.mark.bothChanged') : t('texts.entries.mark.older', { lang: name(otherLang(s.lang ?? 'de')) }))
-  }
-  if (s.unread) {
-    classes = `${classes} ${knownClass('estimated')}`.trim()
-    titles.push(t(`texts.entries.unread.${s.unread}`))
-  }
-  if (s.state === 'same') titles.push(t('texts.entries.mark.same'))
-  return { classes, title: titles.join(' · ') }
+/** A text's marks in their look and their words (utils/textMarks, the one key of the marks), where a text stands as
+ *  plain text in a cell: the class of the mark that colours it, and what its marks mean, as its tooltip */
+export function marksOfShown(s: Shown, base: Lang | undefined, readIn: Lang, t: (key: string, o?: Record<string, unknown>) => string): { classes: string; title: string } {
+  const marks = textMarks(s, base)
+  const coloured = marks.find((m) => m === 'older' || m === 'changed') ?? (marks.includes('unread') ? 'unread' : marks.includes('other') ? 'other' : undefined)
+  const words = marks.map((m) => textMarkWords(m, s, otherLang(readIn), t).title)
+  if (s.state === 'same') words.push(t('texts.field.same'))
+  return { classes: coloured ? textMarkClass(coloured) : '', title: words.join(' · ') }
 }
 
 /** One text of an entry or a bundle, by its path, in the window's language with its marks */
 export function EntryText({ holder, path, className = '', testId }: { holder: EntryHolder; path: string; className?: string; testId?: string }) {
-  const { t: tr } = useTranslation()
-  const t = tr as unknown as Translate
   const { lang, tl } = useEntryLangs()
   const s = entryShown(holder, path, lang, tl)
   if (!s.text) return null
-  const { classes, title } = shownMarks(s, t)
   return (
-    <span className={`${className} ${classes}`.trim()} title={title || undefined} data-testid={testId ?? 'entry-text'} data-path={path}
+    <span className={className} data-testid={testId ?? 'entry-text'} data-path={path}
       data-own={s.own ? 'true' : 'false'} data-state={s.state} data-unread={s.unread ?? ''} data-lang={s.lang ?? ''}>
-      {s.text}
-      {!s.own && s.lang && <span className="ml-1 rounded border border-chrome-divider px-0.5 align-middle font-mono text-meta not-italic text-chrome-muted" data-testid="entry-text-tag">{s.lang.toUpperCase()}</span>}
-      {s.older && <span className={`ml-1 rounded border px-0.5 align-middle text-meta not-italic ${STATE_CLASSES.warning.border} ${STATE_CLASSES.warning.soft}`} data-testid="entry-text-older">
-        {t(s.state === 'bothChanged' ? 'texts.entries.mark.checkWord' : 'texts.entries.mark.olderWord')}</span>}
-      {s.unread && <span className={knownClass('estimated')} aria-hidden="true">{UNREAD_MARK}</span>}
+      <ShownText shown={s} base={holderLangs(holder, tl)?.base ?? null} />
     </span>
   )
 }

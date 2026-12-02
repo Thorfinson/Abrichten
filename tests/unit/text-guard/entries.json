@@ -1,0 +1,31 @@
+{
+  "part": "P2",
+  "area": "The entries file and the design module (spec 12): its model and actions, its views and forms, its checks and words, its outputs and the decisions log; its findings in the list (an entry not OK yet, an acceptance). Converted by P2, its marks put on the display primitives and its readers marked at the joins (P8)",
+  "files": [
+    "design/attachmentActions.ts",
+    "design/attachmentText.ts",
+    "design/decisionsLog.ts",
+    "design/designAi.ts",
+    "design/DesignAttachments.tsx",
+    "design/designChecks.ts",
+    "design/DesignEntryForm.tsx",
+    "design/DesignHudPill.tsx",
+    "design/DesignMarks.tsx",
+    "design/designModel.ts",
+    "design/DesignModule.tsx",
+    "design/designOutputs.ts",
+    "design/DesignPanel.tsx",
+    "design/DesignPartSection.tsx",
+    "design/designRefs.ts",
+    "design/designSync.ts",
+    "design/designText.ts",
+    "design/DesignTranslations.tsx",
+    "design/designUi.tsx",
+    "design/designView.ts",
+    "design/EntryText.tsx",
+    "design/entryTexts.ts",
+    "design/useDesignStore.ts",
+    "components/findings/designFindingList.ts",
+    "components/findings/designFindings.ts"
+  ]
+}

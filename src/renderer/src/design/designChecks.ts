@@ -335,6 +335,7 @@ function buildReport(design: DesignFile, project: Project, findings: FindingsNow
       else if (other.kind === 'question') reasons.push({ kind: 'uncertain', code: 'restsOnQuestion', entry: other.id })
       else if (other.status === 'proposed' && (e.status === 'decided' || e.status === 'inModel')) reasons.push({ kind: 'uncertain', code: 'restsOnProposal', entry: other.id })
     }
+    // text-ok: the reason as the entry holds it; said in a language from the entry (`of`, designText reasonText)
     if (e.toCheck) reasons.push({ kind: 'outdated', code: 'marked', reason: e.toCheck, of: e })
     if (inCycle(e.id)) reasons.push({ kind: 'contradictory', code: 'cycle', entry: e.id })
 

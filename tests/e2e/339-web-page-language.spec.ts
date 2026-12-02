@@ -94,7 +94,7 @@ test.describe('in a German browser', () => {
     await expect(statement(page, 'E3')).toContainText('Back panel nailed or grooved?')
     await expect(statement(page, 'E3')).toHaveAttribute('data-unread', 'script')
     await expect(statement(page, 'E2')).toContainText('Fachboden mindestens 18 mm')
-    await expect(statement(page, 'E2').getByTestId('entry-text-tag')).toHaveText('DE')
+    await expect(statement(page, 'E2').locator('[data-text-mark="other"]')).toHaveText('DE')
     const log = await exportedLog(page, 'en')
     expect(log.text.startsWith('# Decisions log: Sample shelf\n'), log.text.slice(0, 80)).toBe(true)
     expect(log.text === await publishedLog('en'), 'the English log: the same bytes as published').toBe(true)
