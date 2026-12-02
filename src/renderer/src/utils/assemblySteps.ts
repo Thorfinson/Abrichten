@@ -8,6 +8,7 @@ import { activeAssemblies, activeJoints, staticInputs } from './activeParts'
 import { assemblyPath, treeOrder } from './assemblyTree'
 import { boardFace } from './boardFace'
 import { cuttingDims } from './cuttingDims'
+import { fastenerPath } from './fastenerPath'
 import { worldAligned } from './projection'
 import { reachBlocks, type ToolBlock } from './toolPath'
 import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
@@ -431,7 +432,15 @@ export function supportGraph(project: Project, supports: StaticSimulation = supp
   const statics = new Map<string, Set<string>>()
   const joined = new Map<string, Set<string>>()
   const link = (m: Map<string, Set<string>>, a: string, b: string): void => { if (a !== b) m.set(a, (m.get(a) ?? new Set()).add(b)) }
-  for (const { joint } of activeJoints(project)) { link(joined, joint.boardA, joint.boardB); link(joined, joint.boardB, joint.boardA) }
+  const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
+  for (const { joint } of activeJoints(project)) {
+    link(joined, joint.boardA, joint.boardB); link(joined, joint.boardB, joint.boardA)
+    // a joint whose fasteners go through a third part joins each of its parts to the one between, as the statics reads it
+    // (utils/fastenerPath, decision 0123): a rail screwed through a sheet into a post waits for the sheet
+    const a = boards.get(joint.boardA), b = boards.get(joint.boardB)
+    const via = a && b ? fastenerPath(a, b, [...boards.values()])?.via.id : undefined
+    if (via) for (const id of [joint.boardA, joint.boardB]) { link(joined, id, via); link(joined, via, id) }
+  }
   const ids = activeAssemblies(project).flatMap((a) => a.boards.map((b) => b.id))
   const free = new Set<string>()
   for (const id of ids) {
