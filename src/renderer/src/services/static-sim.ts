@@ -2018,10 +2018,13 @@ function bracketOutcome(m: Member, b: Bracket, own: OwnLoads, base: BoardStatic,
   const x = bracketResult(b, { box: m.box, along }, m.longTerm!, grain, own.selfN + own.payloadN, m.received)
   const to = members[b.carrier].raw.id
   const uMax = Math.max(x.uShear, x.uBearing)
-  // where it is worst: under what bears on its top, else at the face it is sheared along
+  // where it is worst: under what bears on its top (along its plane), else at the face it is sheared along (along the
+  // axis it reaches out along, which is across its plane where its broad face lies on the part; decision 0408)
   const onTop = x.uBearing >= x.uShear && x.bearingAt !== undefined
-  const a = onTop ? lo(m.box, along) + x.bearingAt! : b.face, y = onTop ? m.box.y1 : (b.y0 + b.y1) / 2
-  const mid = centreTop(m.box)
+  const y = onTop ? m.box.y1 : (b.y0 + b.y1) / 2
+  const at = { ...centreTop(m.box), y }
+  if (onTop) at[along] = lo(m.box, along) + x.bearingAt!
+  else at[b.axis] = b.face
   const field = restingField(m.box, base.field.axes)
   field.u.fill(uMax)
   // the moment of its load about the face goes with the first piece (static-fe EnteringLoad.moment)
@@ -2029,7 +2032,7 @@ function bracketOutcome(m: Member, b: Bracket, own: OwnLoads, base: BoardStatic,
   return {
     result: {
       ...base, status: rateMember(uMax, 0, base.gammaM, limitsOf(base)), field, uMax,
-      maxAt: along === 'x' ? { x: a, y, z: mid.z } : { x: mid.x, y, z: a }, maxLocal: { a: a - lo(m.box, along), b: y - m.box.y0 },
+      maxAt: at, maxLocal: { a: at[along] - lo(m.box, along), b: y - m.box.y0 },
       reactions: asReactions(transfers),
       bracket: { to, kg: Math.round((x.V / GRAVITY) * 10) / 10, screws: b.screws, leverMm: Math.round(x.leverMm * 10) / 10, momentTaken: b.inPlane }
     },
@@ -2631,6 +2634,16 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
       (by) => ({ box: members[by].box, lying: members[by].lying, along: planeAxis(members[by]), rated: rated(members[by]) }))
     if (b) m.bracket = b
   }
+  // a standing part held by nothing but its joints to one part on its broad face, which is no block (one screw, glue,
+  // nails): what rests on it acts off that face, across its plane, which its own calculation does not take. It keeps the
+  // reading of a cantilever, as one fixed by its edge does (decision 0408)
+  const heldAcross = new Map<number, number>()
+  for (const m of members) {
+    if (m.bracket || m.lying || !rated(m) || m.section || m.inSection !== undefined) continue
+    const s = m.supports, t: HAxis = planeAxis(m) === 'x' ? 'z' : 'x'
+    if (!s.length || s.some((x) => x.kind !== 'joint' || x.by < 0 || x.by !== s[0].by || x.pushOnly)) continue
+    if (s.every((x) => hi(x.rect, t) - lo(x.rect, t) <= MIN_OVERLAP_MM)) heldAcross.set(m.index, s[0].by)
+  }
   const unsure = new Map<string, NonNullable<BoardStatic['unsure']>>()
   const doubt = (id: string, entry: NonNullable<BoardStatic['unsure']>[number]): void => {
     const list = unsure.get(id) ?? []
@@ -2685,6 +2698,11 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
         const carriers = [...new Set(m.supports.filter((s) => s.kind === 'joint' && s.by >= 0).map((s) => members[s.by].raw.id))].sort()
         if (carriers.length || !onWall) for (const id of ownIds) p.assumed.push([id, { reason: 'eingespannt', withId: carriers[0] ?? '', kg: 0, count: carriers.length }])
         for (const c of carriers) p.clampedOn.push({ carrier: c, by: m.raw.id })
+      } else if (outcome.result && heldAcross.has(i) && m.received.some((l) => l.F > 0 && l.from !== m.raw.id)) {
+        // held on its broad face and loaded from above: a cantilever across its plane (decision 0408)
+        const c = members[heldAcross.get(i)!].raw.id
+        p.assumed.push([m.raw.id, { reason: 'eingespannt', withId: c, kg: 0, count: 1 }])
+        p.clampedOn.push({ carrier: c, by: m.raw.id })
       }
       // a block carried in shear by its joint: what its fasteners hold is not checked; where the part it is fixed to does not
       // take its moment in its own plane, that part says so (decision 0313)
