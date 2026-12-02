@@ -19,6 +19,7 @@ import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
 import { assemblyPath } from '../../utils/assemblyTree'
 import { partRefs, shortPartName } from '../../utils/partRef'
+import { useTexts } from '../../hooks/useTexts'
 import { formatPlain } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
@@ -88,6 +89,7 @@ export function AssemblyModePanel() {
   const focus = useUIStore((s) => s.assemblyFocus)
   const setLevel = useUIStore((s) => s.setAssemblyLevel)
   const project = useProjectStore((s) => s.project)
+  const tx = useTexts()
   const store = useProjectStore.getState
 
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps])
@@ -174,8 +176,8 @@ export function AssemblyModePanel() {
   if (!on) return null
 
   const current = plan.steps[index]
-  // every part by id, with its label and name (utils/partRef)
-  const refs = partRefs(project.assemblies)
+  // every part by id, with its label and name in the window's language (utils/partRef)
+  const refs = partRefs(project.assemblies, tx)
 
   // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
   // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
