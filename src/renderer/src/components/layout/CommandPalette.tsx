@@ -187,6 +187,12 @@ export function CommandPalette() {
       description: t('palette.desc.hardware'),
       keywords: ['beschlag', 'hardware', 'fitting', 'catalogue', 'katalog'],
       action: () => { setShow(false); ui().setShowHardwarePanel(true) } },
+    // every text of the project and its entries in both languages (decision 0442)
+    { id: 'texts', category: 'analyse',
+      label: t('texts.panel.title'),
+      description: t('texts.panel.desc'),
+      keywords: ['texte', 'texts', 'sprache', 'language', 'übersetzung', 'translation', 'deutsch', 'english', 'englisch', 'zweisprachig', 'bilingual', 'bestätigen', 'confirm', 'gelesen', 'read'],
+      action: () => { setShow(false); ui().setShowTextsPanel(true) } },
     // the room (spec 07): its list, editing and import from JSON
     { id: 'room', category: 'analyse',
       label: t('room.panel.title'),

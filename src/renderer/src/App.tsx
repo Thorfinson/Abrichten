@@ -27,6 +27,7 @@ import { JointDialog } from './components/panels/JointDialog'
 import { PanelHub } from './components/layout/PanelHub'
 import { StaticSummaryPanel } from './components/panels/StaticSummaryPanel'
 import { MeasurementPanel } from './components/panels/MeasurementPanel'
+import { TextsPanel } from './components/panels/TextsPanel'
 import { MaterialsPanel } from './components/panels/MaterialsPanel'
 import { RoomPanel } from './components/panels/RoomPanel'
 import { ModellingDialogs } from './components/modelling/ModellingDialogs'
@@ -166,6 +167,7 @@ export default function App() {
       <PanelHub />
       <StaticSummaryPanel />
       <MeasurementPanel />
+      <TextsPanel />
       <MaterialsPanel />
       <RoomPanel />
       {/* the modelling tools: bulk edits, split, notch, joints from contacts, checks, variants, replace before delete */}
