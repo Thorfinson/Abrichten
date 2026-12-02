@@ -1,6 +1,6 @@
 # 0418. A text keeps its own language in its field, and its translation stands beside it in the object that holds it
 
-- **Status:** Accepted, 2026-12-02
+- **Status:** Accepted, 2026-12-02. Superseded in part by [0422](0422-a-translation-a-script-or-the-assistant-writes-reads-not-read-by-a-person-until-a-person-confirms-it-in-the-window.md): a person who writes a translation in place of one a door wrote and no person read puts both in step; the field does not become the older side.
 - **Code:** `types/furniture.ts` (`Project.textLanguage`, `Translations`, `TranslatedText`, `translations` on eight kinds of object), `design/designModel.ts` (`DesignEntry.translations`, `DesignBundle.translations`, `readDesign`), `utils/texts.ts` (`TEXT_PATHS`, `TEXT_PAIRS`, `NOT_TRANSLATED`, `textSides`, `textState`, `writeText`, `cleanTranslations`, `checkTranslations`, `LOADER_DEFAULTS`), `utils/validateProject.ts` (`KNOWN_FIELDS`, `withTexts`), `utils/loadChanges.ts` (`keptTranslations`)
 - **Guard:** `tests/unit/texts-model.test.mjs`, `tests/unit/texts-load.test.mjs`, `tests/unit/texts-registry.test.mjs`, `tests/unit/file-format-new-fields.test.mjs`, `tests/unit/load-unknown-fields.test.mjs`
 
