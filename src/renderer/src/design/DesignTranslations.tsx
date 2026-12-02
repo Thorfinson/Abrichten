@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, FIELD_CLASS } from '../components/ui/Dialog'
 import type { Translate } from '../services/contactText'
 import { otherLang, TEXT_LANGS, type Lang, type TextRow } from '../utils/texts'
-import { entryShown, entryTextRows, holderLangs, type EntryHolder } from './entryTexts'
+import { entryShown, entryTextRows, holderLangs, textLabel, type EntryHolder } from './entryTexts'
 import { writeInWindow } from './designSync'
 import { marksOfShown, useEntryLangs } from './EntryText'
 
@@ -16,17 +16,6 @@ import { marksOfShown, useEntryLangs } from './EntryText'
  * translation. Where no language is stated for the texts, the person says which one they are written in first
  * (setEntryBase). Read only where the window writes no entries (designSync notWritable).
  */
-
-/** The label of a text of an entry or a bundle, by its path */
-export function textLabel(path: string, t: Translate): string {
-  const at = /^(variants|history)\[(\d+)\]\.(text|reason)$/.exec(path)
-  if (at) {
-    const key = at[1] === 'history' ? 'historyReason' : at[3] === 'text' ? 'variantText' : 'variantReason'
-    return t(`texts.entries.field.${key}`, { n: Number(at[2]) + 1 })
-  }
-  const key = ({ statement: 'statement', reason: 'reason', toCheck: 'toCheck', wording: 'wording', 'provenance.source': 'source', 'web.title': 'webTitle', 'web.passage': 'webPassage', title: 'title' } as Record<string, string>)[path]
-  return key ? t(`texts.entries.field.${key}`) : path
-}
 
 /** The text a row holds in its other language: the translation, or the text itself where it reads the same */
 const otherText = (row: TextRow): string => (row.record ? (row.record.same ? row.original : row.record.text ?? '') : '')

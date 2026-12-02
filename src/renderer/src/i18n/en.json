@@ -4925,6 +4925,11 @@
     "room": {
       "importLanguage": "The description's texts are in"
     },
+    "assistant": {
+      "stray": "These texts would stand in {{lang}} where an object's texts are written in the other language. A text of something that is there is written with setTexts in the language it is in: in the object's own language that is its text, otherwise its translation beside it. Or the proposal names the language its texts are written in with \"written_in\".",
+      "strayEntry": "Action {{n}} (updateEntry): {{id}} is written in {{lang}}; {{fields}} would stand there in {{written}}. What an entry says in the other language is written with translateEntry.",
+      "translations": "Translations it writes – read by no person until you confirm them:"
+    },
     "load": {
       "gone": "the text this translation belongs to is gone – it is kept as it is and not shown",
       "path": "no text this app knows – kept as it is and not shown",

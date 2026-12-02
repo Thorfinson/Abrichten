@@ -1,19 +1,22 @@
-import type { Board, Project } from '../types/furniture'
+import type { Board, Lang, Project } from '../types/furniture'
 import { projectFileContent } from '../../../shared/projectFile'
 import { isDesignLocked, lockedNoticeText } from '../store/designLock'
 import { setClock } from '../store/idSource'
-import { ActionRefusal, checkActionCalls, editOutcome, estimatedAfterRun, orderAfterRun, runActions, type ActionCall } from '../store/projectActions'
+import { ActionRefusal, checkActionCalls, editOutcome, estimatedAfterRun, orderAfterRun, runActions, type ActionCall, type TranslationsAfterRun } from '../store/projectActions'
+import { statedLanguage } from '../store/textActions'
 import { inOneUndoStep } from '../store/undoStep'
 import { scratchProjectStore, useProjectStore } from '../store/useProjectStore'
 import { assemblyCounts } from '../utils/activeParts'
 import { evaluate, withEntries, type EvaluatedFinding } from '../utils/evaluation'
 import { keyDimensionChecks, keyDimensionLine, keyDimName } from '../utils/keyDims'
-import { partLabels, partTitle } from '../utils/partLabel'
+import { partRefs } from '../utils/partRef'
+import { baseOf, isLang, ownerTextRows, textAt, textOwners, textsOf, translationOf } from '../utils/texts'
 import { TOOL_BUDGET, withinBudget } from './budget'
 import { withModelBoards } from './newBoards'
 import { entriesRead, entriesStale, tryEntries, writeEntries } from './entries'
-import { newProposalId, useProposals, type CheckEffect, type DesignProposal, type EffectFinding, type PartChange, type Proposal } from './proposals'
+import { newProposalId, useProposals, type CheckEffect, type DesignProposal, type EffectFinding, type EntryChange, type PartChange, type Proposal } from './proposals'
 import { proposalNotes, researchNotes } from './proposalNotes'
+import { partTitles, toldTexts } from './toldTexts'
 import type { AssistantToolResult } from './toolTypes'
 import { payloadNow, projectNow, staticsOf, words, type Words } from './window'
 
@@ -40,11 +43,12 @@ const sameVec = (a: Board['position'] | undefined, b: Board['position'] | undefi
 /** A part's place, turn or size differs */
 const moved = (a: Board, b: Board): boolean => !sameVec(a.position, b.position) || !sameVec(a.rotation, b.rotation) || GEOMETRY.some((k) => a[k] !== b[k])
 
-/** The parts a change would add, change and remove, by id */
-export function partChanges(before: Project, after: Project): PartChange[] {
+/** The parts a change would add, change and remove, by id; each titled as the window names it in `lang` (utils/partRef:
+ *  label and name in that language, the name's tag and "†" where it has them) — the card is the window's */
+export function partChanges(before: Project, after: Project, lang: Lang = words().lang): PartChange[] {
   const index = (p: Project): Map<string, { board: Board; assemblyId: string; counts: boolean; title: string }> => {
-    const labels = partLabels(p.assemblies)
-    return new Map(p.assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assemblyId: a.id, counts: assemblyCounts(a), title: partTitle(labels.get(b.id), b.name) }])))
+    const refs = partRefs(p.assemblies, textsOf(p, lang))
+    return new Map(p.assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assemblyId: a.id, counts: assemblyCounts(a), title: refs.get(b.id)!.title }])))
   }
   const was = index(before), now = index(after)
   const out: PartChange[] = []
@@ -71,7 +75,9 @@ const asEffect = (f: EvaluatedFinding): EffectFinding => ({ key: f.key, severity
 export async function checkEffect(before: Project, after: Project, w: Words): Promise<CheckEffect> {
   const payloadKg = payloadNow()
   const [simBefore, simAfter] = [await staticsOf(before), await staticsOf(after)]
-  const evBefore = evaluate(before, simBefore, { ...w, payloadKg }), evAfter = evaluate(after, simAfter, { ...w, payloadKg })
+  // the texts the findings name, in the window's language as the assistant is told them (./toldTexts)
+  const txBefore = toldTexts(before, w.lang), txAfter = toldTexts(after, w.lang)
+  const evBefore = evaluate(before, simBefore, { ...w, tx: txBefore, payloadKg }), evAfter = evaluate(after, simAfter, { ...w, tx: txAfter, payloadKg })
   // the entries without the criterion "stands": it reads a run the window makes for its own model only
   const entriesBefore = entriesRead(before, evBefore.now, w, true), entriesAfter = entriesRead(after, evAfter.now, w, true)
   const listBefore = withEntries(evBefore, entriesBefore.read).findings, listAfter = withEntries(evAfter, entriesAfter.read).findings
@@ -82,18 +88,14 @@ export async function checkEffect(before: Project, after: Project, w: Words): Pr
     const o = was.get(f.key)
     return o && (o.severity !== f.severity || o.text !== f.text) ? [{ key: f.key, before: asEffect(o), after: asEffect(f) }] : []
   })
-  const title = (p: Project): ((id: string) => string) => {
-    const labels = partLabels(p.assemblies)
-    const names = new Map(p.assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)]))
-    return (id) => names.get(id) ?? id
-  }
+  const titleBefore = partTitles(before.assemblies, txBefore), titleAfter = partTitles(after.assemblies, txAfter)
   const dimsBefore = new Map(keyDimensionChecks(before).map((c) => [c.dim.id, c])), dimsAfter = new Map(keyDimensionChecks(after).map((c) => [c.dim.id, c]))
   const keyDimensions: CheckEffect['keyDimensions'] = []
   for (const id of new Set([...dimsBefore.keys(), ...dimsAfter.keys()])) {
     const b = dimsBefore.get(id), a = dimsAfter.get(id)
-    const lineBefore = b ? keyDimensionLine(b, w.t, w.lang, title(before)) : null, lineAfter = a ? keyDimensionLine(a, w.t, w.lang, title(after)) : null
+    const lineBefore = b ? keyDimensionLine(b, w.t, w.lang, titleBefore) : null, lineAfter = a ? keyDimensionLine(a, w.t, w.lang, titleAfter) : null
     if (lineBefore === lineAfter) continue
-    keyDimensions.push({ id, name: keyDimName((a ?? b)!, w.lang), before: lineBefore, after: lineAfter, stateBefore: b?.state ?? null, stateAfter: a?.state ?? null })
+    keyDimensions.push({ id, name: a ? keyDimName(a, txAfter) : keyDimName(b!, txBefore), before: lineBefore, after: lineAfter, stateBefore: b?.state ?? null, stateAfter: a?.state ?? null })
   }
   return {
     gone, come, changed, keyDimensions,
@@ -118,12 +120,50 @@ export function effectLines(e: CheckEffect, w: Words): string[] {
   ]
 }
 
-const partList = (parts: PartChange[], what: PartChange['what']): string => {
+/** The parts of a change, as the assistant is told them: `title` names a part in the told language (./toldTexts) */
+const partList = (parts: PartChange[], what: PartChange['what'], title: (id: string) => string): string => {
   const of = parts.filter((p) => p.what === what)
-  return `${of.length} ${what}${of.length ? ` (${of.map((p) => `${p.title} [id ${p.id}]${p.counts ? '' : ', in an unticked assembly'}`).join('; ')})` : ''}`
+  return `${of.length} ${what}${of.length ? ` (${of.map((p) => `${title(p.id)} [id ${p.id}]${p.counts ? '' : ', in an unticked assembly'}`).join('; ')})` : ''}`
 }
 
 const refusedText = (err: ActionRefusal): string => [err.message, ...err.details.map((d) => `  ${d}`)].join('\n')
+
+// ── The language of what the assistant writes (spec 13, decision 0440) ──────
+
+/** The actions that name the language of the text they write: what they write lands where its language says */
+const TEXT_ACTIONS: ReadonlySet<string> = new Set(['setTexts', 'setTextBase', 'setTextLanguage', 'takeTextTable', 'markTextsUnread', 'confirmTexts'])
+
+/** Every string a value holds, as a field of one line keeps it (spaces joined, trimmed) */
+export function stringsIn(v: unknown, out: Set<string> = new Set()): Set<string> {
+  if (typeof v === 'string') { const s = v.replace(/\s+/g, ' ').trim(); if (s) out.add(s) }
+  else if (Array.isArray(v)) for (const x of v) stringsIn(x, out)
+  else if (v !== null && typeof v === 'object') for (const x of Object.values(v)) stringsIn(x, out)
+  return out
+}
+
+/**
+ * The texts an action wrote, of those the assistant gave (`given`), into the field of an object that was there before
+ * it and whose texts are written in another language than `lang`, the language the assistant writes in: one line each,
+ * "kind id: path "text"". Such a text would stand in the wrong language in that field; setTexts in `lang` writes it as
+ * the translation beside it. A new object's texts are in `lang` (the run's writtenIn, store/textSource); a quote stays in
+ * the language it was said in; a project that states no language for its texts has none in another.
+ */
+export function strayTexts(before: Project, after: Project, given: ReadonlySet<string>, lang: Lang): string[] {
+  const tl = statedLanguage(before)
+  if (!tl || before === after || !given.size) return []
+  const was = new Map(textOwners(before).map((o) => [`${o.kind}:${o.id ?? ''}`, o.owner]))
+  const out: string[] = []
+  for (const o of textOwners(after)) {
+    const old = was.get(`${o.kind}:${o.id ?? ''}`)
+    if (!old || old === o.owner || baseOf(old, tl) === lang) continue
+    for (const row of ownerTextRows(o.kind, o.owner, o.id, tl)) {
+      const text = row.original.replace(/\s+/g, ' ').trim()
+      if (row.quote || !text || !given.has(text) || textAt(old, row.path).text === row.original) continue
+      out.push(`${o.kind}${o.id ? ` ${o.id}` : ''}: ${row.path} "${text}"`)
+    }
+  }
+  return out
+}
 
 /** One time for every stamp of one run (the time of the change, a value's history): the same in a dry run and in itself */
 function atOneTime<R>(at: string, run: () => R): R {
@@ -145,7 +185,35 @@ export interface DesignProposalOptions {
   compared?: (after: Project) => Project
   /** said with the proposal on its card and in the answer, before the door's own notes */
   notes?: string[]
+  /**
+   * The texts the model gave the tool, as strings (stringsIn): those it wrote itself, which are in the language it
+   * writes in. Missing: every string of the actions (propose_changes, whose actions are the model's own). A text the
+   * tool makes of the app's words is written in the language of the object it lands in, and is none of these.
+   */
+  given?: ReadonlySet<string>
 }
+
+/**
+ * A text a tool makes of the app's words for an object that is there (a measured value's source, the source of values
+ * taken from a page): the app's words are written in both languages (spec 13, the owner's word) — in the language the
+ * object's texts are written in as its field, and in the other beside it, through setTexts like any translation of the
+ * assistant's (it reads "not read by a person" until confirmed). `make` says it in a language; `target` and `path` name
+ * it for setTexts. Where the project states no language for its texts: in the window's, alone.
+ */
+export function appTextInBoth(project: Project, owner: { translations?: unknown } & object, target: Record<string, string>, path: string, make: (lang: Lang) => string, w: Words): { text: string; actions: ActionCall[] } {
+  const tl = statedLanguage(project)
+  const base = tl ? baseOf(owner as never, tl) : undefined
+  if (!base) return { text: make(w.lang), actions: [] }
+  const other = base === 'de' ? 'en' : 'de'
+  const own = make(base), there = make(other)
+  // as it stands already: no action (an action that changes nothing refuses the whole proposal)
+  const held = translationOf(owner as never, path, other)
+  if (textAt(owner, path).text === own && (there === own ? held?.same : held?.text === there)) return { text: own, actions: [] }
+  return { text: own, actions: [{ action: 'setTexts', args: [target, other, { [path]: there === own ? { same: true } : there }] }] }
+}
+
+/** The language a proposal's texts are written in: its request's "written_in", else the window's (spec 13) */
+export const writtenInOf = (q: Record<string, unknown>, w: Words): Lang => (isLang(q.written_in) ? q.written_in : w.lang)
 
 /**
  * Proposes a change to the design: `input.actions` is a list of actions of the shared list, as a script's request
@@ -162,24 +230,43 @@ export async function makeDesignProposal(input: unknown, o: DesignProposalOption
   const q = isObj(input) ? input : {}
   const title = typeof q.title === 'string' && q.title.trim() ? q.title.trim().replace(/\s+/g, ' ').slice(0, 200) : w.t('proposal.untitled')
   const basis = projectNow()
+  // the language its texts are written in: what it adds says so where that is not the project's (store/textSource)
+  const writtenIn = writtenInOf(q, w)
   let proposal: DesignProposal
   try {
     checkActionCalls(q.actions, 'assistant')
     // a new part a model made up is held to what a part may be before the store is asked (./newBoards.ts)
     const actions = withModelBoards(q.actions as ActionCall[], basis)
+    const given = o.given ?? stringsIn(q.actions)
     const scratch = scratchProjectStore(basis)
     const at = new Date().toISOString()
     // the actions, and after them the door's rules: a confirmed assembly order that they changed is a suggestion again
-    // (decision 0338), and a value the assistant filled in is estimated until a person confirms it (decision 0364)
+    // (decision 0338), and a value the assistant filled in is estimated until a person confirms it (decision 0364); a
+    // translation it wrote reads "not read by a person" (decision 0422, in the run itself)
+    let texts: TranslationsAfterRun | null = null
     const { runs, order, estimated } = atOneTime(at, () => {
-      const ran = runActions(scratch, actions, { t: w.t, lang: w.lang, door: 'assistant' })
+      // a text the model gave, written by an action into the field of an object whose texts are in the other language,
+      // would stand there in the wrong language: the proposal is refused, with setTexts named (decision 0440)
+      let prev = basis
+      const stray: string[] = []
+      const ran = runActions(scratch, actions, {
+        t: w.t, lang: w.lang, door: 'assistant', writtenIn,
+        onRun: (run) => {
+          const now = scratch.getState().project
+          if (!TEXT_ACTIONS.has(run.action)) stray.push(...strayTexts(prev, now, given, writtenIn))
+          prev = now
+        },
+        onTexts: (made) => { texts = made }
+      })
+      if (stray.length) throw new ActionRefusal('rule', w.t('texts.assistant.stray', { lang: w.t(`texts.entries.lang.${writtenIn}`) }), stray)
       return { runs: ran, order: orderAfterRun(scratch, basis, w.t, 'assistant'), estimated: estimatedAfterRun(scratch, basis, w.t) }
     })
     const after = scratch.getState().project
     const outcome = editOutcome(basis, after, w.t, w.lang)
-    const notes = [...(o.notes ?? []), ...(order ? [order.text] : []), ...(estimated ? [estimated.text] : []), ...proposalNotes(basis, after, w)]
-    proposal = { kind: 'design', id: newProposalId(), title, basis, at: Date.parse(at), actions, runs, after, changes: outcome.changes.map((c) => c.text), notes,
-      parts: partChanges(basis, after), effect: null }
+    const made = texts as TranslationsAfterRun | null
+    const notes = [...(o.notes ?? []), ...(order ? [order.text] : []), ...(estimated ? [estimated.text] : []), ...(made ? [made.text] : []), ...proposalNotes(basis, after, w)]
+    proposal = { kind: 'design', id: newProposalId(), title, basis, at: Date.parse(at), actions, runs, after, ...(statedLanguage(basis) ? { writtenIn } : {}),
+      changes: outcome.changes.map((c) => c.text), notes, parts: partChanges(basis, after, w.lang), effect: null }
   } catch (err) {
     if (err instanceof ActionRefusal) return { ok: false, text: `${w.t('proposal.refused')}\n${refusedText(err)}` }
     throw err
@@ -195,10 +282,11 @@ export async function makeDesignProposal(input: unknown, o: DesignProposalOption
     failed = err instanceof Error ? err.message : String(err)
     useProposals.getState().update(proposal.id, { effectFailed: failed })
   }
+  const toldAfter = partTitles(proposal.after.assemblies, toldTexts(proposal.after, w.lang)), toldBefore = partTitles(basis.assemblies, toldTexts(basis, w.lang))
   const head = [
     `proposal ${proposal.id} ("${title}") is made and NOT applied: the person accepts or discards it at the card over the canvas. Nothing in the model has changed.`,
     `actions (${proposal.actions.length}): ${proposal.runs.map((r) => (r.returned !== undefined && typeof r.returned !== 'object' ? `${r.action} → ${String(r.returned)}` : r.action)).join(', ')}`,
-    `parts: ${partList(proposal.parts, 'added')}, ${partList(proposal.parts, 'changed')}, ${partList(proposal.parts, 'removed')}`,
+    `parts: ${partList(proposal.parts, 'added', toldAfter)}, ${partList(proposal.parts, 'changed', toldAfter)}, ${partList(proposal.parts, 'removed', toldBefore)}`,
     ...proposal.notes,
     `what would change (${proposal.changes.length}):`
   ]
@@ -233,14 +321,21 @@ export async function proposeEntries(input: unknown): Promise<AssistantToolResul
   const p = tried.proposal
   const head = [
     `proposal ${p.id} ("${title}") is made and NOT written: the person accepts or discards it at the card over the canvas. Accepted, an entry is proposed, by an AI, and reads "${w.t('design.door.assistant')}" until the person confirms it in the entries panel; it decides nothing.`,
+    // a translation is no part of what an entry says (decision 0423): it reads as the assistant's until a person reads it
+    ...(p.entries.some((e) => e.translations?.length) ? [`Accepted, a translation reads "${w.t('texts.entries.unread.assistant')}" until the person confirms it in the window (only the person can).`] : []),
     `entries (${p.entries.length}):`
   ]
   return { ok: true, proposalId: p.id, text: withinBudget(head, entryLines(p), { what: 'entries', narrow: 'The card over the canvas lists them all.', tail: p.notes ?? [] }).text }
 }
 
-/** The entries of a proposal, one line each, for the assistant's answer */
+/** What a proposal writes of an entry in a language beside its own (translateEntry), for the assistant's answer */
+const translationLine = (x: NonNullable<EntryChange['translations']>[number]): string =>
+  `${x.lang.toUpperCase()} ${x.path}${x.quote ? ' (translation of a quote)' : ''}: ${x.text === null ? 'the same in both languages' : `"${x.text.replace(/\s+/g, ' ').trim()}"`}`
+
+/** The entries of a proposal, one line each, for the assistant's answer: the statement in the window's language as the
+ *  assistant is told it, and the translations it writes */
 export const entryLines = (p: Pick<Extract<Proposal, { kind: 'entries' }>, 'entries'>): string[] =>
-  p.entries.map((e) => `- ${e.what} ${e.id} [${e.kind}, ${e.status}] ${e.statement.replace(/\s+/g, ' ').trim()}${e.points.length ? ` → ${e.points.join('; ')}` : ''}${e.criterion ? ` · criterion: ${e.criterion}` : ''}${e.web ? ` · from the web: ${e.web.line}` : ''}`)
+  p.entries.map((e) => `- ${e.what} ${e.id} [${e.kind}, ${e.status}] ${e.statement.replace(/\s+/g, ' ').trim()}${e.points.length ? ` → ${e.points.join('; ')}` : ''}${e.criterion ? ` · criterion: ${e.criterion}` : ''}${e.web ? ` · from the web: ${e.web.line}` : ''}${e.translations?.length ? ` · translations it writes: ${e.translations.map(translationLine).join('; ')}` : ''}`)
 
 /** How accepting or discarding a proposal came out. `stale`: it was made for another state and must be made again */
 export interface ProposalResult {
@@ -272,7 +367,8 @@ export async function acceptProposal(id: string): Promise<ProposalResult> {
   try {
     const at = new Date().toISOString()
     inOneUndoStep(() => atOneTime(at, () => {
-      runActions(useProjectStore, p.actions, { t: w.t, lang: w.lang, door: 'assistant', ids: p.runs.map((r) => r.ids) })
+      // in the language the proposal wrote its texts in, as the dry run did (spec 13)
+      runActions(useProjectStore, p.actions, { t: w.t, lang: w.lang, door: 'assistant', ids: p.runs.map((r) => r.ids), ...(p.writtenIn ? { writtenIn: p.writtenIn } : {}) })
       // a confirmed assembly order that the proposal changed is a suggestion again, as the proposal said (decision 0338)
       orderAfterRun(useProjectStore, p.basis, w.t, 'assistant')
       // and what the assistant filled in is estimated, as the proposal showed it (decision 0364)

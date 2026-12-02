@@ -16,6 +16,7 @@ import { NO_USAGE, ProviderError, addUsage } from '../../../../shared/assistant/
 import { providerInfo } from '../../../../shared/assistant/providers'
 import { assistantTransport } from '../../assistant/transport'
 import { assistantContext } from '../../assistant/context'
+import { toldTexts } from '../../assistant/toldTexts'
 import { limitReached, runAssistant, type Limits, type RunResult } from '../../assistant/loop'
 import { assistantRefusal, canDo, priceKnown } from '../../assistant/modelUse'
 import { chosenModel, loadModels, useAssistantModels } from '../../assistant/models'
@@ -442,14 +443,16 @@ export function ChatPanel() {
     setSaving(true)
     try {
       const at = new Date()
-      const text = conversationText(messages, { project: project.name, provider: provider.name, model: model?.name ?? '', at, usage: spent }, t)
+      // the project's name in the window's language, as a text the app writes out says it (assistant/toldTexts)
+      const projectName = toldTexts(project, uiLang(i18n.language))('project', project, 'name')
+      const text = conversationText(messages, { project: projectName, provider: provider.name, model: model?.name ?? '', at, usage: spent }, t)
       const saved = await saveConversation(text, at, useUIStore.getState().projectFile?.target, t)
       if (saved.saved) note(t(IS_WEB_PAGE ? 'ai.save.savedInTab' : 'ai.save.saved', { file: saved.file }))
       else note(t('ai.save.notSaved', { why: saved.why }), true)
     } finally {
       setSaving(false)
     }
-  }, [saving, messages, project.name, provider.name, model, spent, t, note])
+  }, [saving, messages, project, provider.name, model, spent, t, i18n, note])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

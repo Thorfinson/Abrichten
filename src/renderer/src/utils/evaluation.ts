@@ -8,9 +8,11 @@ import { problemPlaces, staticAnswer, staticCounts, type ProblemPlace, type Stat
 import { collectFindings, withDesignFindings, type DesignFinding, type Finding, type FindingKind, type FindingList, type Severity, type T } from './findings'
 import { findingsNow, type FindingsNow } from './findingStates'
 import { partLabelsIn, partTitle } from './partLabel'
-import { textsOf } from './texts'
+import { saidText } from './saidText'
+import { printTextsOf } from './textMarks'
 import type { Lang } from '../types/furniture'
 import { isSpatialQuery, queryParts, type SpatialQuery } from './spatialQuery'
+import type { Texts } from './texts'
 
 /*
  * The reading interface (decision 0224, spec 11 part 2): the statics and the list of findings as the window computes
@@ -66,6 +68,27 @@ export const QUERY_INTERFACE = Object.freeze({
 export interface EvaluationWords {
   t: T
   lang: 'de' | 'en'
+  /**
+   * The project's texts in `lang` (spec 13): a part's label and name, an assembly's name, and every text a finding
+   * names are said through it (the assistant's, assistant/toldTexts). Missing — a script's reading of a file — they are
+   * said by the print rule in `lang` (resolverOf): a text with none in `lang` stands in the other with its tag.
+   */
+  tx?: Texts
+}
+
+/** The one resolver an evaluation says a project's texts through: the one handed in, or the print rule in a language
+ *  (utils/textMarks printTextsOf; in a project that states no language for its texts, as the file holds them) */
+const resolverOf = (project: Project, by: Texts | Lang): Texts => (typeof by === 'string' ? printTextsOf(project, by) : by)
+
+/** A part's label and name, and an assembly's, as an evaluation names them: through its resolver */
+function namesOf(project: Project, tx: Texts): { labels: Map<string, string>; part: (b: Board) => string; assembly: (a: { id: string; name: string }) => string } {
+  const byId = new Map(project.assemblies.map((a) => [a.id, a]))
+  return {
+    labels: partLabelsIn(project.assemblies, tx),
+    part: (b) => saidText(tx, 'board', b, 'name'),
+    // text-ok: an id that is no assembly of the project keeps the name it was handed
+    assembly: (a) => { const held = byId.get(a.id); return held ? saidText(tx, 'assembly', held, 'name') : a.name }
+  }
 }
 
 export type PartVerdict = 'ok' | 'look' | 'unknown'
@@ -132,20 +155,18 @@ export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationW
   const { t, lang } = o
   const all = o.all ?? false
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
-  // the project's texts in the language asked for, as running text says them (spec 13: a tag where a text stands in the
-  // other language, "†" where no person read it)
-  const tx = textsOf(project, lang)
-  const named = (a: Project['assemblies'][number]): { id: string; name: string } => ({ id: a.id, name: tx.print('assembly', a, 'name') })
+  const tx = o.tx ?? resolverOf(project, lang)
+  const names = namesOf(project, tx)
+  const named = (a: { id: string; name: string }): { id: string; name: string } => ({ id: a.id, name: names.assembly(a) })
   const scope: EvaluationScope = {
     kind: all ? 'all' : 'counting',
     assemblies: project.assemblies.filter(assemblyCounts).map(named),
     leftOut: project.assemblies.filter((a) => !assemblyCounts(a)).map(named),
     parts: boards.length
   }
-  const labels = partLabelsIn(project.assemblies, tx)
+  const labels = names.labels
   const byId = new Map<string, Board>(boards.map((b) => [b.id, b]))
-  const nameOf = (id: string): string => { const b = byId.get(id); return b ? tx.print('board', b, 'name') : '' }
-  const title = (id: string): string => (byId.has(id) ? partTitle(labels.get(id), nameOf(id)) : id)
+  const title = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), names.part(b)) : id }
   const kg = (v: number): string => v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })
   const words = t as unknown as Translate
   // a fitting by its name, as the window's statics view names it (decision 0303)
@@ -165,13 +186,14 @@ export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationW
     ].filter((line): line is string => !!line)
     // ok only when nothing asks for a look and nothing is in doubt; a doubt is never ok, whatever the rating
     const verdict: PartVerdict = kind && !UNKNOWN_KINDS.has(kind) ? 'look' : r.status === 'warning' ? 'look' : kind || unsure ? 'unknown' : 'ok'
-    return { id: r.boardId, label: labels.get(r.boardId) ?? '', name: nameOf(r.boardId), status: r.status, unsure, verdict, why }
+    const b = byId.get(r.boardId)
+    return { id: r.boardId, label: labels.get(r.boardId) ?? '', name: b ? names.part(b) : '', status: r.status, unsure, verdict, why }
   }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const problems = places.map((p) => ({ id: p.id, kind: p.kind, text: `${title(p.id)}: ${t(`sim.level.place.${p.kind}`)}` }))
   const statics: EvaluatedStatics = { verdict: staticAnswer(sim).verdict, counts: staticCounts(sim), limits: t('sim.limits'), parts, problems }
   // the one list of findings (utils/findings): what this run worked out; the rest is named as pending, never as none.
   // The entries are read after the other checks, against their findings, and their own findings added last (withEntries)
-  const checked = collectFindings(project, { t, lang, unit: project.displayUnit, part: title }, { statics: sim, design: null, crossChecks: null })
+  const checked = collectFindings(project, { t, lang, unit: project.displayUnit, part: title, tx }, { statics: sim, design: null, crossChecks: null })
   return { scope, payloadKg: o.payloadKg ?? DEFAULT_PAYLOAD_KG, statics, checked, now: findingsNow(checked, project), title }
 }
 
@@ -232,14 +254,14 @@ const round = (v: number): number => Math.round(v * 1000) / 1000
 /**
  * The parts that count in a project in its scope and meet a query (utils/spatialQuery queryParts), each as the
  * interface names a part: its id, label and name, its assembly, its role, the box around it. With an empty query:
- * every part that counts — a list, which is no answer to a spatial question (queryAnswer). Label and name in `lang`
- * as running text says them (spec 13), by default in the language the project's texts are written in.
+ * every part that counts — a list, which is no answer to a spatial question (queryAnswer). Label and name through the
+ * resolver `by`, or by the print rule in the language `by` names (spec 13); by default in the language the project's
+ * texts are written in, as the file holds them.
  */
-export function queriedParts(project: Project, query: SpatialQuery = {}, lang: Lang = project.textLanguage ?? 'de'): QueriedPart[] {
-  const tx = textsOf(project, lang)
-  const labels = partLabelsIn(project.assemblies, tx)
+export function queriedParts(project: Project, query: SpatialQuery = {}, by: Texts | Lang = project.textLanguage ?? 'de'): QueriedPart[] {
+  const names = namesOf(project, resolverOf(project, by))
   const corner = (p: { x: number; y: number; z: number }): { x: number; y: number; z: number } => ({ x: round(p.x), y: round(p.y), z: round(p.z) })
-  return queryParts(project, query).map((f): QueriedPart => ({ id: f.board.id, label: labels.get(f.board.id) ?? '', name: tx.print('board', f.board, 'name'), assemblyId: f.assemblyId,
+  return queryParts(project, query).map((f): QueriedPart => ({ id: f.board.id, label: names.labels.get(f.board.id) ?? '', name: names.part(f.board), assemblyId: f.assemblyId,
     role: f.board.role ?? null, box: { min: corner(f.box.min), max: corner(f.box.max) }, turned: f.turned }))
 }
 
@@ -248,11 +270,11 @@ export function queriedParts(project: Project, query: SpatialQuery = {}, lang: L
  * and not another. `query`: { region?: { min: {x?, y?, z?}, max: {…} }, inside?, at?: {x?, y?, z?}, notAt?: {…} }.
  * Null for a query that asks for nothing: it would list every part as "found". The parts named in `lang` (queriedParts).
  */
-export function queryAnswer(project: Project, query: SpatialQuery, all = false, lang?: Lang): QueryAnswer | null {
+export function queryAnswer(project: Project, query: SpatialQuery, all = false, by?: Texts | Lang): QueryAnswer | null {
   if (!isSpatialQuery(query)) return null
   const scope: QueryAnswer['scope'] = { kind: all ? 'all' : 'counting', parts: activeAssemblies(project).reduce((n, a) => n + a.boards.length, 0) }
   const asked: SpatialQuery = { ...(query.region ? { region: query.region } : {}), ...(query.inside ? { inside: true } : {}), ...(query.at ? { at: query.at } : {}), ...(query.notAt ? { notAt: query.notAt } : {}) }
-  const parts = queriedParts(project, query, lang)
+  const parts = queriedParts(project, query, by)
   const mm = (v: number): string => String(round(v))
   const lines = parts.map((p) => `${partTitle(p.label, p.name)}: x ${mm(p.box.min.x)}–${mm(p.box.max.x)}, y ${mm(p.box.min.y)}–${mm(p.box.max.y)}, z ${mm(p.box.min.z)}–${mm(p.box.max.z)}${p.turned ? ' (turned: the box around it)' : ''}`)
   return { scope, query: asked, parts, lines }

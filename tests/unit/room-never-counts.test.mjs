@@ -143,6 +143,8 @@ const ALLOWED = {
   'assistant/context.ts': 'the outline the assistant is told says how many elements the room has, or that there is none; counts nothing of the room',
   'assistant/explain.ts': 'a finding of the room check explained: the check\'s own result and the element\'s values with how each is known; counts nothing of the room',
   'assistant/picture.ts': 'a picture of the model says in words whether the room is drawn in it; counts nothing of the room',
+  // every text the assistant is told in the window's language (spec 13, decision 0440)
+  'assistant/toldTexts.ts': 'the room\'s element names said in the window\'s language for the room\'s sentences the assistant is told; counts nothing of the room',
   // a measurement the person gives (spec 11 part 7, decision 0366)
   'assistant/build.ts': 'proposes a value of a room element as the person measured it, through the store\'s own action; counts nothing of the room'
 }
