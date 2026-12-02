@@ -1,6 +1,6 @@
 # Entscheidungsprotokoll: Kitchen 5 – draft – not released
 
-Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt. Einträge: 235, davon abgelöst: 73. Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da.
+Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt. Einträge: 238, davon abgelöst: 75. Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da.
 
 ## E1 · Entscheidung · im Modell
 
@@ -25,7 +25,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Oven 4 Rear panel, rear right; Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher)
+- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher)
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
 ## E6 · Entscheidung · abgelöst – gilt nicht mehr
@@ -118,7 +118,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall; Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Ausschnitt „Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected“ in End panel 1 End panel, right
+- Zeigt im Modell auf: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall; Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Ausschnitt „Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 180 to 220 above the lower edge. The hose lies at its end, 100 from the rear edge and 200 above the lower edge, straight below notch L2, and runs from the end frame to the bottle right of the kitchen (E68). The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)“ in End panel 1 End panel, right
 - Bezüge zu Einträgen: wirft auf F22; betrifft E145
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
@@ -423,7 +423,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Oven 4 Rear panel, rear right; Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher)
+- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher)
 - Bezüge zu Einträgen: wirft auf F18
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
@@ -781,7 +781,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: angenommen
-- Zeigt im Modell auf: Sink bay 4 Rear panel, left B (sink); Sink bay 13 Box back piece (waste pull-out, provisional)
+- Zeigt im Modell auf: Sink bay 13 Box back piece (waste pull-out, provisional)
 - Noch nicht OK: ungeprüft: kein Prüfkriterium, das die App auswerten kann; ungeprüft: noch nie gegen das Modell geprüft; unsicher: angenommen, nicht belegt; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
 ## F19 · Anforderung · im Modell
@@ -840,7 +840,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: offen
-- Zeigt im Modell auf: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Frame 54 Sink side sink post B, wall; Sink bay 4 Rear panel, left B (sink)
+- Zeigt im Modell auf: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Frame 54 Sink side sink post B, wall
 - Noch nicht OK: ungeprüft: kein Prüfkriterium, das die App auswerten kann; ungeprüft: noch nie gegen das Modell geprüft; unsicher: offen, noch nicht bekannt; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
 ## F24 · Anforderung · entschieden
@@ -851,7 +851,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: offen
-- Zeigt im Modell auf: Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 4 Rear panel, left B (sink)
+- Zeigt im Modell auf: Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional)
 - Bezüge zu Einträgen: betrifft E146
 - Noch nicht OK: ungeprüft: kein Prüfkriterium, das die App auswerten kann; ungeprüft: noch nie gegen das Modell geprüft; unsicher: offen, noch nicht bekannt; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
@@ -975,7 +975,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Abgelöst: Person, per Skript
 - Eingetragen: KI, per Skript
 - Woher bekannt: offen
-- Zeigt im Modell auf: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 4 Rear panel, left B (sink); Oven 4 Rear panel, rear right
+- Zeigt im Modell auf: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Dishwasher 2 Rear panel, left C (dishwasher)
 - Bezüge zu Einträgen: betrifft E5; betrifft E36; betrifft E13; betrifft E26
 - Sicht von: Statik, Tischlerei, Material, Montage
 
@@ -999,7 +999,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Abgelöst: Person, per Skript
 - Eingetragen: KI, per Skript
 - Woher bekannt: offen
-- Zeigt im Modell auf: Oven 4 Rear panel, rear right; Raum: Cooker connection box (Bachmann, IP20, fixed connection); Raum: Double socket, low, hob wall (double frame)
+- Zeigt im Modell auf: Raum: Cooker connection box (Bachmann, IP20, fixed connection); Raum: Double socket, low, hob wall (double frame)
 - Sicht von: Einbau
 
 ## Q-D06 · Offene Frage · abgelöst – gilt nicht mehr
@@ -1010,7 +1010,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Abgelöst: Person, per Skript
 - Eingetragen: KI, per Skript
 - Woher bekannt: offen
-- Zeigt im Modell auf: Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Ausschnitt „Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected“ in End panel 1 End panel, right; Raum: Chimney inspection opening (cleaning doors)
+- Zeigt im Modell auf: Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Ausschnitt „Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 180 to 220 above the lower edge. The hose lies at its end, 100 from the rear edge and 200 above the lower edge, straight below notch L2, and runs from the end frame to the bottle right of the kitchen (E68). The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)“ in End panel 1 End panel, right; Raum: Chimney inspection opening (cleaning doors)
 - Bezüge zu Einträgen: betrifft E12
 - Sicht von: Einbau
 
@@ -1454,7 +1454,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Entschieden: Person, per Skript
 - Eingetragen: Person, per Skript
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 4 Rear panel, left B (sink)
+- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher)
 
 ## E56 · Entscheidung · im Modell
 
@@ -1465,9 +1465,9 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 4 Rear panel, left B (sink); Oven 4 Rear panel, rear right
+- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher)
 - Löst ab: E55
-- Bezüge zu Einträgen: betrifft F23
+- Bezüge zu Einträgen: betrifft F23; betrifft E162
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
 ## E57 · Entscheidung · abgelöst – gilt nicht mehr
@@ -2021,7 +2021,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher)
+- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher)
 - Löst ab: Q-D03
 - Bezüge zu Einträgen: betrifft E56
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
@@ -2272,7 +2272,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Entschieden: Person, per Skript
 - Eingetragen: Person, per Skript
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Oven 4 Rear panel, rear right; Oven 5 Oven HBG675BS1 (appliance); Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Raum: Double socket, low, hob wall (double frame); Raum: Cooker connection box (Bachmann, IP20, fixed connection)
+- Zeigt im Modell auf: Oven 5 Oven HBG675BS1 (appliance); Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Raum: Double socket, low, hob wall (double frame); Raum: Cooker connection box (Bachmann, IP20, fixed connection)
 - Löst ab: Q-D05, K-G3
 - Bezüge zu Einträgen: betrifft E108
 - Sicht von: Einbau
@@ -2316,9 +2316,9 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: End panel 1 End panel, right; Oven 2 Oven bay side wall, right; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Ausschnitt „Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected“ in End panel 1 End panel, right; Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right
+- Zeigt im Modell auf: End panel 1 End panel, right; Oven 2 Oven bay side wall, right; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Ausschnitt „Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 180 to 220 above the lower edge. The hose lies at its end, 100 from the rear edge and 200 above the lower edge, straight below notch L2, and runs from the end frame to the bottle right of the kitchen (E68). The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)“ in End panel 1 End panel, right; Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right
 - Löst ab: F22, E110
-- Bezüge zu Einträgen: betrifft E12; betrifft E68; betrifft F17; betrifft E98; betrifft E108; betrifft E109; betrifft E145
+- Bezüge zu Einträgen: betrifft E12; betrifft E68; betrifft F17; betrifft E98; betrifft E108; betrifft E109; betrifft E145; betrifft E163
 - Sicht von: Einbau
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
@@ -2419,9 +2419,9 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Oven 4 Rear panel, rear right; Oven 5 Oven HBG675BS1 (appliance); Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Ausschnitt „Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets“ in Oven 4 Rear panel, rear right; Raum: Double socket, low, hob wall (double frame); Raum: Cooker connection box (Bachmann, IP20, fixed connection)
+- Zeigt im Modell auf: Oven 5 Oven HBG675BS1 (appliance); Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Raum: Double socket, low, hob wall (double frame); Raum: Cooker connection box (Bachmann, IP20, fixed connection)
 - Löst ab: E109
-- Bezüge zu Einträgen: betrifft E108; betrifft E49; betrifft E112
+- Bezüge zu Einträgen: betrifft E108; betrifft E49; betrifft E112; betrifft E164
 - Sicht von: Einbau
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
@@ -2435,25 +2435,25 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Entschieden: Person, per Skript
 - Eingetragen: Person, per Skript
 - Woher bekannt: abgelesen
-- Zeigt im Modell auf: Sink bay 4 Rear panel, left B (sink); Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Angle valve, left (Schell) – rosette; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down)
+- Zeigt im Modell auf: Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Angle valve, left (Schell) – rosette; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down)
 - Bezüge zu Einträgen: betrifft E56; betrifft F23
 - Sicht von: Einbau
 
-## E121 · Entscheidung · im Modell
+## E121 · Entscheidung · abgelöst – gilt nicht mehr
 
-**Access window in the rear panel behind the sink: one rectangular opening, 290 mm wide and 340 mm high, from 1180 to 1470 mm from the corner of the frame and from 200 to 540 mm above the floor. It frees the right angle valve (the appliance valve of the dishwasher), the left angle valve, the drain and the socket of the dishwasher, each with its tolerance, with room for a hand above the valves and 60 mm below the socket for the plug, which points down (F18). Provisional in size and place: the opening is marked on the panel from the valves, the drain and the socket as measured on the standing frame, and cut before the panel is nailed (E40). In the model the opening is drawn as four fields side by side, one for each of the four connections; it is cut as the one rectangle. This closes the point the decision on the rear panels left open (E56) and gives the access the requirement on service space asks for (F23); the notch in the lower partition B that the requirement describes is no part of it: at the right valve the check of E104 decides. The panel stays MDF 3 mm, nailed (E56, E91).**
+~~Access window in the rear panel behind the sink: one rectangular opening, 290 mm wide and 340 mm high, from 1180 to 1470 mm from the corner of the frame and from 200 to 540 mm above the floor. It frees the right angle valve (the appliance valve of the dishwasher), the left angle valve, the drain and the socket of the dishwasher, each with its tolerance, with room for a hand above the valves and 60 mm below the socket for the plug, which points down (F18). Provisional in size and place: the opening is marked on the panel from the valves, the drain and the socket as measured on the standing frame, and cut before the panel is nailed (E40). In the model the opening is drawn as four fields side by side, one for each of the four connections; it is cut as the one rectangle. This closes the point the decision on the rear panels left open (E56) and gives the access the requirement on service space asks for (F23); the notch in the lower partition B that the requirement describes is no part of it: at the right valve the check of E104 decides. The panel stays MDF 3 mm, nailed (E56, E91).~~
 
+- Abgelöst durch E162 (Grund: The rear panel behind the sink is left out: the angle valves, the drain and the dishwasher socket are reached from the sink bay, and no window is cut) – gilt nicht mehr
+- Abgelöst: Person, per Skript
 - Grund: Worked out in the plan: the opening had been named since the rear panels were decided and was never drawn. Towards the corner it begins behind the lower partition B: sink post B at the wall, to which the panel is nailed, and that partition stand directly in front of the panel there, so an opening further towards the corner would cut the panel off its post and give no hand any room; the right valve with its tolerance begins 8 mm inside the opening. Towards the dishwasher it ends 30 mm before the diagonal batten of the back field as that is drawn (E82). At least 103 mm of panel stay around it. Inside the bay nothing stands in front of it but the waste pull-out: with the pull-out closed, the back piece of its box stands 92 mm in front of the panel over the lower part of the opening, up to 443 mm above the floor; with the box out, the opening is free from the front. The room check cannot say yet that the four connections are free: how far the valves and the drain stand out from the wall and how high the frame of the socket is are not measured, so it answers not known for each until they are.
 - Entschieden: Person
 - Ins Modell übernommen: Person, per Skript
 - Eingetragen: Person, per Skript
-- Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: angenommen
-- Zeigt im Modell auf: Sink bay 4 Rear panel, left B (sink); Frame 54 Sink side sink post B, wall; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 13 Box back piece (waste pull-out, provisional); Ausschnitt „Access window behind the sink, field at the right angle valve (the appliance valve of the dishwasher). The four fields, two beside two, are one opening, 290 × 340, for both angle valves, the drain and the dishwasher socket, with room for a hand. Provisional: its final size and place are marked from the measured valves, drain and socket on the standing frame and cut before the panel is nailed (E40, E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „Access window behind the sink, field at the drain; one opening with the fields beside it (E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „Access window behind the sink, field at the left angle valve; one opening with the fields beside it (E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „Access window behind the sink, field at the dishwasher socket, with the room below it for the plug, which points down (F18); one opening with the fields beside it (E121)“ in Sink bay 4 Rear panel, left B (sink); Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Angle valve, left (Schell) – rosette; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down)
+- Zeigt im Modell auf: Frame 54 Sink side sink post B, wall; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 13 Box back piece (waste pull-out, provisional); Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Angle valve, left (Schell) – rosette; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down)
 - Löst ab: E120
 - Bezüge zu Einträgen: betrifft E56; betrifft F23; betrifft E40; betrifft E91; betrifft E104; betrifft F18; betrifft F24; betrifft E82; betrifft E145; betrifft E148; betrifft E153
 - Sicht von: Einbau
-- Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: angenommen, nicht belegt; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
 ## E122 · Entscheidung · im Modell
 
@@ -2733,20 +2733,20 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Sicht von: Tischlerei, Material, Montage
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
-## E140 · Entscheidung · im Modell
+## E140 · Entscheidung · abgelöst – gilt nicht mehr
 
-**The rear panel behind the oven is cut free at the cooker connection box: a field 94 × 100 mm beside the opening of the double socket, 1596 to 1690 mm from the corner of the frame and 255 to 355 mm above the floor, which makes one opening 264 × 100 mm with it. It is the box, 80 × 80 mm, with its tolerance of 10 mm along the wall and in height; it is cut to the measured box. The box stays as it is, closed and not used (E119).**
+~~The rear panel behind the oven is cut free at the cooker connection box: a field 94 × 100 mm beside the opening of the double socket, 1596 to 1690 mm from the corner of the frame and 255 to 355 mm above the floor, which makes one opening 264 × 100 mm with it. It is the box, 80 × 80 mm, with its tolerance of 10 mm along the wall and in height; it is cut to the measured box. The box stays as it is, closed and not used (E119).~~
 
+- Abgelöst durch E162 (Grund: The rear panel behind the oven is left out: no field is cut at the cooker connection box, which stays closed and not used (E119)) – gilt nicht mehr
+- Abgelöst: Person, per Skript
 - Grund: Worked out in the plan: the box stands 5 to 6 mm proud of the tiles. With the wall gap of 10 mm, 1 mm is left between it and the 3 mm panel; with a smaller gap the panel would stand against the box and that side of the frame could not go to the wall. In front of the box no part of the frame stands: the bay is free there up to the back of the oven, 34 mm from the wall face of the frame, and the wall rail of the oven bay lies 45 mm below the field. The tolerance zones of the box and of the socket overlap by 6 mm, so the two fields share one edge. Around the opening the panel keeps 366 mm on the left, 56 mm on the right, 165 mm below and 530 mm above. All sizes of the box are measured; assumed is only where the tiles lie, which is the wall gap (E53).
 - Entschieden: Person
 - Ins Modell übernommen: Person, per Skript
 - Eingetragen: Person, per Skript
-- Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Oven 4 Rear panel, rear right; Oven 5 Oven HBG675BS1 (appliance); Ausschnitt „Opening at the cooker connection box behind the oven: the box is not used (E119) but stands proud of the tiles, and the opening lets the frame stand at the wall; one opening with the field of the double socket beside it; cut to the measured box (E140)“ in Oven 4 Rear panel, rear right; Ausschnitt „Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets“ in Oven 4 Rear panel, rear right; Raum: Cooker connection box (Bachmann, IP20, fixed connection); Raum: Double socket, low, hob wall (double frame)
+- Zeigt im Modell auf: Oven 5 Oven HBG675BS1 (appliance); Raum: Cooker connection box (Bachmann, IP20, fixed connection); Raum: Double socket, low, hob wall (double frame)
 - Bezüge zu Einträgen: betrifft E119; betrifft E56; betrifft E53; betrifft E108; betrifft E145
 - Sicht von: Einbau
-- Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
 
 ## E141 · Entscheidung · im Modell
 
@@ -2758,7 +2758,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Sink bay 1 Sink bay floor, bottom; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Dishwasher 1 Dishwasher 60 (appliance); Frame 38 Sink side cross rail C, bottom; Frame 9 Sink side wall rail, bottom; Frame 88 Plinth frame, left, second piece (E81); Sink bay 13 Box back piece (waste pull-out, provisional); Frame 92 Diagonal, back field of the sink bay (E82); Sink bay 4 Rear panel, left B (sink); Ausschnitt „Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge“ in Sink bay 1 Sink bay floor, bottom; Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down)
+- Zeigt im Modell auf: Sink bay 1 Sink bay floor, bottom; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Dishwasher 1 Dishwasher 60 (appliance); Frame 38 Sink side cross rail C, bottom; Frame 9 Sink side wall rail, bottom; Frame 88 Plinth frame, left, second piece (E81); Sink bay 13 Box back piece (waste pull-out, provisional); Frame 92 Diagonal, back field of the sink bay (E82); Ausschnitt „Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge“ in Sink bay 1 Sink bay floor, bottom; Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down)
 - Bezüge zu Einträgen: betrifft E95; betrifft E116; betrifft E13; betrifft F27; betrifft E112; betrifft E135; betrifft E121; betrifft E115; betrifft E145; betrifft E148
 - Sicht von: Einbau
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
@@ -2832,7 +2832,7 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Eingetragen: Person, per Skript
 - Per Skript eingetragen, im Fenster nicht bestätigt
 - Woher bekannt: festgelegt
-- Zeigt im Modell auf: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board; Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top; Oven 4 Rear panel, rear right; Sink bay 4 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 5 Pull-out front, sink bay; Drawer 1 Drawer front, oven bay; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); End panel 1 End panel, right; End panel 2 End panel, far end; Plinth 1 Plinth carrier strip, hob side; Plinth 2 Plinth carrier strip, sink side; Plinth 3 Plinth tiles, hob side; Plinth 4 Plinth tiles, sink side; Ausschnitt „Notch around the corner post and the short post under the corner-bay support, 5 mm air (Q-D21 c)“ in Corner 1 Corner bay shelf, bottom; Ausschnitt „Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 2 Corner bay shelf B, rear board; Ausschnitt „Notch around the middle post at the hob wall, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 2 Corner bay shelf B, rear board; Ausschnitt „Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 4 Corner bay shelf A, rear board; Ausschnitt „Notch around post B at the sink wall, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 4 Corner bay shelf A, rear board; Ausschnitt „klxrjat1“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „lkop6b5f“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „cjhd0btp“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „Opening at the cooker connection box behind the oven: the box is not used (E119) but stands proud of the tiles, and the opening lets the frame stand at the wall; one opening with the field of the double socket beside it; cut to the measured box (E140)“ in Oven 4 Rear panel, rear right; Ausschnitt „Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets“ in Oven 4 Rear panel, rear right; Ausschnitt „Access window behind the sink, field at the right angle valve (the appliance valve of the dishwasher). The four fields, two beside two, are one opening, 290 × 340, for both angle valves, the drain and the dishwasher socket, with room for a hand. Provisional: its final size and place are marked from the measured valves, drain and socket on the standing frame and cut before the panel is nailed (E40, E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „Access window behind the sink, field at the drain; one opening with the fields beside it (E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „Access window behind the sink, field at the left angle valve; one opening with the fields beside it (E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „Access window behind the sink, field at the dishwasher socket, with the room below it for the plug, which points down (F18); one opening with the fields beside it (E121)“ in Sink bay 4 Rear panel, left B (sink); Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Ausschnitt „Ö1 notch for the skirting board (F17, F22)“ in End panel 1 End panel, right; Ausschnitt „Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected“ in End panel 1 End panel, right; Ausschnitt „Ö1 notch for the skirting board (F17, F22)“ in End panel 2 End panel, far end
+- Zeigt im Modell auf: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board; Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top; Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 5 Pull-out front, sink bay; Drawer 1 Drawer front, oven bay; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); End panel 1 End panel, right; End panel 2 End panel, far end; Plinth 1 Plinth carrier strip, hob side; Plinth 2 Plinth carrier strip, sink side; Plinth 3 Plinth tiles, hob side; Plinth 4 Plinth tiles, sink side; Ausschnitt „Notch around the corner post and the short post under the corner-bay support, 5 mm air (Q-D21 c)“ in Corner 1 Corner bay shelf, bottom; Ausschnitt „Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 2 Corner bay shelf B, rear board; Ausschnitt „Notch around the middle post at the hob wall, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 2 Corner bay shelf B, rear board; Ausschnitt „Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 4 Corner bay shelf A, rear board; Ausschnitt „Notch around post B at the sink wall, 5 mm air, marked from the post on the standing frame (E133)“ in Corner 4 Corner bay shelf A, rear board; Ausschnitt „klxrjat1“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „lkop6b5f“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „cjhd0btp“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge“ in Sink bay 1 Sink bay floor, bottom; Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Ausschnitt „Ö1 notch for the skirting board (F17, F22)“ in End panel 1 End panel, right; Ausschnitt „Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 180 to 220 above the lower edge. The hose lies at its end, 100 from the rear edge and 200 above the lower edge, straight below notch L2, and runs from the end frame to the bottle right of the kitchen (E68). The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)“ in End panel 1 End panel, right; Ausschnitt „Ö1 notch for the skirting board (F17, F22)“ in End panel 2 End panel, far end
 - Bezüge zu Einträgen: betrifft E142; betrifft E133; betrifft E96; betrifft E108; betrifft E121; betrifft E140; betrifft E141; betrifft E112; betrifft E12; betrifft E115
 - Sicht von: Tischlerei, Material, Montage, Einbau, Bestellung
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
@@ -3100,3 +3100,47 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Bezüge zu Einträgen: betrifft E157; betrifft E160; betrifft Q-E160; betrifft E124; betrifft E142
 - Sicht von: Statik, Tischlerei, Material, Montage
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
+
+## E162 · Entscheidung · im Modell
+
+**The rear panels behind the sink bay and behind the oven bay are left out. With them go the access window behind the sink (E121), the opening behind the oven at the cooker connection box and the double socket (E140), and the staples that held the two panels. The rear panel behind the dishwasher stays as it is, MDF 3 mm, nailed (E56). Behind the sink the tiles of the sink wall show, as behind the corner bay and bay 1 (E5). Both angle valves, the drain and the socket of the dishwasher are reached from the sink bay once the waste box is out (F23, E104); no window is marked or cut on the standing frame. Behind the oven the double socket and the cooker connection box lie open: the plugs of the oven and of the cooktop ignition go straight into the socket, and the box stays as it is, closed and not used (E119). This restates for these two panels what E56 and E91 say of the rear panels and what E145 says of their sizes, the window and the field at the box; the rest of those entries stands.**
+
+- Grund: Decided by the owner; what follows from it is worked out in the plan. The rear panels count for nothing in the bracing: E56 says so, and the structural papers count none of their staples, a nailed MDF panel being a cover. The bracing is the screwed walls B and C, the two oven-bay walls, the diagonal battens, the hold-down straps, the post-top angles and the top (E54). Nothing else relied on the two panels: they carried nothing, no part stood on them, and no key dimension named them. The app’s structural check reads the frame as before: the parts the panels were stapled to lose only the panels’ own small weight, and the two panels leave its count. The room check loses six findings, all on the two panels, and finds nothing new; nothing stands against the box or the socket behind the oven, and the frame goes to the wall as before. Behind the sink and the oven the gap to the wall gains the 3 mm of the panel. With the panels go 15 joints and 105 staples 1.5 × 25; the panel behind the dishwasher keeps its 37. That is a reading of the model, the papers and the app, checked by no competent person.
+- Entschieden: Person
+- Ins Modell übernommen: Person, per Skript
+- Eingetragen: Person, per Skript
+- Per Skript eingetragen, im Fenster nicht bestätigt
+- Woher bekannt: festgelegt
+- Zeigt im Modell auf: Dishwasher 2 Rear panel, left C (dishwasher); Frame 9 Sink side wall rail, bottom; Frame 30 Sink side post B, wall; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 39 Sink side sill C, bottom; Frame 52 Sink side wall rail, sink bay; Frame 56 Sink side sink post C, wall; Sink bay 1 Sink bay floor, bottom; Frame 7 Hob side wall rail, bottom; Frame 11 Hob side wall beam, top; Frame 21 Hob side sill, middle, bottom; Frame 23 Hob side post, middle, wall; Frame 26 Hob side sill, end, bottom; Frame 28 Hob side post, end, wall; Frame 43 Hob side wall rail, oven bay; Raum: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; Raum: Angle valve, left (Schell) – rosette; Raum: Drain Ø 80 (wall pass-through); Raum: Dishwasher socket (single frame, plug pointing down); Raum: Cooker connection box (Bachmann, IP20, fixed connection); Raum: Double socket, low, hob wall (double frame)
+- Löst ab: E121, E140
+- Bezüge zu Einträgen: betrifft E56; betrifft E91; betrifft E145; betrifft E5; betrifft E119; betrifft F23; betrifft E104; betrifft E40; betrifft E54; betrifft E153
+- Sicht von: Einbau, Tischlerei, Material, Montage, Statik
+- Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
+
+## E163 · Entscheidung · im Modell
+
+**The gas outlet Ö2 in the right end panel is a slot instead of a closed round hole: 40 mm wide, as wide as the hole, open to the rear edge of the panel and 120 mm deep from it, 180 to 220 mm above the lower edge of the panel. The hose lies at its end, where the centre of the hole was: 100 mm from the rear edge and 200 mm above the lower edge, straight below notch L2. The panel comes off with the hose connected: it is pulled straight off its push-on fittings and drawn forward off the hose, and the hose is not undone at the bottle for it. The slot is cut as the hole of 40 mm with the hole saw and two saw cuts from it to the rear edge; its edges are rounded and sanded smooth, and it takes no grommet. The gas fitter sets its final width before it is cut, as for the hole (E112). This settles the slot that E112 left to the gas fitter (about 20 mm wide, if the panel was to come off with the gas connected); the rest of E112 stands: the route from L2 down the end frame, the end panel as the lid of the duct, and what the gas fitter sets.**
+
+- Grund: Decided by the owner, because the end panel is removable; the size is worked out in the plan on the 5 mm grid. As wide as the hole, the slot keeps the place of the hose and the hole saw. The model draws it as one rectangle with a square end, because the app builds no round hole that touches another cut-out; the round end of the cut lies inside it. None of the six push-on fittings of the panel lies at the slot: the two on the end post at the wall sit 449 and 769 mm above the floor, the two on the plinth frame below the slot. Between the oven-bay wall and the panel, in front of the end post, the way of the hose from L2 down to the slot is free. Through the rear part of the slot the end post at the wall shows, and beside it the narrow angle at the bottom of the end frame (E161). A slot holds no grommet; whether the hose wants an edge protection there is for the gas fitter.
+- Entschieden: Person
+- Ins Modell übernommen: Person, per Skript
+- Eingetragen: Person, per Skript
+- Per Skript eingetragen, im Fenster nicht bestätigt
+- Woher bekannt: festgelegt
+- Zeigt im Modell auf: End panel 1 End panel, right; Oven 2 Oven bay side wall, right; Frame 28 Hob side post, end, wall; Ausschnitt „Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 180 to 220 above the lower edge. The hose lies at its end, 100 from the rear edge and 200 above the lower edge, straight below notch L2, and runs from the end frame to the bottle right of the kitchen (E68). The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)“ in End panel 1 End panel, right; Ausschnitt „L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter“ in Oven 2 Oven bay side wall, right; Stumpf Frame 28 Hob side post, end, wall – End panel 1 End panel, right; Stumpf Frame 3 Plinth frame, end, hob side – End panel 1 End panel, right; Stumpf Frame 29 Hob side post, end, front – End panel 1 End panel, right; Stumpf Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right
+- Bezüge zu Einträgen: betrifft E112; betrifft E145; betrifft E68; betrifft E12; betrifft E98; betrifft E30; betrifft E161
+- Sicht von: Einbau
+- Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
+
+## E164 · Entscheidung · entschieden
+
+**The plugs behind the oven are settled at the installation: the room behind the oven is measured with the oven in its niche. The oven takes the left outlet of the double socket, in the maker’s area for it. If the plug of the cooktop’s ignition does not fit straight into the right outlet, an electrician comes after all, as the one exception to E119. No angled flat plug.**
+
+- Grund: Decided by the owner. The plan reads about 38 mm from the face of the right outlet to the back of the oven, outside the maker’s area A; that is an estimate, not a measure. Moving the oven forward would make its front stand in front of the drawer front, and a cable up to the socket above the worktop would show.
+- Entschieden: Person, per Skript
+- Eingetragen: Person, per Skript
+- Per Skript eingetragen, im Fenster nicht bestätigt
+- Woher bekannt: festgelegt
+- Bezüge zu Einträgen: betrifft E119; betrifft E162
+- Sicht von: Einbau
+- Noch nicht OK: unsicher: per Skript eingetragen, im Fenster nicht bestätigt

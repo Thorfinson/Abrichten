@@ -49,7 +49,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -92,30 +92,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
           "id": "3ew9e4c3",
           "seen": {
             "size": "02b401911c7888",
@@ -138,7 +114,7 @@
       "entered": {
         "agent": "ai",
         "via": "script",
-        "seen": "0ab749dc508a19"
+        "seen": "0c96c986b9c84f"
       }
     },
     {
@@ -390,7 +366,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -624,7 +600,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -686,7 +662,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -697,7 +673,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -712,7 +688,7 @@
           "kind": "cutout",
           "id": "oe2gasdo",
           "seen": {
-            "self": "00edb41d8cb8db"
+            "self": "1f2410e12ac1c6"
           }
         }
       ],
@@ -937,7 +913,7 @@
             "position": "1885c81101b9e9",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "09c1ffdff4e97c",
+            "joints": "0c0b14ee7f3403",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -961,7 +937,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -985,7 +961,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1105,7 +1081,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1129,7 +1105,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1165,7 +1141,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1189,7 +1165,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1213,7 +1189,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1261,7 +1237,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1273,7 +1249,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1321,7 +1297,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1369,7 +1345,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1477,7 +1453,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -1525,7 +1501,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -2025,7 +2001,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -2763,7 +2739,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -2906,7 +2882,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         }
       ],
@@ -3374,30 +3350,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
           "id": "3ew9e4c3",
           "seen": {
             "size": "02b401911c7888",
@@ -3419,7 +3371,7 @@
       "entered": {
         "agent": "ai",
         "via": "script",
-        "seen": "079115719a56e1"
+        "seen": "0b1ed514487d7f"
       },
       "relations": [
         {
@@ -3718,7 +3670,7 @@
             "position": "1885c81101b9e9",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "09c1ffdff4e97c",
+            "joints": "0c0b14ee7f3403",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3742,7 +3694,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3766,7 +3718,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3886,7 +3838,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3910,7 +3862,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3946,7 +3898,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3970,7 +3922,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -3994,7 +3946,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4042,7 +3994,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4054,7 +4006,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4102,7 +4054,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4150,7 +4102,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4258,7 +4210,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4306,7 +4258,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4362,7 +4314,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -4649,7 +4601,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -4877,7 +4829,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -4888,7 +4840,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4912,7 +4864,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -4970,7 +4922,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -5762,7 +5714,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -5811,7 +5763,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -6070,7 +6022,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -6273,7 +6225,7 @@
             "position": "1885c81101b9e9",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "09c1ffdff4e97c",
+            "joints": "0c0b14ee7f3403",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6297,7 +6249,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6321,7 +6273,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6441,7 +6393,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6465,7 +6417,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6501,7 +6453,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6525,7 +6477,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6549,7 +6501,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6597,7 +6549,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6609,7 +6561,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6657,7 +6609,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6705,7 +6657,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6813,7 +6765,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6861,7 +6813,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -6976,7 +6928,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -7272,7 +7224,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         }
       ],
@@ -7308,18 +7260,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
           "id": "m85dow8j",
           "seen": {
             "size": "07601acad769cb",
@@ -7347,7 +7287,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "137b0648612313"
+        "seen": "1506741a1045e1"
       }
     },
     {
@@ -7585,7 +7525,7 @@
             "position": "1885c81101b9e9",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "09c1ffdff4e97c",
+            "joints": "0c0b14ee7f3403",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7609,7 +7549,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7633,7 +7573,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7753,7 +7693,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7777,7 +7717,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7813,7 +7753,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7837,7 +7777,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7861,7 +7801,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7909,7 +7849,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7921,7 +7861,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -7969,7 +7909,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8017,7 +7957,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8125,7 +8065,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8173,7 +8113,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -8223,7 +8163,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -8270,7 +8210,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -8334,18 +8274,6 @@
             "joints": "1053c05df45bb6",
             "machining": "0057b6684d8e6b"
           }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
         }
       ],
       "history": [
@@ -8364,7 +8292,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "14263705b94096"
+        "seen": "0bbb33415cca10"
       }
     },
     {
@@ -8413,18 +8341,6 @@
             "joints": "04ef0814424830",
             "machining": "0057b6684d8e6b"
           }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
         }
       ],
       "history": [
@@ -8443,7 +8359,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "03e973161de1a4"
+        "seen": "15b094b39aecb1"
       },
       "relations": [
         {
@@ -8647,7 +8563,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -9364,30 +9280,6 @@
             "joints": "0b5a8d3fe2f472",
             "machining": "0057b6684d8e6b"
           }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
         }
       ],
       "history": [
@@ -9406,7 +9298,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "123d41cc6f6aa8"
+        "seen": "19a2e78db17400"
       },
       "relations": [
         {
@@ -9450,7 +9342,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -9507,18 +9399,6 @@
       ],
       "links": [
         {
-          "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
           "kind": "roomElement",
           "id": "raum-herdanschlussdose",
           "seen": {
@@ -9549,7 +9429,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "135152f356e864"
+        "seen": "03fd5803bc272e"
       }
     },
     {
@@ -9577,7 +9457,7 @@
           "kind": "cutout",
           "id": "oe2gasdo",
           "seen": {
-            "self": "00edb41d8cb8db"
+            "self": "1f2410e12ac1c6"
           }
         },
         {
@@ -9745,7 +9625,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -9938,7 +9818,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -11204,7 +11084,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -11215,7 +11095,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -11427,7 +11307,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11440,7 +11320,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -11719,7 +11599,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -11743,7 +11623,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12211,7 +12091,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12517,18 +12397,6 @@
             "joints": "0b5a8d3fe2f472",
             "machining": "0057b6684d8e6b"
           }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
         }
       ],
       "history": [
@@ -12547,7 +12415,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "05fd9594a14546"
+        "seen": "0542c752b39558"
       }
     },
     {
@@ -12572,30 +12440,6 @@
             "joints": "0b5a8d3fe2f472",
             "machining": "0057b6684d8e6b"
           }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
         }
       ],
       "history": [
@@ -12608,7 +12452,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "1382f0ad625bc3"
+        "seen": "06d7e208c2920c"
       },
       "relations": [
         {
@@ -12618,6 +12462,10 @@
         {
           "kind": "concerns",
           "to": "F23"
+        },
+        {
+          "kind": "concerns",
+          "to": "E162"
         }
       ]
     },
@@ -12640,7 +12488,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12689,7 +12537,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         }
       ],
@@ -12741,7 +12589,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12806,7 +12654,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12818,7 +12666,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -12872,7 +12720,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -12883,7 +12731,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -12951,7 +12799,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -13273,7 +13121,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -13582,7 +13430,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -13959,7 +13807,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -14879,7 +14727,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15078,7 +14926,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15090,7 +14938,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15384,7 +15232,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -15938,18 +15786,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
           "id": "3ew9e4c3",
           "seen": {
             "size": "02b401911c7888",
@@ -15971,7 +15807,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "144cfe438429a8"
+        "seen": "1eed622cd9ba16"
       },
       "relations": [
         {
@@ -16221,7 +16057,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -16510,7 +16346,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -17426,18 +17262,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
-          "kind": "part",
           "id": "9z386uki",
           "seen": {
             "size": "0060d99507258d",
@@ -17491,7 +17315,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "15410b642a52b4"
+        "seen": "16ed400014e0ce"
       },
       "relations": [
         {
@@ -17544,7 +17368,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -17567,7 +17391,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17725,7 +17549,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -17748,7 +17572,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -17780,7 +17604,7 @@
           "kind": "cutout",
           "id": "oe2gasdo",
           "seen": {
-            "self": "00edb41d8cb8db"
+            "self": "1f2410e12ac1c6"
           }
         },
         {
@@ -17801,7 +17625,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "07ec95eff9850f"
+        "seen": "0006a963d84f3a"
       },
       "relations": [
         {
@@ -17839,6 +17663,10 @@
         {
           "kind": "concerns",
           "to": "E145"
+        },
+        {
+          "kind": "concerns",
+          "to": "E163"
         }
       ]
     },
@@ -17976,7 +17804,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -17999,7 +17827,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18393,7 +18221,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18624,7 +18452,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18648,7 +18476,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -18748,18 +18576,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
-          "kind": "part",
           "id": "9z386uki",
           "seen": {
             "size": "0060d99507258d",
@@ -18780,13 +18596,6 @@
             "role": "0136bfa06e6d49",
             "joints": "01ee55725780bf",
             "machining": "0057b6684d8e6b"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k72-oeffnung-doppelsteckdose",
-          "seen": {
-            "self": "1fb8bce96ab959"
           }
         },
         {
@@ -18814,7 +18623,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "1f9aa5ed86b03f"
+        "seen": "0eab451a414367"
       },
       "relations": [
         {
@@ -18832,6 +18641,10 @@
         {
           "kind": "concerns",
           "to": "E112"
+        },
+        {
+          "kind": "concerns",
+          "to": "E164"
         }
       ]
     },
@@ -18850,18 +18663,6 @@
         "installation"
       ],
       "links": [
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
         {
           "kind": "roomElement",
           "id": "raum-ventil-rechts",
@@ -18907,7 +18708,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "138490bb054e3c"
+        "seen": "0b493bd9b01619"
       },
       "relations": [
         {
@@ -18925,7 +18726,7 @@
       "kind": "decision",
       "statement": "Access window in the rear panel behind the sink: one rectangular opening, 290 mm wide and 340 mm high, from 1180 to 1470 mm from the corner of the frame and from 200 to 540 mm above the floor. It frees the right angle valve (the appliance valve of the dishwasher), the left angle valve, the drain and the socket of the dishwasher, each with its tolerance, with room for a hand above the valves and 60 mm below the socket for the plug, which points down (F18). Provisional in size and place: the opening is marked on the panel from the valves, the drain and the socket as measured on the standing frame, and cut before the panel is nailed (E40). In the model the opening is drawn as four fields side by side, one for each of the four connections; it is cut as the one rectangle. This closes the point the decision on the rear panels left open (E56) and gives the access the requirement on service space asks for (F23); the notch in the lower partition B that the requirement describes is no part of it: at the right valve the check of E104 decides. The panel stays MDF 3 mm, nailed (E56, E91).",
       "reason": "Worked out in the plan: the opening had been named since the rear panels were decided and was never drawn. Towards the corner it begins behind the lower partition B: sink post B at the wall, to which the panel is nailed, and that partition stand directly in front of the panel there, so an opening further towards the corner would cut the panel off its post and give no hand any room; the right valve with its tolerance begins 8 mm inside the opening. Towards the dishwasher it ends 30 mm before the diagonal batten of the back field as that is drawn (E82). At least 103 mm of panel stay around it. Inside the bay nothing stands in front of it but the waste pull-out: with the pull-out closed, the back piece of its box stands 92 mm in front of the panel over the lower part of the opening, up to 443 mm above the floor; with the box out, the opening is free from the front. The room check cannot say yet that the four connections are free: how far the valves and the drain stand out from the wall and how high the frame of the socket is are not measured, so it answers not known for each until they are.",
-      "status": "inModel",
+      "status": "superseded",
       "known": "assumed",
       "provenance": {
         "agent": "person",
@@ -18935,18 +18736,6 @@
         "installation"
       ],
       "links": [
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
         {
           "kind": "part",
           "id": "7ch0d587",
@@ -18984,34 +18773,6 @@
           }
         },
         {
-          "kind": "cutout",
-          "id": "k81-fenster-ventil-rechts",
-          "seen": {
-            "self": "0ffae1950038bb"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-ablauf",
-          "seen": {
-            "self": "1deb1e73b9bb90"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-ventil-links",
-          "seen": {
-            "self": "026040bdafee55"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-steckdose",
-          "seen": {
-            "self": "03e471fd0ed249"
-          }
-        },
-        {
           "kind": "roomElement",
           "id": "raum-ventil-rechts",
           "seen": {
@@ -19045,12 +18806,18 @@
           "status": "inModel",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The rear panel behind the sink is left out: the angle valves, the drain and the dishwasher socket are reached from the sink bay, and no window is cut"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0aabb579e4a506"
+        "seen": "1cafa2e5206a1e"
       },
       "relations": [
         {
@@ -19127,7 +18894,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -19151,7 +18918,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -19302,7 +19069,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20086,7 +19853,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -20644,7 +20411,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20656,7 +20423,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20929,7 +20696,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -20941,7 +20708,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -21001,7 +20768,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -21025,7 +20792,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -21642,7 +21409,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -21757,7 +21524,7 @@
       "kind": "decision",
       "statement": "The rear panel behind the oven is cut free at the cooker connection box: a field 94 × 100 mm beside the opening of the double socket, 1596 to 1690 mm from the corner of the frame and 255 to 355 mm above the floor, which makes one opening 264 × 100 mm with it. It is the box, 80 × 80 mm, with its tolerance of 10 mm along the wall and in height; it is cut to the measured box. The box stays as it is, closed and not used (E119).",
       "reason": "Worked out in the plan: the box stands 5 to 6 mm proud of the tiles. With the wall gap of 10 mm, 1 mm is left between it and the 3 mm panel; with a smaller gap the panel would stand against the box and that side of the frame could not go to the wall. In front of the box no part of the frame stands: the bay is free there up to the back of the oven, 34 mm from the wall face of the frame, and the wall rail of the oven bay lies 45 mm below the field. The tolerance zones of the box and of the socket overlap by 6 mm, so the two fields share one edge. Around the opening the panel keeps 366 mm on the left, 56 mm on the right, 165 mm below and 530 mm above. All sizes of the box are measured; assumed is only where the tiles lie, which is the wall gap (E53).",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -21769,18 +21536,6 @@
       "links": [
         {
           "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
-          "kind": "part",
           "id": "9z386uki",
           "seen": {
             "size": "0060d99507258d",
@@ -21789,20 +21544,6 @@
             "role": "0136bfa06e6d49",
             "joints": "178437d7fb9eb4",
             "machining": "0057b6684d8e6b"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k92-oeffnung-herdanschlussdose",
-          "seen": {
-            "self": "085668651594c2"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k72-oeffnung-doppelsteckdose",
-          "seen": {
-            "self": "1fb8bce96ab959"
           }
         },
         {
@@ -21825,12 +21566,18 @@
           "status": "inModel",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "The rear panel behind the oven is left out: no field is cut at the cooker connection box, which stays closed and not used (E119)"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0b50bbcfa9b0c7"
+        "seen": "10d01a927caa85"
       },
       "relations": [
         {
@@ -21878,7 +21625,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -21926,7 +21673,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -21964,18 +21711,6 @@
             "role": "1401c672e7e5cd",
             "joints": "055a44bc2c79e2",
             "machining": "06d38e21ef244d"
-          }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
           }
         },
         {
@@ -22017,7 +21752,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "138e9e39e646d8"
+        "seen": "099c696097c8d3"
       },
       "relations": [
         {
@@ -22469,7 +22204,7 @@
             "position": "1885c81101b9e9",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "09c1ffdff4e97c",
+            "joints": "0c0b14ee7f3403",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22493,7 +22228,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22517,7 +22252,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22637,7 +22372,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22661,7 +22396,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22697,7 +22432,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22721,7 +22456,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22745,7 +22480,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22793,7 +22528,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22805,7 +22540,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22853,7 +22588,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -22901,7 +22636,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23009,7 +22744,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23057,7 +22792,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23461,7 +23196,7 @@
             "position": "1885c81101b9e9",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "09c1ffdff4e97c",
+            "joints": "0c0b14ee7f3403",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23485,7 +23220,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23509,7 +23244,7 @@
             "position": "197b90b50a6712",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "0ebab92331c76d",
+            "joints": "18f7cf97ac5085",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23629,7 +23364,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23653,7 +23388,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23689,7 +23424,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23713,7 +23448,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23737,7 +23472,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23785,7 +23520,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23797,7 +23532,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23845,7 +23580,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -23893,7 +23628,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -24001,7 +23736,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -24049,7 +23784,7 @@
             "position": "18c694b13eceea",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "068a08aa3bdeee",
+            "joints": "035f3ac64deae6",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -24529,7 +24264,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -24673,7 +24408,7 @@
             "position": "1c96b02102336b",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0b814bf0cf57c1",
+            "joints": "1555d53b2cc523",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -24770,7 +24505,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -25017,30 +24752,6 @@
         },
         {
           "kind": "part",
-          "id": "4nqxf7yz",
-          "seen": {
-            "size": "1d5c775ea01714",
-            "position": "1eba0439ed3c55",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "1d0dcf8f6ec6a3",
-            "machining": "1f76ee87b0dfdf"
-          }
-        },
-        {
-          "kind": "part",
-          "id": "89ox50td",
-          "seen": {
-            "size": "0d86adb865da2e",
-            "position": "0b409e73b69af5",
-            "material": "06a294704444ff",
-            "role": "1f8a63f65988f6",
-            "joints": "09d7f3da7c6363",
-            "machining": "0d78a6195a3a26"
-          }
-        },
-        {
-          "kind": "part",
           "id": "3ew9e4c3",
           "seen": {
             "size": "02b401911c7888",
@@ -25059,7 +24770,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -25228,7 +24939,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -25356,48 +25067,6 @@
         },
         {
           "kind": "cutout",
-          "id": "k92-oeffnung-herdanschlussdose",
-          "seen": {
-            "self": "085668651594c2"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k72-oeffnung-doppelsteckdose",
-          "seen": {
-            "self": "1fb8bce96ab959"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-ventil-rechts",
-          "seen": {
-            "self": "0ffae1950038bb"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-ablauf",
-          "seen": {
-            "self": "1deb1e73b9bb90"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-ventil-links",
-          "seen": {
-            "self": "026040bdafee55"
-          }
-        },
-        {
-          "kind": "cutout",
-          "id": "k81-fenster-steckdose",
-          "seen": {
-            "self": "03e471fd0ed249"
-          }
-        },
-        {
-          "kind": "cutout",
           "id": "l2gassch",
           "seen": {
             "self": "0678a240464acb"
@@ -25414,7 +25083,7 @@
           "kind": "cutout",
           "id": "oe2gasdo",
           "seen": {
-            "self": "00edb41d8cb8db"
+            "self": "1f2410e12ac1c6"
           }
         },
         {
@@ -25435,7 +25104,7 @@
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0ce3c62811a892"
+        "seen": "07a5c7fd2b2e3f"
       },
       "relations": [
         {
@@ -25902,7 +25571,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -26188,7 +25857,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -26260,7 +25929,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -26297,7 +25966,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -26308,7 +25977,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         }
@@ -26829,7 +26498,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -26841,7 +26510,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27098,7 +26767,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27122,7 +26791,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27221,7 +26890,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27331,7 +27000,7 @@
             "position": "1684949fe4d7d4",
             "material": "176aae34c12af6",
             "role": "11c5cb51cd1a3e",
-            "joints": "04ca6e0e40a41b",
+            "joints": "1013897484d603",
             "machining": "141834db5b462f"
           }
         },
@@ -27343,7 +27012,7 @@
             "position": "011fefaff5086d",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "1b33c7dabd060c",
+            "joints": "1aee1cfb983b08",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27748,7 +27417,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27760,7 +27429,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27772,7 +27441,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -27784,7 +27453,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28072,7 +27741,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28084,7 +27753,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28096,7 +27765,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28108,7 +27777,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28431,7 +28100,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28828,7 +28497,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28852,7 +28521,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -28987,7 +28656,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29011,7 +28680,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29083,7 +28752,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29095,7 +28764,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29107,7 +28776,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29119,7 +28788,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29192,7 +28861,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -29343,7 +29012,7 @@
             "position": "1d6afb09289f25",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "0d12bae32ba3d2",
+            "joints": "12687ca3092019",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29355,7 +29024,7 @@
             "position": "066183407c6a45",
             "material": "1d62192533aa44",
             "role": "1401c672e7e5cd",
-            "joints": "077f16ec193fa3",
+            "joints": "166c47bff72a34",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29367,7 +29036,7 @@
             "position": "02b7e9bc9be053",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "181e1d9a62f9a5",
+            "joints": "1932656a0d280e",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29379,7 +29048,7 @@
             "position": "119cab2d3eac29",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "06c6f823a0d960",
+            "joints": "16e05512dfd282",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29391,7 +29060,7 @@
             "position": "16b2e4b70e97b1",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "04315c0ee8b9a8",
+            "joints": "06706dbe940d01",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29403,7 +29072,7 @@
             "position": "1f727e7d7b3199",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "05d8ad1ceeefc0",
+            "joints": "129bf6459a1f11",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29415,7 +29084,7 @@
             "position": "06c14fc76db9f4",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1b8b3fb6d34b34",
+            "joints": "1e9bb5c2828670",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29427,7 +29096,7 @@
             "position": "025048b4053ebf",
             "material": "1331bd70e8fb4d",
             "role": "1401c672e7e5cd",
-            "joints": "1fbfb0ee4b1ea7",
+            "joints": "1b0cbdcc7ec9c5",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29488,7 +29157,7 @@
             "material": "1a3d014688941f",
             "role": "0dd9f0b1d73fc6",
             "joints": "0ba9d3b10ccfcb",
-            "machining": "12e8e0f2255190"
+            "machining": "0a63d595fabb70"
           }
         },
         {
@@ -29499,7 +29168,7 @@
             "position": "1d29a569841722",
             "material": "1258bff7853e0e",
             "role": "1401c672e7e5cd",
-            "joints": "187669fa2d8e54",
+            "joints": "1d27a244e2ec1a",
             "machining": "0057b6684d8e6b"
           }
         },
@@ -29622,9 +29291,499 @@
           "to": "E142"
         }
       ]
+    },
+    {
+      "id": "E162",
+      "kind": "decision",
+      "statement": "The rear panels behind the sink bay and behind the oven bay are left out. With them go the access window behind the sink (E121), the opening behind the oven at the cooker connection box and the double socket (E140), and the staples that held the two panels. The rear panel behind the dishwasher stays as it is, MDF 3 mm, nailed (E56). Behind the sink the tiles of the sink wall show, as behind the corner bay and bay 1 (E5). Both angle valves, the drain and the socket of the dishwasher are reached from the sink bay once the waste box is out (F23, E104); no window is marked or cut on the standing frame. Behind the oven the double socket and the cooker connection box lie open: the plugs of the oven and of the cooktop ignition go straight into the socket, and the box stays as it is, closed and not used (E119). This restates for these two panels what E56 and E91 say of the rear panels and what E145 says of their sizes, the window and the field at the box; the rest of those entries stands.",
+      "reason": "Decided by the owner; what follows from it is worked out in the plan. The rear panels count for nothing in the bracing: E56 says so, and the structural papers count none of their staples, a nailed MDF panel being a cover. The bracing is the screwed walls B and C, the two oven-bay walls, the diagonal battens, the hold-down straps, the post-top angles and the top (E54). Nothing else relied on the two panels: they carried nothing, no part stood on them, and no key dimension named them. The app’s structural check reads the frame as before: the parts the panels were stapled to lose only the panels’ own small weight, and the two panels leave its count. The room check loses six findings, all on the two panels, and finds nothing new; nothing stands against the box or the socket behind the oven, and the frame goes to the wall as before. Behind the sink and the oven the gap to the wall gains the 3 mm of the panel. With the panels go 15 joints and 105 staples 1.5 × 25; the panel behind the dishwasher keeps its 37. That is a reading of the model, the papers and the app, checked by no competent person.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "installation",
+        "carpentry",
+        "statics"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "3ew9e4c3",
+          "seen": {
+            "size": "02b401911c7888",
+            "position": "070da9d406529e",
+            "material": "06a294704444ff",
+            "role": "1f8a63f65988f6",
+            "joints": "0b5a8d3fe2f472",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "n1hs9r20",
+          "seen": {
+            "size": "1373e532b3d4d1",
+            "position": "1c96b02102336b",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1555d53b2cc523",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "yxfogw5a",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1e9bb5c2828670",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "69g08ef8",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "02b7e9bc9be053",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1932656a0d280e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1b0cbdcc7ec9c5",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "y9fatvmt",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "119cab2d3eac29",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "16e05512dfd282",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "nxe4ylu0",
+          "seen": {
+            "size": "03edbb8d069660",
+            "position": "011fefaff5086d",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1aee1cfb983b08",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "sy266mny",
+          "seen": {
+            "size": "1e482216492068",
+            "position": "18c694b13eceea",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "035f3ac64deae6",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "d5hofsfm",
+          "seen": {
+            "size": "1c0425175d3f2f",
+            "position": "1684949fe4d7d4",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1013897484d603",
+            "machining": "141834db5b462f"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "u378xxud",
+          "seen": {
+            "size": "10e71c05510ac6",
+            "position": "1885c81101b9e9",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "0c0b14ee7f3403",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "avtft5ii",
+          "seen": {
+            "size": "13727bb8b11b7f",
+            "position": "197b90b50a6712",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "18f7cf97ac5085",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ch173w8f",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "1d6afb09289f25",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "12687ca3092019",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "fedqe5c9",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "06706dbe940d01",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "q9v4zr26",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "066183407c6a45",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "166c47bff72a34",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "biasls8m",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "129bf6459a1f11",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "87svr249",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "1d29a569841722",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1d27a244e2ec1a",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ventil-rechts",
+          "seen": {
+            "self": "1fa9e51bdf6784"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ventil-links",
+          "seen": {
+            "self": "0524de2b4f97b4"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-ablauf",
+          "seen": {
+            "self": "1eb309e3bcf2b3"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-steckdose-spueler",
+          "seen": {
+            "self": "15777f7c0016ea"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-herdanschlussdose",
+          "seen": {
+            "self": "1d814579855d55"
+          }
+        },
+        {
+          "kind": "roomElement",
+          "id": "raum-doppelsteckdose",
+          "seen": {
+            "self": "047e5c1bf330b0"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "1cb46b720032df"
+      },
+      "relations": [
+        {
+          "kind": "supersedes",
+          "to": "E121"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E140"
+        },
+        {
+          "kind": "concerns",
+          "to": "E56"
+        },
+        {
+          "kind": "concerns",
+          "to": "E91"
+        },
+        {
+          "kind": "concerns",
+          "to": "E145"
+        },
+        {
+          "kind": "concerns",
+          "to": "E5"
+        },
+        {
+          "kind": "concerns",
+          "to": "E119"
+        },
+        {
+          "kind": "concerns",
+          "to": "F23"
+        },
+        {
+          "kind": "concerns",
+          "to": "E104"
+        },
+        {
+          "kind": "concerns",
+          "to": "E40"
+        },
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "E153"
+        }
+      ]
+    },
+    {
+      "id": "E163",
+      "kind": "decision",
+      "statement": "The gas outlet Ö2 in the right end panel is a slot instead of a closed round hole: 40 mm wide, as wide as the hole, open to the rear edge of the panel and 120 mm deep from it, 180 to 220 mm above the lower edge of the panel. The hose lies at its end, where the centre of the hole was: 100 mm from the rear edge and 200 mm above the lower edge, straight below notch L2. The panel comes off with the hose connected: it is pulled straight off its push-on fittings and drawn forward off the hose, and the hose is not undone at the bottle for it. The slot is cut as the hole of 40 mm with the hole saw and two saw cuts from it to the rear edge; its edges are rounded and sanded smooth, and it takes no grommet. The gas fitter sets its final width before it is cut, as for the hole (E112). This settles the slot that E112 left to the gas fitter (about 20 mm wide, if the panel was to come off with the gas connected); the rest of E112 stands: the route from L2 down the end frame, the end panel as the lid of the duct, and what the gas fitter sets.",
+      "reason": "Decided by the owner, because the end panel is removable; the size is worked out in the plan on the 5 mm grid. As wide as the hole, the slot keeps the place of the hose and the hole saw. The model draws it as one rectangle with a square end, because the app builds no round hole that touches another cut-out; the round end of the cut lies inside it. None of the six push-on fittings of the panel lies at the slot: the two on the end post at the wall sit 449 and 769 mm above the floor, the two on the plinth frame below the slot. Between the oven-bay wall and the panel, in front of the end post, the way of the hose from L2 down to the slot is free. Through the rear part of the slot the end post at the wall shows, and beside it the narrow angle at the bottom of the end frame (E161). A slot holds no grommet; whether the hose wants an edge protection there is for the gas fitter.",
+      "status": "inModel",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "installation"
+      ],
+      "links": [
+        {
+          "kind": "part",
+          "id": "k7y9bauf",
+          "seen": {
+            "size": "06f938404e7327",
+            "position": "01695fe97c04da",
+            "material": "1a3d014688941f",
+            "role": "0dd9f0b1d73fc6",
+            "joints": "0ba9d3b10ccfcb",
+            "machining": "0a63d595fabb70"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "x5encq3a",
+          "seen": {
+            "size": "13ee07375eabb8",
+            "position": "052df77bb897e1",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0c746f51e1863c",
+            "machining": "0bcbde8238661b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "biasls8m",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "129bf6459a1f11",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "oe2gasdo",
+          "seen": {
+            "self": "1f2410e12ac1c6"
+          }
+        },
+        {
+          "kind": "cutout",
+          "id": "l2gassch",
+          "seen": {
+            "self": "0678a240464acb"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "6dhl9ai1",
+          "seen": {
+            "self": "110c2c3754995d"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "trj71bzq",
+          "seen": {
+            "self": "054d7094aac81d"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "c13svlv7",
+          "seen": {
+            "self": "1097cbaeed22b6"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "b09-winkel-unten",
+          "seen": {
+            "self": "079de6a5c76f46"
+          }
+        }
+      ],
+      "history": [
+        {
+          "status": "inModel",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "18b4efc905d91e"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E112"
+        },
+        {
+          "kind": "concerns",
+          "to": "E145"
+        },
+        {
+          "kind": "concerns",
+          "to": "E68"
+        },
+        {
+          "kind": "concerns",
+          "to": "E12"
+        },
+        {
+          "kind": "concerns",
+          "to": "E98"
+        },
+        {
+          "kind": "concerns",
+          "to": "E30"
+        },
+        {
+          "kind": "concerns",
+          "to": "E161"
+        }
+      ]
+    },
+    {
+      "id": "E164",
+      "kind": "decision",
+      "statement": "The plugs behind the oven are settled at the installation: the room behind the oven is measured with the oven in its niche. The oven takes the left outlet of the double socket, in the maker’s area for it. If the plug of the cooktop’s ignition does not fit straight into the right outlet, an electrician comes after all, as the one exception to E119. No angled flat plug.",
+      "reason": "Decided by the owner. The plan reads about 38 mm from the face of the right outlet to the back of the oven, outside the maker’s area A; that is an estimate, not a measure. Moving the oven forward would make its front stand in front of the drawer front, and a cable up to the socket above the worktop would show.",
+      "status": "decided",
+      "known": "decided",
+      "provenance": {
+        "agent": "person",
+        "via": "script"
+      },
+      "groups": [
+        "installation"
+      ],
+      "links": [],
+      "history": [
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0d6fd79b593219"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E119"
+        },
+        {
+          "kind": "concerns",
+          "to": "E162"
+        }
+      ]
     }
   ],
-  "lastEntryNo": 161,
+  "lastEntryNo": 164,
   "freeEntryNos": [
     [
       2,

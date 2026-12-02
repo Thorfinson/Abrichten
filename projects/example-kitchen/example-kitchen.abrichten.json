@@ -5,7 +5,7 @@
   "displayUnit": "mm",
   "language": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T08:14:00.000Z",
+  "updatedAt": "2026-11-29T08:15:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -3525,29 +3525,6 @@
           "fastenFrom": "b"
         },
         {
-          "id": "bubxuphh",
-          "type": "butt",
-          "boardA": "u378xxud",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "x": 1572.5,
-            "y": 95,
-            "z": 0
-          },
-          "fasteners": [
-            {
-              "id": "jc08tdeo",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 8,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
           "id": "0gzzwqvv",
           "type": "screw",
           "boardA": "l8p2dsbj",
@@ -3905,29 +3882,6 @@
           ],
           "note": "from above through the floor into the rail, pre-drilled; two of the six beside the foot of the sink-bay diagonal, one on each side, so that the floor is held where the diagonal pushes and pulls (E135)",
           "fastenFrom": "b"
-        },
-        {
-          "id": "obig5j3j",
-          "type": "butt",
-          "boardA": "n1hs9r20",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 95,
-            "z": 1565
-          },
-          "fasteners": [
-            {
-              "id": "swbr1l3c",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 11,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
         },
         {
           "id": "uxbi2ujb",
@@ -4354,30 +4308,6 @@
           ],
           "note": "from above through the beam into the post",
           "fastenFrom": "a"
-        },
-        {
-          "id": "mnk2129o",
-          "type": "butt",
-          "boardA": "avtft5ii",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "x": 1572.5,
-            "y": 857.5,
-            "z": 0
-          },
-          "fasteners": [
-            {
-              "id": "aurrdao4",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 8,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
         },
         {
           "id": "mbft01sj",
@@ -5378,29 +5308,6 @@
           "note": "through the side wall, pre-drilled; 6 screws (E74: a condition of the bracing along the sink wall)"
         },
         {
-          "id": "p1u67hi0",
-          "type": "butt",
-          "boardA": "ch173w8f",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "x": 1245,
-            "y": 117.5,
-            "z": 0
-          },
-          "fasteners": [
-            {
-              "id": "1p1i1ug9",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 3,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
           "id": "l15pdfxa",
           "type": "butt",
           "boardA": "fedqe5c9",
@@ -5564,30 +5471,6 @@
             }
           ],
           "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)"
-        },
-        {
-          "id": "9bckx00t",
-          "type": "butt",
-          "boardA": "fedqe5c9",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "z": 0,
-            "x": 1245,
-            "y": 490
-          },
-          "fasteners": [
-            {
-              "id": "8hp4cu3e",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 8,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
         },
         {
           "id": "n89vib0b",
@@ -5772,29 +5655,6 @@
           "note": "through the side wall, pre-drilled; 6 screws (E74: a condition of the bracing along the sink wall)"
         },
         {
-          "id": "of8l5nvd",
-          "type": "butt",
-          "boardA": "q9v4zr26",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "x": 1887.5,
-            "y": 117.5,
-            "z": 0
-          },
-          "fasteners": [
-            {
-              "id": "zzb6ly6p",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 3,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
           "id": "8nzmd9ax",
           "type": "butt",
           "boardA": "biasls8m",
@@ -5854,30 +5714,6 @@
             }
           ],
           "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the post), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel at this post, one at mid-height and one near the top (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
-        },
-        {
-          "id": "kgmb7nw2",
-          "type": "butt",
-          "boardA": "biasls8m",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "x": 1887.5,
-            "y": 490,
-            "z": 0
-          },
-          "fasteners": [
-            {
-              "id": "vxapbro4",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 8,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
         },
         {
           "id": "npzzw8ek",
@@ -6086,30 +5922,6 @@
           "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)"
         },
         {
-          "id": "aqbikzan",
-          "type": "butt",
-          "boardA": "yxfogw5a",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 410,
-            "z": 1092.5
-          },
-          "fasteners": [
-            {
-              "id": "37382u3t",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 8,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
-        },
-        {
           "id": "2honp1gs",
           "type": "screw",
           "boardA": "yxfogw5a",
@@ -6269,29 +6081,6 @@
           "fastenFrom": "b"
         },
         {
-          "id": "1fe4l6na",
-          "type": "butt",
-          "boardA": "69g08ef8",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 117.5,
-            "z": 1092.5
-          },
-          "fasteners": [
-            {
-              "id": "i75xb21x",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 3,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
           "id": "fiui1t99",
           "type": "screw",
           "boardA": "hb1g54yi",
@@ -6313,30 +6102,6 @@
             }
           ],
           "note": "at an angle down through the foot of the post into the second layer of the sill (E157)"
-        },
-        {
-          "id": "i69xgobg",
-          "type": "butt",
-          "boardA": "hb1g54yi",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 410,
-            "z": 2042.5
-          },
-          "fasteners": [
-            {
-              "id": "m5vzoon8",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 8,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
         },
         {
           "id": "6a0nh6it",
@@ -6456,29 +6221,6 @@
           "fastenFrom": "b"
         },
         {
-          "id": "bjidghh9",
-          "type": "butt",
-          "boardA": "y9fatvmt",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 117.5,
-            "z": 2042.5
-          },
-          "fasteners": [
-            {
-              "id": "fqg5302s",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 3,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
           "id": "x78sokp3",
           "type": "butt",
           "boardA": "y9fatvmt",
@@ -6582,29 +6324,6 @@
           "note": "End panel hung on push-on fittings (pair of panel part on the end panel and frame part on the post), pushed on from outside, pulls off straight (E30): 2 of the 6 pairs of this panel at this post, one at mid-height and one near the top (E114). The product is the one that passes the trial pair (E98), such as Keku AS or Fastmount VL-03; until then its size is entered as the round socket of the VL-03, Ø 29.4, and the gap stays open"
         },
         {
-          "id": "kvh7btg6",
-          "type": "butt",
-          "boardA": "87svr249",
-          "boardB": "4nqxf7yz",
-          "position": {
-            "x": 1560,
-            "y": 192.5,
-            "z": 0
-          },
-          "fasteners": [
-            {
-              "id": "yh5yy2c8",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 6,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
           "id": "zm95rhrm",
           "type": "screw",
           "boardA": "s7k25gb7",
@@ -6673,30 +6392,6 @@
           ],
           "note": "from above through the beam into the post",
           "fastenFrom": "a"
-        },
-        {
-          "id": "fggz8cxt",
-          "type": "butt",
-          "boardA": "nxe4ylu0",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 622.5,
-            "z": 1569
-          },
-          "fasteners": [
-            {
-              "id": "8o5mn2ib",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 11,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
         },
         {
           "id": "ql36wmq7",
@@ -6791,30 +6486,6 @@
             }
           ],
           "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        },
-        {
-          "id": "ur04br2d",
-          "type": "butt",
-          "boardA": "sy266mny",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 347.5,
-            "z": 1996
-          },
-          "fasteners": [
-            {
-              "id": "ey7bumb5",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 6,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
-          "fastenFrom": "b"
         },
         {
           "id": "n307ueei",
@@ -8646,31 +8317,7 @@
           }
         }
       ],
-      "joints": [
-        {
-          "id": "e1ujtxwp",
-          "type": "butt",
-          "boardA": "d5hofsfm",
-          "boardB": "89ox50td",
-          "position": {
-            "x": 0,
-            "y": 112,
-            "z": 1569
-          },
-          "fasteners": [
-            {
-              "id": "kcerh0xg",
-              "type": "nail",
-              "diameter": 1.5,
-              "length": 25,
-              "quantity": 11,
-              "headType": "pan",
-              "material": "steel"
-            }
-          ],
-          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)"
-        }
-      ],
+      "joints": [],
       "lastPartNo": 5
     },
     {
@@ -8771,48 +8418,6 @@
             "plusMm": 2,
             "note": "The oven floor is set at fitting from the underside of the front beams with a gauge, so that the niche measures 595 and not more (E90, E142; data sheet 585–595: 595 is its upper limit, 596 would be outside it; the oven front needs 5 mm of air above it, so the niche is at least 592.5 mm)"
           }
-        },
-        {
-          "id": "4nqxf7yz",
-          "name": "Rear panel, rear right",
-          "width": 685,
-          "height": 795,
-          "depth": 3,
-          "position": {
-            "x": 1230,
-            "y": 90,
-            "z": -3
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "mdf",
-          "color": "#C4A882",
-          "role": "back",
-          "partNo": 4,
-          "carriesNothing": true,
-          "cutouts": [
-            {
-              "id": "k92-oeffnung-herdanschlussdose",
-              "x": 365,
-              "z": 165,
-              "width": 95,
-              "depth": 100,
-              "purpose": "Opening at the cooker connection box behind the oven: the box is not used (E119) but stands proud of the tiles, and the opening lets the frame stand at the wall; one opening with the field of the double socket beside it; cut to the measured box (E140)",
-              "roomElementId": "raum-herdanschlussdose"
-            },
-            {
-              "id": "k72-oeffnung-doppelsteckdose",
-              "x": 460,
-              "z": 165,
-              "width": 170,
-              "depth": 100,
-              "purpose": "Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets",
-              "roomElementId": "raum-doppelsteckdose"
-            }
-          ]
         },
         {
           "id": "9z386uki",
@@ -9863,66 +9468,6 @@
             "sealedEdges": true,
             "note": "Cut edges red-orange acrylic paint, several coats where water gets at them (E23, F14)"
           }
-        },
-        {
-          "id": "89ox50td",
-          "name": "Rear panel, left B (sink)",
-          "width": 3,
-          "height": 580,
-          "depth": 980,
-          "position": {
-            "x": -3,
-            "y": 90,
-            "z": 1075
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "materialId": "mdf",
-          "color": "#C4A882",
-          "role": "back",
-          "partNo": 4,
-          "carriesNothing": true,
-          "cutouts": [
-            {
-              "id": "k81-fenster-ventil-rechts",
-              "x": 350,
-              "z": 105,
-              "width": 100,
-              "depth": 130,
-              "purpose": "Access window behind the sink, field at the right angle valve (the appliance valve of the dishwasher). The four fields, two beside two, are one opening, 290 × 340, for both angle valves, the drain and the dishwasher socket, with room for a hand. Provisional: its final size and place are marked from the measured valves, drain and socket on the standing frame and cut before the panel is nailed (E40, E121)",
-              "roomElementId": "raum-ventil-rechts"
-            },
-            {
-              "id": "k81-fenster-ablauf",
-              "x": 110,
-              "z": 105,
-              "width": 240,
-              "depth": 130,
-              "purpose": "Access window behind the sink, field at the drain; one opening with the fields beside it (E121)",
-              "roomElementId": "raum-ablauf"
-            },
-            {
-              "id": "k81-fenster-ventil-links",
-              "x": 340,
-              "z": 235,
-              "width": 110,
-              "depth": 160,
-              "purpose": "Access window behind the sink, field at the left angle valve; one opening with the fields beside it (E121)",
-              "roomElementId": "raum-ventil-links"
-            },
-            {
-              "id": "k81-fenster-steckdose",
-              "x": 110,
-              "z": 235,
-              "width": 230,
-              "depth": 160,
-              "purpose": "Access window behind the sink, field at the dishwasher socket, with the room below it for the plug, which points down (F18); one opening with the fields beside it (E121)",
-              "roomElementId": "raum-steckdose-spueler"
-            }
-          ]
         },
         {
           "id": "kgddtbg8",
@@ -11003,11 +10548,10 @@
             {
               "id": "oe2gasdo",
               "x": 180,
-              "z": 80,
+              "z": 0,
               "width": 40,
-              "depth": 40,
-              "shape": "circle",
-              "purpose": "Ö2 round hole Ø 40 with a rubber grommet for the gas hose, straight below notch L2, from the end frame to the bottle right of the kitchen (E68, E112); the gas fitter sets the final size before cutting, and a slot about 20 mm wide to the rear edge if the panel is to come off with the gas connected"
+              "depth": 120,
+              "purpose": "Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 180 to 220 above the lower edge. The hose lies at its end, 100 from the rear edge and 200 above the lower edge, straight below notch L2, and runs from the end frame to the bottle right of the kitchen (E68). The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)"
             }
           ],
           "partNo": 1,
@@ -13166,7 +12710,7 @@
         "toleranceSides": {
           "+z": 1
         },
-        "note": "Tolerance ±10 along the wall and in height, ±1 in projection (5–6 mm measured). Fixed connection, no plug. Behind the oven and its rear panel. Not used: the oven and the cooktop ignition plug into the double socket beside it (E119). The box stays as it is, closed; an electrician is needed only to remove it or to make it dead."
+        "note": "Tolerance ±10 along the wall and in height, ±1 in projection (5–6 mm measured). Fixed connection, no plug. Behind the oven, with no rear panel in front of it (E162). Not used: the oven and the cooktop ignition plug into the double socket beside it (E119). The box stays as it is, closed; an electrician is needed only to remove it or to make it dead."
       },
       {
         "id": "raum-doppelsteckdose",
@@ -13229,7 +12773,7 @@
             "source": "Room for the plug: length and shape of the plug not measured"
           }
         },
-        "note": "Tolerance ±10 along the wall, ±1 in projection. The socket lies behind the oven: the plugs of the oven and of the cooktop ignition go in through the opening in the rear panel behind the oven (E119)."
+        "note": "Tolerance ±10 along the wall, ±1 in projection. The socket lies behind the oven, with no rear panel in front of it (E162): the plugs of the oven and of the cooktop ignition go straight into it (E119)."
       },
       {
         "id": "raum-steckdose-3fach-oben",
@@ -13991,13 +13535,6 @@
     },
     {
       "id": "schritt-20",
-      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 43 Hob side wall rail, oven bay – screw and fix with brackets",
-      "boardIds": [
-        "87svr249"
-      ]
-    },
-    {
-      "id": "schritt-21",
       "title": "Substructure: Kitchen › Frame, bay 2 › Hob side post – screw",
       "boardIds": [
         "cjffi6jz",
@@ -14005,10 +13542,17 @@
       ]
     },
     {
-      "id": "schritt-22",
+      "id": "schritt-21",
       "title": "Substructure: Kitchen › Frame, bay 2 › Frame 46 Corner bay rail, middle, 250 – screw and fix with brackets",
       "boardIds": [
         "s7k25gb7"
+      ]
+    },
+    {
+      "id": "schritt-22",
+      "title": "Substructure: Kitchen › Frame, bay 1 › Frame 43 Hob side wall rail, oven bay – screw and fix with brackets",
+      "boardIds": [
+        "87svr249"
       ]
     },
     {
@@ -14067,7 +13611,7 @@
     },
     {
       "id": "schritt-29",
-      "title": "Back panels: Kitchen › Dishwasher – nail",
+      "title": "Back panels – nail",
       "boardIds": [
         "3ew9e4c3"
       ]
@@ -14161,13 +13705,6 @@
     },
     {
       "id": "schritt-41",
-      "title": "Back panels: Kitchen › Sink bay – nail",
-      "boardIds": [
-        "89ox50td"
-      ]
-    },
-    {
-      "id": "schritt-42",
       "title": "Worktop – screw and set in its bed",
       "boardIds": [
         "zy48nsfz",
@@ -14175,7 +13712,7 @@
       ]
     },
     {
-      "id": "schritt-43",
+      "id": "schritt-42",
       "title": "Worktop – glue and set in its bed",
       "boardIds": [
         "47o9nah1",
@@ -14186,7 +13723,7 @@
       ]
     },
     {
-      "id": "schritt-44",
+      "id": "schritt-43",
       "title": "Appliances: Kitchen › Sink bay › Sink – screw and set in its bed",
       "boardIds": [
         "fedzhf2y",
@@ -14197,7 +13734,7 @@
       ]
     },
     {
-      "id": "schritt-45",
+      "id": "schritt-44",
       "title": "Drawer boxes: Kitchen › Sink bay – screw",
       "boardIds": [
         "n1lvtuqn",
@@ -14208,7 +13745,7 @@
       ]
     },
     {
-      "id": "schritt-46",
+      "id": "schritt-45",
       "title": "Substructure: Kitchen › Frame, bay 3 › Corner bay support, sink wall – screw and glue",
       "boardIds": [
         "a3ooj3y9",
@@ -14216,14 +13753,14 @@
       ]
     },
     {
-      "id": "schritt-47",
+      "id": "schritt-46",
       "title": "Carcass: Kitchen › Corner bay › Corner 2 Corner bay shelf B, rear board – lay in",
       "boardIds": [
         "7q74r08g"
       ]
     },
     {
-      "id": "schritt-48",
+      "id": "schritt-47",
       "title": "Substructure: Kitchen › Frame, bay 1 › Corner bay – screw and fix with brackets",
       "boardIds": [
         "b02-eckfach-sitzklotz-468",
@@ -14232,14 +13769,14 @@
       ]
     },
     {
-      "id": "schritt-49",
+      "id": "schritt-48",
       "title": "Substructure: Kitchen › Frame, bay 2 › Frame 50 Corner bay rail, middle, 468 – screw and fix with brackets",
       "boardIds": [
         "ekr5sba0"
       ]
     },
     {
-      "id": "schritt-50",
+      "id": "schritt-49",
       "title": "Substructure: Kitchen › Frame, bay 3 › Corner bay support, sink wall – screw and glue (2)",
       "boardIds": [
         "3z33z746",
@@ -14247,7 +13784,7 @@
       ]
     },
     {
-      "id": "schritt-51",
+      "id": "schritt-50",
       "title": "Carcass: Kitchen › Corner bay › Corner bay shelf – lay in",
       "boardIds": [
         "zp89t1fs",
@@ -14255,7 +13792,7 @@
       ]
     },
     {
-      "id": "schritt-52",
+      "id": "schritt-51",
       "title": "Carcass: Kitchen › Oven bay – screw and glue",
       "boardIds": [
         "ddn8ly9h",
@@ -14265,7 +13802,7 @@
       ]
     },
     {
-      "id": "schritt-53",
+      "id": "schritt-52",
       "title": "Substructure: Kitchen › Frame, bay 1 – screw and glue",
       "boardIds": [
         "c04-sitz-a-eckpfosten",
@@ -14274,7 +13811,7 @@
       ]
     },
     {
-      "id": "schritt-54",
+      "id": "schritt-53",
       "title": "Substructure: Kitchen › Frame, bay 3 – screw and glue",
       "boardIds": [
         "c04-sitz-a-pfosten-b",
@@ -14283,14 +13820,20 @@
       ]
     },
     {
-      "id": "schritt-55",
+      "id": "schritt-54",
       "title": "Substructure: Kitchen › Frame, bay 2 › Hob side – screw and fix with brackets",
       "boardIds": [
         "vitoiitu",
         "6tvfhec4",
         "0qob3wtc",
-        "w9gle8hs",
         "k61-frontbalken-innen-unten"
+      ]
+    },
+    {
+      "id": "schritt-55",
+      "title": "Substructure: Kitchen › Frame, bay 2 › Frame 27 Hob side cross beam, end, top – screw and fix with brackets",
+      "boardIds": [
+        "w9gle8hs"
       ]
     },
     {
@@ -14318,27 +13861,20 @@
     },
     {
       "id": "schritt-59",
-      "title": "Back panels: Kitchen › Oven bay – nail",
-      "boardIds": [
-        "4nqxf7yz"
-      ]
-    },
-    {
-      "id": "schritt-60",
       "title": "Carcass: Kitchen › Corner bay › Corner 5 Corner bay shelf A, front board – lay in",
       "boardIds": [
         "e6s92i6c"
       ]
     },
     {
-      "id": "schritt-61",
+      "id": "schritt-60",
       "title": "End panels and fillers: Kitchen › Sink bay – screw",
       "boardIds": [
         "kgddtbg8"
       ]
     },
     {
-      "id": "schritt-62",
+      "id": "schritt-61",
       "title": "Worktop – screw and set in its bed (2)",
       "boardIds": [
         "sya68jxy",
@@ -14348,7 +13884,7 @@
       ]
     },
     {
-      "id": "schritt-63",
+      "id": "schritt-62",
       "title": "Worktop – set in its bed and glue",
       "boardIds": [
         "vjpisq98",
@@ -14370,7 +13906,7 @@
       ]
     },
     {
-      "id": "schritt-64",
+      "id": "schritt-63",
       "title": "Appliances: Kitchen – screw",
       "boardIds": [
         "9z386uki",
@@ -14380,7 +13916,7 @@
       ]
     },
     {
-      "id": "schritt-65",
+      "id": "schritt-64",
       "title": "Drawer boxes: Kitchen › Oven bay › Drawer – screw",
       "boardIds": [
         "fq9bo19p",
@@ -14391,14 +13927,14 @@
       ]
     },
     {
-      "id": "schritt-66",
+      "id": "schritt-65",
       "title": "End panels and fillers: Kitchen › End panels – fix with brackets",
       "boardIds": [
         "k7y9bauf"
       ]
     },
     {
-      "id": "schritt-67",
+      "id": "schritt-66",
       "title": "Fronts – fix with brackets and screw",
       "boardIds": [
         "1v8p7nuz",
