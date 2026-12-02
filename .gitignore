@@ -47,12 +47,14 @@ scripts/*
 !/projects/README.md
 *.entwurf.json
 # The example published on purpose, the one exception to the three rules above: projects/example-kitchen/, and in it
-# exactly the four files scripts/publish-example.mjs writes (scripts/lib/example.mjs names them; guarded by
+# exactly the files scripts/publish-example.mjs writes (scripts/lib/example.mjs names them; guarded by
 # tests/unit/published-example.test.mjs). Anything else put into the folder stays out of git.
 !/projects/example-kitchen/
 /projects/example-kitchen/*
 !/projects/example-kitchen/README.md
 !/projects/example-kitchen/decisions-log.md
+!/projects/example-kitchen/decisions-log.de.md
+!/projects/example-kitchen/decisions-log.en.md
 !/projects/example-kitchen/example-kitchen.abrichten.json
 !/projects/example-kitchen/example-kitchen.abrichten.entwurf.json
 
