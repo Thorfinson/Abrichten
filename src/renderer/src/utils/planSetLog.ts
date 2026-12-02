@@ -3,6 +3,7 @@ import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels, partTitle } from './partLabel'
 import { clampCutouts } from './geometry'
 import { roomPrint } from './planSetRoom'
+import { withoutTranslations } from './texts'
 
 /**
  * The change list of the plan sets (decision 0103): every printed set is a revision with its date, the model's
@@ -42,7 +43,8 @@ export function modelPrints(project: Pick<Project, 'assemblies' | 'keyDimensions
   const labels = partLabels(project.assemblies)
   const parts: Record<string, PlanSetPart> = {}
   for (const a of activeAssemblies(project)) for (const b of a.boards) parts[b.id] = partPrint(b, partTitle(labels.get(b.id), b.name))
-  const jointsHash = shortHash(JSON.stringify([countingJoints(project.assemblies).map((j) => [j.id, j.type, j.boardA, j.boardB, j.fasteners]), project.keyDimensions ?? []]))
+  // the key dimensions without their texts in the other language (decision 0419)
+  const jointsHash = shortHash(JSON.stringify([countingJoints(project.assemblies).map((j) => [j.id, j.type, j.boardA, j.boardB, j.fasteners]), withoutTranslations(project.keyDimensions ?? [])]))
   const room = roomPrint(project.room)
   return { parts, jointsHash, roomHash: room ? shortHash(room) : '' }
 }
