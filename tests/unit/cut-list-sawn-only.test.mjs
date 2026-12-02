@@ -159,9 +159,9 @@ test('the fasteners are checked where they stand: the order list against the joi
     return { ...list, lines: [...lines, { ...list.lines.find((l) => l.group === 'fastener'), key: 'f:nail:9:99::steel' }] }
   } })
   assert.deepEqual(drifted.checks.find((c) => c.id === 'fasteners').differences, [
-    { what: 'count', part: 'Confirmat 7 × 50', expected: '2', found: '1' },
-    { what: 'missing', part: 'Holzdübel 8 × 40', expected: '2' },
-    { what: 'extra', part: 'f:nail:9:99::steel' }
+    { what: 'count', part: 'Confirmat 7 × 50', key: 'f:confirmat:7:50:countersunk:steel', expected: '2', found: '1' },
+    { what: 'missing', part: 'Holzdübel 8 × 40', key: 'f:dowel_pin:8:40::', expected: '2' },
+    { what: 'extra', part: 'f:nail:9:99::steel', key: 'f:nail:9:99::steel' }
   ])
   // the parts not sawn are still checked between the cut list and the order list
   const items = report.checks.find((c) => c.id === 'items')
@@ -172,7 +172,7 @@ test('the window: the cut list\'s panel draws the sawn parts and one folded line
   const panel = await read('components/panels/CuttingList.tsx')
   assert.doesNotMatch(panel, /fastenerRows|fastener-row|cutting\.fasteners|joints\.fastener/)
   assert.match(panel, /const \[itemsOpen, setItemsOpen\] = useState\(false\)/, 'folded until the person opens it')
-  assert.match(panel, /<FoldButton open=\{itemsOpen\} onToggle=\{\(\) => setItemsOpen\(!itemsOpen\)\} testId="cut-items-toggle">\{t\('cutting\.itemsCount', \{ count: itemRows\.length \}\)\}<\/FoldButton>/)
+  assert.match(panel, /<FoldButton open=\{itemsOpen\} onToggle=\{\(\) => setItemsOpen\(!itemsOpen\)\} testId="cut-items-toggle">\{ot\('cutting\.itemsCount', \{ count: itemRows\.length \}\)\}<\/FoldButton>/)
   assert.match(panel, /\{itemsOpen && \(/)
   // the line stands under the list's own scroll box, so it is in view however long the list is
   const table = panel.indexOf('data-testid="cut-table"')

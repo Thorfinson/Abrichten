@@ -5,6 +5,9 @@ import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_SM_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { Icon } from '../layout/Icon'
 import { OutputFrame, OutputReleaseMark } from '../manufacturing/OutputFrame'
+import { useOutputWords } from '../manufacturing/outputWords'
+import { listTextsLines } from '../../utils/cutListDocument'
+import { printTextsOf } from '../../utils/textMarks'
 import { orderList, orderNotes, orderSections, orderSettingsOf, orderTotalIncomplete, orderTotalText, type OrderLine } from '../../utils/orderList'
 import { orderLineHasEntries, orderOpenItems, orderRowView } from '../../utils/orderRows'
 import { WorkshopSettingsLine } from './WorkshopSettingsFields'
@@ -30,8 +33,7 @@ const NO_PRICE = `italic ${STATE_CLASSES.unknown.soft}`
  * what the list knows of and the design module's entries on its parts, each once, with their titles as tooltip and, when
  * the line is unfolded, as lines under it; unknown where the entries cannot be read.
  */
-function LineState({ line, waits, open, onToggle }: { line: OrderLine; waits: ChipLine[]; open: boolean; onToggle: () => void }) {
-  const { t } = useTranslation()
+function LineState({ line, waits, open, onToggle, t }: { line: OrderLine; waits: ChipLine[]; open: boolean; onToggle: () => void; t: (key: string, o?: Record<string, unknown>) => string }) {
   const s = line.state
   if (!s) return null
   if (s.state === 'ready') return <span className={STATE_CLASSES.ok.text}>{t('order.state.ready')}</span>
@@ -48,11 +50,12 @@ function LineState({ line, waits, open, onToggle }: { line: OrderLine; waits: Ch
  * name with the size it is ordered in, the unit alone, a missing price said once, its state as a marker; the whole
  * description and what the line waits for unfold under it. The sheet size, the kerf and the stock bar length are the
  * project's workshop settings (decision 0265), shown in one line and edited in the sheet layout. Print and CSV keep
- * every cell as it was. A reading panel: open in both workspaces, it changes nothing.
+ * every cell as it was. A reading panel: open in both workspaces, it changes nothing. The list — its heads, lines, sums
+ * and notes — is in the outputs' language (outputWords, spec 13), as it prints; the controls around it in the window's.
  */
 export function OrderListPanel() {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language as 'de' | 'en'
+  const { t } = useTranslation()
+  const { lang, t: ot } = useOutputWords()
   const show = useUIStore((s) => s.showOrderListPanel)
   const setShow = useUIStore((s) => s.setShowOrderListPanel)
   const project = useProjectStore((s) => s.project)
@@ -71,27 +74,30 @@ export function OrderListPanel() {
   const consumables = useProjectStore((s) => s.project.consumables)
   const stockOnHand = useProjectStore((s) => s.project.stockOnHand)
   // the sheets and bars as the sheet layout and the bar plan lay them out: the project's workshop settings (decision 0265)
-  const list = useMemo(() => (show ? orderList(project, orderSettingsOf(project, groupBy), lang, partNotes ?? undefined) : null), [show, project, lang, groupBy, partNotes])
-  // draft or released for cutting (decision 0080): on the screen, the print and the CSV
-  const release = useReleaseMark(show)
+  // each name as the print says it, in the list's language (with its tag or "†")
+  const list = useMemo(() => (show ? orderList(project, orderSettingsOf(project, groupBy), lang, partNotes ?? undefined, printTextsOf(project, lang)) : null), [show, project, lang, groupBy, partNotes])
+  // draft or released for cutting (decision 0080): on the screen, the print and the CSV, in the list's language
+  const release = useReleaseMark(show, lang)
 
   if (!show || !list) return null
 
   // the words, the CSV and the print: one builder for the window and a script (utils/orderListDocument)
-  const text = orderText(t, lang)
+  const text = orderText(ot, lang)
   const fields: OrderFields = orderFieldsOf(list)
+  // what the list says in the other language and what no person read, as its print says it (spec 13)
+  const textsLine = listTextsLines(list.tally, ot)
   const incomplete = orderTotalIncomplete(list)
   // the screen leaves out the article number column while no line has one (print and CSV keep it)
   const articleNos = list.lines.some((l) => l.articleNo)
   const columns = articleNos ? 7 : 6
-  const ctx = (): OrderContext => ({ t, lang, release, csvDelimiter: getCsvDelimiter() })
+  const ctx = (): OrderContext => ({ t: ot, lang, release, csvDelimiter: getCsvDelimiter() })
   // how many lines wait for an entry of the design module: said once above the table, with the filter for them
   const withEntries = list.lines.filter(orderLineHasEntries).length
   const toggleLine = (key: string): void => setOpenLines((prev) => { const next = new Set(prev); if (!next.delete(key)) next.add(key); return next })
 
   const handleCsv = (): void => {
     if (!list) return
-    void exportFile(orderListCsv(list, fields, ctx()), orderListFileName(project, 'csv', { t, release }), 'text/csv')
+    void exportFile(orderListCsv(list, fields, ctx()), orderListFileName(project, 'csv', { t: ot, release }), 'text/csv')
   }
   const handlePrint = (): void => {
     if (!list) return
@@ -105,12 +111,13 @@ export function OrderListPanel() {
       titleId="order-list-title"
       onClose={() => setShow(false)}
       size="lg"
+      languageSwitch
       footer={<>
         <div className="mr-auto flex items-baseline gap-3">
-          <span className="text-sm font-semibold text-chrome-secondary">{t('order.totalKnown')}</span>
+          <span className="text-sm font-semibold text-chrome-secondary">{ot('order.totalKnown')}</span>
           {/* a sum with a line without a price is a lower bound, in the colour of "not known" (decision 0267) */}
           <span className={`font-mono text-lg font-bold tabular-nums ${incomplete ? STATE_CLASSES.unknown.soft : ''}`} data-testid="order-total"
-            data-incomplete={incomplete || undefined} title={incomplete ? t('order.note.noPrice') : undefined}>{orderTotalText(list, text)}</span>
+            data-incomplete={incomplete || undefined} title={incomplete ? ot('order.note.noPrice') : undefined}>{orderTotalText(list, text)}</span>
         </div>
         <Button onClick={handleCsv} disabled={!list || list.lines.length === 0}>{t('cutting.export')}</Button>
         <Button variant="primary" onClick={handlePrint} disabled={!list || list.lines.length === 0}>{t('cutting.printPdf')}</Button>
@@ -147,13 +154,15 @@ export function OrderListPanel() {
           {withEntries > 0 && <>
             <span className="flex items-center gap-1.5" data-testid="order-design-summary" data-open={withEntries} data-of={list.lines.length}>
               <Dot state="unknown" />
-              {t('order.openSummary', { count: withEntries, total: list.lines.length })}
+              {ot('order.openSummary', { count: withEntries, total: list.lines.length })}
             </span>
             <label className="flex cursor-pointer select-none items-center gap-1.5" title={t('order.openOnlyTitle')}>
               <input type="checkbox" checked={entriesOnly} onChange={(e) => setEntriesOnly(e.target.checked)} className={CHECK_CLASS} data-testid="order-open-only" />
               {t('order.openOnly')}
             </label>
           </>}
+          {/* the language of the list's texts and what it says in the other one, as its print's head line (spec 13) */}
+          {textsLine.head && <span className="text-meta text-chrome-muted" data-testid="order-texts-line" data-lang={lang}>{textsLine.head}</span>}
           <label className="ml-auto flex items-center gap-1.5 text-chrome-muted">
             {t('order.groupBy')}
             <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as 'kind' | 'origin')} className={FIELD_SM_CLASS} data-testid="order-group-by">
@@ -162,17 +171,17 @@ export function OrderListPanel() {
             </select>
           </label>
         </div>
-        {list.lines.length === 0 ? <p className="text-xs italic text-chrome-hint">{t('order.empty')}</p> : (
+        {list.lines.length === 0 ? <p className="text-xs italic text-chrome-hint">{ot('order.empty')}</p> : (
             <table className="w-full border-collapse text-xs" data-testid="order-table">
               <thead className="sticky top-0 z-10">
                 <tr>
-                  {articleNos && <th className={ROW_TH}>{t('hardware.articleNo')}</th>}
-                  <th className={ROW_TH}>{t('hardware.name')}</th>
-                  <th className={`${ROW_TH} text-right`}>{t('order.col.qty')}</th>
-                  <th className={ROW_TH}>{t('order.col.unit')}</th>
-                  <th className={`${ROW_TH} text-right`}>{t('order.col.unitPrice')}</th>
-                  <th className={`${ROW_TH} text-right`}>{t('cost.total')}</th>
-                  <th className={ROW_TH}>{t('order.col.state')}</th>
+                  {articleNos && <th className={ROW_TH}>{ot('hardware.articleNo')}</th>}
+                  <th className={ROW_TH}>{ot('hardware.name')}</th>
+                  <th className={`${ROW_TH} text-right`}>{ot('order.col.qty')}</th>
+                  <th className={ROW_TH}>{ot('order.col.unit')}</th>
+                  <th className={`${ROW_TH} text-right`}>{ot('order.col.unitPrice')}</th>
+                  <th className={`${ROW_TH} text-right`}>{ot('cost.total')}</th>
+                  <th className={ROW_TH}>{ot('order.col.state')}</th>
                 </tr>
               </thead>
               {orderSections(list, text).map(({ id, title, lines }) => {
@@ -182,9 +191,9 @@ export function OrderListPanel() {
                   <tbody key={id} data-testid={`order-section-${id}`}>
                     <tr className="bg-chrome-surface/60"><th colSpan={columns} scope="rowgroup" className="border-b border-chrome-border px-1.5 py-0.5 text-left font-semibold">{title}</th></tr>
                     {shown.map((l) => {
-                      const v = orderRowView(l, text, t, lang, t('order.noPrice'))
+                      const v = orderRowView(l, text, ot, lang, ot('order.noPrice'))
                       const unfolded = openLines.has(l.key)
-                      const waits = chipLines(orderOpenItems(l, partNotes, t), titleOf)
+                      const waits = chipLines(orderOpenItems(l, partNotes, ot), titleOf)
                       return (
                         <tr key={l.key} className="align-top hover:bg-chrome-surface/40" data-testid={`order-line-${l.group}`} data-open={unfolded || undefined}>
                           {articleNos && <td className={`${ROW_TD} font-mono`} data-col="articleNo">{v.cells.articleNo}</td>}
@@ -202,10 +211,10 @@ export function OrderListPanel() {
                             </div>
                             <div hidden={!unfolded} className="w-0 min-w-full space-y-0.5 whitespace-normal py-1 pl-4 text-meta leading-4 text-chrome-secondary" data-testid="order-detail">
                               <p className="break-words">{v.full}</p>
-                              {v.fullUnit !== v.unit && <p className="text-chrome-muted">{t('order.col.unit')}: {v.fullUnit}</p>}
+                              {v.fullUnit !== v.unit && <p className="text-chrome-muted">{ot('order.col.unit')}: {v.fullUnit}</p>}
                               {waits.length > 0 && (
                                 <div data-testid="order-detail-waits">
-                                  <p className="text-chrome-muted">{t('order.chip.heading')}</p>
+                                  <p className="text-chrome-muted">{ot('order.chip.heading')}</p>
                                   {waits.map((w) => <p key={w.key} className="flex items-baseline gap-1.5"><Dot state={w.state ?? 'warning'} className="-translate-y-px" /><span className="min-w-0 flex-1 break-words">{chipLineText(w)}</span></p>)}
                                 </div>
                               )}
@@ -217,7 +226,7 @@ export function OrderListPanel() {
                           <td className={`${ROW_NUM} ${v.priced ? '' : NO_PRICE}`} data-col="unitPrice">{v.unitPrice}</td>
                           <td className={ROW_NUM} data-col="total">{v.total}</td>
                           <td className={ROW_TD} data-testid="order-state" data-state={l.state?.state} data-col="state">
-                            <LineState line={l} waits={waits} open={unfolded} onToggle={() => toggleLine(l.key)} />
+                            <LineState line={l} waits={waits} open={unfolded} onToggle={() => toggleLine(l.key)} t={ot} />
                           </td>
                         </tr>
                       )
@@ -230,6 +239,7 @@ export function OrderListPanel() {
         {list && (
           <div className="space-y-1 text-meta text-chrome-muted" data-testid="order-notes">
             {orderNotes(list, text).map((n, i) => <p key={i}>{n}</p>)}
+            {textsLine.foot && <p data-testid="order-texts-foot">{textsLine.foot}</p>}
           </div>
         )}
       </div>

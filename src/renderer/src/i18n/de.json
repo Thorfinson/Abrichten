@@ -4905,6 +4905,9 @@
         "otherText": "{{lang}}: {{text}}"
       }
     },
+    "lists": {
+      "foundIn": "Nur im Text auf {{language}} gefunden"
+    },
     "field": {
       "notTranslated": "{{tag}} · nicht übersetzt",
       "showOther": "Den Text in {{tag}} zeigen",

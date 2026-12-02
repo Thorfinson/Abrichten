@@ -7,13 +7,17 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 
 /**
  * The release state of the workshop outputs in the window's words (utils/releaseText releaseMarkOf), for the
- * screen and for what the panel prints or exports: one reading, so the screen and the paper say the same.
+ * screen and for what the panel prints or exports: one reading, so the screen and the paper say the same. `lang`: in
+ * the words of an output's language instead (components/manufacturing/outputWords, spec 13); the state is the same.
  */
-export function useReleaseMark(active = true): Mark {
-  const { t, i18n } = useTranslation()
+export function useReleaseMark(active = true, lang?: 'de' | 'en'): Mark {
+  const { t: windowT, i18n } = useTranslation()
+  // in an output's language where one is given (the outputs' language, spec 13): the mark a print or a CSV carries
+  const t = useMemo(() => (lang ? i18n.getFixedT(lang) : windowT), [lang, i18n, windowT])
+  const language = lang ?? i18n.language
   // a panel that is closed reads nothing (a drag changes the project at every step)
   const project = useProjectStore((s) => (active ? s.project : null))
-  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), i18n.language) : CLOSED), [project, t, i18n.language])
+  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), language) : CLOSED), [project, t, language])
 }
 /** What a closed panel holds: never shown, never printed */
 const CLOSED: Mark = { state: 'draft', title: '', changes: [], line: '' }

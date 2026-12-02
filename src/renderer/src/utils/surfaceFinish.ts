@@ -7,6 +7,7 @@ import { boardFace } from './boardFace'
 import { clampCutouts } from './geometry'
 import { isSawn } from './cuttingDims'
 import type { RoomAxis } from './cutoutPlace'
+import type { TextHolder, TextOwner } from './texts'
 
 /**
  * A part's surface finish (decision 0136): its own (Board.finish), else its role's (Project.roleFinishes), else not
@@ -87,12 +88,28 @@ export function glueProblems(project: Pick<Project, 'assemblies' | 'roleFinishes
 type T = (key: string, values?: Record<string, unknown>) => string
 
 /** A finish in words, the same in the cut list and the drawings: "geölt, Kanten versiegelt (Hartwachsöl)"; a face with
- *  a finish of its own is named — in the room when the part is given ("unten roh"), else as the file names it */
-export function finishText(f: SurfaceFinish | undefined, t: T, part?: Board): string {
+ *  a finish of its own is named — in the room when the part is given ("unten roh"), else as the file names it.
+ *  `note`: the finish's note as the output says it, in its language (finishNoteOf, spec 13); missing: as the file holds it. */
+export function finishText(f: SurfaceFinish | undefined, t: T, part?: Board, note?: string): string {
   if (!f) return ''
   const faces = FACE_SIDES.filter((s) => f.faces?.[s] && f.faces[s] !== f.kind)
     .map((s) => `${part ? t(`cutout.edge.${faceRoomName(part, s)}`) : t(`finish.face.${s}`)} ${t(`finish.kind.${f.faces![s]}`)}`)
-  return [t(`finish.kind.${f.kind}`), ...faces, ...(f.sealedEdges ? [t('finish.edgesSealed')] : [])].join(', ') + (f.note ? ` (${f.note})` : '')
+  // text-ok: the stand-in for a caller that says no note (an output not yet in two languages); the lists pass theirs
+  const words = note ?? f.note
+  return [t(`finish.kind.${f.kind}`), ...faces, ...(f.sealedEdges ? [t('finish.edgesSealed')] : [])].join(', ') + (words ? ` (${words})` : '')
+}
+
+/** How an output says a text in its language: the resolver of a print (utils/textMarks printTextsOf) or of the window */
+type Say = (kind: TextOwner, owner: TextHolder & object, path: string) => string
+
+/**
+ * The note of a part's finish as an output says it, in its language (spec 13): the note of its own finish is the
+ * part's text (`finish.note`), the note of its role's finish the project's (`roleFinishes.<role>.note`); '' without one.
+ * The finish itself is finishOf's: this says only whose note it is.
+ */
+export function finishNoteOf(b: Pick<Board, 'finish' | 'role'> & TextHolder, project: Pick<Project, 'roleFinishes'> & TextHolder, say: Say): string {
+  if (b.finish) return say('board', b, 'finish.note')
+  return b.role && project.roleFinishes?.[b.role] ? say('project', project, `roleFinishes.${b.role}.note`) : ''
 }
 
 /** Finishes a board comes with from its maker: the coating lies on the faces only, and every cut goes through it */

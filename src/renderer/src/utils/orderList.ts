@@ -9,8 +9,11 @@ import { planBars, rawSection, type BarPart, type BarSettings } from './barCutti
 import { workshopOf } from './workshopSettings'
 import { cuttingDims, isSawn } from './cuttingDims'
 import { fastenerPieces, fastenerSummary, type FastenerRow } from './usage'
-import { partLabels, partTitle } from './partLabel'
+import { partLabelsIn, partTitle } from './partLabel'
 import { escapeHtml } from './textSafety'
+import { printTextsOf, type PrintTally } from './textMarks'
+import type { TextHolder } from './texts'
+import { recordingTexts, type ListTexts, type SaidText } from './cutListDocument'
 import { boxesOf, consumableQty, consumables, gluedOtherwise, type Consumable, type ConsumableUnit } from './consumables'
 import { releaseSnapshot } from './release'
 import { partNoteWarn, type PartNotesInput } from './partNotes'
@@ -53,6 +56,9 @@ import { gradeApplies } from './materialGrades'
  * bought again says so (`oneOff`, StockForm.oneOff).
  * The list states the model it was made from (`model`, decision 0202): the fingerprint a release of this state would
  * keep (utils/release), so a printed list can be held against the binder's cover, the manifest or a release.
+ * In two languages (spec 13, decision 0425): every name a line says — a fitting's and a material's by their two names,
+ * an accessory's, a part's, the source of a grading — is said in the list's language through its resolver; the lines,
+ * their keys, order and quantities come from the texts as the file holds them, so the list is the same in both.
  */
 
 export interface OrderSettings {
@@ -202,6 +208,10 @@ export interface OrderList {
   /** The model state the list was made from: the fingerprint of the parts that count and what they are made of
    *  (utils/release releaseSnapshot). Another fingerprint: the model changed, the list no longer holds. */
   model: string
+  /** What the list said in the other language and what no person read (the line its print and CSV say about its texts) */
+  tally: PrintTally
+  /** The texts the list said: what a document that prints it says again through its own resolver (sayAgain) */
+  said: SaidText[]
 }
 
 const EPS = 1e-9
@@ -217,16 +227,24 @@ export const orderTotalIncomplete = (list: Pick<OrderList, 'notes'>): boolean =>
 export const ORDER_GROUPS: OrderGroup[] = ['hardware', 'sheet', 'bar', 'piece', 'area', 'supplier', 'survey', 'stock', 'fastener', 'consumable', 'item']
 const GROUPS = ORDER_GROUPS
 
-/** One contribution to a hardware line: an item or an accessory of one item */
-interface Part { group: 'item' | 'accessory'; qty: number; unitPrice?: number; name: string; forItem?: string; manufacturer?: string; missing?: boolean }
+/** One contribution to a hardware line: an item or an accessory of one item; `sortName` the name as the file holds it */
+interface Part { group: 'item' | 'accessory'; qty: number; unitPrice?: number; name: string; sortName: string; forItem?: string; manufacturer?: string; missing?: boolean }
+
+/** Any object as the owner of texts: a catalogue's item has no translations, and reads as the file holds it */
+const holder = (x: object): TextHolder & object => x
 
 /** `partNotes`: what the optional design module says per part (utils/partNotes), for the lines' state; without it no
- *  line waits for an entry */
-export function orderList(project: Project, settings: OrderSettings, lang: 'de' | 'en', partNotes?: PartNotesInput): OrderList {
+ *  line waits for an entry. `tx`: the resolver the list says its names with, in its language (spec 13; missing: a
+ *  print's in `lang`) */
+export function orderList(project: Project, settings: OrderSettings, lang: 'de' | 'en', partNotes?: PartNotesInput, tx: ListTexts = printTextsOf(project, lang)): OrderList {
+  // every text through `say`, which notes it for a document that prints the list (OrderList.said)
+  const { say, take } = recordingTexts(tx)
   const active = activeAssemblies(project)
   const boards = active.flatMap((a) => a.boards)
   const lines: OrderLine[] = []
   const notes = new Set<OrderNote>(['notListed'])
+  // what each line is sorted by, by its key: its name as the file holds it, so the order is the same in both languages
+  const sortNames = new Map<string, string>()
 
   // ── hardware and accessories, by article number ──────────────────────────
   const hw = new Map<string, { articleNo?: string; parts: Part[] }>()
@@ -246,16 +264,19 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
   for (const [id, qty] of counts) {
     const item = hardwareById(id, project.customHardware)
-    const name = item ? (lang === 'de' ? item.name : item.nameEn) : id
+    // a fitting by its two names, in the list's language
+    const name = item ? say.printPair(item) : id
     const art = item?.articleNo?.trim()
     // a price of 0 is a price not given (the item's field cannot be left empty): never €0,00 (decision 0267)
-    add(art ? `art:${art}` : `hw:${id}`, art, { group: 'item', qty, unitPrice: givenPrice(item?.unitPrice), name, manufacturer: item?.manufacturer, missing: !item })
+    add(art ? `art:${art}` : `hw:${id}`, art, { group: 'item', qty, unitPrice: givenPrice(item?.unitPrice), name, sortName: item ? item.name : id, manufacturer: item?.manufacturer, missing: !item })
     carriers(id, art ? `art:${art}` : `hw:${id}`)
-    for (const a of item?.accessories ?? []) {
+    ;(item?.accessories ?? []).forEach((a, i) => {
       const aArt = a.articleNo?.trim()
-      add(aArt ? `art:${aArt}` : `acc:${id}:${a.name}`, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: givenPrice(a.unitPrice), name: a.name, forItem: name })
-      carriers(id, aArt ? `art:${aArt}` : `acc:${id}:${a.name}`)
-    }
+      // text-ok: the line's key and sort name, the accessory's name as the file holds it
+      const key = aArt ? `art:${aArt}` : `acc:${id}:${a.name}`, sortName = a.name
+      add(key, aArt, { group: 'accessory', qty: a.quantity * qty, unitPrice: givenPrice(a.unitPrice), name: say('hardware', holder(item!), `accessories[${i}].name`), sortName, forItem: name })
+      carriers(id, key)
+    })
   }
   for (const [key, e] of hw) {
     const first = e.parts.find((p) => p.group === 'item') ?? e.parts[0]
@@ -268,6 +289,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const forItems = [...new Set(e.parts.filter((p) => p.group === 'accessory' && p.forItem).map((p) => p.forItem!))]
     if (Math.abs(exact - qty) > EPS) notes.add('rounded')
     if (e.parts.some((p) => p.missing)) notes.add('missing')
+    sortNames.set(key, first.sortName)
     lines.push({
       group: 'hardware', key, ...(e.articleNo ? { articleNo: e.articleNo } : {}), name: first.name,
       ...(first.manufacturer ? { manufacturer: first.manufacturer } : {}),
@@ -280,14 +302,20 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     })
   }
 
+  // a material by its two names in the list's language; sorted by its name of the field `name`, the same in both
   const materialName = (id: string): { name: string; known: boolean } => {
     const m = getMaterialById(id, project.customMaterials)
-    return { name: m ? (lang === 'de' ? m.name : m.nameEn) : id, known: !!m }
+    return { name: m ? say.printPair(m) : id, known: !!m }
   }
-  // a graded solid wood is ordered as graded: its class and source on every line of the material (decision 0154)
+  const materialSortName = (id: string): string => getMaterialById(id, project.customMaterials)?.name ?? id
+  // a graded solid wood is ordered as graded: its class and source on every line of the material (decision 0154); the
+  // source as the list says it, in its language
   const gradeOf = (id: string): { grade?: MaterialGrade } => {
     const g = project.materialGrades?.[id]
-    return g && gradeApplies(getMaterialById(id, project.customMaterials)) ? { grade: g } : {}
+    if (!g || !gradeApplies(getMaterialById(id, project.customMaterials))) return {}
+    // text-ok: a grading whose material id the rule cannot address keeps its source as the file holds it (known defect E55)
+    const source = /[.[\]]/.test(id) ? g.source : say('project', project, `materialGrades.${id}.source`)
+    return { grade: { ...g, ...(source ? { source } : {}) } }
   }
 
   // ── sheet material: the sheets of the layout, each material on its own size (decision 0134) ──
@@ -321,8 +349,8 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
 
   // ── bar stock: the bars of the bar plan, each material on its own length ──
-  const labels = partLabels(project.assemblies)
-  // part-name-ok: the bar plan groups by material and section; the order list names no part here
+  const labels = partLabelsIn(project.assemblies, say)
+  // part-name-ok, text-ok: the bar plan packs by the names as the file holds them; the order list names no part here
   const barParts: BarPart[] = boards.filter(isSawn).map((b) => { const d = cuttingDims(b); return { id: b.id, name: b.name, materialId: b.materialId, length: d.length, width: d.width, thickness: d.thickness, role: b.role, origin: b.origin } })
   if (settings.bars.stockMm > 0) {
     for (const g of planBars(barParts, settings.bars, project.customMaterials, stock)) {
@@ -354,7 +382,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     const m = materialName(b.materialId)
     const size = `${d.length}x${d.width}x${d.thickness}`
     const cut = { kind: 'cut' as const, lengthMm: d.length, widthMm: d.width, thicknessMm: d.thickness }
-    const label = partTitle(labels.get(b.id), b.name)
+    const label = partTitle(labels.get(b.id), say('board', b, 'name'))
     const fromStock = (supply.kind === 'piece' || supply.kind === 'area') && supply.fromStock
     const add = (key: string, line: () => OrderLine & { exactArea?: number }, area = 0): void => {
       const l = byKey.get(key) ?? { ...line(), ...gradeOf(b.materialId) }
@@ -387,6 +415,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
   for (const l of byKey.values()) {
     const { exactArea, ...line } = l
+    sortNames.set(line.key, materialSortName(line.key.split(':').slice(-2, -1)[0] ?? ''))
     if (exactArea === undefined) { lines.push(line); continue }
     // m²: the face area of the parts as sawn, to the next 0.01 m², priced by the price per m² where there is one
     const qty = Math.ceil(exactArea * 100 - EPS) / 100
@@ -428,10 +457,13 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   }
   const items = new Map<string, OrderLine>()
   for (const b of boards.filter((x) => !isSawn(x))) {
-    const key = `item:${b.name}:${b.width}x${b.height}x${b.depth}` // part-name-ok: the grouping key; the line names the labels (parts)
-    const line = items.get(key) ?? { group: 'item' as const, key, name: b.name, unit: { kind: 'piece' as const }, qty: 0, parts: [], origin: 'ready' as const } // part-name-ok: the labels are in parts
+    // text-ok: the grouping key and sort name, the part's name as the file holds it (part-name-ok: the line names the labels, parts)
+    const key = `item:${b.name}:${b.width}x${b.height}x${b.depth}`, sortName = b.name
+    sortNames.set(key, sortName)
+    // the line's name in the list's language: its first part's (part-name-ok: the labels are in parts)
+    const line = items.get(key) ?? { group: 'item' as const, key, name: say('board', b, 'name'), unit: { kind: 'piece' as const }, qty: 0, parts: [], origin: 'ready' as const }
     line.qty++
-    line.parts!.push(partTitle(labels.get(b.id), b.name))
+    line.parts!.push(partTitle(labels.get(b.id), say('board', b, 'name')))
     line.partIds = [...(line.partIds ?? []), b.id]
     items.set(key, line)
   }
@@ -467,8 +499,11 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
   const total = cents(lines.reduce((s, l) => s + (l.total ?? 0), 0))
   // by what it is, or by where it comes from first (the order of PART_ORIGINS), then by what it is
   const byOrigin = settings.groupBy === 'origin'
+  // the name a line sorts by is the one the file holds (sortNames), so the order is the same in both languages: a
+  // line of sheets, bars or m² by its material's
+  for (const l of lines) if (!sortNames.has(l.key) && l.stockId) sortNames.set(l.key, materialSortName(l.stockId.materialId))
   const order = (l: OrderLine): string =>
-    `${byOrigin ? PART_ORIGINS.indexOf(l.origin) : ''}|${String(GROUPS.indexOf(l.group)).padStart(2, '0')}|${l.supplier ?? ''}|${l.forItems ? 1 : 0}|${l.name}|${l.key}`
+    `${byOrigin ? PART_ORIGINS.indexOf(l.origin) : ''}|${String(GROUPS.indexOf(l.group)).padStart(2, '0')}|${l.supplier ?? ''}|${l.forItems ? 1 : 0}|${sortNames.get(l.key) ?? l.name}|${l.key}`
   lines.sort((a, b) => order(a).localeCompare(order(b)))
   // the foot note names only what really is not in the list
   const estimated = (kind: Consumable['kind']): boolean => lines.some((l) => l.consumable?.kind === kind)
@@ -477,7 +512,7 @@ export function orderList(project: Project, settings: OrderSettings, lang: 'de' 
     { what: 'edgeBanding' }, ...(estimated('glue') ? [] : [{ what: 'glue' as const }]), ...(estimated('finish') ? [] : [{ what: 'finish' as const }]),
     { what: 'drilling' }, ...(otherwise ? [{ what: 'otherAdhesive' as const, count: otherwise }] : [])
   ]
-  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), notListed, total, settings, model: releaseSnapshot(project).fingerprint }
+  return { lines, notes: NOTE_ORDER.filter((n) => notes.has(n)), notListed, total, settings, model: releaseSnapshot(project).fingerprint, tally: tx.tally(), said: take() }
 }
 
 /**
