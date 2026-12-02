@@ -4,7 +4,7 @@ import { getMaterialById, materials as catalogue } from '../data/materials'
 import { hardwareById } from '../data/hardware'
 import { assemblyCounts, staticInputs } from '../utils/activeParts'
 import { partLabels, partTitle } from '../utils/partLabel'
-import { GRAVITY } from './static-calc'
+import { GRAVITY, sagDigits, shownPercent } from './static-calc'
 import { simulateStatics, type BoardStatic, type StaticSimulation } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
 import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
@@ -76,12 +76,13 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
     const joints = [...air.filter((_, i) => r.air?.[i]?.kind === 'joint'), ...unsure]
     return joints.length ? `"${name}": ${joints.join('; ')}` : null
   }
-  const u = Math.round(r.uMax * 100)
+  const u = shownPercent(r.uMax, r.gammaM)
   const level = r.uMax >= 1 ? (isDe ? 'bricht' : 'breaks') : r.status === 'critical' ? (isDe ? 'kritisch' : 'critical') : (isDe ? 'Warnung' : 'warning')
   const where = hotSpot(r, isDe)
   const parts = [isDe ? `Auslastung ${u} % (${level}) bei ${where}` : `utilisation ${u} % (${level}) at ${where}`]
   if (r.allowableDeflectionMm > 0) {
-    const d = r.deflectionMm.toFixed(1), allow = r.allowableDeflectionMm.toFixed(1), span = Math.round(r.spanMm)
+    const digits = sagDigits(r.deflectionMm, r.allowableDeflectionMm)
+    const d = r.deflectionMm.toFixed(digits), allow = r.allowableDeflectionMm.toFixed(digits), span = Math.round(r.spanMm)
     parts.push(isDe
       ? `Durchbiegung ${d} mm (zulässig ${allow} mm, ${r.cantilever ? 'Kragarm' : 'Spannweite'} ${span} mm)`
       : `deflection ${d} mm (allowed ${allow} mm, ${r.cantilever ? 'cantilever' : 'span'} ${span} mm)`)

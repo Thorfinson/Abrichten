@@ -205,12 +205,10 @@ test('5. three support points A (100, 50), B (500, 50), C (100, 350) under P at 
   const loads = [{ x: 200, z: 125, N: 196.2 }, { x: 300, z: 110, N: 98.1 }]
   // the oracle's own numbers, from the lever law
   assert.deepEqual(threePoints([[100, 50], [500, 50], [100, 350]], loads).map((v) => Math.round(v * 100) / 100), [127.53, 98.1, 68.67])
-  // the app: within 1 N of them (0.8 %): the plate, which bends, rests on the inner corner of each 2 mm post, 1 mm from the
-  // ideal point each way …
-  near(N(r, 'A'), 127.53, 'A', 1); near(N(r, 'B'), 98.1, 'B', 1); near(N(r, 'C'), 68.67, 'C', 1)
-  // … and for those corners the lever law gives the app's values to a hundredth of a newton: this is where the oracle ends
-  const [a, b, c] = threePoints([[101, 51], [499, 51], [101, 349]], loads)
-  near(N(r, 'A'), a, 'A at the corners', 0.02); near(N(r, 'B'), b, 'B at the corners', 0.02); near(N(r, 'C'), c, 'C at the corners', 0.02)
+  // the app: the plate bears on the middle of each 2 mm post, where the lever law takes it (decision 0398), and gives its
+  // values to a hundredth of a newton. Before, it rested on the inner corner of each post on rigid supports, 1 mm from the
+  // ideal point each way, and was within 1 N of them
+  near(N(r, 'A'), 127.53, 'A', 0.02); near(N(r, 'B'), 98.1, 'B', 0.02); near(N(r, 'C'), 68.67, 'C', 0.02)
 })
 
 // ── 6. Joints across air at parts without a rating ──────────────────────────────────────────────────────────────
