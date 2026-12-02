@@ -14,6 +14,7 @@ import { formatNumber, numberFieldValue } from '../../utils/units'
 import { BoxRulesFields } from './HardwareFields'
 import { DrawerTravelCheck } from './DrawerTravelCheck'
 import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
+import { appNamed, appWords } from '../../services/appWords'
 
 /** Generated drawers are birch plywood; the gap to the selection they are placed next to */
 const DRAWER_MATERIAL_ID = 'multiplex-birke'
@@ -122,9 +123,11 @@ export function DrawerCalcPanel() {
     let assemblyId = ''
     let ids: string[] = []
     try {
-      assemblyId = store.addAssembly(t('func.drawerAssembly', { w: plan.width, h: plan.height }))
-      ids = store.addBoardsBatch(assemblyId, parts.map((p) => ({
-        name: t(`func.drawer_${p.key}`),
+      // the box's name and its parts' are the app's words, in both languages (services/appWords, decision 0427)
+      const boxWords = appWords('func.drawerAssembly', { w: plan.width, h: plan.height })
+      assemblyId = store.addAssembly(t('func.drawerAssembly', { w: plan.width, h: plan.height }), undefined, boxWords)
+      ids = store.addBoardsBatch(assemblyId, parts.map((p) => appNamed('board', {
+        name: '',
         width: p.width,
         height: p.height,
         depth: p.depth,
@@ -136,7 +139,7 @@ export function DrawerCalcPanel() {
         role: 'drawer' as const,
         // the runner once, as one set, on the bottom it carries: the order list and the assembly steps count it
         ...(p.key === 'bottom' && runner ? { hardware: [{ hardwareId: runner.id, quantity: 1 }] } : {})
-      })))
+      }, appWords(`func.drawer_${p.key}`))))
     } finally {
       endDragHistory()
     }

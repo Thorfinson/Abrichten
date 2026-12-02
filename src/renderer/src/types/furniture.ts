@@ -28,6 +28,9 @@ export interface TranslatedText {
   same?: true
   /** Written by a script or the assistant and not read by a person in the window since */
   unread?: TextDoor
+  /** Written by the app in its own words, in both languages at once (decision 0427): a word loading fills in, a step's
+   *  title it suggests, a preset's name. No script or assistant wrote it, so a door's run never marks it `unread` */
+  app?: true
 }
 
 /**

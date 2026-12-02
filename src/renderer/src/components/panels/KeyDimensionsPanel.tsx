@@ -5,14 +5,15 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { Button, FIELD_CLASS, LABEL_CLASS, TH_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
 import { OutputFrame } from '../manufacturing/OutputFrame'
-import { outputT, useOutputWords } from '../manufacturing/outputWords'
+import { useOutputWords } from '../manufacturing/outputWords'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { useTexts } from '../../hooks/useTexts'
 import { useDraftTexts } from '../../hooks/useDraftTexts'
 import { madeIn } from '../../store/textActions'
 import { activeAssemblies } from '../../utils/activeParts'
 import { partRefs } from '../../utils/partRef'
-import { baseOf, isLang } from '../../utils/texts'
+import { appText, isLang, textsOf, withAppText } from '../../utils/texts'
+import { appWords, sayIn } from '../../services/appWords'
 import { parseNumber } from '../../utils/units'
 import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
@@ -208,11 +209,17 @@ export function KeyDimensionsPanel() {
     open({ aBoard: first.id, aFace: fa, bBoard: second.id, bFace: fb, target: '', minus: '0', plus: '0', limit: '', compensatedBy: '', checkStepId: '', mark: false }, newTexts(''))
   }
 
-  // a gap of the report as a draft: its two faces and its size as the target; the limits are the designer's to give
+  // a gap of the report as a draft: its two faces and its size as the target; the limits are the designer's to give. Its
+  // name is the app's words around the two parts' labels and names, in both languages at once, each in its own (decision 0427)
   const fromGap = (g: Gap): void => {
+    const name = appText((l) => {
+      const named = partRefs(project.assemblies, textsOf(project, l))
+      const part = (id: string): string => named.get(id)?.title ?? sayIn(l)('keyDims.partGone')
+      return sayIn(l)('keyDims.gaps.name', { a: part(g.a.boardId), b: part(g.b.boardId) })
+    })
     open({ aBoard: g.a.boardId, aFace: g.a.face, bBoard: g.b.boardId, bFace: g.b.face,
       target: mmText(g.mm, lang), minus: '', plus: '', limit: '', compensatedBy: '', checkStepId: '', mark: false },
-    newTexts(t('keyDims.gaps.name', { a: label(g.a.boardId), b: label(g.b.boardId) })))
+    withAppText('keyDimension', newTexts(''), 'name', name, isLang(project.textLanguage) ? project.textLanguage : undefined, tx.lang))
   }
   const odd = gaps ? new Set(oddGaps(gaps)) : new Set<Gap>()
 
@@ -226,11 +233,10 @@ export function KeyDimensionsPanel() {
     const own = texts.ownerOf(heldNow.current)
     // text-ok: the fields the form writes back, in the language they are written in
     const name = own.name.trim(), source = (own.source ?? '').trim()
-    const fieldLang = baseOf(own, isLang(project.textLanguage) ? project.textLanguage : undefined) ?? tx.lang
     // the translation of a source that is no longer there goes with it
     const translations = own.translations && !source ? withoutPath(own.translations, 'source') : own.translations
-    return {
-      id: d.id ?? crypto.randomUUID(), name: name || outputT(fieldLang)('keyDims.defaultName'),
+    const dim: KeyDimension = {
+      id: d.id ?? crypto.randomUUID(), name,
       a: { boardId: d.aBoard, face: d.aFace }, b: { boardId: d.bBoard, face: d.bFace }, target,
       ...(minus !== undefined && { minus }), ...(plus !== undefined && { plus }),
       ...(d.limit && { limit: d.limit }),
@@ -240,6 +246,8 @@ export function KeyDimensionsPanel() {
       ...(d.mark && { mark: true }),
       ...(translations && { translations })
     }
+    // no name: the app's word for a key dimension, in both languages at once (decision 0427)
+    return name ? dim : withAppText('keyDimension', dim, 'name', appWords('keyDims.defaultName'), isLang(project.textLanguage) ? project.textLanguage : undefined, tx.lang)
   }
   // what the model gives now for the draft's two faces, to take over as the target
   const draftActual = (d: Draft): number | null => {

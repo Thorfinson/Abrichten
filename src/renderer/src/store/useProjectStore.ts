@@ -36,10 +36,10 @@ import { cleanStepView } from '../utils/stepView'
 import { endCutsProblem, type EndCutProblem } from '../utils/endCuts'
 import { newId, nowIso } from './idSource'
 import { TEXT_DOORS, type Lang, type TextDoor } from '../types/furniture'
-import { isLang, textAt } from '../utils/texts'
+import { baseOf, defaultText, isLang, LOADER_DEFAULTS, NEW_PROJECT_NAME, pairNames, textAt, withAppText, writeText, type AppText, type DefaultedOwner, type TextHolder, type TextOwner } from '../utils/texts'
 import { textWriter, writingLanguage } from './textSource'
 import {
-  baseRefusal, confirmRefusal, copiedTexts, copyName, keptTranslations, madeIn, marksRefusal, statedLanguage, tableRefusal, textsHangOnLanguage,
+  baseRefusal, confirmRefusal, copiedTexts, copyName, keptTranslations, madeIn, marksRefusal, statedLanguage, tableRefusal, textsHangOnLanguage, translationsLast,
   textsRefusal, withBase, withTextLanguage, withTextsConfirmed, withTextTable, withTexts, withUnreadMarks,
   type TableRowDone, type TextMark, type TextTableRow, type TextTarget, type TextValue, type TextsOptions
 } from './textActions'
@@ -128,6 +128,28 @@ function newStepsMadeIn(steps: AssemblyStep[], project: Project): AssemblyStep[]
   const old = new Set((project.assemblySteps ?? []).map((st) => st.id))
   const next = steps.map((st) => (old.has(st.id) ? st : madeIn(st, project.textLanguage, writing)))
   return next.every((st, i) => st === steps[i]) ? steps : next
+}
+
+/**
+ * A new object of the store whose text at `path` is the app's own words where `words` are given: written in both
+ * languages at once (utils/texts withAppText, decision 0427), in the project's text language, or in the writing
+ * language where the project states none; else made in the writing language as any new object (madeIn).
+ */
+function madeWith<T extends TextHolder & object>(kind: TextOwner, owner: T, path: string, words: AppText | undefined, project: Pick<Project, 'textLanguage'>): T {
+  if (!words) return madeIn(owner, project.textLanguage, writingLanguage())
+  return withAppText(kind, owner, path, words, statedLanguage(project), writingLanguage() ?? 'de')
+}
+
+/**
+ * An object written through the store (a room element, a key dimension) whose name the description left without one,
+ * in a project that states its text language: the word loading fills in (utils/texts LOADER_DEFAULTS), in both
+ * languages (withAppText, decision 0427), so a name the app gave reads in either; a translation of the name it replaces
+ * goes with that name. Without a stated language the German word stays, as loading gives it.
+ */
+function defaultNamed<T extends TextHolder & object>(kind: DefaultedOwner, owner: T, given: unknown, project: Pick<Project, 'textLanguage'>): T {
+  const tl = statedLanguage(project)
+  if (!tl || cleanName(given, '')) return owner
+  return withAppText(kind, owner, LOADER_DEFAULTS[kind].path, { de: defaultText(kind, 'de'), en: defaultText(kind, 'en') }, tl, tl)
 }
 
 /** `fn` applied to the step with `id`; the same list when it is missing or unchanged. */
@@ -247,7 +269,8 @@ interface ProjectState {
   resetProject: () => void
 
   // Assembly
-  addAssembly: (name: string, parentId?: string) => string
+  /** A new assembly; `words`: its name is the app's words, written in both languages (decision 0427; the window's only) */
+  addAssembly: (name: string, parentId?: string, words?: AppText) => string
   /** Removes the assembly with everything nested below it. */
   removeAssembly: (id: string) => void
   renameAssembly: (id: string, name: string) => void
@@ -291,7 +314,7 @@ interface ProjectState {
   // Board batch (atomic)
   addBoardsBatch: (assemblyId: string, boards: Omit<Board, 'id'>[]) => string[]
   /** A new top-level assembly with these boards, in one undo step (the AI import); its id, '' when refused. */
-  addAssemblyWithBoards: (name: string, boards: Omit<Board, 'id'>[]) => string
+  addAssemblyWithBoards: (name: string, boards: Omit<Board, 'id'>[], words?: AppText) => string
 
   // Parameters (each change re-evaluates every board formula in the same undo step)
   setParameter: (name: string, value: number) => void
@@ -333,8 +356,9 @@ interface ProjectState {
   // Assembly steps (Montage): one undo step each, no-op when nothing changes
   /** Replaces all steps (e.g. by the suggested order); unknown and repeated boards are dropped. */
   setAssemblySteps: (steps: AssemblyStep[]) => void
-  /** A new, empty step at `atIndex` (default: the end); returns its id. */
-  addAssemblyStep: (title: string, atIndex?: number) => string
+  /** A new, empty step at `atIndex` (default: the end); returns its id. `words`: its title is the app's words, written
+   *  in both languages (decision 0427; the window's only, a door names a title of its own) */
+  addAssemblyStep: (title: string, atIndex?: number, words?: AppText) => string
   /** Title (single line, never empty) and note (empty = none). */
   updateAssemblyStep: (id: string, updates: Partial<Pick<AssemblyStep, 'title' | 'note'>>) => void
   /** The step's own picture view for the instruction and the binder (utils/stepView, decision 0184); null: the fixed view
@@ -459,10 +483,11 @@ interface ProjectState {
 
 export type AssemblyDrop = 'before' | 'after' | 'inside'
 
+/** A new project: named in the window's language, one text (a new project states no language for its texts, decision 0427) */
 function createEmptyProject(): Project {
   return {
     id: uid(),
-    name: 'Neues Projekt',
+    name: NEW_PROJECT_NAME[writingLanguage() ?? 'de'],
     assemblies: [],
     displayUnit: 'mm',
     language: 'de',
@@ -562,14 +587,14 @@ const makeProjectStore = () => create<ProjectState>()(
         useProjectStore.temporal.getState().clear()
       },
 
-      addAssembly: (name, parentId) => {
+      addAssembly: (name, parentId, words) => {
         const id = uid()
         set((s) => {
           // a subgroup takes the parent's tick (counts or not); an unknown parent means top level
           const parent = parentId ? s.project.assemblies.find((a) => a.id === parentId) : undefined
-          const added: Assembly = madeIn(parent
+          const added: Assembly = madeWith('assembly', parent
             ? { id, name, parentId: parent.id, visible: parent.visible, boards: [], joints: [] }
-            : { id, name, visible: true, boards: [], joints: [] }, s.project.textLanguage, writingLanguage())
+            : { id, name, visible: true, boards: [], joints: [] }, 'name', words, s.project)
           return { project: { ...s.project, updatedAt: now(), assemblies: [...s.project.assemblies, added] } }
         })
         return refused ? '' : id
@@ -852,15 +877,16 @@ const makeProjectStore = () => create<ProjectState>()(
         return refused ? [] : ids
       },
 
-      addAssemblyWithBoards: (name, boards) => {
+      addAssemblyWithBoards: (name, boards, words) => {
         const assemblyId = uid()
         const added: Assembly = {
           id: assemblyId, name, visible: true, joints: [],
           boards: boards.map((b) => ({ ...b, id: uid(), partNo: undefined }))
         }
         set((s) => {
-          const made = (o: Assembly | Board) => madeIn(o, s.project.textLanguage, writingLanguage())
-          return { project: { ...s.project, updatedAt: now(), assemblies: [...s.project.assemblies, made({ ...added, boards: added.boards.map(made) as Board[] }) as Assembly] } }
+          const made = (o: Board) => madeIn(o, s.project.textLanguage, writingLanguage())
+          const assembly = madeWith('assembly', { ...added, boards: added.boards.map(made) }, 'name', words, s.project)
+          return { project: { ...s.project, updatedAt: now(), assemblies: [...s.project.assemblies, assembly] } }
         })
         return refused ? '' : assemblyId
       },
@@ -938,7 +964,8 @@ const makeProjectStore = () => create<ProjectState>()(
           project: {
             ...s.project,
             updatedAt: now(),
-            customMaterials: [...(s.project.customMaterials ?? []), { ...mat, id }]
+            // both names filled, as loading reads them (utils/texts pairNames, decision 0427)
+            customMaterials: [...(s.project.customMaterials ?? []), { ...mat, id, ...pairNames(mat.name, mat.nameEn, id) }]
           }
         }))
         return refused ? '' : id
@@ -958,8 +985,9 @@ const makeProjectStore = () => create<ProjectState>()(
           project: {
             ...s.project,
             updatedAt: now(),
+            // both names stay filled (utils/texts pairNames, decision 0427)
             customMaterials: (s.project.customMaterials ?? []).map((m) =>
-              m.id === id ? { ...m, ...updates } : m
+              m.id === id ? { ...m, ...updates, ...pairNames(updates.name ?? m.name, 'nameEn' in updates ? updates.nameEn : m.nameEn, m.name) } : m
             )
           }
         })),
@@ -975,7 +1003,8 @@ const makeProjectStore = () => create<ProjectState>()(
           project: {
             ...s.project,
             updatedAt: now(),
-            customHardware: [...(s.project.customHardware ?? []), madeIn({ ...rest, ...data, ...(range ? { bridgesMm: range } : {}), id }, s.project.textLanguage, writingLanguage())]
+            // both names filled, as loading reads them (utils/texts pairNames, decision 0427)
+            customHardware: [...(s.project.customHardware ?? []), madeIn({ ...rest, ...data, ...(range ? { bridgesMm: range } : {}), id, ...pairNames(item.name, item.nameEn, id) }, s.project.textLanguage, writingLanguage())]
           }
         }))
         return refused ? '' : id
@@ -1000,7 +1029,8 @@ const makeProjectStore = () => create<ProjectState>()(
                 if (v === undefined) delete data[k]
                 else if (next !== undefined) data[k] = next
               }
-              return { ...rest, ...data, ...(range ? { bridgesMm: range } : {}) }
+              // both names stay filled (utils/texts pairNames, decision 0427)
+              return { ...rest, ...data, ...(range ? { bridgesMm: range } : {}), ...pairNames(merged.name, merged.nameEn, h.name) }
             })
           }
         })),
@@ -1071,12 +1101,12 @@ const makeProjectStore = () => create<ProjectState>()(
           return { project }
         }),
 
-      addAssemblyStep: (title, atIndex) => {
+      addAssemblyStep: (title, atIndex, words) => {
         const id = uid()
         set((s) => {
           const list = s.project.assemblySteps ?? []
           const at = atIndex === undefined ? list.length : Math.max(0, Math.min(list.length, Math.round(atIndex)))
-          const step: AssemblyStep = madeIn({ id, title: cleanName(title, `${list.length + 1}`), boardIds: [] }, s.project.textLanguage, writingLanguage())
+          const step: AssemblyStep = madeWith('step', { id, title: cleanName(title, `${list.length + 1}`), boardIds: [] }, 'title', words, s.project)
           return withSteps(s, [...list.slice(0, at), step, ...list.slice(at)])
         })
         return id
@@ -1151,9 +1181,11 @@ const makeProjectStore = () => create<ProjectState>()(
           // description that says nothing of its translations keeps them, a new one says the language it is written in
           const before = roomElementsById(s.project.room)
           const given = (i: number): unknown => (raw as { elements?: unknown[] }).elements?.[i]
+          // an element the description names none: the app's word for it in both languages (defaultNamed)
           const room = { ...read, elements: read.elements.map((e, i) => {
             const old = before.get(e.id)
-            return withHistory(old, old ? keptTranslations(old, e, given(i)) : madeIn(e, tl, writingLanguage()))
+            const made = old ? keptTranslations(old, e, given(i)) : madeIn(e, tl, writingLanguage())
+            return withHistory(old, defaultNamed('roomElement', made, (given(i) as { name?: unknown } | undefined)?.name, s.project))
           }) }
           return sameJson(room, s.project.room) ? s : { project: { ...s.project, updatedAt: now(), room } }
         }),
@@ -1166,7 +1198,9 @@ const makeProjectStore = () => create<ProjectState>()(
           const list = s.project.room?.elements ?? []
           const i = list.findIndex((e) => e.id === read.id)
           // replaced: its translations stay unless the description gives its own; new: the language it is written in
-          const element = withHistory(list[i], i >= 0 ? keptTranslations(list[i], read, raw) : madeIn(read, tl, writingLanguage()))
+          // without a name of its own: the app's word for it in both languages (defaultNamed)
+          const made = i >= 0 ? keptTranslations(list[i], read, raw) : madeIn(read, tl, writingLanguage())
+          const element = withHistory(list[i], defaultNamed('roomElement', made, (raw as { name?: unknown }).name, s.project))
           if (i >= 0 && sameJson(list[i], element)) return s
           const elements = i >= 0 ? list.map((e, k) => (k === i ? element : e)) : [...list, element]
           return { project: { ...s.project, updatedAt: now(), room: { ...(s.project.room ?? {}), elements } } }
@@ -1204,7 +1238,9 @@ const makeProjectStore = () => create<ProjectState>()(
           const list = s.project.keyDimensions ?? []
           const i = list.findIndex((d) => d.id === checked.id)
           // replaced: its translations stay unless the description gives its own; new: the language it is written in
-          const read = i >= 0 ? keptTranslations(list[i], checked, raw) : madeIn(checked, tl, writingLanguage())
+          // without a name of its own: the app's word for it in both languages (defaultNamed)
+          const made = i >= 0 ? keptTranslations(list[i], checked, raw) : madeIn(checked, tl, writingLanguage())
+          const read = defaultNamed('keyDimension', made, (raw as { name?: unknown }).name, s.project)
           if (i >= 0 && sameJson(list[i], read)) return s
           const keyDimensions = i >= 0 ? list.map((d, k) => (k === i ? read : d)) : [...list, read]
           return { project: { ...s.project, updatedAt: now(), keyDimensions } }
@@ -1284,8 +1320,19 @@ const makeProjectStore = () => create<ProjectState>()(
           const plan = notchAroundPlan(host, other, options)
           if ('problem' in plan) return s
           made = true
+          // the purpose is typed in the language the person writes in (store/textSource): where the part's texts are in the
+          // other, it stands as the purpose's translation and the field waits for the part's language (decision 0427)
+          // text-ok: the purpose as typed, before it is written in the language it was typed in
+          const tl = statedLanguage(s.project), writing = writingLanguage(), purpose = plan.cutout.purpose
+          const inOther = !!purpose && !!tl && !!writing && writing !== baseOf(host, tl)
+          // text-ok: the cut-out without the purpose, which writeText puts where its language says
+          const { purpose: _p, ...unnamed } = plan.cutout
+          const who = textWriter()
           return withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
-            mapBoards(a, (b) => ({ ...b, cutouts: [...(b.cutouts ?? []), { ...plan.cutout, id }] }), new Set([boardId]))))
+            mapBoards(a, (b) => {
+              const placed = { ...b, cutouts: [...(b.cutouts ?? []), inOther ? { ...unnamed, id } : { ...plan.cutout, id }] }
+              return inOther ? translationsLast(writeText('board', placed, `cutouts[id:${id}].purpose`, writing!, purpose!, who === 'person' ? { by: 'person' } : { by: who }, tl)) : placed
+            }, new Set([boardId]))))
         })
         return refused || !made ? '' : id
       },

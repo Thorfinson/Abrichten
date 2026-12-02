@@ -8,6 +8,9 @@ import { Button, FIELD_CLASS } from '../ui/Dialog'
 import type { CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../../types/furniture'
 import { localName } from '../../utils/localName'
 import { TextField } from '../ui/TextField'
+import { useTexts } from '../../hooks/useTexts'
+import { appWords } from '../../services/appWords'
+import { withAppText } from '../../utils/texts'
 
 /**
  * The data of a project hardware item beyond name and price (spec 04): article number, nominal length, load
@@ -110,6 +113,14 @@ function AccessoriesFields({ item }: { item: CustomHardwareItem }) {
     }))
   }
   const title = locked ? readOnly : undefined
+  // a new accessory, named in the app's words in both languages at once (services/appWords, decision 0427): in the item's
+  // language, the other beside it in the item's translations, in one change
+  const tx = useTexts()
+  const addAccessory = (): void => {
+    const placed = { ...item, accessories: [...list, { name: '', quantity: 1 }] }
+    const named = withAppText('hardware', placed, `accessories[${list.length}].name`, appWords('hardware.newAccessory'), tx.textLanguage, tx.lang)
+    update(item.id, { accessories: named.accessories, ...(named.translations ? { translations: named.translations } : {}) })
+  }
   return (
     <div className="space-y-1" data-testid="accessories">
       {list.length === 0 && <p className="text-[11px] italic text-chrome-hint">{t('hardware.noAccessories')}</p>}
@@ -132,7 +143,7 @@ function AccessoriesFields({ item }: { item: CustomHardwareItem }) {
             onClick={() => store(list.filter((_, k) => k !== i))}>×</Button>
         </div>
       ))}
-      <Button size="sm" disabled={locked} title={title} onClick={() => store([...list, { name: t('hardware.newAccessory'), quantity: 1 }])}>
+      <Button size="sm" disabled={locked} title={title} onClick={addAccessory}>
         + {t('hardware.addAccessory')}
       </Button>
     </div>
