@@ -7,6 +7,8 @@ import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { subtreeIds } from '../../utils/assemblyTree'
 import { useModellingStore, type ModellingTool } from '../../store/useModellingStore'
 import { AskAssistant } from '../ai/AskAssistant'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 
 /** Gap kept between the menu and the window edge (px) */
 const EDGE_GAP = 4
@@ -100,6 +102,8 @@ export function PopupMenu({ x, y, label, entries, onClose, testId }: {
 
 export function ContextMenu() {
   const { t } = useTranslation()
+  // names and step titles in the window's language, with their tag where they have none there (spec 13)
+  const tx = useTexts()
   const contextMenu = useUIStore((s) => s.contextMenu)
   const setContextMenu = useUIStore((s) => s.setContextMenu)
   const selectBoard = useUIStore((s) => s.selectBoard)
@@ -312,9 +316,9 @@ export function ContextMenu() {
   // Where the parts can go: in the assembly workspace a step (or none), else another assembly
   const otherAssemblies = assemblies.filter((a) => a.id !== contextMenu.assemblyId)
   const moveTargets = locked
-    ? !steps?.length ? [] : [...steps.map((st, i) => ({ id: st.id, label: `${t('montage.step', { n: i + 1 })} · ${st.title}`, go: () => handleMoveToStep(st.id) })),
+    ? !steps?.length ? [] : [...steps.map((st, i) => ({ id: st.id, label: `${t('montage.step', { n: i + 1 })} · ${plainShown(tx.shown('step', st, 'title'))}`, go: () => handleMoveToStep(st.id) })),
        { id: '', label: t('montage.unplan'), go: () => handleMoveToStep(null) }]
-    : otherAssemblies.map((a) => ({ id: a.id, label: a.name, go: () => handleMoveTo(a.id) }))
+    : otherAssemblies.map((a) => ({ id: a.id, label: plainShown(tx.shown('assembly', a, 'name')), go: () => handleMoveTo(a.id) }))
   const moveLabel = locked ? t('montage.moveTo') : t('actions.moveToAssembly')
 
   const dupLabel = isMulti
@@ -420,7 +424,7 @@ export function ContextMenu() {
       ) : (
         <>
           {ownAssembly && (
-            <button role="menuitem" tabIndex={-1} onClick={handleHideAssembly} className={itemClass} title={ownAssembly.name}>
+            <button role="menuitem" tabIndex={-1} onClick={handleHideAssembly} className={itemClass} title={plainShown(tx.shown('assembly', ownAssembly, 'name'))}>
               <span>{t('dlg.hideAssembly')}</span>
             </button>
           )}

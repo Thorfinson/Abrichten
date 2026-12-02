@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { create } from 'zustand'
 import { useProjectStore } from '../../store/useProjectStore'
@@ -13,9 +13,12 @@ import { fastenerRule } from '../../data/fasteners'
 import { boardWithFront, partFront, roomEnds } from '../../utils/partFront'
 import { parseNumberList, formatPlain } from '../../utils/units'
 import { Button, Dialog, FIELD_CLASS } from '../ui/Dialog'
-import { usePartLabels } from '../../hooks/usePartLabels'
-import { partTitle } from '../../utils/partLabel'
-import { PartName } from '../ui/PartName'
+import { usePartTitle } from '../../hooks/usePartTitle'
+import { useTexts } from '../../hooks/useTexts'
+import { useDraftTexts } from '../../hooks/useDraftTexts'
+import { inOneUndoStep } from '../../store/undoStep'
+import { PartTitle } from '../ui/PartTitle'
+import { TextField } from '../ui/TextField'
 import type { Board, Fastener, FastenerType, Joint, JointType, PartFace, WallFixing } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { WallFixingFields, cleanWallFixing } from './WallFixingForm'
@@ -144,7 +147,6 @@ function JointForm({ ownerId, joint }: JointFormProps) {
   const setShowJointDialog = useUIStore((s) => s.setShowJointDialog)
   const selectedBoardIds   = useUIStore((s) => s.selectedBoardIds)
   const project     = useProjectStore((s) => s.project)
-  const labels      = usePartLabels()
   const addJoint    = useProjectStore((s) => s.addJoint)
   const updateJoint = useProjectStore((s) => s.updateJoint)
   const removeJoint = useProjectStore((s) => s.removeJoint)
@@ -152,7 +154,21 @@ function JointForm({ ownerId, joint }: JointFormProps) {
 
   const [jointType, setJointType] = useState<JointType>(joint?.type ?? 'butt')
   const [fasteners, setFasteners] = useState<Fastener[]>(joint?.fasteners ?? [])
-  const [note, setNote] = useState(joint?.note ?? '')
+  // the note, a text of the joint (spec 13): in the window's language, the other behind its chip. A project that states no
+  // language for its texts writes the field as before (`note`, read when saving: the field commits on blur, right
+  // before the click on "Save"); with a language stated, what the fields write waits in `noteDraft` for "Save"
+  // text-ok: the draft starts from the field as written
+  const [note, setNoteState] = useState(joint?.note ?? '')
+  const noteNow = useRef(note)
+  const setNote = (text: string): void => { noteNow.current = text; setNoteState(text) }
+  const tx = useTexts()
+  const partTitleOf = usePartTitle()
+  // the joint as the dialog shows it; a new one is written in the window's language (store/textSource, as addJoint records)
+  const noteBase = useMemo((): Pick<Joint, 'note' | 'translations'> => joint
+    ? { ...joint, note: note || undefined }
+    : { note: note || undefined, ...(tx.textLanguage && tx.lang !== tx.textLanguage ? { translations: { base: tx.lang } } : {}) },
+  [joint, note, tx.textLanguage, tx.lang])
+  const noteDraft = useDraftTexts('joint', noteBase)
   // which part screws and nails go through first ('' : from the parts, utils/drillings)
   const [fastenFrom, setFastenFrom] = useState<'' | 'a' | 'b'>(joint?.fastenFrom ?? '')
   const [partnerBoardId, setPartnerBoardId] = useState('')
@@ -176,6 +192,9 @@ function JointForm({ ownerId, joint }: JointFormProps) {
   // "Board B" is the wall: the dialog edits the wall fixings of board A instead of a joint
   const wallMode = !editing && !preselectedB && partnerBoardId === WALL_PARTNER
   const [wallFixings, setWallFixings] = useState<WallFixing[]>(boardA?.wallFixings ?? [])
+  // the part with the rows as the dialog holds them: their notes are texts of the part (spec 13), written on "Save"
+  const wallBase = useMemo((): Pick<Board, 'wallFixings' | 'translations'> => ({ ...(boardA?.translations ? { translations: boardA.translations } : {}), wallFixings }), [boardA, wallFixings])
+  const wallDraft = useDraftTexts('board', wallBase)
 
   const close = () => setShowJointDialog(false)
 
@@ -186,21 +205,35 @@ function JointForm({ ownerId, joint }: JointFormProps) {
     if (wallMode) {
       if (!boardA) return
       const list = wallFixings.map(cleanWallFixing)
-      updateBoard(ownerId, boardA.id, { wallFixings: list.length ? list : undefined })
+      // the rows and their notes in either language: one change
+      inOneUndoStep(() => {
+        updateBoard(ownerId, boardA.id, { wallFixings: list.length ? list : undefined })
+        wallDraft.save({ board: boardA.id })
+      })
       close()
       return
     }
     const values = {
       type: jointType,
       fasteners: fasteners.map(cleanFastener),
-      note: note.trim() || undefined,
+      note: noteNow.current.trim() || undefined,
       fastenFrom: fastenFrom || undefined
     }
     if (editing) {
-      updateJoint(ownerId, joint.id, values)
+      // the joint and its note in either language: one change
+      inOneUndoStep(() => {
+        updateJoint(ownerId, joint.id, values)
+        noteDraft.save({ joint: joint.id })
+      })
     } else {
       if (!boardA || !boardB) return
-      addJoint(ownerId, { ...values, boardA: boardA.id, boardB: boardB.id, position: computeJointPosition(boardA, boardB) })
+      // a new joint is made with its note as written here, in the window's language and, if written, the other
+      const made = noteDraft.ownerOf({ ...noteBase, note: values.note })
+      addJoint(ownerId, {
+        // text-ok: the new joint's own field, as written here
+        ...values, note: made.note?.trim() || undefined, ...(made.translations ? { translations: made.translations } : {}),
+        boardA: boardA.id, boardB: boardB.id, position: computeJointPosition(boardA, boardB)
+      })
     }
     close()
   }
@@ -232,12 +265,12 @@ function JointForm({ ownerId, joint }: JointFormProps) {
           <div className="grid grid-cols-2 gap-2">
             <div className="min-w-0">
               <div className="text-xs text-chrome-secondary mb-1">{t('joints.partA')}</div>
-              <div className={readonlyBoard}>{boardA ? <PartName label={labels.get(boardA.id)} name={boardA.name} /> : '?'}</div>
+              <div className={readonlyBoard}>{boardA ? <PartTitle id={boardA.id} /> : '?'}</div>
             </div>
             <div className="min-w-0">
               <div className="text-xs text-chrome-secondary mb-1">{t('joints.partB')}</div>
               {editing || preselectedB ? (
-                <div className={readonlyBoard}>{boardB ? <PartName label={labels.get(boardB.id)} name={boardB.name} /> : '?'}</div>
+                <div className={readonlyBoard}>{boardB ? <PartTitle id={boardB.id} /> : '?'}</div>
               ) : (
                 <select
                   value={partnerBoardId}
@@ -247,7 +280,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                 >
                   <option value="">{t('joints.choosePart')}</option>
                   {otherBoards.map((b) => (
-                    <option key={b.id} value={b.id}>{partTitle(labels.get(b.id), b.name)}</option>
+                    <option key={b.id} value={b.id}>{partTitleOf(b.id)}</option>
                   ))}
                   <option value={WALL_PARTNER}>{t('wallFixing.partner')}</option>
                 </select>
@@ -255,7 +288,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
             </div>
           </div>
 
-          {wallMode && boardA && <WallFixingFields board={boardA} list={wallFixings} onChange={setWallFixings} />}
+          {wallMode && boardA && <WallFixingFields board={boardA} owner={wallDraft.owner} actions={wallDraft.actions} list={wallFixings} onChange={setWallFixings} />}
 
           {!wallMode && <>
           {/* Joint type */}
@@ -358,8 +391,8 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                 data-testid="joint-fasten-from"
               >
                 <option value="">{t('joints.fastenFromAuto')}</option>
-                <option value="a">{boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A'}</option>
-                <option value="b">{boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B'}</option>
+                <option value="a">{boardA ? partTitleOf(boardA.id) : 'A'}</option>
+                <option value="b">{boardB ? partTitleOf(boardB.id) : 'B'}</option>
               </select>
               <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.fastenFromHint')}</span>
             </label>
@@ -379,14 +412,14 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                       aria-label={t('joints.fastenerFromMode', { n: i + 1 })}
                     >
                       <option value="">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromJoint')}`}</option>
-                      <option value="a">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}`}</option>
-                      <option value="b">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardB ? partTitle(labels.get(boardB.id), boardB.name) : 'B' })}`}</option>
+                      <option value="a">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardA ? partTitleOf(boardA.id) : 'A' })}`}</option>
+                      <option value="b">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromThrough', { part: boardB ? partTitleOf(boardB.id) : 'B' })}`}</option>
                       <option value="each">{`${i + 1} ${t(`joints.f_${f.type}`)}: ${t('joints.fastenerFromEach')}`}</option>
                     </select>
                     {/* into each part: how many of the pieces go into part A, the rest into part B (empty: half each) */}
                     {f.fastenFrom === 'each' && (
                       <label className="flex items-center gap-1.5 pl-3 text-[11px] text-chrome-secondary">
-                        <span className="min-w-0 truncate">{t('joints.fastenerIntoA', { part: boardA ? partTitle(labels.get(boardA.id), boardA.name) : 'A' })}</span>
+                        <span className="min-w-0 truncate">{t('joints.fastenerIntoA', { part: boardA ? partTitleOf(boardA.id) : 'A' })}</span>
                         <input
                           type="number" min={0} max={Number.isFinite(f.quantity) ? f.quantity : undefined} step={1}
                           value={typeof f.intoA === 'number' && Number.isFinite(f.intoA) ? f.intoA : ''}
@@ -449,18 +482,13 @@ function JointForm({ ownerId, joint }: JointFormProps) {
             />
           )}
 
-          {/* Note */}
-          <label className="block">
+          {/* Note: in the window's language, the other behind its chip; written on "Save" */}
+          <div className="block">
             <span className="block text-xs text-chrome-secondary mb-1">{t('joints.note')}</span>
-            <input
-              type="text"
-              value={note}
-              maxLength={200}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t('func.notePlaceholder')}
-              className={`w-full ${INPUT} placeholder:text-chrome-hint`}
-            />
-          </label>
+            <TextField target={{ joint: joint?.id ?? '' }} owner={noteDraft.owner} path="note" actions={noteDraft.actions} multiline testId="joint-note"
+              onPlain={setNote} label={t('joints.note')} placeholder={t('func.notePlaceholder')}
+              className={`w-full ${INPUT} placeholder:text-chrome-hint`} />
+          </div>
           </>}
     </Dialog>
   )
@@ -483,7 +511,8 @@ function JointSeats({ fasteners, jointType, boardA, boardB, onSeat }: {
 }) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
-  const labels = usePartLabels()
+  // a part by its label and name in the window's language (spec 13)
+  const part = usePartTitle()
   // the parts as the outputs read them (with their assembly's front): the rule is asked as the drilling list asks it
   const counting = useMemo(() => activeAssemblies({ assemblies }).flatMap((a) => a.boards), [assemblies])
   const byId = useMemo(() => new Map(counting.map((b) => [b.id, b])), [counting])
@@ -498,7 +527,6 @@ function JointSeats({ fasteners, jointType, boardA, boardB, onSeat }: {
       chosen: jointDrillings(joint(list.map(({ seat: _s, ...f }) => f)), a, b, counting).seats
     }
   }, [rows, jointType, a, b, counting])
-  const part = (id: string): string => { const p = byId.get(id); return p ? partTitle(labels.get(id), p.name) : id }
   const where = (c: SeatCandidate): string =>
     seatWhereText(c.seat.kind === 'corner' ? { kind: 'corner', side: c.seat.side, partId: c.seat.stemId } : { kind: 'plate', side: c.seat.side }, byId, t, part, a)
   const wrong = (c: SeatCandidate): string =>

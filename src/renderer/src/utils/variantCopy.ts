@@ -93,7 +93,7 @@ export function withVariantInPlace(project: Project, original: string, variant: 
 export function pairedByName(from: Pick<Assembly, 'boards'>, to: Pick<Assembly, 'boards'>): Map<string, string> {
   const once = (boards: readonly Board[]): Map<string, string> => {
     const seen = new Map<string, string | null>()
-    // part-name-ok: pairs the parts of two assemblies by their names; nothing is shown
+    // part-name-ok: pairs the parts of two assemblies by their names; nothing is shown. text-ok: a key, the fields as written
     for (const b of boards) seen.set(b.name, seen.has(b.name) ? null : b.id)
     return new Map([...seen].filter((e): e is [string, string] => e[1] !== null))
   }

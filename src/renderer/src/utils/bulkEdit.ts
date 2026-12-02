@@ -79,9 +79,9 @@ export interface PlaneEditPlan {
   joints: JointEdit[]
   /** parts in assemblies that do not count that lie beyond or across the plane: not changed */
   leftOut: number
-  /** key dimensions whose measured value changes: before and after; a niche size with where it is from, so it is named
-   *  in the language it is shown in (utils/keyDims keyDimName) */
-  keyDims: { n: number; name: string; from?: KeyDimCheck['from']; before: number | null; after: number | null }[]
+  /** key dimensions whose measured value changes: before and after; the dimension itself, and a niche size with where it
+   *  is from, so it is named in the language it is shown in (utils/keyDims keyDimName; spec 13) */
+  keyDims: { n: number; dim: KeyDimCheck['dim']; from?: KeyDimCheck['from']; before: number | null; after: number | null }[]
 }
 
 const TOL = 0.01
@@ -170,7 +170,7 @@ export function planeEditPlan(project: Pick<Project, 'assemblies' | 'keyDimensio
   const joints = jointEdits(project, after.assemblies, new Set(parts.filter((p) => p.kind !== 'blocked').map((p) => p.boardId)))
   // the key dimensions whose measured value changes
   const before = keyDimensionChecks(project), later = keyDimensionChecks(after)
-  const keyDims = before.flatMap((c, i) => (c.actual !== later[i]?.actual ? [{ n: c.n, name: c.dim.name, ...(c.from ? { from: c.from } : {}), before: c.actual, after: later[i]?.actual ?? null }] : []))
+  const keyDims = before.flatMap((c, i) => (c.actual !== later[i]?.actual ? [{ n: c.n, dim: c.dim, ...(c.from ? { from: c.from } : {}), before: c.actual, after: later[i]?.actual ?? null }] : []))
   return { options: o, parts, joints, leftOut, keyDims }
 }
 

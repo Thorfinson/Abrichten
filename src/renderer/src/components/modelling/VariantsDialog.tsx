@@ -9,6 +9,7 @@ import { ToolDialog } from './ToolDialog'
 import { compareVariants, countingIds, summarizeVariant, withCounting, type VariantComparison, type VariantPart, type VariantSummary } from '../../utils/variants'
 import { validateProject } from '../../utils/validateProject'
 import { partTitle } from '../../utils/partLabel'
+import { ShownText } from '../ui/ShownText'
 import type { Project } from '../../types/furniture'
 import { formatMoney, formatQuantity } from '../../utils/units'
 
@@ -53,7 +54,7 @@ export function VariantsDialog() {
       {project.assemblies.map((x) => (
         <li key={x.id}><label className="flex items-center gap-1.5 text-xs">
           <input type="checkbox" className={CHECK_CLASS} checked={list.includes(x.id)} onChange={() => toggle(list, set, x.id)} data-testid={`variant-${which}-${x.id}`} />
-          {x.name}
+          <ShownText kind="assembly" owner={x} path="name" />
         </label></li>
       ))}
     </ul>
@@ -70,7 +71,7 @@ export function VariantsDialog() {
     String(s.sameMaterial)
   ]
   const labels = ['parts', 'materials', 'cost', 'weight', 'statics', 'collisions', 'keyDims', 'sameMaterial']
-  const name = (p: VariantPart): string => partTitle(p.label, p.name)
+  const name = (p: VariantPart): string => partTitle(p.label, p.shown)
 
   return (
     <ToolDialog title={t('modelling.variants.title')} testId="modelling-variants" size="lg" footer={<>

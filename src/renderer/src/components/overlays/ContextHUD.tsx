@@ -17,7 +17,7 @@ import { DesignHudPill } from '../../design/DesignHudPill'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
 import { hudStaticCounts } from '../../utils/staticLevels'
-import { partTitle } from '../../utils/partLabel'
+import { usePartRefs } from '../../hooks/usePartTitle'
 import { COMPUTING_DOT, lightClass, lightDot } from './hudLight'
 import { LightCounts } from './LightCounts'
 import { FindingsHudPill } from '../findings/FindingsHudPill'
@@ -116,7 +116,9 @@ export function ContextHUD() {
   const run = useStatics()
   const sim: StaticSimulation | null = run.result
   const statics = useMemo(() => (sim ? hudStaticCounts(sim) : null), [sim])
-  const names = useMemo(() => new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [assemblies, labels])
+  // each part's label and name in the window's language (spec 13, decision 0424)
+  const partRefs = usePartRefs()
+  const names = useMemo(() => new Map([...partRefs].map(([id, info]) => [id, info.title])), [partRefs])
   const failKind = (id: string): string => {
     const status = sim?.results.get(id)?.status
     return status === 'critical' || status === 'unsupported' ? status : 'pathBroken'

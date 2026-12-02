@@ -8,7 +8,8 @@ import type { Vec3 } from '../../types/furniture'
 import { HTML_Z_RANGE } from '../canvasTheme'
 import { Icon } from '../layout/Icon'
 import { clampCentre } from '../layout/layoutRules'
-import { usePartLabels } from '../../hooks/usePartLabels'
+import { usePartRefs } from '../../hooks/usePartTitle'
+import { plainShown } from '../../utils/textMarks'
 import { PartName } from '../ui/PartName'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { boardSpan } from '../../utils/collision'
@@ -33,7 +34,7 @@ export function SelectionToolbar3D() {
 
   const transformMode  = useUIStore((s) => s.transformMode)
   const project        = useProjectStore((s) => s.project)
-  const labels         = usePartLabels()
+  const refs           = usePartRefs()
   const removeBoard    = useProjectStore((s) => s.removeBoard)
   const duplicateBoard = useProjectStore((s) => s.duplicateBoard)
   const updateBoard    = useProjectStore((s) => s.updateBoard)
@@ -63,6 +64,7 @@ export function SelectionToolbar3D() {
   const assembly = project.assemblies.find((a) => a.id === selectedAssemblyId)
   const board = assembly?.boards.find((b) => b.id === selectedBoardIds[0])
   if (!board) return null
+  const info = refs.get(board.id)
 
   // Anchor: top-centre of the board's rotated box (a part turns about its centre; its top is where
   // the turned part ends, not where it would end unturned)
@@ -107,7 +109,8 @@ export function SelectionToolbar3D() {
         {/* The part's name only where no card names it */}
         {locked && (
           <span className="text-[11px] font-medium max-w-[180px] truncate" data-testid="selection-pill-name">
-            <PartName label={labels.get(board.id)} name={board.name} labelClassName="text-chrome-muted" />
+            {/* label and name in the window's language; drawn over the model, the name is plain text with its tag */}
+            <PartName label={info?.label} name={info ? plainShown(info.shown) : board.id} labelClassName="text-chrome-muted" />
           </span>
         )}
         {!locked && (

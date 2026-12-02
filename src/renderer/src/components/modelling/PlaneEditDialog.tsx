@@ -9,6 +9,8 @@ import { Button, FIELD_CLASS, LABEL_CLASS, TD_CLASS, TH_CLASS } from '../ui/Dial
 import { NumField, ToolDialog, useAxisWords, usePartTitle } from './ToolDialog'
 import { planeEditPlan, planChangesNothing, type PartEdit, type PlaneEditOptions } from '../../utils/bulkEdit'
 import { keyDimName } from '../../utils/keyDims'
+import { useTexts } from '../../hooks/useTexts'
+import { plainShown } from '../../utils/textMarks'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { formatPlain } from '../../utils/units'
 
@@ -29,6 +31,7 @@ export function PlaneEditDialog() {
   const locked = useDesignLocked()
   const axisWords = useAxisWords()
   const title = usePartTitle()
+  const tx = useTexts()
   const [axis, setAxis] = useState<'x' | 'y' | 'z'>('y')
   const [side, setSide] = useState<'+' | '-'>('+')
   const [scope, setScope] = useState<'all' | 'assembly'>('all')
@@ -86,7 +89,7 @@ export function PlaneEditDialog() {
         <label className="flex flex-col"><span className={LABEL_CLASS}>{t('modelling.plane.scope')}</span>
           <select value={scope} onChange={(e) => setScope(e.target.value as 'all' | 'assembly')} className={FIELD_CLASS} aria-label={t('modelling.plane.scope')}>
             <option value="all">{t('modelling.plane.scopeAll')}</option>
-            {assembly && <option value="assembly">{t('modelling.plane.scopeAssembly', { name: assembly.name })}</option>}
+            {assembly && <option value="assembly">{t('modelling.plane.scopeAssembly', { name: plainShown(tx.shown('assembly', assembly, 'name')) })}</option>}
           </select>
         </label>
       </div>
@@ -111,7 +114,7 @@ export function PlaneEditDialog() {
           {lost.map((j) => <p key={j.jointId} className={STATE_CLASSES.warning.soft}>{t('modelling.plane.jointLost', { joint: jointName(j.jointId) })}</p>)}
           {stated.map((j) => <p key={j.jointId}>{t('modelling.plane.jointStated', { joint: jointName(j.jointId), from: j.stated!.map((f) => t(`modelling.plane.end.${f}`)).join(', ') })}</p>)}
           {plan.joints.length > 0 && <p>{t('modelling.plane.joints', { count: plan.joints.length })}</p>}
-          {plan.keyDims.map((k) => <p key={k.n}>{t('modelling.plane.keyDim', { k: `K${k.n}`, name: keyDimName({ dim: k, from: k.from }, lang), before: k.before === null ? '–' : mm(k.before, lang), after: k.after === null ? '–' : mm(k.after, lang) })}</p>)}
+          {plan.keyDims.map((k) => <p key={k.n}>{t('modelling.plane.keyDim', { k: `K${k.n}`, name: keyDimName({ dim: k.dim, from: k.from }, lang), before: k.before === null ? '–' : mm(k.before, lang), after: k.after === null ? '–' : mm(k.after, lang) })}</p>)}
           {plan.leftOut > 0 && <p>{t('modelling.plane.leftOut', { count: plan.leftOut })}</p>}
         </div>
       )}

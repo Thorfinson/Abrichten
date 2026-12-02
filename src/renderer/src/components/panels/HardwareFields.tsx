@@ -7,6 +7,7 @@ import { BOX_RULE_BOUNDS, MAX_QUANTITY } from '../../utils/validateProject'
 import { Button, FIELD_CLASS } from '../ui/Dialog'
 import type { CustomHardwareItem, DrawerBoxRules, HardwareAccessory } from '../../types/furniture'
 import { localName } from '../../utils/localName'
+import { TextField } from '../ui/TextField'
 
 /**
  * The data of a project hardware item beyond name and price (spec 04): article number, nominal length, load
@@ -114,8 +115,12 @@ function AccessoriesFields({ item }: { item: CustomHardwareItem }) {
       {list.length === 0 && <p className="text-[11px] italic text-chrome-hint">{t('hardware.noAccessories')}</p>}
       {list.map((a, i) => (
         <div key={i} className="flex flex-wrap items-center gap-1 text-[11px]">
-          <CommitField value={a.name} label={`${t('hardware.accessoryName')} ${i + 1}`} disabled={locked} title={title} className="w-40"
-            onCommit={(text) => { if (text.trim()) change(i, { name: text }) }} />
+          {/* the accessory's name in the window's language, the other behind its chip (spec 13) */}
+          <div className="w-44 min-w-0">
+            <TextField target={{ hardware: item.id }} owner={item} path={`accessories[${i}].name`} required disabled={locked} title={title}
+              label={`${t('hardware.accessoryName')} ${i + 1}`} testId={`accessory-name-${i}`} className={`${FIELD_CLASS} w-full`}
+              onPlain={(text) => change(i, { name: text })} />
+          </div>
           <CommitField value={a.articleNo ?? ''} label={`${t('hardware.articleNo')} ${i + 1}`} disabled={locked} title={title} className="w-28 font-mono"
             onCommit={(text) => (text.trim() ? change(i, { articleNo: text }) : change(i, {}, 'articleNo'))} />
           <CommitField value={mmText(a.quantity, lang)} label={`${t('hardware.accessoryQty')} ${i + 1}`} disabled={locked} title={title} className="w-14 text-right font-mono" inputMode="decimal"
