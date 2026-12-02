@@ -7,6 +7,7 @@ import { partFront } from './partFront'
 import { insideCutout } from './cutoutPlace'
 import { limitExcess, limitState, type Limits } from './limits'
 import type { KeyDimCheck } from './keyDims'
+import { uiLang } from './localName'
 
 /**
  * An appliance's installation requirements checked against the furniture around it (decision 0137): the clear niche
@@ -242,12 +243,16 @@ export function fixingJoints(project: Pick<Project, 'assemblies'>, boardId: stri
   })
 }
 
-/** The names of the derived key dimensions, in the project's language (they are listed beside the stated ones, whose
- *  names are the project's own words) */
+/** The names of the derived key dimensions: words of the app, not of the project, so they follow the language the
+ *  window or a print is in, never the project's (decision 0421). They stand beside the stated ones, whose names are
+ *  the project's own words. */
 const NICHE_NAMES: Record<'de' | 'en', Record<NicheDim, string>> = {
   de: { width: 'Nische Breite', height: 'Nische Höhe', depth: 'Nische Tiefe' },
   en: { width: 'Niche width', height: 'Niche height', depth: 'Niche depth' }
 }
+
+/** A niche size's name in a language (the window's, or a print's): utils/keyDims keyDimName asks here */
+export const nicheName = (dim: NicheDim, lang: string | undefined): string => NICHE_NAMES[uiLang(lang)][dim]
 
 /** The id of the key dimension an appliance's niche size is (never stored: derived on every read) */
 export const nicheDimensionId = (boardId: string, dim: NicheDim): string => `niche:${boardId}:${dim}`
@@ -257,16 +262,17 @@ export const nicheDimensionId = (boardId: string, dim: NicheDim): string => `nic
  * faces the niche is measured between, with the manual as its source and the step that installs the appliance as the
  * step it is checked at. Derived, never stored: the limits have one place, the appliance. `first`: the number of the
  * first one, after the project's stated key dimensions. A size that cannot be measured is "not checked", with why.
+ * Its name is no text of the project: whoever names one asks utils/keyDims keyDimName in its own language (decision
+ * 0421); `dim.name` holds the German name, as the app's words do where no language is asked for.
  */
-export function nicheKeyDimensions(project: Pick<Project, 'assemblies'> & Partial<Pick<Project, 'assemblySteps' | 'language'>>, first = 1): KeyDimCheck[] {
-  const names = NICHE_NAMES[project.language === 'en' ? 'en' : 'de']
+export function nicheKeyDimensions(project: Pick<Project, 'assemblies'> & Partial<Pick<Project, 'assemblySteps'>>, first = 1): KeyDimCheck[] {
   const stepOf = (boardId: string): string | undefined => project.assemblySteps?.find((s) => s.boardIds.includes(boardId))?.id
   let n = first
   return installationChecks(project).flatMap((c) => c.niche.map((x): KeyDimCheck => {
     const self: KeyDimensionEnd[] = [{ boardId: c.boardId, face: `-${x.axis}` as PartFace }, { boardId: c.boardId, face: `+${x.axis}` as PartFace }]
     const step = stepOf(c.boardId)
     const dim: KeyDimension & { range: Limits } = {
-      id: nicheDimensionId(c.boardId, x.dim), name: names[x.dim], a: x.ends?.a ?? self[0], b: x.ends?.b ?? self[1],
+      id: nicheDimensionId(c.boardId, x.dim), name: nicheName(x.dim, 'de'), a: x.ends?.a ?? self[0], b: x.ends?.b ?? self[1],
       target: x.range.min ?? x.range.max ?? 0, range: x.range,
       ...(c.source ? { source: c.source } : {}), ...(step ? { checkStepId: step } : {})
     }

@@ -12,7 +12,7 @@ import { partTitle } from '../../utils/partLabel'
 import { parseNumber } from '../../utils/units'
 import { boardBox } from '../../utils/snap'
 import { planAssembly } from '../../utils/assemblySteps'
-import { endText, keyDimensionCheck, keyDimensionChecks, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
+import { endText, keyDimensionCheck, keyDimensionChecks, keyDimName, mmText, stateText, toleranceText, type KeyDimCheck } from '../../utils/keyDims'
 import { gapReport, oddGaps, type Gap } from '../../utils/gapReport'
 import { chainText, toleranceChains, TOLERANCE_KINDS, type ChainState } from '../../utils/toleranceChains'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
@@ -244,7 +244,7 @@ export function KeyDimensionsPanel() {
               <tr key={c.dim.id} data-state={c.state}>
                 <td className={`${TD_CLASS} font-mono`}>K{c.n}</td>
                 <td className={TD_CLASS}>
-                  {c.dim.name}
+                  {keyDimName(c, lang)}
                   {/* a niche size an appliance states (decision 0222): derived, edited on the appliance */}
                   {c.from && <div className="text-[11px] text-chrome-muted" data-testid="key-dimension-from">{t('keyDims.fromAppliance', { part: label(c.from.boardId) })}</div>}
                   {c.dim.source && <div className="text-[11px] text-chrome-muted">{t('keyDims.sourceShort', { source: c.dim.source })}</div>}
