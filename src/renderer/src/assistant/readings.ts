@@ -11,7 +11,7 @@ import { impactLines, impactReport } from '../utils/impactReport'
 import { installationChecks } from '../utils/installation'
 import { installationCheckLines, installationEstimatedText } from '../utils/installationText'
 import { keyDimCounts } from '../utils/keyDimView'
-import { keyDimensionChecks, keyDimensionLine, type KeyDimCheck } from '../utils/keyDims'
+import { keyDimensionChecks, keyDimensionLine, keyDimName, type KeyDimCheck } from '../utils/keyDims'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { isCutoutProblem, isCutoutUnknown, roomCounts, roomReport } from '../utils/roomChecks'
 import { roomValues } from '../utils/roomModel'
@@ -113,7 +113,7 @@ export async function outline(): Promise<Reading> {
     entries: entriesCounts(project)
   }
   const data = {
-    name: project.name, unit: project.displayUnit, language: project.language, workspace: ui.workspace,
+    name: project.name, unit: project.displayUnit, language: w.lang, workspace: ui.workspace,
     assemblies: project.assemblies.map((a) => ({ id: a.id, name: a.name, parentId: a.parentId ?? null, counts: assemblyCounts(a), parts: a.boards.length })),
     parts: { counting: counting.length, all: all.length }, joints: joints.length, steps: project.assemblySteps?.length ?? 0,
     keyDimensions: keyDims.length, roomElements: project.room?.elements.length ?? null, entries, lights
@@ -362,7 +362,7 @@ export async function keyDimensions(): Promise<Reading> {
   const head = [`key dimensions: ${checks.length} · ${c.out.length} out of their limits, ${c.unknown.length} not checked, ${c.mark.length} to mark (✓ within its limits, ✗ out, ✎ to mark at the bench, "not checked" is never ok):`]
   return {
     ok: true,
-    data: checks.map((k) => ({ id: k.dim.id, n: k.n, name: k.dim.name, state: k.state, actual: k.actual, target: k.dim.target, minus: k.dim.minus ?? null, plus: k.dim.plus ?? null })),
+    data: checks.map((k) => ({ id: k.dim.id, n: k.n, name: keyDimName(k, w.lang), state: k.state, actual: k.actual, target: k.dim.target, minus: k.dim.minus ?? null, plus: k.dim.plus ?? null })),
     text: withinBudget(head, checks.map(line), { what: 'key dimensions', narrow: 'Ask part_details for the key dimensions that name a part.' }).text
   }
 }

@@ -152,7 +152,7 @@ Appliance placeholders have a row of their own, with no utilisation, place or mi
 
 ### What the AI assistant is told
 
-With every message, the assistant gets the result of the check in the project's language, computed with the legend's payload per shelf. It is told:
+With every message, the assistant gets the result of the check in the window's language ([decision 0421](../decisions-log/0421-the-windows-language-is-the-apps-switching-it-changes-no-project-and-the-assistant-answers-in-it.md)), computed with the legend's payload per shelf. It is told:
 
 - for each Warning or Critical part: the utilisation ("breaks" from 100 %), where it is on the part, the sag with the allowed value and the span, the load, and the minimum thickness;
 - for each part without adequate support: "no adequate support (falls, tips or rests on one narrow point)";

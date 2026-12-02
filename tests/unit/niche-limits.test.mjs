@@ -26,7 +26,7 @@ registerHooks({
 })
 globalThis.performance ??= { now: () => Date.now() }
 const { installationCheck, nicheAxes, nicheKeyDimensions } = await import('../../src/renderer/src/utils/installation.ts')
-const { keyDimensionChecks, keyDimensionCheck, keyDimensionLine, keyDimensionsAtStep, toleranceText } = await import('../../src/renderer/src/utils/keyDims.ts')
+const { keyDimensionChecks, keyDimensionCheck, keyDimensionLine, keyDimensionsAtStep, keyDimName, toleranceText } = await import('../../src/renderer/src/utils/keyDims.ts')
 const { limitState, limitExcess, limitsText, toleranceLimits } = await import('../../src/renderer/src/utils/limits.ts')
 const { collectFindings } = await import('../../src/renderer/src/utils/findings.ts')
 const { releaseSnapshot, releaseState } = await import('../../src/renderer/src/utils/release.ts')
@@ -105,7 +105,7 @@ const project = (front = '+z', extra = {}, others = (o) => o, oven = (b) => b) =
 test('each niche size is a key dimension after the stated ones, with the appliance\'s limits, source, faces and step', () => {
   const p = project()
   const checks = keyDimensionChecks(p)
-  assert.deepEqual(checks.map((c) => [`K${c.n}`, c.dim.name, c.state, c.actual, c.from?.dim ?? null]), [
+  assert.deepEqual(checks.map((c) => [`K${c.n}`, keyDimName(c, 'de'), c.state, c.actual, c.from?.dim ?? null]), [
     ['K1', 'Lichte Breite', 'ok', 560, null],
     ['K2', 'Nische Breite', 'ok', 560, 'width'], ['K3', 'Nische Höhe', 'ok', 600, 'height'], ['K4', 'Nische Tiefe', 'ok', 572, 'depth']
   ])
@@ -122,8 +122,10 @@ test('each niche size is a key dimension after the stated ones, with the applian
   assert.deepEqual(keyDimensionsAtStep(checks, 's1').map((c) => c.n), [])
   // nothing is stored: the project's own list is as it was
   assert.equal(p.keyDimensions.length, 1)
-  // an English project names them in English
-  assert.deepEqual(nicheKeyDimensions({ ...p, language: 'en' }).map((c) => c.dim.name), ['Niche width', 'Niche height', 'Niche depth'])
+  // named in the language asked for (the window's, a print's), never in the project's (decision 0421; before, a project
+  // whose `language` was "en" named them in English in a German window)
+  assert.deepEqual(nicheKeyDimensions({ ...p, language: 'en' }).map((c) => keyDimName(c, 'de')), ['Nische Breite', 'Nische Höhe', 'Nische Tiefe'])
+  assert.deepEqual(nicheKeyDimensions(p).map((c) => keyDimName(c, 'en')), ['Niche width', 'Niche height', 'Niche depth'])
 })
 
 test('a niche open on one side is not checked; one out of its limits is one finding, a key dimension\'s', () => {

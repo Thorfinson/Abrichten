@@ -1,6 +1,6 @@
 import { COMPENSATION_KINDS, type Board, type Compensation, type CompensationKind, type Project } from '../types/furniture'
 import { cleanName } from './validateProject'
-import { keyDimensionChecks, type KeyDimCheck } from './keyDims'
+import { keyDimensionChecks, keyDimName, type KeyDimCheck } from './keyDims'
 import { stepIndexOf } from './assemblySteps'
 import { assemblyCounts } from './activeParts'
 import type { RoomAxis } from './cutoutPlace'
@@ -116,7 +116,7 @@ export function compensationText(c: Compensation, t: T, lang: string): string {
 /** One note in words, naming the part by `label` */
 export function compensationNoteText(n: CompensationNote, t: T, lang: string, label: (id: string) => string): string {
   return t(`modelling.comp.state.${n.state}`, {
-    k: `K${n.check.n}`, name: n.check.dim.name, part: label(n.partId),
+    k: `K${n.check.n}`, name: keyDimName(n.check, lang), part: label(n.partId),
     deviation: n.check.deviation === null ? '' : `${n.check.deviation > 0 ? '+' : ''}${mm(n.check.deviation, lang)}`,
     range: n.compensation ? compensationText(n.compensation, t, lang) : ''
   })

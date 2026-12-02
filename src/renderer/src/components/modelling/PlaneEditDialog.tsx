@@ -8,6 +8,7 @@ import { useNumberField } from '../../hooks/useNumberField'
 import { Button, FIELD_CLASS, LABEL_CLASS, TD_CLASS, TH_CLASS } from '../ui/Dialog'
 import { NumField, ToolDialog, useAxisWords, usePartTitle } from './ToolDialog'
 import { planeEditPlan, planChangesNothing, type PartEdit, type PlaneEditOptions } from '../../utils/bulkEdit'
+import { keyDimName } from '../../utils/keyDims'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { formatPlain } from '../../utils/units'
 
@@ -110,7 +111,7 @@ export function PlaneEditDialog() {
           {lost.map((j) => <p key={j.jointId} className={STATE_CLASSES.warning.soft}>{t('modelling.plane.jointLost', { joint: jointName(j.jointId) })}</p>)}
           {stated.map((j) => <p key={j.jointId}>{t('modelling.plane.jointStated', { joint: jointName(j.jointId), from: j.stated!.map((f) => t(`modelling.plane.end.${f}`)).join(', ') })}</p>)}
           {plan.joints.length > 0 && <p>{t('modelling.plane.joints', { count: plan.joints.length })}</p>}
-          {plan.keyDims.map((k) => <p key={k.n}>{t('modelling.plane.keyDim', { k: `K${k.n}`, name: k.name, before: k.before === null ? '–' : mm(k.before, lang), after: k.after === null ? '–' : mm(k.after, lang) })}</p>)}
+          {plan.keyDims.map((k) => <p key={k.n}>{t('modelling.plane.keyDim', { k: `K${k.n}`, name: keyDimName({ dim: k, from: k.from }, lang), before: k.before === null ? '–' : mm(k.before, lang), after: k.after === null ? '–' : mm(k.after, lang) })}</p>)}
           {plan.leftOut > 0 && <p>{t('modelling.plane.leftOut', { count: plan.leftOut })}</p>}
         </div>
       )}

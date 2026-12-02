@@ -7,7 +7,7 @@ import { inOneUndoStep } from '../store/undoStep'
 import { scratchProjectStore, useProjectStore } from '../store/useProjectStore'
 import { assemblyCounts } from '../utils/activeParts'
 import { evaluate, withEntries, type EvaluatedFinding } from '../utils/evaluation'
-import { keyDimensionChecks, keyDimensionLine } from '../utils/keyDims'
+import { keyDimensionChecks, keyDimensionLine, keyDimName } from '../utils/keyDims'
 import { partLabels, partTitle } from '../utils/partLabel'
 import { TOOL_BUDGET, withinBudget } from './budget'
 import { withModelBoards } from './newBoards'
@@ -93,7 +93,7 @@ export async function checkEffect(before: Project, after: Project, w: Words): Pr
     const b = dimsBefore.get(id), a = dimsAfter.get(id)
     const lineBefore = b ? keyDimensionLine(b, w.t, w.lang, title(before)) : null, lineAfter = a ? keyDimensionLine(a, w.t, w.lang, title(after)) : null
     if (lineBefore === lineAfter) continue
-    keyDimensions.push({ id, name: (a ?? b)!.dim.name, before: lineBefore, after: lineAfter, stateBefore: b?.state ?? null, stateAfter: a?.state ?? null })
+    keyDimensions.push({ id, name: keyDimName((a ?? b)!, w.lang), before: lineBefore, after: lineAfter, stateBefore: b?.state ?? null, stateAfter: a?.state ?? null })
   }
   return {
     gone, come, changed, keyDimensions,
