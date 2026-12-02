@@ -1344,6 +1344,14 @@ const makeProjectStore = () => create<ProjectState>()(
 export const useProjectStore = makeProjectStore()
 
 /**
+ * The language to offer first where a person states the language of the project's texts (components/ui/TextField): the
+ * stated one, else the language the project was last saved with. Only an offer: the person chooses (decision 0421: no word
+ * of the window follows Project.language; this guess is the store's, so the guard of window-language.test.mjs holds).
+ */
+export const useOfferedTextLanguage = (): 'de' | 'en' =>
+  useProjectStore((s) => s.project.textLanguage ?? (s.project.language === 'en' ? 'en' : 'de'))
+
+/**
  * A store of its own that starts with `project`: the same actions and the same rules (the design lock, the bounds a
  * file may hold, the part numbers), for a dry run that leaves the window's model alone (store/projectActions.ts
  * runActions for a proposal). Nothing shows it, saves it or keeps it, and its history is its own.

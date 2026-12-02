@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Lang } from '../../types/furniture'
-import { useProjectStore } from '../../store/useProjectStore'
+import { useOfferedTextLanguage } from '../../store/useProjectStore'
 import { storeTextActions, targetKind, useTexts, type TextActions, type TextTarget } from '../../hooks/useTexts'
 import { otherLang, shownText, textSides, type ShownText as Shown, type TextHolder, type TextOwner } from '../../utils/texts'
 import { textMarkClass, textMarks, type TextMark } from '../../utils/textMarks'
@@ -118,7 +118,7 @@ const OTHER_CHIP = 'shrink-0 rounded border px-1 font-mono text-meta leading-4 o
 export function TextField({ target, owner, path, onPlain, actions, multiline = false, required = false, label, className = '', placeholder, disabled, title, testId = 'text-field' }: TextFieldProps) {
   const { t } = useTranslation()
   const tx = useTexts()
-  const projectLanguage = useProjectStore((s) => s.project.language)
+  const projectLanguage = useOfferedTextLanguage()
   const [open, setOpen] = useState(false)
   const otherId = useId()
   const kind = targetKind(target)
