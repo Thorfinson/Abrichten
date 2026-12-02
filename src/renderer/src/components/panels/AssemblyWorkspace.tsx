@@ -16,6 +16,7 @@ import { treeStep } from '../../utils/treeKeys'
 import { CALLOUTS_MAX } from '../../utils/stepCallouts'
 import { FASTENER_TAGS_MAX } from '../../utils/stepFasteners'
 import { Icon } from '../layout/Icon'
+import { useTexts } from '../../hooks/useTexts'
 
 /*
  * The frame of the assembly workspace around the step panel (AssemblyModePanel):
@@ -124,6 +125,8 @@ export function AssemblyBand() {
   const motion = useUIStore((s) => s.showStepMotion)
   const setMotion = useUIStore((s) => s.setShowStepMotion)
   const plan = usePlan()
+  // a step's title in the window's language, as running text says it (spec 13: its tag where it stands in the other)
+  const tx = useTexts()
   // the plan's order is a suggestion nobody has confirmed (decision 0338): said in two words after the step's title,
   // only while that is so; the whole line and the button to confirm it are in the overview
   const suggested = useProjectStore((s) => assemblyOrderStateOf(s.project) === 'suggested')
@@ -139,7 +142,7 @@ export function AssemblyBand() {
     >
       <strong className="font-semibold">{t('montage.title')}</strong>
       {total > 0
-        ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={plan.steps[index].step.title} /></span>
+        ? <span className="flex min-w-0 gap-[0.3em]"><span className="shrink-0">{t('montage.stepOf', { n: index + 1, total })} ·</span><StepName title={tx.print('step', plan.steps[index].step, 'title')} /></span>
         : <span className="truncate">{t('montage.noSteps')}</span>}
       {total > 0 && suggested && <span className="shrink-0" title={t('montage.order.suggested')} data-testid="assembly-band-order">· {t('montage.order.suggestedShort')}</span>}
       {/* what the step view draws beside the step: switches of the view, remembered, none of them changes the plan */}
@@ -265,8 +268,11 @@ export function AssemblyStepList() {
   const twoPeople = useMemo(() => (on ? plan.steps.map((s) => !!stepChecks(project, plan, s.index).twoPeople) : []), [on, plan, project])
   // what each step asks attention for, worked out in the background: support, reach, putting in
   const { marks, computing } = useStepMarksRun(on)
-  // the runs of the titles as they are now: renaming a step regroups the list
-  const runs = useMemo(() => stepRuns(plan.steps.map((s) => s.step.title)), [plan])
+  // the titles in the window's language, as running text says them (spec 13: with its tag where one stands in the other
+  // language); the runs of the titles as they are now: renaming a step regroups the list
+  const tx = useTexts()
+  const titles = useMemo(() => plan.steps.map((s) => tx.print('step', s.step, 'title')), [plan, tx])
+  const runs = useMemo(() => stepRuns(titles), [titles])
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
   // a run is known by its first step (store foldedStepRuns)
@@ -357,8 +363,8 @@ export function AssemblyStepList() {
           data-tree-key={`s:${s.step.id}`}
           onClick={(e) => { setAssemblyStep(i); afterClick(e) }}
           aria-current={current ? 'step' : undefined}
-          aria-label={rowLabel(`${t('montage.step', { n: i + 1 })}: ${s.step.title}`, t('montage.list.parts', { count: s.boards.length }), twoPeople[i] ? t('montage.twoPeopleMark') : '', attention)}
-          title={s.step.title}
+          aria-label={rowLabel(`${t('montage.step', { n: i + 1 })}: ${titles[i]}`, t('montage.list.parts', { count: s.boards.length }), twoPeople[i] ? t('montage.twoPeopleMark') : '', attention)}
+          title={titles[i]}
           data-testid="assembly-step-row"
           data-step={i + 1}
           className={`${ROW_GRID} px-2 py-1 rounded text-xs cursor-pointer ${
@@ -369,8 +375,8 @@ export function AssemblyStepList() {
             current ? 'bg-ws-assembly text-ws-assembly-text' : done ? 'bg-chrome-surface text-chrome-secondary' : 'border border-chrome-divider'
           }`}>{i + 1}</span>
           {/* what differs, whole: it wraps and is not cut; the whole title is the row's tooltip */}
-          <span className="min-w-0 py-0.5 leading-4 [overflow-wrap:anywhere]" data-step-name={s.step.title}>
-            <ListName text={rowName(s.step.title, lead)} kindClass={done ? 'text-chrome-hint' : 'text-chrome-muted'} />
+          <span className="min-w-0 py-0.5 leading-4 [overflow-wrap:anywhere]" data-step-name={titles[i]}>
+            <ListName text={rowName(titles[i], lead)} kindClass={done ? 'text-chrome-hint' : 'text-chrome-muted'} />
           </span>
           {markSlot(own, attention, 'assembly-step-mark')}
           {twoPeople[i]
@@ -475,6 +481,8 @@ export function AssemblyTimeline() {
   const setAssemblyStep = useUIStore((s) => s.setAssemblyStep)
   const replayStep = useUIStore((s) => s.replayStep)
   const plan = usePlan()
+  // a step's title in the window's language, as running text says it (spec 13)
+  const tx = useTexts()
   const { marks, computing } = useStepMarksRun(on)
   const strip = useRef<HTMLOListElement>(null)
   const total = plan.steps.length
@@ -513,7 +521,7 @@ export function AssemblyTimeline() {
           const fill = state ? `${STATE_CLASSES[state].dot} text-chrome-deep`
             : current ? 'bg-chrome-text text-chrome-deep'
               : i < index ? 'bg-chrome-hover text-chrome-text' : 'bg-chrome-surface text-chrome-secondary'
-          const label = `${t('montage.step', { n: i + 1 })}: ${s.step.title}${attention ? ` – ${attention}` : ''}`
+          const label = `${t('montage.step', { n: i + 1 })}: ${tx.print('step', s.step, 'title')}${attention ? ` – ${attention}` : ''}`
           return (
             <li key={s.step.id} className="shrink-0 flex">
               <button

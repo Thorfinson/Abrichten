@@ -10,6 +10,7 @@ import type { AABB3D } from '../../utils/collision'
 import { keepFreeBoxes, knownBox, roomValues } from '../../utils/roomModel'
 import { partsExtent, roomDrawing, seenFromBehind, type RoomDrawn, type RoomDrawnShape } from '../../utils/roomDrawing'
 import { roomFieldWord } from '../../utils/roomText'
+import { useTexts } from '../../hooks/useTexts'
 import { roomLabelOrder, roomShortName } from '../../utils/roomLabels'
 import { STATE_COLORS } from '../../utils/stateColors'
 import { clampCentre, placeLabels, type Point2D, type Size2D } from '../layout/layoutRules'
@@ -259,6 +260,8 @@ const notMeasured = (e: RoomElement): boolean => roomValues(e).some(({ value }) 
 /** `only`: draw only these elements (the assembly workspace: what the shown step needs, components/views3d/RoomLayer3D) */
 export function RoomGeometry3D({ only }: { only?: ReadonlySet<string> } = {}) {
   const { t } = useTranslation()
+  // an element's name in the window's language, with its tag where it stands in the other (spec 13)
+  const tx = useTexts()
   const room = useProjectStore((s) => s.project.room)
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const showRoom = useUIStore((s) => s.showRoom)
@@ -272,12 +275,14 @@ export function RoomGeometry3D({ only }: { only?: ReadonlySet<string> } = {}) {
     const mid = [(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2] as const
     // on the top edge of a wall, the front edge of a floor; a marker above itself
     const at: [number, number, number] = e.kind === 'floor' ? [mid[0], mid[1], b.maxZ] : [mid[0], b.maxY, mid[2]]
+    // its name in the window's language, as plain text says it (its tag where it stands in the other, spec 13)
+    const name = tx.print('roomElement', e, 'name')
     return [{
-      id: e.id, shape: d.shape, name: e.name, short: roomShortName(e.name), at,
-      full: t(d.shape === 'surface' ? 'room.view.surfaceOpen' : 'room.view.markerOpen', { name: e.name, open }),
+      id: e.id, shape: d.shape, name, short: roomShortName(name), at,
+      full: t(d.shape === 'surface' ? 'room.view.surfaceOpen' : 'room.view.markerOpen', { name, open }),
       drawn: e.kind === 'wall' || e.kind === 'floor' ? d : undefined
     }]
-  }), [room, drawing, only, t])
+  }), [room, drawing, only, t, tx])
   if (!showRoom || !room) return null
   return (
     <group name="room">

@@ -7,13 +7,14 @@ import { useStatics } from '../../store/useCheckRuns'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import { STATE_CLASSES, STATE_RANK, type UiState } from '../../utils/stateColors'
 import { usePartLabels } from '../../hooks/usePartLabels'
-import { PartName } from '../ui/PartName'
+import { useTexts } from '../../hooks/useTexts'
+import { ShownText } from '../ui/ShownText'
 import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { GRAVITY, sagDigits, shownPercent, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
 import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
-import { partTitle } from '../../utils/partLabel'
+import { partRefs } from '../../utils/partRef'
 import type { Assembly, Board } from '../../types/furniture'
 import { assemblyCounts } from '../../utils/activeParts'
 import { adviceFor, answerText, BALANCE_SLACK_N, kgText, loadChain, problemPlaces, stabilityCounts, staticAnswer, staticCounts, STATUS_RANK, type Advice, type ChainLink, type ProblemPlace, type StaticAnswer, type StaticCounts } from '../../utils/staticLevels'
@@ -160,6 +161,17 @@ function goTo(boardId: string, level: StaticLevel): void {
   ui.frameParts([boardId])
 }
 
+/** A part as the app names it — its label, then its name in the window's language with its marks (spec 13) — as
+ *  components/ui/PartName shows it */
+function PartLabelName({ label, board, labelClassName }: { label: string | undefined; board: Board; labelClassName: string }) {
+  return (
+    <>
+      {label && <span className={`font-mono ${labelClassName}`} data-testid="part-name-label">{label}</span>}
+      {label ? ' ' : ''}<ShownText kind="board" owner={board} path="name" />
+    </>
+  )
+}
+
 /** The words shared by the levels: notes under a part, in the same sentences as before (services/contactText) */
 function useStaticWords(sim: StaticSimulation) {
   const { t, i18n } = useTranslation()
@@ -169,8 +181,9 @@ function useStaticWords(sim: StaticSimulation) {
   const labels = usePartLabels()
   // a fitting named in a note, by its name in the language (data/hardware)
   const hardwareOf = (id: string): string => { const item = hardwareById(id, customHardware); return item ? hardwareName(item, lang) : id }
-  // a part named in a note, by its label as everywhere (utils/partLabel)
-  const titles = useMemo(() => new Map(assemblies.flatMap((a) => a.boards).map((b) => [b.id, partTitle(labels.get(b.id), b.name)])), [assemblies, labels])
+  // a part named in a note, by its label as everywhere, label and name in the window's language (utils/partRef)
+  const tx = useTexts()
+  const titles = useMemo(() => new Map([...partRefs(assemblies, tx).values()].map((r) => [r.id, r.title])), [assemblies, tx])
   const boards = useMemo(() => new Map(assemblies.flatMap((a) => a.boards.map((b) => [b.id, { board: b, assembly: a }] as const))), [assemblies])
   const tr: Translate = (key, params) => t(key, params ?? {})
   const title = (id: string): string => titles.get(id) ?? id
@@ -252,9 +265,10 @@ function useStaticWords(sim: StaticSimulation) {
     <span className={`inline-block max-w-full truncate px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap align-middle ${STATE_CLASSES[RATING_STATE[s]].bg} ${STATE_CLASSES[RATING_STATE[s]].soft}`}
       data-status={s} title={s === 'unsupported' ? t('sim.unsupported') : undefined}>{statusText(s)}</span>
   )
+  // a part by its label and its name in the window's language, with the name's marks (spec 13)
   const part = (id: string, className = '') => {
     const b = boards.get(id)
-    return b ? <PartName label={labels.get(id)} name={b.board.name} labelClassName={`text-chrome-muted font-normal ${className}`} /> : <span>{id}</span>
+    return b ? <PartLabelName label={labels.get(id)} board={b.board} labelClassName={`text-chrome-muted font-normal ${className}`} /> : <span>{id}</span>
   }
   /** Where a part hands its load: a part, the floor, or a wall fixing (decision 0091), pushing or pulling */
   const toText = (x: ChainLink['to'][number]): string => {
@@ -263,7 +277,7 @@ function useStaticWords(sim: StaticSimulation) {
     if (x.id === null) return t(x.kg >= 0 ? 'sim.level.path.toFloor' : 'sim.level.path.pullFloor', { kg })
     return t(x.kg >= 0 ? 'sim.level.path.toPart' : 'sim.level.path.pullPart', { kg, part: title(x.id) })
   }
-  return { t, lang, tr, title, mmText, contactsOf, noteList, notes, statusText, badge, part, boards, toText }
+  return { t, lang, tr, tx, title, mmText, contactsOf, noteList, notes, statusText, badge, part, boards, toText }
 }
 type Words = ReturnType<typeof useStaticWords>
 
@@ -299,7 +313,7 @@ function Crumbs({ level, boardId, w }: { level: StaticLevel; boardId: string | n
 /** Level 1: does the piece hold? The answer, the counters as filters, every part in a table. */
 function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: boolean }) {
   const w = useStaticWords(sim)
-  const { t, lang, tr } = w
+  const { t, lang, tr, tx } = w
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const labels = usePartLabels()
   const setShowStaticSummary = useUIStore((s) => s.setShowStaticSummary)
@@ -553,8 +567,8 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                     >
                       <td className={`${td} font-medium`}>
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="min-w-0 flex-1 truncate" title={partTitle(labels.get(id), row.board.name)}>
-                            <PartName label={labels.get(id)} name={row.board.name} labelClassName="text-chrome-muted font-normal" />
+                          <span className="min-w-0 flex-1 truncate" title={w.title(id)}>
+                            <PartLabelName label={labels.get(id)} board={row.board} labelClassName="text-chrome-muted font-normal" />
                           </span>
                           {notes.length > 0 && (
                             <button
@@ -580,7 +594,7 @@ function SummaryDialog({ sim, computing }: { sim: StaticSimulation; computing: b
                       <td className={`${td} text-right tabular-nums font-semibold ${rated(r) && r.uMax >= 1 ? STATE_CLASSES.critical.soft : ''}`}>
                         {rated(r) ? `${shownPercent(r.uMax, r.gammaM)} %` : '—'}
                       </td>
-                      <td className={`${td} text-chrome-muted`} title={row.assembly.name}>{row.assembly.name}</td>
+                      <td className={`${td} text-chrome-muted`} title={tx.print('assembly', row.assembly, 'name')}><ShownText kind="assembly" owner={row.assembly} path="name" /></td>
                       <td className={`${td} text-right tabular-nums`}>{kgOfN(r.totalLoadN)}</td>
                       <td className={`${td} text-right tabular-nums`} title={span}>{span}</td>
                       <td className={`${td} text-right tabular-nums text-chrome-secondary`}>
@@ -730,7 +744,7 @@ function WhyLevel({ sim, r, w }: { sim: StaticSimulation; r: BoardStatic; w: Wor
   const advice = adviceFor(r, contacts)
   // its wall fixings as entered, in the assembly instruction's words (utils/assemblyInstructions wallFixingLines)
   const board = w.boards.get(r.boardId)?.board
-  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), uiLang(lang)).map((l) => lineText(l, title)) : []
+  const fixings = board ? wallFixingLines([board], (k, p) => t(k, p ?? {}), uiLang(lang), w.tx).map((l) => lineText(l, title)) : []
   const adviceText = (a: Advice): string => {
     switch (a.code) {
       case 'thicker': return t('sim.level.advice.thicker', { min: a.min, now: Math.round(a.now) })
