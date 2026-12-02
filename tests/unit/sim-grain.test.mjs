@@ -46,16 +46,21 @@ test('regression: solid wood with one value gives the numbers it gave before the
   // rated by the forces in its sections, not by the stresses of its grid (before: 0.030407963320612907,
   // 0.029120376333594322 and 0.015996262431144714). The oak top on two posts was recorded again with decision 0398: it
   // bears on the middles of the posts' tops, not over them, so it spans 760 mm, not 720, and its load reaches the posts
-  // at their middles (before: the post 0.016003629192709923; the top warning, 0.9421864151954651, sag 0.5881578939115237)
+  // at their middles (before: the post 0.016003629192709923; the top warning, 0.9421864151954651, sag 0.5881578939115237).
+  // All were recorded again with decision 0399: beech and oak have the modulus of their classes D35 and D30 (12000 and 11000,
+  // were 14000 and 12000), so the beech shelf sags 17 % more (0.34788353519753085); across the grain and in shear the
+  // values of the class, shear with k_cr: the beech shelf across its grain 2.384 (2.4524269104003906), the spruce rail on
+  // edge in shear 3.5 % (0.027159685268998146), the oak top across its grain 0.910, a warning (critical, 1.0906364917755127;
+  // f_t,90,k 0.6 of D30 against 30 / 60), its sides 0.2 % (0.0017398268853012805 and 0.001994454301893711)
   const before = {
-    'shelf-width:left': { status: 'ok', uMax: 0.0017398268853012805, deflectionMm: 0, totalLoadN: 136.91510927999803 },
-    'shelf-width:shelf': { status: 'ok', uMax: 0.04922230914235115, deflectionMm: 0.34788353519753085, totalLoadN: 218.90677536 },
-    'shelf-depth:left': { status: 'ok', uMax: 0.001994454301893711, deflectionMm: 0, totalLoadN: 136.91510928429759 },
-    'shelf-depth:shelf': { status: 'critical', uMax: 2.4524269104003906, deflectionMm: 10.250343243777374, totalLoadN: 218.90677536 },
+    'shelf-width:left': { status: 'ok', uMax: 0.0020297980328528604, deflectionMm: 0, totalLoadN: 136.91510928009023 },
+    'shelf-width:shelf': { status: 'ok', uMax: 0.0487823523581028, deflectionMm: 0.4058641243978454, totalLoadN: 218.90677536 },
+    'shelf-depth:left': { status: 'ok', uMax: 0.0020366187673062086, deflectionMm: 0, totalLoadN: 136.9151092870704 },
+    'shelf-depth:shelf': { status: 'critical', uMax: 2.3843040466308594, deflectionMm: 11.958733784955589, totalLoadN: 218.90677536 },
     'rail:pL': { status: 'ok', uMax: 0.030412867665290833, deflectionMm: 0, totalLoadN: 156.8407103999936 },
-    'rail:rail': { status: 'ok', uMax: 0.027159685268998146, deflectionMm: 0.053512992759384, totalLoadN: 304.18848 },
-    'oaktop:p1': { status: 'ok', uMax: 0.010020449757575989, deflectionMm: 0, totalLoadN: 145.7609039995349 },
-    'oaktop:top': { status: 'critical', uMax: 1.0906364917755127, deflectionMm: 0.6468042933168777, totalLoadN: 276.79896 }
+    'rail:rail': { status: 'ok', uMax: 0.03546974062919617, deflectionMm: 0.053512992759384, totalLoadN: 304.18848 },
+    'oaktop:p1': { status: 'ok', uMax: 0.010020449757575989, deflectionMm: 0, totalLoadN: 145.7609040001528 },
+    'oaktop:top': { status: 'warning', uMax: 0.9095804691314697, deflectionMm: 0.7056046836212692, totalLoadN: 276.79896 }
   }
   const now = {}
   const keep = (name, sim, ids) => { for (const id of ids) now[`${name}:${id}`] = sim.results.get(id) }
@@ -79,10 +84,11 @@ test('regression: solid wood with one value gives the numbers it gave before the
     near(r.deflectionMm, b.deflectionMm, 1e-12, `${key} deflection`)
     near(r.totalLoadN, b.totalLoadN, 1e-12, `${key} load`)
   }
-  // the plate rigidity of beech under permanent load, grain along x and z, as before
+  // the plate rigidity of beech under permanent load, grain along x and z, with the modulus of D35 (decision 0399; with
+  // 14000 every term was 14 / 12 of these)
   const beech = permanentMaterial(getMaterialById('buche'))
-  assert.deepEqual(plateRigidity(beech, 'x', 19), { Da: 5028171.079088472, Db: 167605.70263628243, D1: 67042.28105451298, Dab: 312584.6354166667 })
-  assert.deepEqual(plateRigidity(beech, 'z', 19), { Da: 167605.70263628243, Db: 5028171.079088472, D1: 67042.28105451296, Dab: 312584.6354166667 })
+  assert.deepEqual(plateRigidity(beech, 'x', 19), { Da: 4309860.924932976, Db: 143662.0308310992, D1: 57464.81233243968, Dab: 267929.6875 })
+  assert.deepEqual(plateRigidity(beech, 'z', 19), { Da: 143662.0308310992, Db: 4309860.924932976, D1: 57464.81233243968, Dab: 267929.6875 })
 })
 
 test('a material with one value is the same in every direction, exactly as before; the same value across changes nothing', () => {

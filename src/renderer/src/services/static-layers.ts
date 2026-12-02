@@ -11,12 +11,12 @@
  */
 import type { EnteringLoad, Rect, StaticBox, StaticField } from './static-fe'
 import type { BoardStatic } from './static-sim'
+import type { Material } from '../types/furniture'
 import { rateMember } from './static-calc'
+import { timberValues } from '../data/materials'
 
 /** A part that lies on the parts below over this share of its face (its cutouts left out) is bedded: pressed, not bent */
 export const BEDDED_SHARE = 0.95
-/** Compression across the grain of solid wood: f_c,90,k / f_c,0,k = 2.5 / 21 (C24, EN 338), as in services/static-fe */
-const ACROSS_GRAIN_COMPRESSION = 0.12
 const TOL = 0.5
 
 const area = (r: Rect): number => Math.max(0, r.x1 - r.x0) * Math.max(0, r.z1 - r.z0)
@@ -84,11 +84,15 @@ export function beddedOn(
   return covered >= BEDDED_SHARE * whole ? [...new Set(under.map((s) => s.by))].sort((p, q) => p - q) : null
 }
 
-/** The compressive strength a part pressed on its face is held against, long-term: across the grain for solid wood */
+/**
+ * The compressive strength a part pressed on its face is held against, long-term: across the grain for solid wood, that of
+ * its class of EN 338 or the safe side of the table (data/materials timberValues, decision 0399), as in services/static-fe
+ */
 export function bearingStrength(m: { category: string; compressiveStrength?: number }): number | undefined {
   const fc = m.compressiveStrength
   if (!(typeof fc === 'number' && fc > 0)) return undefined
-  return m.category === 'solid_wood' ? fc * ACROSS_GRAIN_COMPRESSION : fc
+  const wood = m as Partial<Material> & { compressiveStrength: number }
+  return m.category === 'solid_wood' ? timberValues({ ...wood, bendingStrength: wood.bendingStrength ?? fc } as Material).compressionAcross : fc
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { Material, MaterialCategory, StockForm } from '../types/furniture'
 
-// eModul = mean bending modulus in N/mm². Solid wood: along the grain, clear wood
-// (DIN 68364); panels: the EN minimum for the usual 13–20 mm board.
+// eModul = mean bending modulus in N/mm². Solid wood: along the grain, E0,mean of the EN 338 class its strength is taken
+// from, so that stiffness and strength are of one source (decision 0399); panels: the EN minimum for the usual 13–20 mm board.
 // bendingStrength = characteristic bending strength f_m,k in N/mm² (5 % fractile, what a
 // real board with knots and scatter reaches), not the clear-wood laboratory mean.
 // compressiveStrength = f_c,0,k along the grain / the material's compressive strength.
@@ -16,7 +16,7 @@ export const materials: Material[] = [
     nameEn: 'Beech',
     category: 'solid_wood',
     density: 720,
-    eModul: 14000,
+    eModul: 12000,     // EN 338 D35 E0,mean, the class the strength is taken from (clear beech is stiffer: 14000, DIN 68364)
     bendingStrength: 35,     // EN 338 D35 (graded beech: D30–D40 by grade, EN 1912)
     compressiveStrength: 25, // EN 338:2009 D35
     defaultThickness: [18, 20, 25, 30, 40, 50],
@@ -29,7 +29,7 @@ export const materials: Material[] = [
     nameEn: 'Oak',
     category: 'solid_wood',
     density: 670,
-    eModul: 12000,
+    eModul: 11000,     // EN 338 D30 E0,mean, the class the strength is taken from (clear oak: 12000, DIN 68364)
     bendingStrength: 30,     // EN 338 D30 (oak, EN 1912)
     compressiveStrength: 23, // EN 338:2009 D30
     defaultThickness: [18, 20, 25, 30, 40, 50],
@@ -55,7 +55,7 @@ export const materials: Material[] = [
     nameEn: 'Birch',
     category: 'solid_wood',
     density: 650,
-    eModul: 15000,
+    eModul: 12000,     // EN 338 D35 E0,mean, the class the strength is taken from (clear birch: 15000)
     bendingStrength: 35,     // not graded in EN 1912; EN 338 D35 assumed
     compressiveStrength: 25, // EN 338:2009 D35
     defaultThickness: [18, 20, 25, 30, 40],
@@ -68,7 +68,7 @@ export const materials: Material[] = [
     nameEn: 'Pine',
     category: 'solid_wood',
     density: 520,
-    eModul: 12000,
+    eModul: 11000,     // EN 338 C24 E0,mean, the class the strength is taken from (clear pine: 12000, DIN 68364)
     bendingStrength: 24,     // EN 338 C24
     compressiveStrength: 21, // EN 338 C24
     defaultThickness: [18, 20, 24, 30, 40],
@@ -110,7 +110,7 @@ export const materials: Material[] = [
     density: 850,
     eModul: 2700,      // EN 622-5, >4–6 mm
     bendingStrength: 23, // EN 622-5, >4–6 mm
-    kmod: 0.3, kdef: 2.25, // EN 1995-1-1 hardboard HB.LA
+    kmod: 0.2, kdef: 2.25, // EN 1995-1-1 MDF.LA: the strength is that of a dry-process board of EN 622-5, not of hardboard (HB.LA 0.3)
     defaultThickness: [3, 4, 5, 6, 8],
     color: '#B89F7A',
     grain: false
@@ -331,11 +331,20 @@ const PERMANENT: Record<MaterialCategory, { kmod: number; kdef: number }> = {
   metal: { kmod: 1, kdef: 0 }
 }
 
+/**
+ * What permanentMaterial applied to a material, kept on the material it returns (LongTermMaterial.longTerm), so that the
+ * check can derive what the material does not state: k_mod and k_def, and the class of EN 338 it is (strengthClassOf).
+ * It is made each time from the material and never read from a file.
+ */
+export interface LongTermFactors { kmod: number; kdef: number; strengthClass?: string }
+export type LongTermMaterial = Material & { longTerm?: LongTermFactors }
+
 /** The material under permanent load: strengths × k_mod, stiffness ÷ (1 + k_def) (the final deflection), across the grain too. */
-export function permanentMaterial(m: Material): Material {
+export function permanentMaterial(m: Material): LongTermMaterial {
   // the same bounds as on loading (cleanMaterialValues), for materials handed in by a script: no NaN, no infinite stiffness
   const own = cleanMaterialValues(m as unknown as Record<string, unknown>)
   const kmod = own.kmod ?? PERMANENT[m.category].kmod, kdef = own.kdef ?? PERMANENT[m.category].kdef
+  const cls = strengthClassOf(m)
   return {
     ...m,
     eModul: m.eModul / (1 + kdef),
@@ -343,7 +352,52 @@ export function permanentMaterial(m: Material): Material {
     compressiveStrength: m.compressiveStrength === undefined ? undefined : m.compressiveStrength * kmod,
     // a value across that is no positive number is not given (as on loading): the material is then the same both ways
     eModulAcross: own.eModulAcross === undefined ? undefined : own.eModulAcross / (1 + kdef),
-    bendingStrengthAcross: own.bendingStrengthAcross === undefined ? undefined : own.bendingStrengthAcross * kmod
+    bendingStrengthAcross: own.bendingStrengthAcross === undefined ? undefined : own.bendingStrengthAcross * kmod,
+    longTerm: { kmod, kdef, ...(cls ? { strengthClass: cls.id } : {}) }
+  }
+}
+
+/** The factors a long-term material was made with; a material handed in as it is (a test, a script): 1 and 0 */
+export const longTermFactors = (m: Material): LongTermFactors => (m as LongTermMaterial).longTerm ?? { kmod: 1, kdef: 0 }
+
+/**
+ * The crack factor of EN 1995-1-1 6.1.7(2) (as amended by A1:2008) for solid timber: shear is held against k_cr · f_v,k,
+ * the cracks a timber has in service taking part of its width (decision 0399). Glued laminated timber has the same; the app
+ * has none in its catalogue, and other wood-based products have 1.
+ */
+export const CRACK_FACTOR = 0.67
+
+/**
+ * Where the class of a solid wood is not known (a project's own values, decision 0399): the safe side of EN 338:2009 for
+ * every class with that bending strength. f_v,k at most the 4.0 of every class from C24 and D24 up, and f_m,k / 6 below;
+ * f_t,90,k at most the 0.4 of every softwood class, f_m,k / 60 below; f_c,90,k 0.11 of f_c,0,k, the lowest share of any
+ * class (C40: 2.9 / 26); E_0,05 0.67 of E_0,mean, the lowest share (softwood; hardwood 0.84).
+ */
+const UNGRADED = { shearOfBending: 1 / 6, shearAtMost: 4.0, tensionOfBending: 1 / 60, tensionAtMost: 0.4, compressionOfCompression: 0.11, e05OfMean: 0.67 }
+
+/** What the check needs of a solid wood beyond its stated values, under permanent load (× k_mod), N/mm² */
+export interface TimberValues {
+  /** Shear along the grain, with the crack factor: k_cr · k_mod · f_v,k */
+  shear: number
+  /** Tension and compression across the grain: k_mod · f_t,90,k, k_mod · f_c,90,k */
+  tensionAcross: number
+  compressionAcross: number
+}
+
+/**
+ * A solid wood's shear and cross-grain strengths under permanent load (decision 0399): those of its class of EN 338 where
+ * it is one (strengthClassOf, kept on the long-term material), the safe side of the table where its class is not known
+ * (UNGRADED). The material handed in is the long-term one (permanentMaterial): its strengths are × k_mod already.
+ */
+export function timberValues(m: Material): TimberValues {
+  const { kmod, strengthClass } = longTermFactors(m)
+  const cls = strengthClass ? strengthClassById(strengthClass) : undefined
+  if (cls) return { shear: CRACK_FACTOR * kmod * cls.shearStrength, tensionAcross: kmod * cls.tensionAcross, compressionAcross: kmod * cls.compressionAcross }
+  const fm = m.bendingStrength / kmod, fc = (m.compressiveStrength ?? m.bendingStrength) / kmod
+  return {
+    shear: CRACK_FACTOR * kmod * Math.min(fm * UNGRADED.shearOfBending, UNGRADED.shearAtMost),
+    tensionAcross: kmod * Math.min(fm * UNGRADED.tensionOfBending, UNGRADED.tensionAtMost),
+    compressionAcross: kmod * fc * UNGRADED.compressionOfCompression
   }
 }
 
@@ -442,27 +496,47 @@ export interface StrengthClass {
   compressiveStrength: number
   eModul: number
   density: number
+  /**
+   * The values of the same table the check needs beyond those four (decision 0399): tension and compression across the
+   * grain f_t,90,k and f_c,90,k, shear f_v,k, and the 5 % modulus E_0,05 (N/mm²). A material of the class is computed with
+   * them (timberValues), not with fixed ratios to its bending strength, which were too generous above C24 and for hardwood.
+   */
+  tensionAcross: number
+  compressionAcross: number
+  shearStrength: number
+  eModul05: number
 }
 export const STRENGTH_CLASSES: readonly StrengthClass[] = Object.freeze([
-  { id: 'C14', bendingStrength: 14, compressiveStrength: 16, eModul: 7000, density: 350 },
-  { id: 'C16', bendingStrength: 16, compressiveStrength: 17, eModul: 8000, density: 370 },
-  { id: 'C18', bendingStrength: 18, compressiveStrength: 18, eModul: 9000, density: 380 },
-  { id: 'C20', bendingStrength: 20, compressiveStrength: 19, eModul: 9500, density: 390 },
-  { id: 'C22', bendingStrength: 22, compressiveStrength: 20, eModul: 10000, density: 410 },
-  { id: 'C24', bendingStrength: 24, compressiveStrength: 21, eModul: 11000, density: 420 },
-  { id: 'C27', bendingStrength: 27, compressiveStrength: 22, eModul: 11500, density: 450 },
-  { id: 'C30', bendingStrength: 30, compressiveStrength: 23, eModul: 12000, density: 460 },
-  { id: 'C35', bendingStrength: 35, compressiveStrength: 25, eModul: 13000, density: 480 },
-  { id: 'C40', bendingStrength: 40, compressiveStrength: 26, eModul: 14000, density: 500 },
-  { id: 'D18', bendingStrength: 18, compressiveStrength: 18, eModul: 9500, density: 570 },
-  { id: 'D24', bendingStrength: 24, compressiveStrength: 21, eModul: 10000, density: 580 },
-  { id: 'D30', bendingStrength: 30, compressiveStrength: 23, eModul: 11000, density: 640 },
-  { id: 'D35', bendingStrength: 35, compressiveStrength: 25, eModul: 12000, density: 650 },
-  { id: 'D40', bendingStrength: 40, compressiveStrength: 26, eModul: 13000, density: 660 },
-  { id: 'D50', bendingStrength: 50, compressiveStrength: 29, eModul: 14000, density: 750 },
-  { id: 'D60', bendingStrength: 60, compressiveStrength: 32, eModul: 17000, density: 840 },
-  { id: 'D70', bendingStrength: 70, compressiveStrength: 34, eModul: 20000, density: 1080 }
+  { id: 'C14', bendingStrength: 14, compressiveStrength: 16, eModul: 7000, density: 350, tensionAcross: 0.4, compressionAcross: 2.0, shearStrength: 3.0, eModul05: 4700 },
+  { id: 'C16', bendingStrength: 16, compressiveStrength: 17, eModul: 8000, density: 370, tensionAcross: 0.4, compressionAcross: 2.2, shearStrength: 3.2, eModul05: 5400 },
+  { id: 'C18', bendingStrength: 18, compressiveStrength: 18, eModul: 9000, density: 380, tensionAcross: 0.4, compressionAcross: 2.2, shearStrength: 3.4, eModul05: 6000 },
+  { id: 'C20', bendingStrength: 20, compressiveStrength: 19, eModul: 9500, density: 390, tensionAcross: 0.4, compressionAcross: 2.3, shearStrength: 3.6, eModul05: 6400 },
+  { id: 'C22', bendingStrength: 22, compressiveStrength: 20, eModul: 10000, density: 410, tensionAcross: 0.4, compressionAcross: 2.4, shearStrength: 3.8, eModul05: 6700 },
+  { id: 'C24', bendingStrength: 24, compressiveStrength: 21, eModul: 11000, density: 420, tensionAcross: 0.4, compressionAcross: 2.5, shearStrength: 4.0, eModul05: 7400 },
+  { id: 'C27', bendingStrength: 27, compressiveStrength: 22, eModul: 11500, density: 450, tensionAcross: 0.4, compressionAcross: 2.6, shearStrength: 4.0, eModul05: 7700 },
+  { id: 'C30', bendingStrength: 30, compressiveStrength: 23, eModul: 12000, density: 460, tensionAcross: 0.4, compressionAcross: 2.7, shearStrength: 4.0, eModul05: 8000 },
+  { id: 'C35', bendingStrength: 35, compressiveStrength: 25, eModul: 13000, density: 480, tensionAcross: 0.4, compressionAcross: 2.8, shearStrength: 4.0, eModul05: 8700 },
+  { id: 'C40', bendingStrength: 40, compressiveStrength: 26, eModul: 14000, density: 500, tensionAcross: 0.4, compressionAcross: 2.9, shearStrength: 4.0, eModul05: 9400 },
+  { id: 'D18', bendingStrength: 18, compressiveStrength: 18, eModul: 9500, density: 570, tensionAcross: 0.6, compressionAcross: 7.5, shearStrength: 3.4, eModul05: 8000 },
+  { id: 'D24', bendingStrength: 24, compressiveStrength: 21, eModul: 10000, density: 580, tensionAcross: 0.6, compressionAcross: 7.8, shearStrength: 4.0, eModul05: 8500 },
+  { id: 'D30', bendingStrength: 30, compressiveStrength: 23, eModul: 11000, density: 640, tensionAcross: 0.6, compressionAcross: 8.0, shearStrength: 4.0, eModul05: 9200 },
+  { id: 'D35', bendingStrength: 35, compressiveStrength: 25, eModul: 12000, density: 650, tensionAcross: 0.6, compressionAcross: 8.1, shearStrength: 4.0, eModul05: 10100 },
+  { id: 'D40', bendingStrength: 40, compressiveStrength: 26, eModul: 13000, density: 660, tensionAcross: 0.6, compressionAcross: 8.3, shearStrength: 4.0, eModul05: 10900 },
+  { id: 'D50', bendingStrength: 50, compressiveStrength: 29, eModul: 14000, density: 750, tensionAcross: 0.6, compressionAcross: 9.3, shearStrength: 4.0, eModul05: 11800 },
+  { id: 'D60', bendingStrength: 60, compressiveStrength: 32, eModul: 17000, density: 840, tensionAcross: 0.6, compressionAcross: 10.5, shearStrength: 4.5, eModul05: 14300 },
+  { id: 'D70', bendingStrength: 70, compressiveStrength: 34, eModul: 20000, density: 1080, tensionAcross: 0.6, compressionAcross: 13.5, shearStrength: 5.0, eModul05: 16800 }
 ])
+
+/**
+ * The class of EN 338 a solid wood is, by its values (decision 0399): the class whose bending strength, compressive
+ * strength along the grain and mean modulus are the material's. A grade gives a material exactly these
+ * (utils/materialGrades), and the catalogue's solid woods are taken from a class with them; a project's own solid wood
+ * with other values is of no known class. No other category has one.
+ */
+export function strengthClassOf(m: Pick<Material, 'category' | 'bendingStrength' | 'compressiveStrength' | 'eModul'>): StrengthClass | undefined {
+  if (m.category !== 'solid_wood') return undefined
+  return STRENGTH_CLASSES.find((c) => c.bendingStrength === m.bendingStrength && c.compressiveStrength === m.compressiveStrength && c.eModul === m.eModul)
+}
 /** The grade of old or ungraded stock: no class, no strength (its parts are not checked) */
 export const UNKNOWN_GRADE = 'unknown'
 export const strengthClassById = (id: string): StrengthClass | undefined => STRENGTH_CLASSES.find((c) => c.id === id)
