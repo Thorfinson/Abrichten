@@ -3,12 +3,15 @@ import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, mergeWithNext, carryStepIds, type Joining, type StepTitle } from '../../utils/assemblySteps'
+import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, splitTitle, mergeWithNext, carryStepIds, type Joining, type StepTitle } from '../../utils/assemblySteps'
 import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, reachLines, stepLine, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { insertionPaths, wayIn } from '../../utils/insertionPaths'
-import { DesignStepSection, useDesignStepLines } from '../../design/DesignMarks'
+import { DesignStepSection } from '../../design/DesignMarks'
+import { designStepLines } from '../../design/designOutputs'
+import { useDesignReport, useDesignWords } from '../../design/designUi'
+import { useDesignStore } from '../../design/useDesignStore'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
 import { stepTitleWith } from '../../utils/assemblySteps'
@@ -18,8 +21,13 @@ import { keyDimensionChecks } from '../../utils/keyDims'
 import { renderAssemblySnapshots } from '../../utils/assemblySnapshots'
 import { stepMapSvg } from '../../utils/assemblyLinePictures'
 import { assemblyPath } from '../../utils/assemblyTree'
-import { partRefs, shortPartName } from '../../utils/partRef'
+import { partRefs } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
+import { isTextLocked } from '../../store/designLock'
+import { ShownText } from '../ui/ShownText'
+import { TextField } from '../ui/TextField'
+import { OutputLanguageSwitch } from '../manufacturing/OutputLanguageSwitch'
+import { outputT, useOutputLang } from '../manufacturing/outputWords'
 import { formatPlain } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
@@ -41,31 +49,6 @@ import { WorkshopTips } from './WorkshopTips'
 
 /** The heading of a phase of the step's fixed form (before, do, check, after): above the labels of its blocks */
 const PHASE = 'text-[11px] font-bold text-white/85 uppercase tracking-widest border-t border-white/10 pt-2'
-
-/** Text field that commits once, on blur or Enter (Esc puts the stored value back): one undo step per edit. */
-function CommitField({ value, onCommit, multiline = false, ...rest }: {
-  value: string
-  onCommit: (v: string) => void
-  multiline?: boolean
-  placeholder?: string
-  className?: string
-  'aria-label': string
-}) {
-  const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
-  const commit = (): void => { if (draft !== value) onCommit(draft) }
-  const props = {
-    ...rest,
-    value: draft,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
-    onBlur: commit,
-    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (e.key === 'Escape') { e.preventDefault(); setDraft(value); (e.target as HTMLElement).blur() }
-      if (e.key === 'Enter' && !multiline) (e.target as HTMLElement).blur()
-    }
-  }
-  return multiline ? <textarea rows={2} {...props} /> : <input type="text" {...props} />
-}
 
 /**
  * Assembly mode (Montage): the 3D view shows one step at a time — earlier steps
@@ -89,7 +72,9 @@ export function AssemblyModePanel() {
   const focus = useUIStore((s) => s.assemblyFocus)
   const setLevel = useUIStore((s) => s.setAssemblyLevel)
   const project = useProjectStore((s) => s.project)
+  // the project's texts in the window's language (spec 13); the print is in the outputs' language (outputWords)
   const tx = useTexts()
+  const printLang = useOutputLang()
   const store = useProjectStore.getState
 
   const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps])
@@ -98,10 +83,13 @@ export function AssemblyModePanel() {
   // how each part of each step can be put in, past what is installed before (utils/insertionPaths)
   const insertion = useMemo(() => (on ? insertionPaths(project) : []), [on, project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
   // the steps a key dimension is checked at (utils/keyDims): splitting, merging and suggesting keep those ids where they can
-  const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps, project.textLanguage]) // eslint-disable-line react-hooks/exhaustive-deps
   const named = useMemo(() => new Set(keyChecks.flatMap((c) => (c.dim.checkStepId ? [c.dim.checkStepId] : []))), [keyChecks])
-  // what the optional design module says at each step (design/DesignMarks): null without an entries file
-  const designLines = useDesignStepLines()
+  // what the optional design module says at each step (design/designOutputs), for the print in its language: null
+  // without an entries file
+  const designStatus = useDesignStore((s) => s.status)
+  const designReport = useDesignReport()
+  const designWords = useDesignWords()
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
   // the build state of every step against the finished piece (utils/buildStates, decision 0093): the statics of the
@@ -215,13 +203,16 @@ export function AssemblyModePanel() {
   // this step and the next as one
   const inStep = checked.length ? checked : current ? selectedBoardIds.filter((id) => current.step.boardIds.includes(id)) : []
   const canSplit = !!current && inStep.length > 0 && inStep.length < current.step.boardIds.length
+  // the new step's title in both languages where the step's is (utils/assemblySteps splitTitle); merged notes in both
+  // (mergeWithNext): what was translated stays translated
   const split = (): void => {
     if (!current || !canSplit) return
-    store().setAssemblySteps(splitStep(project.assemblySteps ?? [], current.step.id, inStep, { id: crypto.randomUUID(), title: t('montage.splitStepTitle', { title: current.step.title }) }))
+    const title = splitTitle(current.step, (l, words) => outputT(l)('montage.splitStepTitle', { title: words }), project.textLanguage, tx.lang)
+    store().setAssemblySteps(splitStep(project.assemblySteps ?? [], current.step.id, inStep, { id: crypto.randomUUID(), ...title }))
   }
   const merge = (): void => {
     if (!current || index >= total - 1) return
-    store().setAssemblySteps(mergeWithNext(project.assemblySteps ?? [], current.step.id, named))
+    store().setAssemblySteps(mergeWithNext(project.assemblySteps ?? [], current.step.id, named, project.textLanguage))
   }
   const addStep = (): void => {
     store().addAssemblyStep(t('montage.newStep'), total ? index + 1 : 0)
@@ -238,7 +229,10 @@ export function AssemblyModePanel() {
     // release mark of the project, as on every workshop document: the document a script writes too (utils/instructionDocument);
     // with an entries file beside the project, what the design module says at each step
     // the build states of the background run where they are of the model now (else the document works them out)
-    printHtml(assemblyInstructionDocument(project, { t: tr, lang, release: releaseMarkOf(project, tr, lang), images, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
+    // in the outputs' language (spec 13, decision 0431): its words, the project's texts with their tags (the document)
+    const pt = outputT(printLang) as unknown as Translate
+    const designLines = designStepLines({ status: designStatus }, designReport, { ...designWords, t: pt, lang: printLang })
+    printHtml(assemblyInstructionDocument(project, { t: pt, lang: printLang, release: releaseMarkOf(project, pt, printLang), images, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
   }
 
   const toAdd = current ? selectedBoardIds.filter((id) => !current.step.boardIds.includes(id)) : []
@@ -251,9 +245,9 @@ export function AssemblyModePanel() {
   const list = current ? stepChecks(project, plan, current.index, state ?? undefined, stateBefore ?? undefined) : null
   const stateLines: StepLine[] = state ? buildStateLines(state, tr) : []
   const checks: StepLine[] = list ? checkLines(list, tr, lang) : []
-  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, lang) : []
+  const fixings = current ? wallFixingLines(current.boards.map((p) => p.board), tr, lang, tx) : []
   // the key dimensions checked at this step (utils/keyDims, decision 0102), the lines the print and the binder have
-  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, lang) : []
+  const keyDims = current ? keyDimensionStepLines(keyChecks, current.step.id, tr, tx) : []
   // key dimensions whose check step is gone (a step deleted, merged away, or a suggestion that could not keep it)
   const stepIds = new Set(plan.steps.map((s) => s.step.id))
   const keysGone = keyChecks.filter((c) => c.dim.checkStepId && !stepIds.has(c.dim.checkStepId)).map((c) => `K${c.n}`)
@@ -346,29 +340,30 @@ export function AssemblyModePanel() {
                 <h2 className="text-title font-semibold leading-snug break-words" data-testid="assembly-step-title">
                   <span className="mr-1.5 inline-block align-middle font-mono text-meta font-normal leading-4 px-1.5 rounded bg-white/10 text-chrome-text tabular-nums whitespace-nowrap"
                     title={t('montage.stepOf', { n: index + 1, total })} data-testid="assembly-step-label">{index + 1} / {total}</span>
-                  {' '}{!editing && current.step.title}
+                  {' '}{!editing && <ShownText kind="step" owner={current.step} path="title" testId="assembly-step-title-text" />}
                 </h2>
               </div>
-              {!editing && current.step.note && (
-                <p className="text-meta text-chrome-secondary whitespace-pre-line break-words" data-testid="assembly-step-note">{current.step.note}</p>
+              {/* the step's title and note in the window's language, with their marks (spec 13) */}
+              {!editing && tx('step', current.step, 'note').trim() && (
+                <p className="text-meta text-chrome-secondary whitespace-pre-line break-words" data-testid="assembly-step-note"><ShownText kind="step" owner={current.step} path="note" /></p>
               )}
               {editing && (
                 <div className="space-y-1.5" id="assembly-edit-row" data-testid="assembly-edit-row">
-                  <CommitField
+                  {/* edited in the window's language, the other's a click away (components/ui/TextField); one undo step per edit */}
+                  <TextField
                     key={`t-${current.step.id}`}
-                    value={current.step.title}
-                    onCommit={(title) => store().updateAssemblyStep(current.step.id, { title })}
-                    aria-label={t('montage.stepTitle')}
-                    className={`${FIELD_SM_CLASS} w-full font-medium`}
+                    target={{ step: current.step.id }} owner={current.step} path="title" required
+                    onPlain={(title) => store().updateAssemblyStep(current.step.id, { title })}
+                    label={t('montage.stepTitle')} disabled={isTextLocked('step', 'title')}
+                    className={`${FIELD_SM_CLASS} w-full font-medium`} testId="assembly-step-title-field"
                   />
-                  <CommitField
+                  <TextField
                     key={`n-${current.step.id}`}
-                    multiline
-                    value={current.step.note ?? ''}
-                    onCommit={(note) => store().updateAssemblyStep(current.step.id, { note })}
+                    target={{ step: current.step.id }} owner={current.step} path="note" multiline
+                    onPlain={(note) => store().updateAssemblyStep(current.step.id, { note })}
                     placeholder={t('montage.notePlaceholder')}
-                    aria-label={t('montage.stepNote')}
-                    className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`}
+                    label={t('montage.stepNote')} disabled={isTextLocked('step', 'note')}
+                    className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`} testId="assembly-step-note-field"
                   />
                   {/* two rows that never wrap, also in German at 1280 × 720: the step's place and shape, then what
                       reaches further */}
@@ -469,7 +464,10 @@ export function AssemblyModePanel() {
                     <li key={l.hardwareId}>
                       <span className="font-mono font-bold tabular-nums text-chrome-text">{l.qty} ×</span> {hardwareLabel(l, tr, lang)}
                       {l.accessories.map((a, i) => (
-                        <div key={i} className="pl-4 text-chrome-muted">+ <span className="font-mono tabular-nums">{formatPlain(a.qty, lang, { digits: 3 })} ×</span> {a.name}{a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
+                        <div key={i} className="pl-4 text-chrome-muted">+ <span className="font-mono tabular-nums">{formatPlain(a.qty, lang, { digits: 3 })} ×</span>{' '}
+                          {/* an item of the project's own names its accessories in the window's language, with their marks */}
+                          {l.own ? <ShownText kind="hardware" owner={l.own} path={`accessories[${i}].name`} /> : a.name}
+                          {a.articleNo ? ` (${tr('montage.articleNo', { no: a.articleNo })})` : ''}</div>
                       ))}
                     </li>
                   ))}
@@ -545,8 +543,8 @@ export function AssemblyModePanel() {
               {plan.unplanned.map((p) => (
                 <li key={p.board.id} className="flex items-center gap-1.5">
                   <PartRef id={p.board.id} className="shrink-0" />
-                  {/* part-name-ok: the chip with the part's label stands right before the name */}
-                  <span className="flex-1 min-w-0 truncate text-chrome-secondary" title={`${partName(p.board.id)} · ${assemblyPath(project.assemblies, p.assemblyId)}`}>{shortPartName(p.board.name)}</span>
+                  {/* the chip with the part's label stands right before the name, in the window's language with its marks */}
+                  <span className="flex-1 min-w-0 truncate text-chrome-secondary" title={`${partName(p.board.id)} · ${assemblyPath(project.assemblies, p.assemblyId)}`}><ShownText kind="board" owner={p.board} path="name" /></span>
                   {current && (
                     <button type="button" className={BTN} onClick={() => store().assignBoardsToStep([p.board.id], current.step.id)}>
                       {t('montage.addHere')}
@@ -560,12 +558,14 @@ export function AssemblyModePanel() {
       </div>
 
       {/* Footer: the instruction. "Suggest an order" replaces the whole plan, so it stands with the overview (level 1);
-          "suggest from here" is in the step's edit row (decision 0324) */}
-      <div className="flex items-center gap-1.5 px-3 py-2 border-t border-white/8 shrink-0">
+          "suggest from here" is in the step's edit row (decision 0324). The instruction prints in the outputs' language,
+          chosen here as in every output's frame (spec 13, decision 0431) */}
+      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-t border-white/8 shrink-0">
         {total > 0 && level === 1 && (
           <button type="button" className={BTN} onClick={() => suggest()} disabled={suggesting} data-computing={suggesting || undefined} title={t('montage.suggestTitle', { shortcut: keyCombo('Z', ['cmd']) })} data-testid="assembly-suggest">{suggesting ? t('montage.suggesting') : t('montage.suggest')}</button>
         )}
         <span className="flex-1" />
+        {total > 0 && <OutputLanguageSwitch />}
         <button
           type="button"
           className={`${BTN} bg-action! text-action-text! hover:brightness-110`}
