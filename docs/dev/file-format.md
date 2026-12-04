@@ -702,8 +702,11 @@ Every text a person reads stands in German and in English ([spec 13](../specs/13
 | `ahead` | `true` | A person changed it after both languages were in step: the field's text is the older one | no |
 | `same` | `true` | It reads the same in both languages (a name, a size): no `text` | no |
 | `unread` | `"script"`, `"assistant"` | Written by a script or the assistant; no person has read it in the window since | no |
+| `app` | `true` | Written by the app in its own words, in both languages at once ([decision 0427](../decisions-log/0427-the-apps-own-words-in-a-stored-text-are-written-in-both-languages.md)): a word loading fills in for a missing name, a suggested step's title, a new step's, a preset's or the carcass tool's name, the room's corner. A door's run never marks it `unread`; where the app's words hold a text a door wrote and no person read, it carries that `unread` too. A person who writes either side makes a record without it. An older build keeps it with the record | no |
 
-A record that does not read (no `of`, a `text` that is no text, `ahead` or `same` other than `true`, both `same` and `text`, another `unread`) is dropped and reported. Fields it does not know are kept and named.
+A record that does not read (no `of`, a `text` that is no text, `ahead` or `same` other than `true`, both `same` and `text`, another `unread`, `app` other than `true`) is dropped and reported. Fields it does not know are kept and named.
+
+**A material's and a hardware item's two names** (`name`, `nameEn`) are both filled wherever the app writes one — loading, the store adding or changing an item, the window's forms: the English name, where none is given, the German one (`utils/texts.ts` `pairNames`, decision 0427).
 
 **How the two stand** is computed from `of` and `ahead`, never stored (`utils/texts.ts` `textState`): in step (`of` is the hash of the field's text); the translation older (another hash); the field older (`ahead`); both changed (another hash and `ahead`); only in the other language (the field empty); the same in both (`same`); not translated (no record). Without a stated language — no `textLanguage`, no `base` — every text reads as written and no translation is read.
 
@@ -711,7 +714,7 @@ A record that does not read (no `of`, a `text` that is no text, `ahead` or `same
 
 **Kept as they are, named once on loading, never read** (an unknown field's line, [decision 0017](../decisions-log/0017-unknown-fields-are-kept-and-named.md)): a language this build does not know; a path that is no text of the object, whatever it holds; a path whose text is gone (a cut-out no longer on the part: "the text this translation belongs to is gone"); translations in a project without `textLanguage`, in one line with their number. None makes the project unsaved.
 
-**What loading fills in** stands in both languages where `textLanguage` is stated: a part without a name is `Board` in an English project with `Brett` beside it in German, `Brett` in a German one with `Board` beside it; the same for the project, an assembly, a step, a room element and a key dimension (`utils/texts.ts` `LOADER_DEFAULTS`). Without it the German word, as before.
+**What loading fills in** stands in both languages where `textLanguage` is stated: a part without a name is `Board` in an English project with `Brett` beside it in German, `Brett` in a German one with `Board` beside it; the same for the project, an assembly, a step, a room element and a key dimension (`utils/texts.ts` `LOADER_DEFAULTS`); the other language's record is marked as the app's (`app`), and the store fills in the same words where a room element or a key dimension is written without a name. Without it the German word, as before. Every other text the app writes in its own words is written so too ([decision 0427](../decisions-log/0427-the-apps-own-words-in-a-stored-text-are-written-in-both-languages.md), `withAppText`).
 
 `translations` is written last in its object. An older build keeps `textLanguage` and every `translations` as unknown fields, writes them back and names them; a copy for format 1 leaves them out and names them. The entries file has the same field on an entry and a bundle ([design-module-format.md](design-module-format.md)).
 

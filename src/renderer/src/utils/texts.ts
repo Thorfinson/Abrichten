@@ -115,6 +115,16 @@ export const TEXT_PAIRS: Readonly<Record<'material' | 'hardware', readonly { de:
   hardware: [{ de: 'name', en: 'nameEn' }]
 })
 
+/**
+ * A pair's two names as the app keeps them: both filled (decision 0427) — the German name cleaned as a name (`fallback`
+ * where it has none, an id), the English name where it has none the German one. Loading reads a file's so
+ * (utils/validateProject), and the store keeps every material and hardware item it adds so.
+ */
+export function pairNames(name: unknown, nameEn: unknown, fallback: string): { name: string; nameEn: string } {
+  const de = cleanName(name, fallback)
+  return { name: de, nameEn: cleanName(nameEn, de) }
+}
+
 /** Why a string of a file is not a text in two languages */
 export const NOT_TRANSLATED_REASONS = {
   id: 'an id, or a key that names something by its id: never shown as words',
@@ -559,7 +569,7 @@ function withRecord<T extends TextHolder>(owner: T, lang: Lang, path: string, r:
 
 /** Two records that say the same: text, hash, the marks `ahead` and `same`; with `unread` too unless `door` is false */
 const sameRecord = (a: TranslatedText | undefined, b: TranslatedText | undefined, door = true): boolean =>
-  a === b || (!!a && !!b && a.text === b.text && a.of === b.of && !!a.ahead === !!b.ahead && !!a.same === !!b.same && (!door || a.unread === b.unread))
+  a === b || (!!a && !!b && a.text === b.text && a.of === b.of && !!a.ahead === !!b.ahead && !!a.same === !!b.same && !!a.app === !!b.app && (!door || a.unread === b.unread))
 
 /**
  * A text written in a language: in the owner's own language the field, in the other its translation. `text` null or
@@ -706,7 +716,9 @@ export function setTextBase<T extends TextHolder>(owner: T, lang: Lang): T {
 /**
  * After a run of a script or the assistant: every translation it made or changed reads "not read by a person" (the
  * door's mark, decision 0422 of the store's part); what it did not touch keeps its mark — also where the run wrote it
- * back without the mark (only a person in the window takes a mark off).
+ * back without the mark (only a person in the window takes a mark off). What the app wrote in its own words (`app`,
+ * decision 0427) is not the door's: it keeps what it says, also when a door's run made it (a room element without a
+ * name, a copy of a part named in the app's words).
  */
 export function unreadAfter<T extends TextHolder>(before: TextHolder | undefined, after: T, door: TextDoor): T {
   const t = after.translations
@@ -718,7 +730,7 @@ export function unreadAfter<T extends TextHolder>(before: TextHolder | undefined
     if (!isPlain(block)) continue
     const marked = Object.fromEntries(Object.entries(block).map(([path, r]) => {
       const was = before?.translations?.[lang]?.[path]
-      if (!readable(r) || r.unread === door) return [path, r]
+      if (!readable(r) || r.unread === door || r.app) return [path, r]
       if (readable(was) && sameRecord(was, r, false)) {
         if (r.unread || !was.unread) return [path, r]
         changed = true
@@ -827,6 +839,7 @@ function readRecord(v: unknown, rule: TextRule, clean: boolean): TranslatedText 
   if (v.ahead !== undefined && v.ahead !== true) return null
   if (v.same !== undefined && v.same !== true) return null
   if (v.unread !== undefined && !(TEXT_DOORS as readonly unknown[]).includes(v.unread)) return null
+  if (v.app !== undefined && v.app !== true) return null
   if (v.same) return v.text === undefined ? (v as unknown as TranslatedText) : null
   const text = clean ? cleanText(rule, v.text) : typeof v.text === 'string' && v.text.trim() ? v.text : ''
   if (!text) return null
@@ -895,7 +908,7 @@ export function checkTranslations(v: unknown, kind: TextOwner, owner: object): {
       }
       if (!readRecord(r, FIELDS[kind][pattern].rule, false)) bad.push({ field: `${k}.${path}`, value: r })
       else if (!textAt(owner, path).holds) unknown.push(`${k}.${path}`)
-      else if (isPlain(r)) for (const f of Object.keys(r)) if (!['text', 'of', 'ahead', 'same', 'unread'].includes(f)) unknown.push(`${k}.${path}.${f}`)
+      else if (isPlain(r)) for (const f of Object.keys(r)) if (!['text', 'of', 'ahead', 'same', 'unread', 'app'].includes(f)) unknown.push(`${k}.${path}.${f}`)
     }
   }
   return { bad, unknown }
@@ -936,22 +949,82 @@ export const LOADER_DEFAULTS = {
 } as const satisfies Partial<Record<TextOwner, { path: string } & Record<Lang, string>>>
 export type DefaultedOwner = keyof typeof LOADER_DEFAULTS
 
+/** The name a new project is given (store/useProjectStore): one text in the window's language, since a new project states
+ *  no language for its texts yet (decision 0427) */
+export const NEW_PROJECT_NAME: Readonly<Record<Lang, string>> = Object.freeze({ de: 'Neues Projekt', en: 'New project' })
+
 /** A loader's word in a language ("Schritt 3") */
 export const defaultText = (kind: DefaultedOwner, lang: Lang, n = 1): string => LOADER_DEFAULTS[kind][lang].replace('{n}', String(n))
 
 /**
  * An owner whose text loading filled in (the file gave none that reads), in a project that states its text language:
- * the field in the owner's language, the other language's word beside it, in step. Where the file already has a
- * translation of that text it stays. Without a stated language the German word stays, as before.
+ * the field in the owner's language, the other language's word beside it, in step and marked as the app's (withAppText,
+ * decision 0427). Where the file already has a translation of that text it stays. Without a stated language the German
+ * word stays, as before.
  */
 export function withDefaultText<T extends TextHolder & object>(kind: DefaultedOwner, owner: T, textLanguage: Lang | undefined, n = 1): T {
   const base = baseOf(owner, textLanguage)
   if (!base) return owner
   const path = LOADER_DEFAULTS[kind].path
+  const words: AppText = { de: defaultText(kind, 'de', n), en: defaultText(kind, 'en', n) }
+  if (owner.translations?.[otherLang(base)]?.[path] === undefined) return withAppText(kind, owner, path, words, textLanguage, base)
   const own = defaultText(kind, base, n)
+  return textAt(owner, path).text === own ? owner : withTextAt(owner, path, own)
+}
+
+// ── What the app writes in its own words ────────────────────────────────────────
+
+/**
+ * The app's own words for one text in a language (decision 0427): the words, or the words with the door of a text they
+ * are made of that no person has read (a step's title the app makes from the names of its parts, one of which a script
+ * translated). An app word with a text a person wrote in it (a part's name in a step's title) is the app's too: the app
+ * puts both together, in each language from the texts as they stand there.
+ */
+export type AppWord = string | { text: string; unread?: TextDoor }
+/** The app's own words for one text, in each language */
+export type AppText = Readonly<Record<Lang, AppWord>>
+
+const appWord = (w: AppWord): { text: string; unread?: TextDoor } => (typeof w === 'string' ? { text: w } : w)
+
+/** The app's words for one text from what it says in each language (`say`: its word list in a language) */
+export const appText = (say: (lang: Lang) => AppWord): AppText => ({ de: say('de'), en: say('en') })
+
+/** The app's words in a language, as plain text */
+export const appWordIn = (words: AppText, lang: Lang): string => appWord(words[lang]).text
+
+/**
+ * An owner with a text written in the app's own words, in both languages at once (decision 0427): the field in the
+ * language the owner's fields are in (its `base`, else the project's text language), the other language beside it, in
+ * step with the field and marked as the app's (`app`): no script or assistant wrote it, and no person needs to read it to
+ * vouch for it. Where the two languages read alike the other is "the same" (a number, a name). Where what the app put
+ * together holds a text a door wrote and no person read, the record keeps that door's mark (it is the pair's one mark).
+ * A record of that text there was is replaced. Without a stated language: the field in `writing` (the window's
+ * language), nothing beside it — one text, as before. The field's words cleaned by its rule; none in the field's
+ * language: the owner as it is. Throws where nothing holds the text (as writeText).
+ *
+ * An object the app makes holds no translations yet: its fields are then in the project's text language, and it needs
+ * no `base` (store/textActions madeIn leaves an object that holds translations as it is). An object that also holds a
+ * text a person typed in the window's language says first that it is written in that language (madeIn), and its app
+ * words go into its fields in that language.
+ */
+export function withAppText<T extends TextHolder & object>(kind: TextOwner, owner: T, path: string, words: AppText, textLanguage: Lang | undefined, writing: Lang): T {
+  const rule = textRule(kind, path)
+  if (!rule) throw new Error(`abrichten:no-text ${kind} ${path}`)
+  if (!textAt(owner, path).holds) throw new Error(`abrichten:text-not-held ${path}`)
+  const base = baseOf(owner, textLanguage)
+  const own = cleanText(rule, appWord(words[base ?? writing]).text)
+  if (!own) return owner
   const next = textAt(owner, path).text === own ? owner : withTextAt(owner, path, own)
-  if (owner.translations?.[otherLang(base)]?.[path] !== undefined) return next
-  return withRecord(next, otherLang(base), path, { text: defaultText(kind, otherLang(base), n), of: textHash(own) })
+  if (!base) return next
+  const other = appWord(words[otherLang(base)])
+  const there = cleanText(rule, other.text)
+  const unread = other.unread ?? appWord(words[base]).unread
+  const record: TranslatedText | undefined = !there ? undefined
+    : there === own ? { of: textHash(own), same: true, app: true, ...(unread ? { unread } : {}) }
+      : { text: there, of: textHash(own), app: true, ...(unread ? { unread } : {}) }
+  const was = next.translations?.[otherLang(base)]?.[path]
+  if (record ? sameRecord(was, record) : was === undefined) return next
+  return withRecord(next, otherLang(base), path, record)
 }
 
 // ── Fingerprints ────────────────────────────────────────────────────────────────

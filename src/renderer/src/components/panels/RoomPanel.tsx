@@ -21,6 +21,7 @@ import { useTexts } from '../../hooks/useTexts'
 import { Icon } from '../layout/Icon'
 import { roomSummary } from '../../utils/roomSummary'
 import { saidText } from '../../utils/saidText'
+import { appWords } from '../../services/appWords'
 
 /**
  * The room list (spec 07): the room as it was measured — every value exactly as the file holds it, with how
@@ -65,8 +66,10 @@ function RoomDialog() {
   const canStartCorner = !elements.some((e) => e.kind === 'wall' || e.kind === 'floor')
   const startCorner = (): void => {
     if (locked) return
-    const corner = cornerRoomElements({ back: t('room.corner.back'), left: t('room.corner.left'), floor: t('room.corner.floor') },
-      t('room.corner.source'), new Set(elements.map((e) => e.id)))
+    // the walls' and the floor's names and where the corner comes from, the app's words in both languages
+    // (services/appWords, decision 0427)
+    const corner = cornerRoomElements({ back: appWords('room.corner.back'), left: appWords('room.corner.left'), floor: appWords('room.corner.floor') },
+      appWords('room.corner.source'), new Set(elements.map((e) => e.id)), { textLanguage: tx.textLanguage, writing: tx.lang })
     setRoom({ ...(room ?? {}), elements: [...elements, ...corner] })
     setMessage(t('room.corner.added'))
   }

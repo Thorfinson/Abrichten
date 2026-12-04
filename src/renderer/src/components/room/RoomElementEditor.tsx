@@ -15,7 +15,8 @@ import {
 import { MAX_ROOM_TOLERANCE_MM } from '../../utils/roomModel'
 import { roomReadingChanges } from '../../utils/roomImport'
 import { roomFieldWord, roomValueText } from '../../utils/roomText'
-import { baseOf, isLang, textAt, writeText } from '../../utils/texts'
+import { baseOf, isLang, textAt, withAppText, writeText } from '../../utils/texts'
+import { appWords } from '../../services/appWords'
 import { MAX_MM } from '../../utils/validateProject'
 import { formatNumber, parseInput } from '../../utils/units'
 import { saidText } from '../../utils/saidText'
@@ -230,6 +231,8 @@ export function RoomElementEditor({ element, onDone }: { element: RoomElement | 
         ? Object.fromEntries(Object.entries(block).filter(([path]) => textAt(raw, path).holds)) : block]))
       raw = { ...raw, translations: kept }
     }
+    // no name: the kind's word is the app's, in both languages at once (services/appWords, decision 0427)
+    if (!name && textLanguage) raw = withAppText('roomElement', raw, 'name', appWords(`room.kind.${kind}`), textLanguage, tx.lang)
     // the reason a changed value gives, in the window's language: the field where that is the element's language, else
     // its text in that language beside an empty field (utils/texts writeText)
     for (const [f, reason] of Object.entries(reasons) as [Field, string][]) {

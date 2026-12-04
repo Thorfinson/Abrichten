@@ -2,122 +2,19 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { materials, getMaterialById } from '../../data/materials'
+import { materials } from '../../data/materials'
 import { beginDragHistory, endDragHistory } from '../../utils/dragHistory'
 import { computeJointPosition } from '../../utils/geometry'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { Dialog, Button, FIELD_CLASS, SECTION_LABEL_CLASS, TD_CLASS, CHECK_CLASS } from '../ui/Dialog'
-import type { Board, MaterialCategory } from '../../types/furniture'
+import type { MaterialCategory } from '../../types/furniture'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { numberFieldValue, formatValue } from '../../utils/units'
 import { localName } from '../../utils/localName'
-
-type BackPanelType = 'none' | 'groove' | 'face'
-
-interface KorpusConfig {
-  assemblyName: string
-  outerWidth: number
-  outerHeight: number
-  outerDepth: number
-  panelThickness: number
-  backType: BackPanelType
-  withTop: boolean
-  withBottom: boolean
-  shelves: number
-  materialId: string
-}
-
-const BACK_THICKNESS = 6   // mm — standard back panel thickness
-const GROOVE_DEPTH   = 8   // mm — groove depth cut into panel
-const GROOVE_INSET   = 6   // mm — groove inset from back edge
-/** The groove's depth for a panel thickness: never more than half the panel (generateKorpus) */
-const grooveDepth = (panelThickness: number): number => Math.min(GROOVE_DEPTH, panelThickness / 2)
-
-interface KorpusNames {
-  sideLeft: string; sideRight: string; bottom: string; top: string; back: string; shelf: string
-}
-
-interface KorpusParts {
-  boards: Omit<Board, 'id'>[]
-  /** [back, other] board indices: the back sits in a groove of the other part */
-  dados: [number, number][]
-}
-
-/**
- * Carcass parts in world axes. The parts are laid out from z = 0 as the front and
- * then mirrored, so the result stands like every project: back at z = 0 (wall side),
- * front towards +z, where the front view and the 3D camera look from. Back types:
- *  - face:   back B × H screwed onto the back edges; the carcass is T − back deep
- *  - groove: back reaches GROOVE_DEPTH into grooves of sides, top and bottom
- *            (all full depth), GROOVE_INSET from the back edge; shelves stop in front
- */
-function generateKorpus(cfg: KorpusConfig, names: KorpusNames): KorpusParts {
-  const { outerWidth: B, outerHeight: H, outerDepth: T, panelThickness: D } = cfg
-  const mat = getMaterialById(cfg.materialId)
-  const color = mat?.color ?? '#D4A574'
-  const grooved = cfg.backType === 'groove'
-  // a groove never takes more than half the panel
-  const groove = grooveDepth(D)
-  const backZ = grooved ? T - GROOVE_INSET - BACK_THICKNESS : T - BACK_THICKNESS
-
-  // Carcass depth: a face-mounted back adds its thickness behind the carcass
-  const carcassDepth = cfg.backType === 'face' ? T - BACK_THICKNESS : T
-  // Shelves stop 2 mm short of the back (or the back edge)
-  const shelfDepth = (cfg.backType === 'none' ? T : backZ) - 2
-
-  const boards: Omit<Board, 'id'>[] = []
-  const dados: [number, number][] = []
-  const part = (name: string, width: number, height: number, depth: number, x: number, y: number, z: number) => {
-    boards.push({ name, width, height, depth, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: cfg.materialId, color })
-    return boards.length - 1
-  }
-
-  const grooveParts = [
-    part(names.sideLeft,  D, H, carcassDepth, 0, 0, 0),
-    part(names.sideRight, D, H, carcassDepth, B - D, 0, 0)
-  ]
-  if (cfg.withBottom) grooveParts.push(part(names.bottom, B - 2 * D, D, carcassDepth, D, 0, 0))
-  if (cfg.withTop)    grooveParts.push(part(names.top,    B - 2 * D, D, carcassDepth, D, H - D, 0))
-
-  // Back panel
-  if (grooved) {
-    const bpY = cfg.withBottom ? D - groove : 0
-    const bpTop = cfg.withTop ? H - D + groove : H
-    boards.push({
-      name: names.back,
-      width: B - 2 * D + 2 * groove, height: bpTop - bpY, depth: BACK_THICKNESS,
-      position: { x: D - groove, y: bpY, z: backZ },
-      rotation: { x: 0, y: 0, z: 0 },
-      materialId: 'mdf',
-      color: '#E8E8E8'
-    })
-    const back = boards.length - 1
-    for (const other of grooveParts) dados.push([back, other])
-  } else if (cfg.backType === 'face') {
-    boards.push({
-      name: names.back,
-      width: B, height: H, depth: BACK_THICKNESS,
-      position: { x: 0, y: 0, z: backZ },
-      rotation: { x: 0, y: 0, z: 0 },
-      materialId: 'mdf',
-      color: '#E8E8E8'
-    })
-  }
-  // Fixed shelves (evenly distributed)
-  if (cfg.shelves > 0) {
-    const topY  = cfg.withTop    ? H - D : H
-    const botY  = cfg.withBottom ? D     : 0
-    const space = topY - botY - D
-    const step  = space / (cfg.shelves + 1)
-    for (let i = 0; i < cfg.shelves; i++) {
-      part(`${names.shelf} ${i + 1}`, B - 2 * D, D, shelfDepth, D, botY + step * (i + 1), 0)
-    }
-  }
-
-  // front towards +z: mirror the depth axis
-  const facingFront = boards.map((b) => ({ ...b, position: { ...b.position, z: T - b.position.z - b.depth } }))
-  return { boards: facingFront, dados }
-}
+import { BACK_THICKNESS, generateKorpus, grooveDepth, korpusNames, type BackPanelType, type KorpusConfig } from '../../utils/korpus'
+import { statedLanguage } from '../../store/textActions'
+import { useTexts } from '../../hooks/useTexts'
+import { appWords, keptAppWords, sayIn } from '../../services/appWords'
 
 export function KorpusPanel() {
   const { t, i18n } = useTranslation()
@@ -127,6 +24,8 @@ export function KorpusPanel() {
   const addAssembly = useProjectStore((s) => s.addAssembly)
   const addBoardsBatch = useProjectStore((s) => s.addBoardsBatch)
   const addJoint = useProjectStore((s) => s.addJoint)
+  const statedTextLanguage = useProjectStore((s) => s.project.textLanguage)
+  const tx = useTexts()
   const selectBoard = useUIStore((s) => s.selectBoard)
 
   const [cfg, setCfg] = useState<KorpusConfig>({
@@ -148,21 +47,17 @@ export function KorpusPanel() {
 
   const set = (patch: Partial<KorpusConfig>) => setCfg((c) => ({ ...c, ...patch }))
 
-  const names: KorpusNames = {
-    sideLeft:  t('korpus.sideLeft'),
-    sideRight: t('korpus.sideRight'),
-    bottom:    t('korpus.bottom'),
-    top:       t('korpus.top'),
-    back:      t('korpus.back'),
-    shelf:     t('dlg.shelf'),   // korpus.shelf says "Boden", the same as the bottom
-  }
+  // the parts' names, and the assembly's while it is the word filled in, the app's words in both languages (utils/korpus,
+  // services/appWords, decision 0427): in the project's text language, the other beside it
+  const names = korpusNames(sayIn)
+  const textLanguage = statedLanguage({ textLanguage: statedTextLanguage })
 
   const handleGenerate = () => {
-    const { boards, dados } = generateKorpus(cfg, names)
+    const { boards, dados } = generateKorpus(cfg, names, textLanguage, tx.lang)
     // one undo step for the assembly, its boards and joints
     beginDragHistory()
     try {
-      const assemblyId = addAssembly(cfg.assemblyName)
+      const assemblyId = addAssembly(cfg.assemblyName, undefined, keptAppWords(cfg.assemblyName, appWords('korpus.defaultName')))
       const ids = addBoardsBatch(assemblyId, boards)
       // the back sits in grooves: dado joints mark that overlap as intended. The groove is cut into
       // the host (boardA, utils/machining jointGroove): the side, bottom or top, and the back is let in
@@ -205,8 +100,8 @@ export function KorpusPanel() {
 
   const panelCategories: MaterialCategory[] = ['solid_wood', 'panel']
 
-  // Preview: the parts with their translated names, as the cutting list will show them
-  const preview = generateKorpus(cfg, names).boards
+  // Preview: the parts with their names in the window's language, as the cutting list will show them
+  const preview = generateKorpus(cfg, names, textLanguage, tx.lang).boards
 
   return (
     <Dialog
@@ -316,7 +211,7 @@ export function KorpusPanel() {
                 return (
                   <tr key={i}>
                     {/* part-name-ok: a preview of parts not created yet, they have no label */}
-                    <td className={TD_CLASS}>{b.name}</td>
+                    <td className={TD_CLASS}>{tx('board', b, 'name')}</td>
                     <td className={`${TD_CLASS} text-right font-mono tabular-nums text-chrome-secondary`}>
                       {d.length} × {d.width} × {d.thickness}
                     </td>
