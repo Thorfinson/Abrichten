@@ -11,7 +11,8 @@ import { numberFieldValue } from '../../utils/units'
 import { usePartTitle } from '../../hooks/usePartTitle'
 import { useTexts } from '../../hooks/useTexts'
 import { plainShown } from '../../utils/textMarks'
-import { TEXT_LANGS, baseOf, translationOf } from '../../utils/texts'
+import { TEXT_LANGS, baseOf, translationOf, withAppText } from '../../utils/texts'
+import { appWords } from '../../services/appWords'
 import { cleanName } from '../../utils/validateProject'
 import { CommitInput } from '../ui/CommitInput'
 import { TextField } from '../ui/TextField'
@@ -42,6 +43,15 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
     // text-ok: whether the requirements still say where they come from — a source in either language keeps them
     const sourced = !!next.source || TEXT_LANGS.some((l) => !!translationOf(board, 'installation.source', l))
     updateBoard(assemblyId, board.id, { installation: none && !sourced ? undefined : next })
+  }
+  // a new connection zone, named in the app's words in both languages at once (services/appWords, decision 0427): its
+  // name in the part's language, the other beside it in the part's translations, in one change
+  const addZone = (): void => {
+    const at = req.connections?.length ?? 0
+    const zone: Zone = { name: '', x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }
+    const placed = { ...board, installation: { ...req, connections: [...(req.connections ?? []), zone] } }
+    const named = withAppText('board', placed, `installation.connections[${at}].name`, appWords('install.zoneDefault'), tx.textLanguage, tx.lang)
+    updateBoard(assemblyId, board.id, { installation: named.installation, ...(named.translations ? { translations: named.translations } : {}) })
   }
   const num = (s: string): number | undefined => { const n = numberFieldValue(s); return n !== null && n >= 0 ? n : undefined }
   const setRange = (dim: (typeof DIMS)[number], key: keyof SizeRange, value: string): void => {
@@ -140,7 +150,7 @@ export function ApplianceInstallationFields({ assemblyId, board }: { assemblyId:
           <button type="button" className="text-chrome-hint hover:text-danger" aria-label={t('install.remove')} onClick={() => write({ ...req, connections: req.connections!.filter((_, k) => k !== i) })}>×</button>
         </div>
       ))}
-      <button type="button" className="mt-0.5 text-white/50 hover:text-white" onClick={() => write({ ...req, connections: [...(req.connections ?? []), { name: t('install.zoneDefault'), x: 0, y: 0, z: 0, width: 100, height: 100, depth: 50 }] })}>+ {t('install.addZone')}</button>
+      <button type="button" className="mt-0.5 text-white/50 hover:text-white" onClick={addZone}>+ {t('install.addZone')}</button>
 
       <div className="mt-2 text-chrome-hint">{t('install.fixings')}</div>
       {(req.fixings ?? []).map((f, i) => (

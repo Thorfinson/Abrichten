@@ -112,11 +112,10 @@ export function CommandPalette() {
   }
 
   // one board from a preset, as the empty project's "Add a board" adds it (services/presetBoard.ts)
+  // its name and a new assembly's are the app's words in both languages (services/presetBoard)
   const addPresetBoard = (presetId: string) => {
     setShow(false)
-    const preset = boardPresets.find((p) => p.id === presetId)
-    if (!preset) return
-    addPreset(presetId, { board: t(preset.labelKey), assembly: `${t('sidebar.newAssemblyName')} 1` })
+    addPreset(presetId)
   }
 
   // Every board preset is surfaced as a palette command

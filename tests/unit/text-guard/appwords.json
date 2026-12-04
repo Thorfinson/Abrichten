@@ -1,0 +1,13 @@
+{
+  "part": "P6",
+  "area": "The app's own words in a stored text, written in both languages at once: the window's helpers that give the store the app's words, a preset's board, the carcass and drawer tools, the palette's and the empty project's ways to add a board",
+  "files": [
+    "services/appWords.ts",
+    "services/presetBoard.ts",
+    "utils/korpus.ts",
+    "components/panels/KorpusPanel.tsx",
+    "components/panels/DrawerCalcPanel.tsx",
+    "components/layout/CommandPalette.tsx",
+    "components/onboarding/EmptyProjectHint.tsx"
+  ]
+}

@@ -1,7 +1,7 @@
 import type {
-  Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Lang, Project, TranslatedText, Translations
+  Assembly, AssemblyStep, Board, BoardRole, CustomHardwareItem, FastenerType, HeadType, Joint, JointType, Lang, Project, TextDoor, TranslatedText, Translations
 } from '../types/furniture'
-import { baseOf, otherLang, shownText, textHash, textState, type Texts } from './texts'
+import { baseOf, isLang, otherLang, shownText, textHash, textsOf, textState, withAppText, type Texts } from './texts'
 import { saidText } from './saidText'
 import { hardwareById } from '../data/hardware'
 import { simulateStatics, type StaticSimulation } from '../services/static-sim'
@@ -15,7 +15,7 @@ import { worldAligned } from './projection'
 import { reachBlocks, type ToolBlock } from './toolPath'
 import { insertionOf, WAY_IN_ORDER, type PartInsertion } from './insertionWays'
 import { sharedName } from './nameWords'
-import { partLabels, partTitle } from './partLabel'
+import { partLabels, partLabelsIn, partTitle } from './partLabel'
 import { builtAsOne, partsAfterTheirLoad, restingOn, restingOnMissing } from './restingOn'
 import type { TipDirection } from './stability'
 
@@ -900,7 +900,14 @@ export interface SuggestedDraft {
    *  comes in one step, or nothing tells this one apart (then its title is counted, stepsOfOrder) */
   which?: string
   boardIds: string[]
+  /** What `path` and `which` name, so the step is named in each language from the texts as they stand there
+   *  (stepsOfOrderIn): the assembly of `path`, and the assembly or the parts `which` says */
+  of?: { path?: string; which?: WhichOf }
 }
+
+/** What tells a step of a group apart (SuggestedDraft.which): an assembly by its path, or parts — one by its label and
+ *  name, several by what their names share */
+export type WhichOf = { assembly: string } | { parts: string[] }
 
 /**
  * The steps of a suggested order, named and given ids (`title` then `newId` for each, in order). A title that another
@@ -913,6 +920,57 @@ export function stepsOfOrder(order: readonly SuggestedDraft[], title: StepTitle,
     const n = (given.get(name) ?? 0) + 1
     given.set(name, n)
     return { id: newId(), title: n > 1 ? `${name} (${n})` : name, boardIds: d.boardIds }
+  })
+}
+
+/**
+ * The steps of a suggested order, named in both languages at once (decision 0427): each title in the app's words of each
+ * language (`say(lang)`, stepTitleWith) around the texts it names as they stand in that language — the assembly's path,
+ * a part's label and name, what the names of parts share (SuggestedDraft.of) —, written as the app's own: the field in
+ * the project's text language, the other language beside it in step (utils/texts withAppText). A name a door wrote in a
+ * language and no person read leaves the title's mark so. A text with none in a language stands there as the other
+ * language has it, as in a part's label. A title another step before it has in the field's language is counted in both
+ * — "Sockel (2)" / "Plinth (2)". A project that states no language for its texts: one title in `writing`, the window's
+ * language, from the texts as the file holds them — as stepsOfOrder names them.
+ */
+export function stepsOfOrderIn(
+  order: readonly SuggestedDraft[], project: Pick<Project, 'assemblies' | 'textLanguage'>,
+  say: (lang: Lang) => (key: string, values?: Record<string, unknown>) => string, newId: () => string, writing: Lang
+): AssemblyStep[] {
+  const tl = isLang(project.textLanguage) ? project.textLanguage : undefined
+  if (!tl) return stepsOfOrder(order, stepTitleWith(say(writing)), newId)
+  const boards = new Map(project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b] as const)))
+  const inLang = (lang: Lang) => {
+    const tx = textsOf(project, lang)
+    const labels = partLabelsIn(project.assemblies, tx)
+    const title = stepTitleWith(say(lang))
+    return (d: SuggestedDraft): { text: string; unread?: TextDoor } => {
+      let unread: TextDoor | undefined
+      const text = (kind: 'assembly' | 'board', owner: Assembly | Board): string => {
+        const s = tx.shown(kind, owner, 'name')
+        unread ??= s.unread
+        return s.text
+      }
+      const path = (id: string): string => assemblyPath(project.assemblies, id, (a) => text('assembly', a))
+      const which = (w: WhichOf): string => {
+        if ('assembly' in w) return path(w.assembly)
+        const parts = w.parts.flatMap((id) => (boards.has(id) ? [boards.get(id)!] : []))
+        // text-ok: a part's label in the language asked for (partLabelsIn) with its name there, as a title says it
+        if (parts.length === 1) return partTitle(labels.get(parts[0].id), text('board', parts[0]))
+        return sharedName(parts.map((b) => text('board', b)))
+      }
+      const said = title(d.kind, d.of?.path !== undefined ? path(d.of.path) : d.path, d.bay, d.joining, d.of?.which ? which(d.of.which) || d.which : d.which)
+      return { text: said, ...(unread ? { unread } : {}) }
+    }
+  }
+  const named = { de: inLang('de'), en: inLang('en') }
+  const given = new Map<string, number>()
+  return order.map((d) => {
+    const words = { de: named.de(d), en: named.en(d) }
+    const n = (given.get(words[tl].text) ?? 0) + 1
+    given.set(words[tl].text, n)
+    const counted = (w: { text: string; unread?: TextDoor }) => (n > 1 ? { ...w, text: `${w.text} (${n})` } : w)
+    return withAppText('step', { id: newId(), title: '', boardIds: d.boardIds }, 'title', { de: counted(words.de), en: counted(words.en) }, tl, writing)
   })
 }
 
@@ -966,8 +1024,9 @@ export function suggestVariants(project: Project, options: SuggestOptions = {}):
   return orderVariants(project, options, true)
 }
 
-/** A group of parts of one kind of work that the suggestion puts in together where it can (roleGroups) */
-interface Group { kind: SuggestedStepKind; ids: string[]; path?: string; bay?: number }
+/** A group of parts of one kind of work that the suggestion puts in together where it can (roleGroups); `at` the
+ *  assembly its `path` names */
+interface Group { kind: SuggestedStepKind; ids: string[]; path?: string; at?: string; bay?: number }
 
 /** The parts not `placed` yet, grouped by their roles, the groups in the order of the roles (see suggestSteps) */
 function roleGroups(project: Project, assemblies: Assembly[], placed: ReadonlySet<string>): Group[] {
@@ -984,12 +1043,12 @@ function roleGroups(project: Project, assemblies: Assembly[], placed: ReadonlySe
     }
   }
   const singles = (kinds: SuggestedStepKind[]): Group[] => kinds.flatMap((k) => (single.get(k)?.length ? [{ kind: k, ids: single.get(k)! }] : []))
-  const grouped = (kind: 'carcass' | 'other'): Group[] => [...perAssembly[kind]].map(([id, ids]) => ({ kind, ids, path: assemblyPath(project.assemblies, id) }))
+  const grouped = (kind: 'carcass' | 'other'): Group[] => [...perAssembly[kind]].map(([id, ids]) => ({ kind, ids, path: assemblyPath(project.assemblies, id), at: id }))
   // the substructure: one group while it is small and in one assembly; else per assembly, a large one bay by bay
-  const frames = [...perAssembly.substructure].map(([id, boards]) => ({ path: assemblyPath(project.assemblies, id), bays: substructureBays(boards) }))
+  const frames = [...perAssembly.substructure].map(([id, boards]) => ({ path: assemblyPath(project.assemblies, id), at: id, bays: substructureBays(boards) }))
   const substructure: Group[] = frames.length === 1 && frames[0].bays.length === 1
     ? [{ kind: 'substructure', ids: frames[0].bays[0] }]
-    : frames.flatMap((f): Group[] => (f.bays.length === 1 ? [{ kind: 'substructureOf', ids: f.bays[0], path: f.path }] : f.bays.map((ids, k) => ({ kind: 'substructureBay', ids, path: f.path, bay: k + 1 }))))
+    : frames.flatMap((f): Group[] => (f.bays.length === 1 ? [{ kind: 'substructureOf', ids: f.bays[0], path: f.path, at: f.at }] : f.bays.map((ids, k) => ({ kind: 'substructureBay', ids, path: f.path, at: f.at, bay: k + 1 }))))
   // a frame construction: a substructure anywhere in the piece (also in the kept steps)
   const frame = assemblies.some((a) => a.boards.some((b) => kindOf(b) === 'substructure'))
   return [
@@ -1007,7 +1066,8 @@ function roleGroups(project: Project, assemblies: Assembly[], placed: ReadonlySe
  */
 export function plainRoleOrder(project: Project): SuggestedDraft[] {
   return roleGroups(project, treeOrder(activeAssemblies(project)), new Set()).map((g) => ({
-    kind: g.kind, ...(g.path !== undefined ? { path: g.path } : {}), ...(g.bay !== undefined ? { bay: g.bay } : {}), joining: [], boardIds: g.ids
+    kind: g.kind, ...(g.path !== undefined ? { path: g.path } : {}), ...(g.bay !== undefined ? { bay: g.bay } : {}), joining: [], boardIds: g.ids,
+    ...(g.at !== undefined ? { of: { path: g.at } } : {})
   }))
 }
 
@@ -1226,15 +1286,15 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
       if (a !== undefined && b !== undefined && Math.max(a, b) >= 0) made[Math.max(a, b)].push(joint)
     }
     // a group that comes in parts (it waited for a carrier, for a fastener to be driven, for a part to be put in) says
-    // which of its parts each step installs (decision 0337). The words go into a suggested step's stored title, worked out
-    // without a language (in the background): the parts by their names as the file holds them; the app's own words of a
-    // stored title in both languages are part P6 of spec 13 (decision 0427)
-    // text-ok: the labels of a stored title, as the fields' language has them (P6 writes the title in both)
+    // which of its parts each step installs (decision 0337). The words are worked out without a language (in the
+    // background): the parts by their names as the file holds them, and what they name (`of`), so that the window names
+    // the step in both languages from the texts as they stand in each (stepsOfOrderIn, decision 0427)
+    // text-ok: the labels of the words in the fields' language; stepsOfOrderIn names the step in each language by `of`
     const labels = partLabels(project.assemblies)
     const homeOf = new Map(assemblies.flatMap((a) => a.boards.map((b): [string, string] => [b.id, a.id])))
     const parentOf = new Map(project.assemblies.map((a): [string, string | undefined] => [a.id, a.parentId]))
-    // the assembly that holds all of these parts, the innermost one: its path, or '' where there is none
-    const commonPath = (ids: readonly string[]): string => {
+    // the assembly that holds all of these parts, the innermost one, or '' where there is none
+    const commonAssembly = (ids: readonly string[]): string => {
       const chains = ids.flatMap((id) => {
         const chain: string[] = []
         for (let a = homeOf.get(id); a !== undefined && !chain.includes(a); a = parentOf.get(a)) chain.unshift(a)
@@ -1243,34 +1303,40 @@ function orderVariants(project: Project, { keep = 0, blocks, insertion = true, t
       if (!chains.length) return ''
       let k = 0
       while (chains.every((c) => k < c.length && c[k] === chains[0][k])) k++
-      return k ? assemblyPath(project.assemblies, chains[0][k - 1]) : ''
+      return k ? chains[0][k - 1] : ''
     }
     // one part: its label and name; several: what their names share, the whole name or its first words — a size in
     // a name is one word, shared whole or not at all (utils/nameWords)
-    const partsName = (ids: readonly string[]): string => {
-      const boards = ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))
-      // text-ok: a stored title's words, as the fields hold them (P6 writes the title in both languages)
+    const partsOf = (ids: readonly string[]): Board[] => ids.flatMap((id) => (boardOf.has(id) ? [boardOf.get(id)!] : []))
+    const partsName = (boards: readonly Board[]): string => {
+      // text-ok: the words in the fields' language (stepsOfOrderIn names them in each language)
       if (boards.length === 1) return partTitle(labels.get(boards[0].id), boards[0].name)
       // part-name-ok: what several parts share is said without their labels, which differ; text-ok: as above
       return sharedName(boards.map((b) => b.name))
     }
     const stepsOfGroup = new Map<Group, number[]>()
     ds.forEach((d, i) => stepsOfGroup.set(d.group, [...(stepsOfGroup.get(d.group) ?? []), i]))
-    const which = new Map<number, string>()
+    const which = new Map<number, { words: string; of: WhichOf }>()
     for (const [g, its] of stepsOfGroup) {
       if (its.length < 2) continue
-      const paths = its.map((i) => commonPath(ds[i].ids))
+      const homes = its.map((i) => commonAssembly(ds[i].ids))
+      const paths = homes.map((id) => (id ? assemblyPath(project.assemblies, id) : ''))
       its.forEach((i, k) => {
         // the assembly, where the group's own title names none and no other step of the group is of the same one
         const byAssembly = g.path === undefined && paths[k] !== '' && paths.indexOf(paths[k]) === paths.lastIndexOf(paths[k])
-        const w = byAssembly ? paths[k] : partsName(ds[i].ids)
-        if (w) which.set(i, w)
+        const parts = partsOf(ds[i].ids)
+        const w = byAssembly ? paths[k] : partsName(parts)
+        if (w) which.set(i, { words: w, of: byAssembly ? { assembly: homes[k] } : { parts: parts.map((b) => b.id) } })
       })
     }
-    return ds.map((d, i) => ({
-      kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}),
-      joining: joiningOf(made[i]), ...(which.has(i) ? { which: which.get(i)! } : {}), boardIds: d.ids
-    }))
+    return ds.map((d, i) => {
+      const w = which.get(i)
+      const of = { ...(d.group.at !== undefined ? { path: d.group.at } : {}), ...(w ? { which: w.of } : {}) }
+      return {
+        kind: d.group.kind, ...(d.group.path !== undefined ? { path: d.group.path } : {}), ...(d.group.bay !== undefined ? { bay: d.group.bay } : {}),
+        joining: joiningOf(made[i]), ...(w ? { which: w.words } : {}), boardIds: d.ids, ...(Object.keys(of).length ? { of } : {})
+      }
+    })
   }
 
   // the two orders, each once, the one that keeps every part within its kind first

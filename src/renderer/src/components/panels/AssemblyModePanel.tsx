@@ -3,7 +3,8 @@ import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, stepsOfOrder, hardwareLines, splitStep, splitTitle, mergeWithNext, carryStepIds, type Joining, type StepTitle } from '../../utils/assemblySteps'
+import { planAssembly, fastenerLines, stepsOfOrderIn, hardwareLines, splitStep, splitTitle, mergeWithNext, carryStepIds, type Joining } from '../../utils/assemblySteps'
+import { appWords } from '../../services/appWords'
 import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, reachLines, stepLine, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
@@ -14,7 +15,6 @@ import { useDesignReport, useDesignWords } from '../../design/designUi'
 import { useDesignStore } from '../../design/useDesignStore'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
 import { stepChecks } from '../../utils/buildStates'
-import { stepTitleWith } from '../../utils/assemblySteps'
 import { suggestionCounts, suggestionLine } from '../../utils/assemblyOrderState'
 import { partsAfterTheirLoad } from '../../utils/restingOn'
 import { keyDimensionChecks } from '../../utils/keyDims'
@@ -167,10 +167,9 @@ export function AssemblyModePanel() {
   // every part by id, with its label and name in the window's language (utils/partRef)
   const refs = partRefs(project.assemblies, tx)
 
-  // what the step installs, and how it joins it where its joints say (utils/assemblySteps joiningOf, decision 0214):
-  // "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first
-  // and which of its group's parts it installs where the group comes in parts (stepTitleWith, decision 0337)
-  const stepTitle: StepTitle = stepTitleWith(tr)
+  // a suggested step's title says what the step installs, and how it joins it where its joints say (utils/assemblySteps
+  // joiningOf, decision 0214): "Korpus: Regal – verschrauben"; at most two ways, the one most joints use first; and which
+  // of its group's parts it installs where the group comes in parts (stepTitleWith, decision 0337)
   // bottom-up along what carries what in the finished piece (utils/assemblySteps supportGraph), the roles as tie-breaker;
   // `keep`: the steps before stay ("suggest from here"); a step a key dimension names keeps its id where it can
   // (utils/assemblySteps suggestOrder in the background, named here as suggestSteps names it); taken only when the parts
@@ -185,7 +184,9 @@ export function AssemblyModePanel() {
       const now = useProjectStore.getState().project
       if (now.assemblies !== asked.assemblies || now.assemblySteps !== asked.assemblySteps) return
       const kept = (asked.assemblySteps ?? []).slice(0, Math.max(0, keep))
-      const steps = [...kept, ...stepsOfOrder(o.result.order, stepTitle, () => crypto.randomUUID())]
+      // each title in both languages at once, the app's words around the texts it names as they stand in each
+      // (utils/assemblySteps stepsOfOrderIn, decision 0427); one title in the window's where the project states no language
+      const steps = [...kept, ...stepsOfOrderIn(o.result.order, now, outputT, () => crypto.randomUUID(), tx.lang)]
       // the order is a suggestion until a person confirms it (decision 0338); what the suggestion did is said in one
       // line, against the plan it replaced (decision 0337). It never blocks, and one undo takes it back
       store().applySuggestedSteps(carryStepIds(asked.assemblySteps ?? [], steps, named))
@@ -215,7 +216,8 @@ export function AssemblyModePanel() {
     store().setAssemblySteps(mergeWithNext(project.assemblySteps ?? [], current.step.id, named, project.textLanguage))
   }
   const addStep = (): void => {
-    store().addAssemblyStep(t('montage.newStep'), total ? index + 1 : 0)
+    // the app's word for a new step, in both languages (decision 0427)
+    store().addAssemblyStep(t('montage.newStep'), total ? index + 1 : 0, appWords('montage.newStep'))
     setAssemblyStep(total ? index + 1 : 0)
   }
   const move = (to: number): void => {
