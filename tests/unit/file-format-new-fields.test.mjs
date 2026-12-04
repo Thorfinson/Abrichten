@@ -59,11 +59,13 @@ const NEW_IN_FORMAT_2 = [
   // translations accepted on a person's word outside the window (decision 0444)
   ['project', 'acceptedByWord'],
   // a release keeps the translations apart from its fingerprint, and a plan set's change its part's id (decision 0428)
-  ['release', 'texts'], ['planSetChange', 'id']
+  ['release', 'texts'], ['planSetChange', 'id'],
+  // the language a record's labels and names are written in (E89)
+  ['planSets', 'textsIn'], ['planSetChange', 'lang']
 ]
 /** The kinds of object that came with them: no kinds of format 1 */
 const NEW_KINDS = ['compensation', 'consumables', 'stepView', 'tolerances', 'stockOnHand', 'findingNote', 'workshopSettings', 'valueBasis', 'endCut', 'endCutFace',
-  'translations', 'translatedText', 'wordAcceptance', 'releaseTexts', 'releaseTextsHash']
+  'translations', 'translatedText', 'wordAcceptance', 'releaseTexts', 'releaseTextsHash', 'recordedIn']
 
 const board = (id, name, w, h, d, pos, extra = {}) => ({ id, name, width: w, height: h, depth: d, position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#d2b48c', ...extra })
 /** A text's other language beside it (decision 0418): the record of a translation */

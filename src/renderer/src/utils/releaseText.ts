@@ -5,7 +5,7 @@ import { csvCell, escapeHtml } from './textSafety'
 import { STATE_COLORS } from './stateColors'
 import { printTextsOf } from './textMarks'
 import { recordedText, saidText } from './saidText'
-import { UNREAD_MARK, type Texts } from './texts'
+import { recordedLang, UNREAD_MARK, type Texts } from './texts'
 import { uiLang } from './localName'
 
 /**
@@ -63,10 +63,11 @@ export function releaseNames(project: Pick<Project, 'assemblies' | 'release'>, t
   const boards = new Map<string, Board>(project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b] as const)))
   const kept = project.release?.parts ?? {}
   return {
-    label: (id) => labels.get(id) ?? (kept[id] ? recordedText(tx, kept[id].label) : id),
+    // the language the release kept them in (E89), part by part
+    label: (id) => labels.get(id) ?? (kept[id] ? recordedText(tx, kept[id].label, recordedLang(project.release?.texts?.in, id)) : id),
     part: (c) => {
       const b = boards.get(c.id)
-      return b ? partTitle(labels.get(b.id), saidText(tx, 'board', b, 'name')) : recordedText(tx, partTitle(c.label || undefined, c.name))
+      return b ? partTitle(labels.get(b.id), saidText(tx, 'board', b, 'name')) : recordedText(tx, partTitle(c.label || undefined, c.name), recordedLang(project.release?.texts?.in, c.id))
     }
   }
 }

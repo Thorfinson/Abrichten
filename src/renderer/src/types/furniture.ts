@@ -905,6 +905,19 @@ export interface ReleaseTextsHash {
 export interface ReleaseTexts {
   project: ReleaseTextsHash
   entries?: ReleaseTextsHash
+  /** The language the labels and names the release kept are written in (E89, utils/texts recordedIn): a part that is
+   *  gone is said with its own tag. Missing: a release made before it was kept */
+  in?: RecordedIn
+}
+
+/**
+ * The language a record's labels and names are written in (a release, a printed plan set; utils/texts recordedIn): the
+ * project's text language then (missing where none was stated: said as written), and each part whose texts are in the
+ * other language (its own `translations.base`), by id. Kept beside the record, in no fingerprint.
+ */
+export interface RecordedIn {
+  lang?: Lang
+  parts?: Record<string, Lang>
 }
 
 /**
@@ -1062,6 +1075,9 @@ export interface PlanSetChange {
    *  0428); missing in a change recorded before it was kept, and for the joints and the room */
   id?: string
   what?: ('size' | 'position' | 'rotation' | 'material' | 'details')[]
+  /** the language `label` is written in (E89): '' where the project stated none when the change was found; missing in a
+   *  change recorded before it was kept */
+  lang?: Lang | ''
 }
 
 /** A printed plan set: its number, when it was printed (ISO), the model's fingerprint then, what changed since the one before */
@@ -1086,6 +1102,8 @@ export interface PlanSetLog {
   /** a hash of the room as the sheets showed it then (utils/planSetRoom roomPrint, decision 0201); '' without a room.
    *  Missing (a set printed by an older build): not known, so no change of the room is said until the next set. */
   roomHash?: string
+  /** the language the parts' labels in `parts` are written in (E89): a change names a part that is gone with its tag */
+  textsIn?: RecordedIn
 }
 
 export interface Project {

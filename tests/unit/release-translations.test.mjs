@@ -271,3 +271,34 @@ test('a finding accepted by an entry stays accepted across a translation of its 
   const p1 = { ...p0, assemblies: p0.assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => (b.id === 'fb' ? { ...b, translations: english('name', 'Fachboden', 'Shelf board') } : b)) })) }
   assert.deepEqual(stateIn(p1, 'en'), ['accepted', 'The groove is milled on site'])
 })
+
+test('a part that is gone is said in the language the record kept it in, not the one the project states now (E89)', () => {
+  // the right side's texts are written in English in this German project (its own base)
+  store().loadProject(musterregal({ assemblies: musterregal().assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => (b.id === 'rechts' ? { ...b, name: 'Right side', translations: { base: 'en' } } : b)) })) }))
+  store().setReleased(true)
+  assert.deepEqual(store().project.release.texts.in, { lang: 'de', parts: { rechts: 'en' } })
+  store().removeBoard('regal', 'rechts')
+  const words = (t, lang) => releaseMarkOf(store().project, t, lang).changes
+  assert.deepEqual(words(de, 'de'), ['Regal 2 Right side [EN] entfernt'], 'its own language, with its tag in a German mark')
+  assert.deepEqual(words(en, 'en'), ['Regal 2 Right side removed'], 'and none in an English one')
+  // a release made before the project stated a language: its records as written, also once a language is stated
+  store().setReleased(false)
+  store().loadProject({ ...musterregal(), textLanguage: undefined })
+  store().setReleased(true)
+  assert.deepEqual(store().project.release.texts.in, {})
+  store().setTextLanguage('de')
+  store().removeBoard('regal', 'rechts')
+  assert.deepEqual(words(en, 'en'), ['Regal 2 Seite rechts removed'], 'not taken to be in the language stated since')
+  // the file keeps the record and reads it back; a release of an older build without it keeps today's reading
+  const back = cleanRelease(JSON.parse(JSON.stringify(store().project.release)))
+  assert.deepEqual(back.texts.in, {})
+  // a plan set: a change of a part that is gone names it in the language its set was printed with
+  store().loadProject(musterregal({ assemblies: musterregal().assemblies.map((a) => ({ ...a, boards: a.boards.map((b) => (b.id === 'rechts' ? { ...b, name: 'Right side', translations: { base: 'en' } } : b)) })) }))
+  store().recordPlanSet()
+  assert.deepEqual(store().project.planSets.textsIn, { lang: 'de', parts: { rechts: 'en' } })
+  store().removeBoard('regal', 'rechts')
+  const [gone] = changesSinceLastSet(store().project)
+  assert.deepEqual([gone.kind, gone.label, gone.lang], ['removed', 'Regal 2 Right side', 'en'])
+  assert.equal(changeText(gone, de, changeNames(store().project, printTextsOf(store().project, 'de'))), 'Regal 2 Right side [EN] entfernt')
+  assert.deepEqual(validatePlanSets(JSON.parse(JSON.stringify(store().project.planSets))).textsIn, { lang: 'de', parts: { rechts: 'en' } })
+})

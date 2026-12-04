@@ -3,7 +3,7 @@ import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels } from './partLabel'
 import { assemblyPath } from './assemblyTree'
 import { resolvedWorkshop, workshopDiffers } from './workshopSettings'
-import { isLang, TEXT_LANGS, textAt, textOwners, textPattern, textSides, withoutTranslations, type TextHolder, type TextOwner } from './texts'
+import { cleanRecordedIn, isLang, recordedIn, TEXT_LANGS, textAt, textOwners, textPattern, textSides, withoutTranslations, type TextHolder, type TextOwner } from './texts'
 
 /**
  * The release gate of the workshop outputs (decision 0080): cut list, nesting, drilling list, shop drawings, DXF
@@ -241,7 +241,8 @@ const keptOf = (n: TextsNow): ReleaseTextsHash => ({ hash: n.hash, count: n.coun
  */
 export function releaseTexts(project: Project, entries?: EntriesTexts | null): ReleaseTexts {
   const now = translationsNow(project, entries)
-  return { project: keptOf(now.project), ...(now.entries ? { entries: keptOf(now.entries) } : {}) }
+  // and the language the labels and names it keeps are written in (E89): a part that is gone is said with its own tag
+  return { project: keptOf(now.project), ...(now.entries ? { entries: keptOf(now.entries) } : {}), in: recordedIn(project) }
 }
 
 /** Whether a release's record of the translations is the one given (an entries file not read says nothing of its own) */
@@ -298,6 +299,11 @@ function cleanReleaseTexts(v: unknown): ReleaseTexts | undefined {
     const entries = cleanTextsHash(v.entries)
     if (entries) out.entries = entries
     else delete out.entries
+  }
+  if (v.in !== undefined) {
+    const recorded = cleanRecordedIn(v.in)
+    if (recorded) out.in = recorded
+    else delete out.in
   }
   return out
 }

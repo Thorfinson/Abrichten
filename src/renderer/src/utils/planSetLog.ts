@@ -1,9 +1,9 @@
-import type { Board, PlanSetChange, PlanSetLog, PlanSetPart, PlanSetRevision, Project } from '../types/furniture'
+import type { Board, PlanSetChange, PlanSetLog, PlanSetPart, PlanSetRevision, Project, RecordedIn } from '../types/furniture'
 import { activeAssemblies, countingJoints } from './activeParts'
 import { partLabels, partLabelsIn, partTitle } from './partLabel'
 import { clampCutouts } from './geometry'
 import { roomPrint } from './planSetRoom'
-import { withoutTranslations, type Texts } from './texts'
+import { cleanRecordedIn, isLang, recordedIn, recordedLang, withoutTranslations, type Texts } from './texts'
 import { recordedText, saidText } from './saidText'
 
 /**
@@ -68,15 +68,18 @@ const WHAT: { key: keyof PlanSetPart; what: NonNullable<PlanSetChange['what']>[n
 
 /** What changed from one record of the parts to the next: parts added, removed, changed (and in what), the joints, and
  *  the room the sheets show (only when the record before knows the room it saw). */
-export function changesBetween(before: Pick<PlanSetLog, 'parts' | 'jointsHash' | 'roomHash'>, now: { parts: Record<string, PlanSetPart>; jointsHash: string; roomHash?: string }): PlanSetChange[] {
+export function changesBetween(before: Pick<PlanSetLog, 'parts' | 'jointsHash' | 'roomHash' | 'textsIn'>, now: { parts: Record<string, PlanSetPart>; jointsHash: string; roomHash?: string; textsIn?: RecordedIn }): PlanSetChange[] {
   const out: PlanSetChange[] = []
+  // the language each label is written in (E89): a part that is there by the record of now, one that is gone by the
+  // record it was printed with; not said where the record does not know it (a set printed before it was kept)
+  const langOf = (r: RecordedIn | undefined, id: string): Pick<PlanSetChange, 'lang'> => { const l = recordedLang(r, id); return l === undefined ? {} : { lang: l ?? '' } }
   for (const [id, p] of Object.entries(now.parts)) {
     const old = before.parts[id]
-    if (!old) { out.push({ kind: 'added', label: p.l, id }); continue }
+    if (!old) { out.push({ kind: 'added', label: p.l, id, ...langOf(now.textsIn, id) }); continue }
     const what = WHAT.filter((w) => old[w.key] !== p[w.key]).map((w) => w.what)
-    if (what.length) out.push({ kind: 'changed', label: p.l, what, id })
+    if (what.length) out.push({ kind: 'changed', label: p.l, what, id, ...langOf(now.textsIn, id) })
   }
-  for (const [id, p] of Object.entries(before.parts)) if (!now.parts[id]) out.push({ kind: 'removed', label: p.l, id })
+  for (const [id, p] of Object.entries(before.parts)) if (!now.parts[id]) out.push({ kind: 'removed', label: p.l, id, ...langOf(before.textsIn, id) })
   if (before.jointsHash !== now.jointsHash) out.push({ kind: 'joints', label: '' })
   if (before.roomHash !== undefined && now.roomHash !== undefined && before.roomHash !== now.roomHash) out.push({ kind: 'room', label: '' })
   return out
@@ -86,7 +89,7 @@ export function changesBetween(before: Pick<PlanSetLog, 'parts' | 'jointsHash' |
 export function changesSinceLastSet(project: Pick<Project, 'assemblies' | 'keyDimensions' | 'planSets'> & Partial<Pick<Project, 'room'>>): PlanSetChange[] | null {
   const log = project.planSets
   if (!log || !log.revisions.length) return null
-  return changesBetween(log, modelPrints(project))
+  return changesBetween(log, { ...modelPrints(project), textsIn: recordedIn(project) })
 }
 
 /** The most revisions the log keeps; the oldest go first. */
@@ -94,7 +97,8 @@ export const MAX_REVISIONS = 50
 
 /** The log with a new revision for the set printed now (`date` ISO): numbered after the last, with what changed since it. */
 export function withPrintedSet(project: Pick<Project, 'assemblies' | 'keyDimensions' | 'planSets'> & Partial<Pick<Project, 'room'>>, date: string): PlanSetLog {
-  const now = modelPrints(project)
+  // the prints of now, and the language their labels are written in (E89): kept beside them, in no fingerprint
+  const now = { ...modelPrints(project), textsIn: recordedIn(project) }
   const log = project.planSets
   const last = log?.revisions[log.revisions.length - 1]
   const revision: PlanSetRevision = {
@@ -103,7 +107,7 @@ export function withPrintedSet(project: Pick<Project, 'assemblies' | 'keyDimensi
     fingerprint: modelFingerprint(project),
     changes: log && last ? changesBetween(log, now) : []
   }
-  return { revisions: [...(log?.revisions ?? []), revision].slice(-MAX_REVISIONS), parts: now.parts, jointsHash: now.jointsHash, roomHash: now.roomHash }
+  return { revisions: [...(log?.revisions ?? []), revision].slice(-MAX_REVISIONS), parts: now.parts, jointsHash: now.jointsHash, roomHash: now.roomHash, textsIn: now.textsIn }
 }
 
 // ── Words ─────────────────────────────────────────────────────────────────────
@@ -127,7 +131,8 @@ export function changeNames(project: Pick<Project, 'assemblies'>, tx: Texts): Ch
   const boards = new Map<string, Board>(project.assemblies.flatMap((a) => a.boards.map((b) => [b.id, b] as const)))
   return (c) => {
     const b = c.id ? boards.get(c.id) : undefined
-    return b ? partTitle(labels.get(b.id), saidText(tx, 'board', b, 'name')) : recordedText(tx, c.label)
+    // as recorded, in the language the change kept it in (E89): '' none stated then; missing, a change older than that
+    return b ? partTitle(labels.get(b.id), saidText(tx, 'board', b, 'name')) : recordedText(tx, c.label, c.lang === undefined ? undefined : c.lang || null)
   }
 }
 
@@ -159,6 +164,8 @@ function validateChange(v: unknown): PlanSetChange[] {
   const change = { ...v, kind: v.kind as PlanSetChange['kind'], label: v.label, ...(what?.length ? { what } : {}) } as PlanSetChange
   // the part's id (decision 0428): one that is no id is dropped (reported), and the change is named as recorded
   if (v.id !== undefined && !(isStr(v.id) && v.id)) delete change.id
+  // the language of its label (E89): a language, or '' where none was stated; another value is dropped (reported)
+  if (v.lang !== undefined && !(v.lang === '' || isLang(v.lang))) delete change.lang
   return [change]
 }
 
@@ -177,9 +184,11 @@ export function validatePlanSets(raw: unknown): PlanSetLog | undefined {
   if (!isRecord(raw)) return undefined
   const parts: Record<string, PlanSetPart> = {}
   if (isRecord(raw.parts)) for (const [id, p] of Object.entries(raw.parts)) { const ok = validatePart(p); if (ok) parts[id] = ok }
-  const { roomHash, ...rest } = raw
+  const { roomHash, textsIn, ...rest } = raw
+  const recorded = cleanRecordedIn(textsIn)
   return {
     ...rest,
+    ...(recorded ? { textsIn: recorded } : {}),
     revisions: Array.isArray(raw.revisions) ? raw.revisions.flatMap(validateRevision) : [],
     parts,
     jointsHash: isStr(raw.jointsHash) ? raw.jointsHash : '',
