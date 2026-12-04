@@ -17,7 +17,7 @@ import { WorkshopSettingsFields } from './WorkshopSettingsFields'
 import { cuttingDims } from '../../utils/cuttingDims'
 import { getMaterialById } from '../../data/materials'
 import { useReleaseMark } from '../release/ReleaseMark'
-import { groupWaste, leftOutGroups, leftOutLine, leftOutWhere, nestingFileName, nestingLayout, nestingSheetSvg, percentText, sheetGroupNotes, sheetWaste, totalWaste, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
+import { groupWaste, leftOutGroups, leftOutLine, leftOutWhere, nestingFileName, nestingLayout, nestingSheetSvg, nestingTextLines, percentText, sheetGroupNotes, sheetTexts, sheetWaste, totalWaste, unplacedNames as unplacedOf } from '../../utils/nestingDocument'
 import { lengthFormat, listTextsLines } from '../../utils/cutListDocument'
 import { partLabelsIn } from '../../utils/partLabel'
 import { printTextsOf, type PrintTally } from '../../utils/textMarks'
@@ -106,8 +106,9 @@ export function NestingPanel() {
   const unplacedNames = (g: NestingGroup): string => unplacedOf(g, labels)
   // what the layout says in the other language and what no person read: above the sheet, and under it in the file
   const textsLine = tally ? listTextsLines(tally, ot) : { head: null, foot: null }
-  // the sheet as a script writes it (utils/nestingDocument): its parts, what fits on no sheet, the release mark
-  const svgContent = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, ot, release, true, [textsLine.head, textsLine.foot].filter((l): l is string => !!l)) : null
+  // the sheet as a script writes it (utils/nestingDocument): its parts, what fits on no sheet, the release mark, and
+  // what this sheet says of its texts (E64)
+  const svgContent = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, ot, release, true, nestingTextLines(sheetTexts(project, group, sheetIdx, lang), ot)) : null
   // on the screen the release mark stands once, in the dialog's bar; the file and the print carry it on the sheet
   const preview = group && currentSheet ? nestingSheetSvg(group, sheetIdx, labels, ot, release, false) : null
   // a material by its two names in the layout's language

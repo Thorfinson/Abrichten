@@ -125,6 +125,18 @@ export function nestingSheetSvg(g: NestingGroup, sheetIndex: number, labels: Map
   return withMark ? markSvg(svg, release) : svg
 }
 
+/**
+ * What one sheet of a layout says of the texts a person wrote, counted for it alone (E64): the names of its parts and of
+ * its group's parts that fit on no sheet, said through a print's resolver of its own in `lang`. The file of a sheet
+ * says its lines (nestingTextLines), in the window's export and the set's.
+ */
+export function sheetTexts(project: Pick<Project, 'assemblies' | 'textLanguage'> | Record<string, never>, g: NestingGroup, sheetIndex: number, lang: 'de' | 'en'): ListTexts {
+  const own = printTextsOf(project, lang)
+  const byId = new Map('assemblies' in project ? activeAssemblies(project as Project).flatMap((a) => a.boards).map((b) => [b.id, b]) : [])
+  for (const p of [...(g.sheets[sheetIndex]?.placed ?? []), ...g.unplaced]) { const b = byId.get(p.boardId); if (b) own('board', b, 'name') }
+  return own
+}
+
 /** The lines a sheet of a layout says about its texts (decision 0425): the language and what the layout's resolver
  *  said in the other language or no person read, and what "†" means; none for a project that states no language */
 export function nestingTextLines(tx: ListTexts, t: T): string[] {
@@ -160,14 +172,20 @@ export const nestingFileName = (project: Pick<Project, 'name'>, g: NestingGroup,
   markFileName(`${project.name}_nesting_${g.materialName}_${g.thickness}mm${g.fromStock ? '_stock' : ''}_sheet${sheetIndex + 1}.svg`, ctx.release, ctx.t)
 
 /** Every sheet of the layout as a file. Its parts named in a language with `tx` (or `lang`: a print's resolver in it),
- *  with what the layout said in the other language under each sheet; with neither, as the file holds them */
-export function nestingFiles(project: Project, s: NestingSettings, ctx: { t: T; release: ReleaseMark; lang?: 'de' | 'en'; tx?: ListTexts }): { group: NestingGroup; sheetIndex: number; fileName: string; svg: string }[] {
+ *  each sheet with what it said itself in the other language and what no person read, under it, and counted (`texts`,
+ *  E64): the names of its parts and of its group's parts that fit on no sheet; with neither, as the file holds them */
+export function nestingFiles(project: Project, s: NestingSettings, ctx: { t: T; release: ReleaseMark; lang?: 'de' | 'en'; tx?: ListTexts }): { group: NestingGroup; sheetIndex: number; fileName: string; svg: string; texts: { tagged: number; unread: number } | null }[] {
   const tx = ctx.tx ?? (ctx.lang ? printTextsOf(project, ctx.lang) : printTextsOf({}, 'de'))
   const result = nestingLayout(project, s, tx)
   if (!result) return []
   const labels = partLabelsIn(project.assemblies, tx)
-  const lines = nestingTextLines(tx, ctx.t)
-  return result.groups.flatMap((g) => g.sheets.map((_, i) => ({
-    group: g, sheetIndex: i, fileName: nestingFileName(project, g, i, ctx), svg: nestingSheetSvg(g, i, labels, ctx.t, ctx.release, true, lines)!
-  })))
+  const named = !!(ctx.tx || ctx.lang)
+  return result.groups.flatMap((g) => g.sheets.map((_, i) => {
+    const own = sheetTexts(named ? project : {}, g, i, tx.lang)
+    const { tagged, unread } = own.tally()
+    return {
+      group: g, sheetIndex: i, fileName: nestingFileName(project, g, i, ctx), svg: nestingSheetSvg(g, i, labels, ctx.t, ctx.release, true, nestingTextLines(own, ctx.t))!,
+      texts: named ? { tagged, unread } : null
+    }
+  }))
 }
