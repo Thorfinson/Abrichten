@@ -43,7 +43,10 @@ test('a new step and a suggested order are written in German with English beside
   expect(made.translations.en.title).toMatchObject({ text: 'New step', app: true })
   expect(made.translations.en.title.unread).toBeUndefined()
   expect(made.translations.base).toBeUndefined()
-  await expect(panel).toContainText('New step')
+  // shown in English: in the step list, and in the panel's field of the window's language (a step without parts opens
+  // for editing, its title in an input)
+  await expect(page.getByTestId('assembly-step-list')).toContainText('New step')
+  await expect(panel.locator('[data-testid="assembly-step-title-field"] input[data-text-lang="en"]')).toHaveValue('New step')
   // the suggested order replaces it: each title in both, the assembly by its name in each language
   await page.evaluate(() => window.__uiStore.getState().setAssemblyLevel(1))
   await panel.getByTestId('assembly-suggest').click()
@@ -51,7 +54,8 @@ test('a new step and a suggested order are written in German with English beside
   const suggested = (await projectOf(page)).assemblySteps[0]
   expect(suggested.translations.en.title.text).toMatch(/^Carcass: Shelf/)
   expect(suggested.translations.en.title.app).toBe(true)
-  await expect(panel).toContainText('Carcass: Shelf')
+  // the overview names no step until one is asked for: the step list shows every title
+  await expect(page.getByTestId('assembly-step-list')).toContainText('Carcass: Shelf')
 })
 
 test('the corner of a new room and the carcass tool\'s parts are written in both languages', async ({ page }) => {
