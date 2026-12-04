@@ -3,7 +3,7 @@ import { STATE_CLASSES, knownClass, type UiState } from './stateColors'
 import {
   printedText, textSides, textsOf, textTag, UNREAD_MARK, type PrintedText, type ShownText, type TextHolder, type TextOwner, type TextPair, type Texts
 } from './texts'
-import { byWordText, heldByWord, projectWordOf } from './byWord'
+import { byWordSaid, heldByWord, projectWordOf } from './byWord'
 
 /*
  * The marks of a text in two languages (spec 13; decisions 0420, 0431): what the window shows beside a text and what a
@@ -184,8 +184,9 @@ export function printTextsLine(tally: PrintTally, t: T): string | null {
   const parts = [t('texts.print.head', { language: t(`texts.print.in_${tally.lang}`) })]
   if (tally.tagged) parts.push(t('texts.print.tagged', { count: tally.tagged, tag: textTag(tally.lang === 'de' ? 'en' : 'de').trim() }))
   if (tally.unread) parts.push(t('texts.print.unread', { count: tally.unread, mark: UNREAD_MARK }))
-  // what a person accepted on their word outside the window, with the word (decision 0444)
-  for (const { word, count } of tally.byWord ?? []) parts.push(t('texts.print.byWord', { count, word: byWordText(word, t as never, 'text') }))
+  // what a person accepted on their word outside the window, with the word as said and its translation beside it in
+  // the print's language (decisions 0444, 0451)
+  for (const { word, count } of tally.byWord ?? []) parts.push(t('texts.print.byWord', { count, word: byWordSaid(word, t as never, 'text', tally.lang) }))
   return parts.join(' · ')
 }
 

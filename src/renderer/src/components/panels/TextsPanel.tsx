@@ -12,8 +12,9 @@ import { lockedIn, textLockedIn } from '../../store/designLock'
 import { useDesignStore } from '../../design/useDesignStore'
 import { notWritable, writeInWindow } from '../../design/designSync'
 import { textLabel } from '../../design/entryTexts'
+import type { Texts } from '../../utils/texts'
 import { shownText, TEXT_LANGS, TEXT_PAIRS, type TextOwner } from '../../utils/texts'
-import { byWordText } from '../../utils/byWord'
+import { byWordSaid } from '../../utils/byWord'
 import type { Translate } from '../../services/contactText'
 import {
   confirmPlan, entryTarget, fieldLabel, filterCounts, filteredRows, panelRows, rowTarget, PANEL_FILTERS, PANEL_KINDS,
@@ -177,17 +178,19 @@ function StateLanguage() {
 }
 
 /** The state of a text in words: how its two languages stand, and who wrote what no person read */
-function stateWords(r: PanelRow, t: Translate): string {
+function stateWords(r: PanelRow, t: Translate, tx: Texts): string {
   if (!r.row.base && !r.row.pair) return t('texts.panel.state.unstated')
   const tag = (r.recordLang ?? 'en').toUpperCase(), base = (r.row.base ?? 'de').toUpperCase()
   const words = [r.row.pair && r.row.state === 'untranslated' ? t('texts.panel.state.untranslated', { tag: 'EN' }) : t(`texts.panel.state.${r.row.state}`, { tag, base })]
-  if (r.word) words.push(byWordText(r.word, t as never, 'text'))
+  // the word as said, with its translation beside it in the window's language (decision 0451)
+  if (r.word) words.push(byWordSaid(r.word, t as never, 'text', tx.lang))
   else if (r.row.record?.unread) words.push(t(`texts.mark.unread_${r.row.record.unread}`))
   return words.join(' · ')
 }
 
 /** One text: where it is, its field, both languages, its state */
 function Row({ r, writable, lockHint, t }: { r: PanelRow; writable: boolean; lockHint: string; t: Translate }) {
+  const tx = useTexts()
   const [editing, setEditing] = useState<Lang | null>(null)
   const cell = 'border-b border-chrome-border/60 px-1.5 py-1'
   const kindWord = r.kind === 'entry' ? `${t('texts.panel.kind.entry')} ${r.id}` : r.kind === 'bundle' ? `${t('texts.panel.kind.bundle')} ${r.id}` : t(`texts.panel.kind.${r.kind}`)
@@ -209,7 +212,7 @@ function Row({ r, writable, lockHint, t }: { r: PanelRow; writable: boolean; loc
           </span>
         ))}
       <span role="cell" className={`${cell} min-w-0`} data-testid="texts-state">
-        <span className="block break-words text-chrome-muted">{stateWords(r, t)}</span>
+        <span className="block break-words text-chrome-muted">{stateWords(r, t, tx)}</span>
         {r.confirmable && writable && (
           <button type="button" className="mt-0.5 rounded border border-white/15 px-1.5 py-0.5 text-white/80 hover:text-white" title={t('texts.mark.confirmTitle')}
             onClick={() => confirmOne(r)} data-testid="texts-confirm">{t('texts.mark.confirm')}</button>

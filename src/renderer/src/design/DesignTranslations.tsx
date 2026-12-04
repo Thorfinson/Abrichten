@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, FIELD_CLASS } from '../components/ui/Dialog'
 import type { Translate } from '../services/contactText'
 import { confirmableText, otherLang, TEXT_LANGS, type Lang, type TextRow } from '../utils/texts'
-import { byWordText } from '../utils/byWord'
+import { byWordSaid } from '../utils/byWord'
 import { textWordOf } from './designModel'
 import { entryShown, entryTextRows, holderLangs, textLabel, type EntryHolder } from './entryTexts'
 import { writeInWindow } from './designSync'
@@ -105,7 +105,7 @@ export function DesignTranslations({ holder, target, writable }: { holder: Entry
                     {r.record ? marks.title : t('texts.entries.panel.notTranslated')}
                   </div>
                 )}
-                {word && <div className="text-[11px] text-chrome-secondary" data-testid="design-translation-word">{byWordText(word, tr as never, 'text')}</div>}
+                {word && <div className="text-[11px] text-chrome-secondary" data-testid="design-translation-word">{byWordSaid(word, tr as never, 'text', l)}</div>}
               </div>
             )
           }

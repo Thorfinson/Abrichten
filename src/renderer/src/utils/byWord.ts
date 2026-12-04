@@ -1,5 +1,5 @@
-import type { AcceptedTexts, Lang, Project, TranslatedText, WordAcceptance, WordStamp } from '../types/furniture'
-import { TEXT_LANGS, isLang, textAt, textHash, textOwners, translationOf, type TextHolder, type TextOwner } from './texts'
+import type { AcceptedTexts, Lang, Project, TranslatedText, Translations, WordAcceptance, WordStamp } from '../types/furniture'
+import { TEXT_LANGS, UNREAD_MARK, isLang, otherLang, quoteSaid, textAt, textHash, textOwners, translationOf, type QuoteSaid, type TextHolder, type TextOwner } from './texts'
 
 /*
  * A person's acceptance given in words outside the window, entered by a script (decision 0444): the one rule of what it
@@ -8,7 +8,9 @@ import { TEXT_LANGS, isLang, textAt, textHash, textOwners, translationOf, type T
  * "accepted on the word of …, not read in the window", in the window, in the decisions log and in a print's head line.
  *
  * - It takes the stamp of a person's word: who gave it, the day, and the words as said (`by`, `at`, `wording`, none of
- *   them empty), through the script door (`via: 'script'`).
+ *   them empty), through the script door (`via: 'script'`). The words stay as said; their translation stands beside them
+ *   (`translation`, in the language they were not said in), written by that script and so marked "not read by a
+ *   person" (decision 0451), read by the quote rule of an entry's wording (wordSaid).
  * - A translation it accepts loses the mark "not read by a person" (its door), and the stamp keeps the hash of the
  *   translation as it was accepted (acceptedHash). A translation changed since — a script's new one, which is marked
  *   again by its door, or a person's in the window — no longer matches, and reads as what it is.
@@ -24,20 +26,40 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !=
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const HASH = /^[0-9a-f]{8}$/
 
-/** A person's word as a script enters it: who said it, the day (YYYY-MM-DD), the words verbatim */
-export interface PersonWord { by: string; at: string; wording: string }
+/** A person's word as a script enters it: who said it, the day (YYYY-MM-DD), the words verbatim, and — optional — their
+ *  translation into the language they were not said in (`{ "en": "…" }`, decision 0451) */
+export interface PersonWord { by: string; at: string; wording: string; translation?: Partial<Record<Lang, string>> }
 
-/** Why a word cannot be entered: not an object, no name, no day, no words; null where it can */
-export function wordRefusal(word: unknown): 'word' | 'by' | 'at' | 'wording' | null {
-  if (!isPlain(word) || Object.keys(word).some((k) => !['by', 'at', 'wording'].includes(k))) return 'word'
+/** Why a word cannot be entered: not an object, no name, no day, no words, a translation that is not one text in one
+ *  language; null where it can */
+export function wordRefusal(word: unknown): 'word' | 'by' | 'at' | 'wording' | 'translation' | null {
+  if (!isPlain(word) || Object.keys(word).some((k) => !['by', 'at', 'wording', 'translation'].includes(k))) return 'word'
   if (!isText(word.by)) return 'by'
   if (!(typeof word.at === 'string' && DAY.test(word.at) && !Number.isNaN(Date.parse(`${word.at}T00:00:00Z`)))) return 'at'
   if (!isText(word.wording)) return 'wording'
+  if (word.translation !== undefined) {
+    const t = word.translation
+    if (!isPlain(t) || Object.keys(t).length !== 1 || !Object.entries(t).every(([l, s]) => isLang(l) && isText(s))) return 'translation'
+  }
   return null
 }
 
-/** The stamp of a word, as the files hold it */
-export const wordStamp = (word: PersonWord): WordStamp => ({ by: word.by.trim(), at: word.at, wording: word.wording, via: 'script' })
+/** The stamp of a word, as the files hold it: the words as said, their translation beside them written by the script
+ *  that enters the word ("not read by a person") */
+export function wordStamp(word: PersonWord): WordStamp {
+  const [lang, text] = (Object.entries(word.translation ?? {}) as [Lang, string][])[0] ?? []
+  const translations: Translations | undefined = lang && text ? { [lang]: { wording: { text, of: textHash(word.wording), unread: 'script' } } } : undefined
+  return { by: word.by.trim(), at: word.at, wording: word.wording, via: 'script', ...(translations ? { translations } : {}) }
+}
+
+/**
+ * The words of a stamp in a language (decision 0451): as said, and — where they were said in the other language — their
+ * translation beside them, marked as the translation of a quote. The stamp holds its words as an entry holds a person's
+ * wording, and they are read by the one quote rule of that field (utils/texts quoteSaid, the entry's `wording`). The
+ * words are in the language their translation is not in, whatever language the project's texts are written in: the rule
+ * is asked with either, and gives the same.
+ */
+export const wordSaid = (s: WordStamp, lang: Lang): QuoteSaid => quoteSaid('entry', s as TextHolder & object, 'wording', lang, otherLang(lang))
 
 /** Which objects an acceptance names: every one, or those whose ids are listed (the project by its own id) */
 export type WordScope = 'all' | readonly string[]
@@ -192,18 +214,26 @@ export function stampProblem(v: unknown): string | null {
   if (v.by !== undefined && !isText(v.by)) return 'by'
   if (v.at !== undefined && !(typeof v.at === 'string' && DAY.test(v.at))) return 'at'
   if (v.wording !== undefined && !isText(v.wording)) return 'wording'
+  if (v.translations !== undefined && !wordTranslations(v.translations)) return 'translations'
   return null
+}
+
+/** The words' translation of a stamp as a file holds it: one record of `wording` per language, each one that reads */
+function wordTranslations(v: unknown): boolean {
+  if (!isPlain(v)) return false
+  return Object.entries(v).every(([l, block]) => isLang(l) && isPlain(block) && Object.keys(block).every((k) => k === 'wording') && translationOf({ translations: { [l]: block } } as TextHolder, 'wording', l) !== undefined)
 }
 
 /**
  * The project's acceptances as loading reads them (utils/validateProject): one that does not read is dropped — the load
- * report says it, as for every field it changes — and so is a text of one that does not read; a list without one is no
- * list. The order is kept.
+ * report says it, as for every field it changes — and so is a text of one that does not read, and a translation of its
+ * words that does not read (the words stay); a list without one is no list. The order is kept.
  */
 export function cleanWordAcceptances(v: unknown): WordAcceptance[] | undefined {
   if (!Array.isArray(v)) return undefined
   const out: WordAcceptance[] = []
-  for (const s of v) {
+  for (const given of v) {
+    const s = isPlain(given) && given.translations !== undefined && !wordTranslations(given.translations) ? (({ translations: _t, ...rest }) => rest)(given) : given
     if (stampProblem(s) !== null || !isPlain(s) || !isPlain(s.texts)) continue
     const texts: Record<string, AcceptedTexts> = {}
     for (const [key, t] of Object.entries(s.texts)) {
@@ -225,14 +255,21 @@ type T = (key: string, options?: Record<string, string>) => string
  * provenance) says "the owner's word", and names no day and no words. `what`: 'door' for an entry, 'text' for a
  * translation.
  */
-export function byWordText(s: Pick<WordStamp, 'by' | 'at' | 'wording'>, t: T, what: 'door' | 'text' = 'door'): string {
+export function byWordText(s: Pick<WordStamp, 'by' | 'at' | 'wording'>, t: T, what: 'door' | 'text' = 'door', said?: Pick<QuoteSaid, 'translation'>): string {
   if (!s.by) return t(`texts.byWord.${what}Owner`)
-  if (s.at && s.wording) return t(`texts.byWord.${what}`, { by: s.by, at: s.at, wording: s.wording })
+  // the words as said, their translation beside them where they were said in the other language (decision 0451)
+  const tr = said?.translation
+  const translation = tr ? t('texts.byWord.translation', { text: `${tr.text}${tr.unread ? UNREAD_MARK : ''}` }) : ''
+  if (s.at && s.wording) return t(`texts.byWord.${what}`, { by: s.by, at: s.at, wording: s.wording, translation })
   return t(`texts.byWord.${what}By`, { by: s.by })
 }
 
+/** A stamp's words said in a language with their translation (byWordText), as the window, a log and a print say them */
+export const byWordSaid = (s: WordStamp, t: T, what: 'door' | 'text', lang: Lang): string => byWordText(s, t, what, wordSaid(s, lang))
+
 /** A stamp without who, when and the words, as a file published without provenance holds it (it reads "the owner's word") */
 export function bareStamp<T extends WordStamp>(s: T): T {
-  const { by: _b, at: _a, wording: _w, ...rest } = s
+  // the words' translation goes with the words
+  const { by: _b, at: _a, wording: _w, translations: _t, ...rest } = s
   return rest as T
 }

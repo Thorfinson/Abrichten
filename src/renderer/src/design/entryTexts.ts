@@ -1,6 +1,6 @@
 import {
-  isQuote, otherLang, ownerTextRows, printText, shownText, textAt, textHash, textMatches, textSides, UNREAD_MARK,
-  type Lang, type ShownText, type TextOwner, type TextRow
+  isQuote, otherLang, ownerTextRows, printText, quoteSaid, shownText, textAt, textHash, textMatches, textSides, UNREAD_MARK,
+  type Lang, type QuoteSaid, type ShownText, type TextOwner, type TextRow
 } from '../utils/texts'
 import type { TextDoor } from '../types/furniture'
 import type { Translate } from '../services/contactText'
@@ -39,28 +39,10 @@ export const entryShown = (h: EntryHolder, path: string, lang: Lang, tl: Lang | 
  *  assistant wrote it and no person read it (utils/texts printText) */
 export const entryPrint = (h: EntryHolder, path: string, lang: Lang, tl: Lang | undefined): string => printText(kindOf(h), h, path, lang, tl)
 
-/** A quote as said, in its own language, and — where that is not `lang` — its translation into `lang` beside it */
-export interface QuoteInLang {
-  /** the quote as said */
-  said: string
-  /** its language; null where none is stated */
-  saidIn: Lang | null
-  /** its translation into `lang`, where the quote is in the other language and has one that is not older than it */
-  translation?: { text: string; unread?: TextDoor }
-  /** its translation into `lang` is older than the quote (the quote changed since): not shown as current */
-  older?: true
-}
-
-export function quoteIn(h: EntryHolder, path: string, lang: Lang, tl: Lang | undefined): QuoteInLang {
-  const kind = kindOf(h)
-  const said = textAt(h, path).text
-  const sides = textSides(kind, h, path, tl)
-  if (!sides || !said) return { said, saidIn: sides?.base ?? null }
-  if (sides.base === lang || !sides.record) return { said, saidIn: sides.base }
-  const shown = shownText(kind, h, path, lang, tl)
-  if (shown.older) return { said, saidIn: sides.base, older: true }
-  return { said, saidIn: sides.base, ...(shown.own && shown.text && shown.text !== said ? { translation: { text: shown.text, ...(shown.unread ? { unread: shown.unread } : {}) } } : {}) }
-}
+/** A quote of an entry or a bundle as said, in its own language, and — where that is not `lang` — its translation into
+ *  `lang` beside it (utils/texts quoteSaid, the one rule) */
+export type QuoteInLang = QuoteSaid
+export const quoteIn = (h: EntryHolder, path: string, lang: Lang, tl: Lang | undefined): QuoteInLang => quoteSaid(kindOf(h), h, path, lang, tl)
 
 /** A quote for a print in `lang`: as said, with its translation in brackets where it has one ("„…“ (Übersetzung: …†)") */
 export function quotePrint(h: EntryHolder, path: string, lang: Lang, tl: Lang | undefined, word: string): string {

@@ -65,6 +65,9 @@ export interface WordStamp {
   wording?: string
   /** The door it came through: a script, never the window and never the assistant */
   via: 'script'
+  /** The words' translation beside them (decision 0451): in the language they were not said in, `{ en: { wording: … } }`,
+   *  read by the quote rule of an entry's wording (utils/byWord wordSaid); written by the script that enters the word */
+  translations?: Translations
 }
 
 /** One acceptance on a person's word in a project file: the texts it accepted, by object ('project', 'board:b7' …; utils/byWord ownerKey) */

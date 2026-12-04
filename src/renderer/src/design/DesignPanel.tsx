@@ -262,7 +262,7 @@ function EntryCard({ r, words, writable, focused, entries, attachments, open, on
   const doorOpen = unconfirmedDoor(r.door) || r.door === 'unknown'
   const door = !r.superseded && (
     <span className={`inline-flex flex-wrap items-center gap-2 ${doorOpen ? notOkTone('uncertain') : 'text-chrome-muted'}`} data-testid="design-door" data-door={r.door}>
-      <span>{doorText(r.door, e, t)}</span>
+      <span>{doorText(r.door, e, t, lang)}</span>
       {/* accepted on a person's word, not read in the window (decision 0444): a person may still confirm it here */}
       {edit && (doorOpen || r.door === 'byWord') && (
         <Button size="sm" onClick={() => { void applyInWindow('confirmInWindow', [e.id]) }} title={t('design.action.confirmInWindowTitle')} data-testid="design-confirm-in-window">

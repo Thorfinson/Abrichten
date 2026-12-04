@@ -4839,7 +4839,7 @@
       },
       "byWordNotAssistant": "An acceptance on a person's word is entered by a script, with their name, the day and their words; never by the assistant.",
       "byWordIds": "{{where}}: these ids name no object of the project: {{ids}}.",
-      "byWordWords": "{{where}}: the scope is \"all\" or a list of ids, and the word { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said } – none of them empty."
+      "byWordWords": "{{where}}: the scope is \"all\" or a list of ids, and the word { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said, \"translation\"?: { \"en\" or \"de\": the words in the other language } } – none of them empty."
     },
     "panel": {
       "title": "Texts",
@@ -5062,16 +5062,17 @@
       "unstated_other": "{{count}} objects hold translations, but the project does not state the language of its texts – they are kept as they are and shown once it is stated"
     },
     "byWord": {
-      "door": "Accepted on the word of {{by}} on {{at}}, not read in the window: “{{wording}}”",
+      "door": "Accepted on the word of {{by}} on {{at}}, not read in the window: “{{wording}}”{{translation}}",
       "doorBy": "Accepted on the word of {{by}}, not read in the window",
       "doorOwner": "Accepted on the owner's word, not read in the window",
-      "text": "accepted on the word of {{by}} on {{at}}, not read in the window (“{{wording}}”)",
+      "text": "accepted on the word of {{by}} on {{at}}, not read in the window (“{{wording}}”{{translation}})",
+      "translation": " (translation of the quote: {{text}})",
       "textBy": "accepted on the word of {{by}}, not read in the window",
       "textOwner": "accepted on the owner's word, not read in the window",
       "log": "{{entries}} entries and {{texts}} translations {{word}}.",
       "refused": {
         "byWordScriptOnly": "An acceptance on a person's word is entered only by a script, in a person's name (agent \"person\"); in the window a person confirms what they read, and the assistant accepts nothing.",
-        "byWordWords": "The word needs { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said }, none of them empty (missing or not readable: {{field}})."
+        "byWordWords": "The word needs { \"by\": name, \"at\": \"YYYY-MM-DD\", \"wording\": the words as said }, none of them empty, and may hold { \"translation\": { \"en\" or \"de\": the words in the other language } } (missing or not readable: {{field}})."
       }
     },
     "release": {

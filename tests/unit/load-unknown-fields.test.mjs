@@ -29,7 +29,7 @@ const full = () => ({
   // the language of the texts and their other language beside them, on every kind of object that holds texts (decision 0418)
   textLanguage: 'de', translations: { en: { name: { text: 'Shelf', of: '0a1b2c3d' } } },
   // a person's acceptance given in words outside the window, with the translations it holds (decision 0444)
-  acceptedByWord: [{ by: 'the owner', at: '2026-01-02', wording: 'Accepted, all of it.', via: 'script', texts: { project: { en: { name: '0a1b2c3d' } } } }],
+  acceptedByWord: [{ by: 'the owner', at: '2026-01-02', wording: 'Accepted, all of it.', via: 'script', texts: { project: { en: { name: '0a1b2c3d' } } }, translations: { de: { wording: { text: 'Angenommen, alles.', of: '4e5f6a7b' } } } }],
   parameters: { H: 720 }, materialPrices: { fichte: 30 }, hardwareBridges: { 'catalogue-runner': [12.5, 13] },
   // how each material is bought, by material id: a glued sheet planed to thickness, of a batch not to be had again
   materialStock: { m1: [{ kind: 'sheet', lengthMm: 2500, widthMm: 1250, supplier: 'Holzhandel', allowanceMm: 3, lengthAllowanceMm: 10, oneOff: true }], granit: [{ kind: 'supplierCut', supplier: 'Steinmetz' }] },

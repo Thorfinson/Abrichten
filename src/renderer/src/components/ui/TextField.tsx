@@ -4,7 +4,7 @@ import type { Lang, WordStamp } from '../../types/furniture'
 import { useOfferedTextLanguage, useProjectStore } from '../../store/useProjectStore'
 import { storeTextActions, targetKind, useTexts, type TextActions, type TextTarget } from '../../hooks/useTexts'
 import { confirmableText, otherLang, shownText, textSides, type ShownText as Shown, type TextHolder, type TextOwner } from '../../utils/texts'
-import { byWordText, projectWordOf } from '../../utils/byWord'
+import { byWordSaid, projectWordOf } from '../../utils/byWord'
 import { textMarkClass, textMarks, type TextMark } from '../../utils/textMarks'
 import { CommitInput, CommitTextArea } from './CommitInput'
 import { TextMarkChip } from './ShownText'
@@ -184,7 +184,7 @@ function FieldMarks({ m, shown, marks, standIn, other, onConfirm, disabled, test
       {standIn && shown.lang && <span className={textMarkClass('other')} data-text-mark="other">{t('texts.field.notTranslated', { tag: shown.lang.toUpperCase() })}</span>}
       {marks.map((mk) => <TextMarkChip key={mk} mark={mk} shown={shown} other={other} />)}
       {inStep && !marks.length && <span className="text-chrome-hint">{t(shown.state === 'same' ? 'texts.field.same' : 'texts.field.inStep', { tag: other.toUpperCase() })}</span>}
-      {m.word && shown === m.shown && <span className="text-chrome-secondary" data-testid={`${testId}-word`}>{byWordText(m.word, t as never, 'text')}</span>}
+      {m.word && shown === m.shown && <span className="text-chrome-secondary" data-testid={`${testId}-word`}>{byWordSaid(m.word, t as never, 'text', m.lang)}</span>}
       {onConfirm && (
         <button type="button" disabled={disabled} className="rounded border border-white/15 px-1.5 py-0.5 text-white/80 enabled:hover:text-white disabled:opacity-50"
           title={t('texts.mark.confirmTitle')} onClick={onConfirm} data-testid={`${testId}-confirm`}>{t('texts.mark.confirm')}</button>
