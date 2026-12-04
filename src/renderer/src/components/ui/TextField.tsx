@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Lang } from '../../types/furniture'
-import { useOfferedTextLanguage } from '../../store/useProjectStore'
+import type { Lang, WordStamp } from '../../types/furniture'
+import { useOfferedTextLanguage, useProjectStore } from '../../store/useProjectStore'
 import { storeTextActions, targetKind, useTexts, type TextActions, type TextTarget } from '../../hooks/useTexts'
-import { otherLang, shownText, textSides, type ShownText as Shown, type TextHolder, type TextOwner } from '../../utils/texts'
+import { confirmableText, otherLang, shownText, textSides, type ShownText as Shown, type TextHolder, type TextOwner } from '../../utils/texts'
+import { byWordText, projectWordOf } from '../../utils/byWord'
 import { textMarkClass, textMarks, type TextMark } from '../../utils/textMarks'
 import { CommitInput, CommitTextArea } from './CommitInput'
 import { TextMarkChip } from './ShownText'
@@ -14,7 +15,8 @@ import { segmentClass } from './Dialog'
  * language has no text yet, the field is empty and shows the other language's text greyed in its place, with
  * "DE · nicht übersetzt"; typing writes this language only. The chip "EN" / "DE" opens the other language's field
  * below, with its state. The marks are the ones a text shows everywhere (utils/textMarks); "Read, says the same"
- * confirms a translation a script or the assistant wrote, or one side that is older — a person's act, in the window.
+ * confirms a translation a script or the assistant wrote, one side that is older, or one a person's word accepted
+ * outside the window, whose word it says — a person's act, in the window (utils/texts confirmableText, the one rule).
  *
  * Every edit is one commit, on blur or Enter (components/ui/CommitInput). A project that states no language for its
  * texts has no other language yet: the field writes its text as before (`onPlain`, the editor's own action), and the
@@ -44,12 +46,16 @@ export interface TextFieldModel {
   otherStandIn: string
   otherMarks: TextMark[]
   otherShown: Shown
-  /** A person can confirm the translation: a script or the assistant wrote it unread, or one side is older */
+  /** The word of a person that accepted the translation outside the window, where it still stands so (decision 0444) */
+  word: WordStamp | null
+  /** A person can confirm the translation (utils/texts confirmableText): a script or the assistant wrote it unread, one
+   *  side is older, or a person's word accepted it outside the window */
   confirmable: boolean
 }
 
-/** The model of a text field for a text of an owner, in the window's language */
-export function textFieldModel(kind: TextOwner, owner: TextHolder & object, path: string, lang: Lang, textLanguage: Lang | undefined): TextFieldModel {
+/** The model of a text field for a text of an owner, in the window's language; `word`: the word that accepted its
+ *  translation, where one stands (utils/byWord projectWordOf) */
+export function textFieldModel(kind: TextOwner, owner: TextHolder & object, path: string, lang: Lang, textLanguage: Lang | undefined, word: WordStamp | null = null): TextFieldModel {
   const other = otherLang(lang)
   const sides = textSides(kind, owner, path, textLanguage)
   const base = sides?.base ?? null
@@ -61,7 +67,7 @@ export function textFieldModel(kind: TextOwner, owner: TextHolder & object, path
     value: shown.own ? shown.text : '', standIn: shown.own ? '' : shown.text, marks: textMarks(shown, base).filter((m) => m !== 'other'), shown,
     otherValue: otherShown.own ? otherShown.text : '', otherStandIn: otherShown.own ? '' : otherShown.text,
     otherMarks: textMarks(otherShown, base).filter((m) => m !== 'other'), otherShown,
-    confirmable: !!r && (!!r.unread || shown.state === 'translationOlder' || shown.state === 'originalOlder' || shown.state === 'bothChanged')
+    word, confirmable: confirmableText(r, shown.state, !!word)
   }
 }
 
@@ -122,7 +128,11 @@ export function TextField({ target, owner, path, onPlain, actions, multiline = f
   const [open, setOpen] = useState(false)
   const otherId = useId()
   const kind = targetKind(target)
-  const m = textFieldModel(kind, owner, path, tx.lang, tx.textLanguage)
+  // the word of a person that accepted the translation outside the window (the project's acceptances, decision 0444)
+  const stamps = useProjectStore((s) => s.project.acceptedByWord)
+  const base = textSides(kind, owner, path, tx.textLanguage)?.base
+  const word = base ? projectWordOf(stamps, kind, 'project' in target ? null : (Object.values(target)[0] as string), owner, otherLang(base), path) : null
+  const m = textFieldModel(kind, owner, path, tx.lang, tx.textLanguage, word)
   const acts = actions === undefined ? storeTextActions() : actions
   const write: TextWrite = { target, path, actions: acts, onPlain, required }
   const tag = (l: Lang): string => l.toUpperCase()
@@ -168,12 +178,13 @@ function FieldMarks({ m, shown, marks, standIn, other, onConfirm, disabled, test
   const { t } = useTranslation()
   if (!m.stated) return null
   const inStep = shown.state === 'inStep' || shown.state === 'same'
-  if (!standIn && !marks.length && !inStep && !onConfirm) return null
+  if (!standIn && !marks.length && !inStep && !onConfirm && !m.word) return null
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-x-1 text-meta" data-testid={testId}>
       {standIn && shown.lang && <span className={textMarkClass('other')} data-text-mark="other">{t('texts.field.notTranslated', { tag: shown.lang.toUpperCase() })}</span>}
       {marks.map((mk) => <TextMarkChip key={mk} mark={mk} shown={shown} other={other} />)}
       {inStep && !marks.length && <span className="text-chrome-hint">{t(shown.state === 'same' ? 'texts.field.same' : 'texts.field.inStep', { tag: other.toUpperCase() })}</span>}
+      {m.word && shown === m.shown && <span className="text-chrome-secondary" data-testid={`${testId}-word`}>{byWordText(m.word, t as never, 'text')}</span>}
       {onConfirm && (
         <button type="button" disabled={disabled} className="rounded border border-white/15 px-1.5 py-0.5 text-white/80 enabled:hover:text-white disabled:opacity-50"
           title={t('texts.mark.confirmTitle')} onClick={onConfirm} data-testid={`${testId}-confirm`}>{t('texts.mark.confirm')}</button>
