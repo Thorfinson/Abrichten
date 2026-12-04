@@ -8,6 +8,9 @@ import { partFront } from './partFront'
 import { insideCutout } from './cutoutPlace'
 import { limitExcess, limitState, type Limits } from './limits'
 import type { KeyDimCheck } from './keyDims'
+// the app's words, read without the i18n runtime (a script names a niche size too): the language files, one place
+import de from '../i18n/de.json' with { type: 'json' }
+import en from '../i18n/en.json' with { type: 'json' }
 import { uiLang } from './localName'
 
 /**
@@ -273,10 +276,9 @@ export function fixingJoints(project: Pick<Project, 'assemblies'> & Partial<Pick
 /** The names of the derived key dimensions: words of the app, not of the project, so they follow the language the
  *  window or a print is in, never the project's (decision 0421). They stand beside the stated ones, whose names are
  *  the project's own words. */
-const NICHE_NAMES: Record<'de' | 'en', Record<NicheDim, string>> = {
-  de: { width: 'Nische Breite', height: 'Nische Höhe', depth: 'Nische Tiefe' },
-  en: { width: 'Niche width', height: 'Niche height', depth: 'Niche depth' }
-}
+// the names of the niche sizes are words of the app: in the language files (keyDims.niche), as every word of the window
+// (decisions 0299, 0421; E59)
+const NICHE_NAMES: Record<'de' | 'en', Record<NicheDim, string>> = { de: de.keyDims.niche, en: en.keyDims.niche }
 
 /** A niche size's name in a language (the window's, or a print's): utils/keyDims keyDimName asks here */
 export const nicheName = (dim: NicheDim, lang: string | undefined): string => NICHE_NAMES[uiLang(lang)][dim]
