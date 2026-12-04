@@ -280,7 +280,6 @@ export function KeyDimensionsPanel() {
       titleId="key-dimensions-title"
       onClose={() => setShow(false)}
       size="xl"
-      languageSwitch
       footer={<>
         {/* one row: the hint gives way, the whole of it in its title */}
         <span className="mr-auto min-w-0 flex-1 truncate text-xs text-chrome-muted" title={locked ? readOnly : t('keyDims.hint')} data-testid="key-dimension-hint">{locked ? readOnly : t('keyDims.hint')}</span>

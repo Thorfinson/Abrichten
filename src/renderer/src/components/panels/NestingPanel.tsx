@@ -130,7 +130,6 @@ export function NestingPanel() {
       onClose={() => setShowNestingPanel(false)}
       size="xl" tall
       bodyClassName="flex flex-col"
-      languageSwitch
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" role="status">
           {pending ? t('dlg.computing') : result

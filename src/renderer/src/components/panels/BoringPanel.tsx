@@ -278,7 +278,6 @@ export function BoringPanel() {
       titleId="boring-panel-title"
       onClose={() => setShowBoringPanel(false)}
       size="xl"
-      languageSwitch
       footer={<>
         <span className="mr-auto text-xs text-chrome-muted" data-testid="boring-total">
           {ot('cutting.total')}: <span className="font-mono text-chrome-text">{holeCount}</span> {ot('dlg.holes')} · {ot('boring.inParts', { count: drilled.length })}
