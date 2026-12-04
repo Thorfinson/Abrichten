@@ -1,6 +1,6 @@
 # 0428. A release keeps a hash of the translations apart from its fingerprint and says when they changed
 
-- **Status:** Accepted, 2026-12-02
+- **Status:** Accepted, 2026-12-02. Superseded in part by [0452](0452-every-area-is-converted-and-a-record-keeps-the-language-of-what-it-recorded.md): a part that is gone is said with the tag of the language its record kept, not of the one the project states now.
 - **Code:** `utils/release.ts` (`releaseTexts`, `translationsNow`, `releaseTextsNotes`, `releaseTextsHold`, `cleanRelease`), `utils/releaseText.ts` (`releaseMarkOf`, `releaseNames`, `releaseTextsNoteText`), `utils/planSetLog.ts` (`changesBetween`, `changeNames`), `utils/saidText.ts` (`recordedText`), `store/useProjectStore.ts` (`setReleased`), `components/release/ReleasePanel.tsx`, `components/release/ReleaseMark.tsx` (`windowEntries`)
 - **Guard:** `tests/unit/release-translations.test.mjs`, `tests/e2e/340-release-translations.spec.ts`
 
