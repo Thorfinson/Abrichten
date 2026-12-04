@@ -1338,6 +1338,7 @@
     "name": "Name",
     "namePlaceholder": "e.g. clear height of the bottom compartment",
     "defaultName": "Key dimension",
+    "niche": { "width": "Niche width", "height": "Niche height", "depth": "Niche depth" },
     "value": "Target (mm)",
     "between": "Between",
     "result": "In the model",

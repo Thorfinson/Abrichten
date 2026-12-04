@@ -234,3 +234,13 @@ test('every output\'s band and every document of the set say when the entries\' 
   assert.ok(!plain.files.find((f) => f.format === 'html').content.includes('entries'), 'without the entries nothing is said of them')
   useDesignStore.setState({ ...OFF })
 })
+
+// ── E59: the names of the niche sizes are words of the language files ──────────────────────────────────────────────
+
+test('a niche size is named by the words of the language files, as every word of the window (E59)', async () => {
+  const { nicheName } = await app('renderer/src/utils/installation.ts')
+  const words = { de: JSON.parse(readFileSync(srcPath('../../src/renderer/src/i18n/de.json', import.meta.url), 'utf8')), en: JSON.parse(readFileSync(srcPath('../../src/renderer/src/i18n/en.json', import.meta.url), 'utf8')) }
+  for (const lang of ['de', 'en']) for (const dim of ['width', 'height', 'depth']) assert.equal(nicheName(dim, lang), words[lang].keyDims.niche[dim])
+  const src = readFileSync(srcPath('../../src/renderer/src/utils/installation.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /Nische Breite|Niche width/, 'no word of the app kept in the code')
+})

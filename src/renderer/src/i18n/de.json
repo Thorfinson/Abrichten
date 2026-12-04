@@ -1338,6 +1338,7 @@
     "name": "Bezeichnung",
     "namePlaceholder": "z. B. Lichte Höhe Fach unten",
     "defaultName": "Schlüsselmaß",
+    "niche": { "width": "Nische Breite", "height": "Nische Höhe", "depth": "Nische Tiefe" },
     "value": "Sollmaß (mm)",
     "between": "Zwischen",
     "result": "Im Modell",
