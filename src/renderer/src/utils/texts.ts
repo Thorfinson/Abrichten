@@ -455,6 +455,34 @@ export function shownText(kind: TextOwner, owner: TextHolder & object, path: str
   return { text: original, lang: base, own: false, state, older: false, quote }
 }
 
+/** A quote as said, in its own language, and — where that is not the language asked for — its translation beside it */
+export interface QuoteSaid {
+  /** the quote as said */
+  said: string
+  /** its language; null where none is stated */
+  saidIn: Lang | null
+  /** its translation into the language asked for, where the quote is in the other language and has one that is not
+   *  older than it */
+  translation?: { text: string; unread?: TextDoor }
+  /** its translation into the language asked for is older than the quote (the quote changed since): not shown as current */
+  older?: true
+}
+
+/**
+ * A quote in a language (the owner's word, spec 13): as said, and its translation beside it where the quote was said in
+ * the other language — the one rule for a person's wording, a source, a page's title and passage, and the words of an
+ * acceptance on a person's word (utils/byWord wordSaid).
+ */
+export function quoteSaid(kind: TextOwner, owner: TextHolder & object, path: string, lang: Lang, textLanguage: Lang | undefined): QuoteSaid {
+  const said = textAt(owner, path).text
+  const sides = textSides(kind, owner, path, textLanguage)
+  if (!sides || !said) return { said, saidIn: sides?.base ?? null }
+  if (sides.base === lang || !sides.record) return { said, saidIn: sides.base }
+  const shown = shownText(kind, owner, path, lang, textLanguage)
+  if (shown.older) return { said, saidIn: sides.base, older: true }
+  return { said, saidIn: sides.base, ...(shown.own && shown.text && shown.text !== said ? { translation: { text: shown.text, ...(shown.unread ? { unread: shown.unread } : {}) } } : {}) }
+}
+
 /** The tag a text in the other language than a print's carries: " [DE]", " [EN]" */
 export const textTag = (lang: Lang): string => ` [${lang.toUpperCase()}]`
 /** The mark of a text a script or the assistant wrote and no person has read (a print's foot note says what it means) */

@@ -7,7 +7,7 @@ import { attachmentFileName } from '../../../shared/bundle'
 import { typeWord } from './attachmentText'
 import { entryPrint, holderLangs, quoteIn, quotePrint } from './entryTexts'
 import { printText, UNREAD_MARK, type Lang } from '../utils/texts'
-import { byWordText } from '../utils/byWord'
+import { byWordSaid } from '../utils/byWord'
 
 /*
  * A project's decisions log as a page to read (decisions 0190, 0191): every entry of the entries file in the order
@@ -83,7 +83,8 @@ function countWord(r: EntryReport, w: DesignWords, tally: Tally): void {
   const texts = Object.keys(r.entry.translations?.[w.lang as Lang] ?? {}).filter((p) => textWordOf(r.entry, w.lang as Lang, p)).length
   const entries = r.door === 'byWord' ? 1 : 0
   if (!entries && !texts) return
-  const word = byWordText(s, w.t as never, 'text')
+  // the words as said, their translation beside them in the page's language (decision 0451)
+  const word = byWordSaid(s, w.t as never, 'text', w.lang as Lang)
   const was = tally.words.get(word) ?? { entries: 0, texts: 0 }
   tally.words.set(word, { entries: was.entries + entries, texts: was.texts + texts })
 }

@@ -82,7 +82,8 @@ export const KNOWN_FIELDS = {
     'release', 'keyDimensions', 'planSets', 'materialStock', 'roleFinishes', 'materialGrades', 'consumables', 'tolerances', 'measured', 'stockOnHand', 'findingNotes', 'workshopSettings', 'assemblyOrderState',
     'textLanguage', 'translations', 'acceptedByWord']),
   // a person's acceptance given in words outside the window, with the texts it holds by object (decision 0444, utils/byWord)
-  wordAcceptance: fieldsOf<WordAcceptance>()(['by', 'at', 'wording', 'via', 'texts']),
+  // and the words' translation beside them (decision 0451)
+  wordAcceptance: fieldsOf<WordAcceptance>()(['by', 'at', 'wording', 'via', 'texts', 'translations']),
   // the texts of an object in the other language (decision 0418, utils/texts): its languages hold maps by a text's path
   // (MAP_KINDS), each a record of a translation
   translations: fieldsOf<Translations>()(['base', 'de', 'en']),

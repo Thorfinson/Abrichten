@@ -4837,7 +4837,7 @@
       },
       "byWordNotAssistant": "Eine Annahme auf das Wort einer Person trägt ein Skript ein, mit ihrem Namen, dem Tag und ihren Worten; der Assistent nie.",
       "byWordIds": "{{where}}: Diese Kennungen benennen kein Objekt des Projekts: {{ids}}.",
-      "byWordWords": "{{where}}: Der Umfang ist \"all\" oder eine Liste von Kennungen, und das Wort { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt } – keins davon leer."
+      "byWordWords": "{{where}}: Der Umfang ist \"all\" oder eine Liste von Kennungen, und das Wort { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt, \"translation\"?: { \"de\" oder \"en\": die Worte in der anderen Sprache } } – keins davon leer."
     },
     "panel": {
       "title": "Texte",
@@ -5060,16 +5060,17 @@
       "unstated_other": "{{count}} Objekte haben Übersetzungen, aber das Projekt nennt die Sprache seiner Texte nicht – sie bleiben unverändert erhalten und werden erst gezeigt, wenn die Sprache genannt ist"
     },
     "byWord": {
-      "door": "Auf das Wort von {{by}} am {{at}} angenommen, nicht im Fenster gelesen: „{{wording}}“",
+      "door": "Auf das Wort von {{by}} am {{at}} angenommen, nicht im Fenster gelesen: „{{wording}}“{{translation}}",
       "doorBy": "Auf das Wort von {{by}} angenommen, nicht im Fenster gelesen",
       "doorOwner": "Auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen",
-      "text": "auf das Wort von {{by}} am {{at}} angenommen, nicht im Fenster gelesen („{{wording}}“)",
+      "text": "auf das Wort von {{by}} am {{at}} angenommen, nicht im Fenster gelesen („{{wording}}“{{translation}})",
+      "translation": " (Übersetzung des Zitats: {{text}})",
       "textBy": "auf das Wort von {{by}} angenommen, nicht im Fenster gelesen",
       "textOwner": "auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen",
       "log": "{{entries}} Einträge und {{texts}} Übersetzungen {{word}}.",
       "refused": {
         "byWordScriptOnly": "Eine Annahme auf das Wort einer Person trägt nur ein Skript ein, im Namen einer Person (agent \"person\"); im Fenster bestätigt eine Person, was sie gelesen hat, und der Assistent nimmt nichts an.",
-        "byWordWords": "Das Wort braucht { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt }, keins davon leer (fehlt oder liest sich nicht: {{field}})."
+        "byWordWords": "Das Wort braucht { \"by\": Name, \"at\": \"JJJJ-MM-TT\", \"wording\": die Worte, wie gesagt }, keins davon leer, und kann { \"translation\": { \"de\" oder \"en\": die Worte in der anderen Sprache } } enthalten (fehlt oder liest sich nicht: {{field}})."
       }
     },
     "release": {

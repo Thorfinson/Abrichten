@@ -92,3 +92,76 @@ test('an entry\'s two columns offer to confirm a translation a word accepted, an
   assert.doesNotMatch(plain, /design-translations-confirm|design-translation-word/)
   assert.ok(de('texts.mark.confirm'))
 })
+
+// ── E84: the words of an acceptance on a person's word, with their translation beside them ─────────────────────────
+
+test('the words of an acceptance stay as said, and their translation stands beside them wherever they are said (E84)', async () => {
+  const { runActions } = await app('renderer/src/store/projectActions.ts')
+  const { scratchProjectStore } = await app('renderer/src/store/useProjectStore.ts')
+  const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+  const { describeLoadChanges } = await app('renderer/src/utils/loadChanges.ts')
+  const byWord = await app('renderer/src/utils/byWord.ts')
+  const { printTextsOf, printTextsLine } = await app('renderer/src/utils/textMarks.ts')
+  const { projectFileContent } = await app('shared/projectFile.ts')
+  const { byWordBare } = await import('../../scripts/publish-example.mjs')
+  const en = await translator('en')
+  // the words said in German, their English beside them (the project's texts are German here, as invented above)
+  const said = { by: 'the owner', at: '2026-12-02', wording: 'Ich akzeptiere jetzt alle.', translation: { en: 'I accept them all now.' } }
+  assert.equal(byWord.wordRefusal(said), null)
+  assert.equal(byWord.wordRefusal({ ...said, translation: { en: '' } }), 'translation')
+  assert.equal(byWord.wordRefusal({ ...said, translation: { en: 'x', de: 'y' } }), 'translation')
+  assert.equal(byWord.wordRefusal({ ...said, translation: { fr: 'x' } }), 'translation')
+  const p = await musterregal()
+  const s = scratchProjectStore(validateProject({ ...structuredClone(p), acceptedByWord: undefined, assemblies: [{ ...p.assemblies[0], boards: [{ ...p.assemblies[0].boards[0], translations: { en: { name: { text: 'Left side', of: textHash('Seite links'), unread: 'script' } } } }] }] }))
+  runActions(s, [{ action: 'acceptByWord', args: ['all', said] }], { t: de, lang: 'de', door: 'script', mac: false })
+  const stamp = s.getState().project.acceptedByWord[0]
+  assert.equal(stamp.wording, said.wording, 'the words as said')
+  assert.deepEqual(stamp.translations, { en: { wording: { text: 'I accept them all now.', of: textHash(said.wording), unread: 'script' } } }, 'their translation, written by the script and read by no person')
+  // said in English: the words as said, the translation beside them marked as such, with "†"
+  assert.equal(byWord.byWordSaid(stamp, en, 'text', 'en'), 'accepted on the word of the owner on 2026-12-02, not read in the window (“Ich akzeptiere jetzt alle.” (translation of the quote: I accept them all now.†))')
+  // said in German, the language they were said in: as said, nothing beside them
+  assert.equal(byWord.byWordSaid(stamp, de, 'text', 'de'), 'auf das Wort von the owner am 2026-12-02 angenommen, nicht im Fenster gelesen („Ich akzeptiere jetzt alle.“)')
+  // a print in English says them so in its head line
+  const project = s.getState().project
+  const ptx = printTextsOf(project, 'en')
+  ptx('board', project.assemblies[0].boards[0], 'name')
+  assert.match(printTextsLine(ptx.tally(), en), /\(“Ich akzeptiere jetzt alle\.” \(translation of the quote: I accept them all now\.†\)\)/)
+  // the file keeps them; one whose translation does not read keeps its words
+  const file = JSON.parse(projectFileContent(project))
+  assert.deepEqual(validateProject(structuredClone(file)).acceptedByWord, file.acceptedByWord)
+  assert.deepEqual(describeLoadChanges(file, validateProject(structuredClone(file))), [])
+  const broken = { ...file, acceptedByWord: [{ ...file.acceptedByWord[0], translations: { en: { wording: { of: 'x' } } } }] }
+  const read = validateProject(structuredClone(broken)).acceptedByWord
+  assert.equal(read[0].wording, said.wording)
+  assert.equal(read[0].translations, undefined)
+  // published without provenance, the translation goes with the words
+  const published = JSON.parse(byWordBare(file).toString('utf8'))
+  assert.equal(JSON.stringify(published).includes('I accept them all'), false)
+  assert.equal(published.acceptedByWord[0].translations, undefined)
+})
+
+test('in the entries file the words of an acceptance stand with their translation in the door line and the log (E84)', async () => {
+  const model = await app('renderer/src/design/designModel.ts')
+  const { decisionsLogMarkdown } = await app('renderer/src/design/decisionsLog.ts')
+  const { doorText } = await app('renderer/src/design/designText.ts')
+  const { modelIndex } = await app('renderer/src/design/designRefs.ts')
+  const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+  const { designFileContent } = await app('shared/designFile.ts')
+  const en = await translator('en')
+  const project = validateProject(await musterregal())
+  const byScript = { project, at: '2026-12-02', agent: 'person', via: 'script' }
+  let d = model.emptyDesign('mr')
+  d = model.applyDesignAction(d, 'addEntry', [{ kind: 'decision', statement: 'Seiten aus Multiplex', status: 'decided' }], byScript).design
+  d = model.applyDesignAction(d, 'acceptByWord', ['all', { by: 'the owner', at: '2026-12-02', wording: 'Ich akzeptiere jetzt alle.', translation: { en: 'I accept them all now.' } }], byScript).design
+  const e1 = d.entries[0]
+  assert.deepEqual(e1.acceptedByWord.translations, { en: { wording: { text: 'I accept them all now.', of: textHash('Ich akzeptiere jetzt alle.'), unread: 'script' } } })
+  assert.equal(doorText('byWord', e1, en, 'en'), 'Accepted on the word of the owner on 2026-12-02, not read in the window: “Ich akzeptiere jetzt alle.” (translation of the quote: I accept them all now.†)')
+  assert.equal(doorText('byWord', e1, de, 'de'), 'Auf das Wort von the owner am 2026-12-02 angenommen, nicht im Fenster gelesen: „Ich akzeptiere jetzt alle.“')
+  const log = decisionsLogMarkdown(d, { t: en, lang: 'en', unit: 'mm', index: modelIndex(project) }, { provenance: true, name: 'Musterregal' })
+  assert.match(log, /“Ich akzeptiere jetzt alle\.” \(translation of the quote: I accept them all now\.†\)/)
+  // the file reads back; without provenance the words and their translation are gone
+  assert.deepEqual(model.readDesignText(designFileContent(d)).problems, [])
+  const bare = model.withoutProvenance(d)
+  assert.equal(JSON.stringify(bare).includes('I accept them all'), false)
+  assert.deepEqual(model.readDesignText(designFileContent(bare)).problems, [])
+})

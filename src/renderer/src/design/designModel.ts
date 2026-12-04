@@ -315,10 +315,11 @@ class Checker {
     if (door) this.text(v, 'seen', where)
   }
   /** The stamp of a person's word (decision 0444, utils/byWord): who, the day and the words may be missing (a file
-   *  published without provenance); the door is a script's; `seen` on an entry only; `texts` by language and path */
+   *  published without provenance); the door is a script's; `seen` on an entry only; `texts` by language and path; the
+   *  words' translation beside them (`translations`, decision 0451) */
   wordStamp(v: unknown, where: string, entry: boolean): void {
     if (!isObj(v)) { this.problem('value', where, undefined, v); return }
-    this.fields(v, entry ? ['by', 'at', 'wording', 'via', 'seen', 'texts'] : ['by', 'at', 'wording', 'via', 'texts'], where)
+    this.fields(v, entry ? ['by', 'at', 'wording', 'via', 'seen', 'texts', 'translations'] : ['by', 'at', 'wording', 'via', 'texts', 'translations'], where)
     const bad = stampProblem(v)
     if (bad) this.problem(v[bad] === undefined ? 'missing' : 'value', where, bad, v[bad])
     if (entry) this.text(v, 'seen', where)
