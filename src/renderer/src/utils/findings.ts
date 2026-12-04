@@ -166,6 +166,8 @@ export interface DesignFinding {
   kinds: string[]
   partIds: string[]
   text: string
+  /** The texts a person wrote that `text` says (the entry's statement): what a print of the finding counts (E86) */
+  said?: SaidText[]
 }
 
 /** A cross-check of the outputs (utils/outputCrossCheck), as components/findings/crossCheckSource reads it: a check that
@@ -175,6 +177,8 @@ export interface CrossCheckFinding {
   state: 'ok' | 'differs' | 'unknown'
   partIds: string[]
   text: string
+  /** The texts a person wrote that `text` says (utils/outputCrossCheck CrossDifference.said): what a print counts (E86) */
+  said?: SaidText[]
 }
 
 /** What the assembly checks give, for every step (utils/buildStates, utils/insertionPaths, utils/drillingReach) */
@@ -284,13 +288,25 @@ const LAST = String.fromCharCode(0xffff)
  * may point at a finding of theirs (components/findings/useFindings); collectFindings with `design` handed in gives the
  * same list. The other findings keep their order (the sort keeps the order of equal ones).
  */
-export function withDesignFindings(list: FindingList, design: DesignFinding[] | null | undefined): FindingList {
+export function withDesignFindings(list: FindingList, design: DesignFinding[] | null | undefined, w?: Pick<FindingWords, 'tx' | 'heard'>): FindingList {
   if (!design) return list
   return withEntryFindings(list, design.map((d): Finding => {
     const severity = designSeverity(d.kinds)
     const certainty: Certainty = d.kinds.includes('uncertain') ? 'unsure' : severity === 'unknown' ? 'open' : 'decided'
-    return { key: `design:${d.entryId}`, kind: 'design', severity, certainty, partIds: d.partIds, text: d.text, detail: { view: 'design', entryId: d.entryId } }
+    const key = `design:${d.entryId}`
+    // the texts its sentence says, said again through the list's resolver: a print counts them, and notes them for the
+    // finding (FindingWords.heard) where it prints some findings only (E86)
+    if (w?.tx && d.said?.length) { sayEach(w.tx, d.said); const said = w.heard?.take(); if (said) w.heard!.by.set(key, said) }
+    return { key, kind: 'design', severity, certainty, partIds: d.partIds, text: d.text, detail: { view: 'design', entryId: d.entryId } }
   }))
+}
+
+/** Texts another builder said, said again through a list's resolver (a print's counts them; the window's says them) */
+function sayEach(tx: Texts, said: readonly SaidText[]): void {
+  for (const s of said) {
+    if ('pair' in s) saidPair(tx, s.pair)
+    else saidText(tx, s.kind, s.owner, s.path)
+  }
 }
 
 /**
@@ -645,12 +661,14 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   else {
     for (const c of sources.crossChecks) {
       if (c.state === 'ok') continue
+      // the texts its sentence names, said again through the list's resolver so that a print counts them (E86)
+      if (c.said?.length) sayEach(tx, c.said)
       add({ key: `crossCheck:${c.key}`, kind: 'crossCheck', severity: c.state === 'differs' ? 'critical' : 'unknown', partIds: c.partIds, text: c.text, detail: { view: 'crossChecks' } })
     }
   }
 
   out.sort((a, b) => byRank(a, b) || byOrder(orderOf.get(a) ?? [], orderOf.get(b) ?? []) || byWords(a.key, b.key))
-  return withDesignFindings({ findings: out, pending, absent }, sources.design)
+  return withDesignFindings({ findings: out, pending, absent }, sources.design, w)
 }
 
 /** How many of each severity */

@@ -1,6 +1,6 @@
 import type { Board, Project } from '../types/furniture'
 import { activeAssemblies, activeJoints } from './activeParts'
-import { cutList, DEFAULT_CUT_LIST_VIEW, type CutRow, type T } from './cutListDocument'
+import { cutList, DEFAULT_CUT_LIST_VIEW, type CutRow, type SaidText, type T } from './cutListDocument'
 import { barPlan } from './barPlanDocument'
 import { nestingLayout } from './nestingDocument'
 import { orderList, orderSettingsOf, DEFAULT_ORDER_SETTINGS, type OrderSettings } from './orderList'
@@ -50,6 +50,9 @@ export interface CrossDifference {
   key?: string
   /** The part that differs, by its id, where the difference is a part's */
   partId?: string
+  /** The texts a person wrote that `part` says: the part's name, a material's two names (spec 13, decision 0451) — what a
+   *  print that says the difference counts in its head line (the findings' print, E86) */
+  said?: SaidText[]
   /** The first output's value, and the second's */
   expected?: string
   found?: string
@@ -239,9 +242,18 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const barGroups = make.barPlan(project, o.bars, t).groups
   const checks: CrossCheck[] = []
   // a check takes its two outputs from the one list of checks (CROSS_CHECKS)
+  // what a difference's words say of the texts a person wrote: its part's name, or its group's material by the key of
+  // the group or the order list's line ("sheet:<material>:…", "stock:bar:<material>:…")
+  const saidOf = (d: CrossDifference): SaidText[] => {
+    const b = d.partId ? byId.get(d.partId) : undefined
+    if (b) return [{ kind: 'board', owner: b, path: 'name' }]
+    const m = /^(?:stock:)?(?:sheet|bar):([^:]+):/.exec(d.key ?? '')
+    const material = m ? getMaterialById(m[1], project.customMaterials) : undefined
+    return material ? [{ pair: material }] : []
+  }
   const add = (id: CrossCheckId, compared: number, differences: CrossDifference[]): void => {
     const { a, b } = CROSS_CHECKS.find((c) => c.id === id)!
-    checks.push({ id, a, b, compared, differences })
+    checks.push({ id, a, b, compared, differences: differences.map((d) => { const said = saidOf(d); return said.length ? { ...d, said } : d }) })
   }
 
   // the cut list's sawn parts, matched to the boards by their ids (a row of one part names it), never by their words

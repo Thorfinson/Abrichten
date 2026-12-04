@@ -68,7 +68,11 @@ async function findingsPage(t, design) {
 
 test('an entry a script entered, not confirmed in the window, is a finding in the door\'s words and keeps its order line open', async (t) => {
   assert.equal(model.entryDoor(scripted.entries[0]), 'script')
-  assert.deepEqual(designFindingsOf(designReport(scripted, project), words), [{ entryId: 'E1', kinds: ['uncertain'], partIds: ['fb'], text: LINE }])
+  // with the text its line says, the statement (what a print of it counts, E86)
+  const [finding] = designFindingsOf(designReport(scripted, project), words)
+  const { said, ...rest } = finding
+  assert.deepEqual(rest, { entryId: 'E1', kinds: ['uncertain'], partIds: ['fb'], text: LINE })
+  assert.deepEqual(said.map((s) => [s.kind, s.owner.id, s.path]), [['entry', 'E1', 'statement']])
   // the export command reads the same reader: the line is in the findings document
   assert.ok((await findingsPage(t, scripted)).includes(LINE), 'the findings document names the entry with the door\'s words')
   // and the order line of the shelf's sheet waits for it (decision 0204)

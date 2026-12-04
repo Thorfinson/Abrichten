@@ -165,3 +165,40 @@ test('in the entries file the words of an acceptance stand with their translatio
   assert.equal(JSON.stringify(bare).includes('I accept them all'), false)
   assert.deepEqual(model.readDesignText(designFileContent(bare)).problems, [])
 })
+
+// ── E86: what another builder says in a finding is counted on the findings' print ──────────────────────────────────
+
+test('a print of the findings counts the texts a cross-check\'s difference and an entry not OK yet say (E86)', async () => {
+  const { collectFindings } = await app('renderer/src/utils/findings.ts')
+  const { findingWords } = await app('renderer/src/utils/findingsDocument.ts')
+  const { printTextsOf, printTextsLine } = await app('renderer/src/utils/textMarks.ts')
+  const { crossCheckOutputs } = await app('renderer/src/utils/outputCrossCheck.ts')
+  const { crossCheckFindings } = await app('renderer/src/components/findings/crossCheckSource.ts')
+  const { designFindingsOf } = await app('renderer/src/components/findings/designFindingList.ts')
+  const { designReport } = await app('renderer/src/design/designChecks.ts')
+  const { modelIndex } = await app('renderer/src/design/designRefs.ts')
+  const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+  const model = await app('renderer/src/design/designModel.ts')
+  const en = await translator('en')
+  // Musterregal's texts are German; "Fachboden" has an English name, "Seite links" an English one a word accepted: give
+  // the side none, so an English print says it in German with its tag
+  const raw = await musterregal()
+  const p = validateProject({ ...raw, acceptedByWord: undefined, assemblies: [{ ...raw.assemblies[0], boards: [{ ...raw.assemblies[0].boards[0], translations: undefined }, raw.assemblies[0].boards[1]] }] })
+  // the sheet layout left out by its builder: every sawn part is missing there, a difference that names the part
+  const report = crossCheckOutputs(p, en, 'en', undefined, { nestingLayout: () => null })
+  const missing = report.checks.flatMap((c) => c.differences).find((d) => d.partId === 'sl')
+  assert.ok(missing, 'the side is missing from the layout')
+  assert.deepEqual(missing.said.map((s) => [s.kind, s.owner.id, s.path]), [['board', 'sl', 'name']])
+  const cross = crossCheckFindings(report, p, en).filter((f) => f.partIds.includes('sl'))
+  assert.ok(cross.length && cross.every((f) => f.said?.length === 1))
+  // an entry not OK yet, whose statement has no English
+  let d = model.emptyDesign('mr')
+  d = model.applyDesignAction(d, 'addEntry', [{ kind: 'decision', statement: 'Seiten aus Multiplex', status: 'decided', links: [{ kind: 'part', id: 'sl' }] }], { project: p, at: '2026-12-02', agent: 'person', via: 'script' }).design
+  const design = designFindingsOf(designReport(d, p), { t: en, lang: 'en', unit: 'mm', index: modelIndex(p) })
+  assert.equal(design.length, 1, 'entered by a script and not confirmed: not OK yet')
+  assert.deepEqual(design[0].said.map((s) => [s.kind, s.owner.id, s.path]), [['entry', 'E1', 'statement']])
+  // the print counts them: the side once (said by the cross-checks only), the statement once
+  const page = printTextsOf(p, 'en')
+  collectFindings(p, findingWords(p, en, 'en', page), { statics: null, drillings: null, steps: null, suggested: null, crossChecks: cross, design })
+  assert.equal(page.tally().tagged, 2, printTextsLine(page.tally(), en))
+})

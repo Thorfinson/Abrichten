@@ -59,7 +59,7 @@ export function crossCheckFindings(report: CrossCheckReport, project: Pick<Proje
       // id, a group's or a line's key, decision 0425), else by the part's id where the title names one part, and never
       // the difference's place in the check's list; two of one check about the same thing get a count (utils/findings)
       const what = d.key ?? (ids.length === 1 ? ids[0] : d.part)
-      out.push({ key: `${c.id}:${d.what}:${what}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t) })
+      out.push({ key: `${c.id}:${d.what}:${what}`, state: 'differs', partIds: ids.length === 1 ? ids : [], text: crossDifferenceText(c, d, t), ...(d.said?.length ? { said: d.said } : {}) })
     }
   }
   return out
