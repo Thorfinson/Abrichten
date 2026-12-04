@@ -178,26 +178,44 @@ ${shapes}
 </svg>`
 }
 
-/** The drilling diagram of one part as a file: the SVG with the release mark in a band below it (utils/releaseText markSvg) */
-export function drillingDiagramFile(part: DrillingPart, holes: Drilling[], scale: number, describe: (d: Drilling) => string, release: ReleaseMark): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n${markSvg(drillingDiagramSvg(part, holes, scale, describe), release)}`
+/** The drilling diagram of one part as a file: the SVG with the release mark in a band below it (utils/releaseText
+ *  markSvg), and under it what the diagram says about its texts (`textLines`, E64) */
+export function drillingDiagramFile(part: DrillingPart, holes: Drilling[], scale: number, describe: (d: Drilling) => string, release: ReleaseMark, textLines: readonly string[] = []): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${markSvg(drillingDiagramSvg(part, holes, scale, describe), release, textLines)}`
 }
 
 export const drillingDiagramFileName = (project: Pick<Project, 'name'>, part: Pick<DrillingPart, 'label' | 'id'>, ctx: Pick<DrillingContext, 't' | 'release'>): string =>
   // text-ok: a file name, as the project's file names it; the part by its label in the list's language
   markFileName(`${project.name}_drilling_${part.label || part.id}.svg`, ctx.release, ctx.t)
 
-/** Every drilled part's diagram as a file, at the list's one scale; its words (the hover titles) in the list's language */
-export function drillingDiagramFiles(project: Project, plan: DrillingPlan, ctx: Omit<DrillingContext, 'csvDelimiter'>): { part: DrillingPart; fileName: string; svg: string }[] {
+/**
+ * Every drilled part's diagram as a file, at the list's one scale; its words (the hover titles) in the list's language.
+ * Each diagram says, under its mark, the language of its texts and what it said in the other language or no person
+ * read — its part's name, the parts its holes join it to, the fittings — counted for it alone (`texts`, E64).
+ */
+export function drillingDiagramFiles(project: Project, plan: DrillingPlan, ctx: Omit<DrillingContext, 'csvDelimiter'>): { part: DrillingPart; fileName: string; svg: string; texts: { tagged: number; unread: number } }[] {
   const tx = ctx.tx ?? printTextsOf(project, ctx.lang)
-  const pair = pairSayOf(tx)
   const parts = drillingParts(project, tx)
-  const partWord = partWordOf(parts)
   const drilled = drilledParts(parts, plan)
   const scale = diagramScale(drilled)
-  return drilled.map((p) => ({
-    part: p,
-    fileName: drillingDiagramFileName(project, p, ctx),
-    svg: drillingDiagramFile(p, plan.byBoard.get(p.id) ?? [], scale, (d) => drillingDescription(p, d, ctx.t, ctx.lang, partWord, pair), ctx.release)
-  }))
+  return drilled.map((p) => ({ part: p, fileName: drillingDiagramFileName(project, p, ctx), ...drillingDiagramOf(project, parts, p, plan.byBoard.get(p.id) ?? [], scale, ctx) }))
+}
+
+/**
+ * One drilled part's diagram as a file (the window's export and the set's, one rule): under its mark the language of its
+ * texts and what it said in the other language or no person read — its part's name, the parts its holes join it to,
+ * the fittings — counted for it alone (`texts`, E64), through a resolver of its own in the same words as the list's.
+ * `parts`: the list's parts as drillingParts names them.
+ */
+export function drillingDiagramOf(project: Project, parts: readonly DrillingPart[], p: DrillingPart, holes: Drilling[], scale: number, ctx: Pick<DrillingContext, 't' | 'lang' | 'release'>): { svg: string; texts: { tagged: number; unread: number } } {
+  const byId = new Map(parts.map((x) => [x.id, x]))
+  const heard = printTextsOf(project, ctx.lang)
+  heard('board', p, 'name')
+  const partWord = (id: string): string => { const x = byId.get(id); if (!x) return id; heard('board', x, 'name'); return partTitle(x.label, x.shownName) }
+  const pair = pairSayOf(heard)
+  const words = new Map(holes.map((d) => [d, drillingDescription(p, d, ctx.t, ctx.lang, partWord, pair)]))
+  const tally = heard.tally()
+  const { head, foot } = listTextsLines(tally, ctx.t)
+  const svg = drillingDiagramFile(p, holes, scale, (d) => words.get(d) ?? '', ctx.release, [head, foot].filter((l): l is string => !!l))
+  return { svg, texts: { tagged: tally.tagged, unread: tally.unread } }
 }

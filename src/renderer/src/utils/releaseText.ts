@@ -216,13 +216,15 @@ export function markDxf(dxf: string, m: ReleaseMark): string {
   return `${comments}\n${withText}`
 }
 
-/** An SVG with the mark in a band below what it shows: the root grows by the band, nothing is drawn over */
-export function markSvg(svg: string, m: ReleaseMark): string {
+/** An SVG with the mark in a band below what it shows: the root grows by the band, nothing is drawn over. `below`: lines
+ *  of the file's own under the mark (what it says about its texts, spec 13), in the text's colour */
+export function markSvg(svg: string, m: ReleaseMark, below: readonly string[] = []): string {
   const open = svg.match(/<svg\b[^>]*>/)
   const height = open?.[0].match(/\bheight="([\d.]+)"/)
   if (!open || !height) return svg
   const h = parseFloat(height[1])
-  const lines = markLines(m)
+  const own = markLines(m).length
+  const lines = [...markLines(m), ...below]
   const LINE_PX = 11
   const band = lines.length * LINE_PX + 6
   const viewBox = open[0].match(/\bviewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/)
@@ -230,6 +232,8 @@ export function markSvg(svg: string, m: ReleaseMark): string {
   if (viewBox) tag = tag.replace(viewBox[0], `viewBox="${viewBox[1]} ${viewBox[2]} ${viewBox[3]} ${(parseFloat(viewBox[4]) + band).toFixed(0)}"`)
   const c = COLOR[m.state]
   const texts = lines.map((l, i) =>
-    `<text x="2" y="${(h + 4 + (i + 0.8) * LINE_PX).toFixed(1)}" font-size="9"${i === 0 ? ' font-weight="bold"' : ''} fill="${c}" data-release="${m.state}">${escapeHtml(l)}</text>`).join('\n')
+    i < own
+      ? `<text x="2" y="${(h + 4 + (i + 0.8) * LINE_PX).toFixed(1)}" font-size="9"${i === 0 ? ' font-weight="bold"' : ''} fill="${c}" data-release="${m.state}">${escapeHtml(l)}</text>`
+      : `<text x="2" y="${(h + 4 + (i + 0.8) * LINE_PX).toFixed(1)}" font-size="9" fill="#333" data-texts-line>${escapeHtml(l)}</text>`).join('\n')
   return svg.replace(open[0], tag).replace(/<\/svg>\s*$/, `${texts}\n</svg>`)
 }

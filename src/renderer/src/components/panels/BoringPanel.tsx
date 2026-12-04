@@ -18,7 +18,7 @@ import { exportFile } from '../../services/exportFile'
 import { numberFieldValue } from '../../utils/units'
 import { useReleaseMark } from '../release/ReleaseMark'
 import type { ReleaseMark as Mark } from '../../utils/releaseText'
-import { diagramScale, drilledParts, drillingDescription, drillingDiagramFile, drillingDiagramFileName, drillingDiagramSvg, drillingListCsv, drillingListFileName, drillingListPrintHtml, drillingParts, pairSayOf, partWordOf, type DrillingPart } from '../../utils/drillingDocument'
+import { diagramScale, drilledParts, drillingDescription, drillingDiagramOf, drillingDiagramFileName, drillingDiagramSvg, drillingListCsv, drillingListFileName, drillingListPrintHtml, drillingParts, pairSayOf, partWordOf, type DrillingPart } from '../../utils/drillingDocument'
 import { listTextsLines } from '../../utils/cutListDocument'
 import { printTextsOf } from '../../utils/textMarks'
 import type { Lang } from '../../types/furniture'
@@ -41,7 +41,7 @@ type Part = DrillingPart
  * its own, so it is as large as its place allows; below it the part's size and its sides, and its export as a file —
  * the file a script writes, at the one scale all the list's diagrams share, with the release mark.
  */
-function DrillingDiagram({ board, holes, fileScale, describe, fileName, release, t }: { board: Part; holes: Drilling[]; fileScale: number; describe: (d: Drilling) => string; fileName: string; release: Mark; t: (key: string, o?: Record<string, unknown>) => string }) {
+function DrillingDiagram({ board, holes, describe, fileName, file, t }: { board: Part; holes: Drilling[]; describe: (d: Drilling) => string; fileName: string; file: () => string; t: (key: string, o?: Record<string, unknown>) => string }) {
   const drawn = faceDrawing(board)
   // X runs from the left side of the drawing: say what that side is in the room ("hinten" on a side panel)
   const sides = faceSideNames(board, t)
@@ -55,7 +55,7 @@ function DrillingDiagram({ board, holes, fileScale, describe, fileName, release,
         <div className="text-chrome-hint" data-testid="boring-sides">← {sides.left} · {sides.right} → · ↓ {sides.bottom}</div>
         <button type="button" className="mt-0.5 text-meta text-chrome-muted underline-offset-2 hover:text-chrome-text hover:underline" data-testid="drilling-diagram-svg"
           aria-label={`${partTitle(board.label, board.shownName)}: ${t('boring.exportSvg')}`}
-          onClick={() => void exportFile(drillingDiagramFile(board, holes, fileScale, describe, release), fileName, 'image/svg+xml')}>{t('boring.exportSvg')}</button>
+          onClick={() => void exportFile(file(), fileName, 'image/svg+xml')}>{t('boring.exportSvg')}</button>
       </figcaption>
     </figure>
   )
@@ -388,8 +388,9 @@ export function BoringPanel() {
                         ))}
                       </ol>
                       {holes.length > 0 && (
-                        <DrillingDiagram board={part} holes={holes} fileScale={fileScale} describe={describe(part)}
-                          fileName={drillingDiagramFileName(project, part, { t: ot, release })} release={release} t={ot} />
+                        <DrillingDiagram board={part} holes={holes} describe={describe(part)}
+                          fileName={drillingDiagramFileName(project, part, { t: ot, release })} t={ot}
+                          file={() => drillingDiagramOf(project, parts, part, holes, fileScale, { t: ot, lang, release }).svg} />
                       )}
                     </div>
                   )}

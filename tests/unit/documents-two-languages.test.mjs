@@ -235,7 +235,10 @@ test('the cross-checks compare by ids: no difference in either language, nor bet
   assert.equal(mixed.differences, 0, JSON.stringify(mixed.checks.filter((c) => c.differences.length)))
   // a difference names its part in the report's language
   const drift = crossCheckOutputs(P, T.en, 'en', undefined, { orderList: (p, s, lang, notes) => { const l = orderList(p, s, lang, notes); return { ...l, lines: l.lines.filter((x) => x.group !== 'item') } } })
-  assert.deepEqual(drift.checks.find((c) => c.id === 'items').differences, [{ what: 'missing', part: 'Unit 7 Fridge', key: 'ge', partId: 'ge' }])
+  // with the text its words say, the part's name (what a print of it counts, E86)
+  const items = drift.checks.find((c) => c.id === 'items').differences
+  assert.deepEqual(items.map(({ said, ...d }) => d), [{ what: 'missing', part: 'Unit 7 Fridge', key: 'ge', partId: 'ge' }])
+  assert.deepEqual(items[0].said.map((x) => [x.kind, x.owner.id, x.path]), [['board', 'ge', 'name']])
 })
 
 test('a document that holds several lists counts their texts through its own resolver, each once', () => {
@@ -279,4 +282,35 @@ test('a project that states no language for its texts: the lists as before, no h
     assert.doesNotMatch(csv, /Texte auf|Texts in|†|\[DE\]|\[EN\]/)
     assert.doesNotMatch(cutListPrintHtml(plain, l, ctx(plain, lang)), /data-texts-line|data-texts-foot/)
   }
+})
+
+test('a sheet of the layout and a drilling diagram each say and count the texts they say themselves (E64)', async () => {
+  const { drillingDiagramFiles } = await app('renderer/src/utils/drillingDocument.ts')
+  const { documentSet, defaultDocumentSettings } = await app('renderer/src/utils/documentSet.ts')
+  // sheets small enough that the chipboard parts lie on several
+  const sheet = { widthMm: 1000, heightMm: 800, kerfMm: 4 }
+  const files = nestingFiles(P, sheet, { t: T.en, lang: 'en', release: release(P, 'en') })
+  assert.ok(files.length > 2, `${files.length} sheets`)
+  // each sheet counts the names it says itself: the right side and the second shelf in German, the bottom with "†"
+  const on = (f) => [...f.group.sheets[f.sheetIndex].placed, ...f.group.unplaced].map((x) => x.boardId)
+  for (const f of files) {
+    const ids = on(f)
+    assert.deepEqual(f.texts, { tagged: ids.filter((id) => id === 'sr' || id === 'f2').length, unread: ids.filter((id) => id === 'bo').length }, `${f.fileName}: ${ids.join(', ')}`)
+    assert.match(f.svg, />Texts in English[ <]/)
+  }
+  const quiet = files.find((f) => f.texts.tagged === 0 && f.texts.unread === 0)
+  assert.ok(quiet, 'a sheet that says no text in the other language and none unread')
+  assert.doesNotMatch(quiet.svg, /in the other language|not read by a person/, 'it does not say the count of the whole layout')
+  assert.deepEqual(files.reduce((n, f) => ({ tagged: n.tagged + f.texts.tagged, unread: n.unread + f.texts.unread }), { tagged: 0, unread: 0 }), { tagged: 2, unread: 1 })
+  // a drilling diagram says its line too: the right side by its German name, joined to the bottom a script translated
+  const diagrams = drillingDiagramFiles(P, collectDrillings(P, DEFAULT_ROWS), { t: T.en, lang: 'en', release: release(P, 'en') })
+  const right = diagrams.find((d) => d.part.id === 'sr')
+  assert.deepEqual(right.texts, { tagged: 1, unread: 1 })
+  assert.match(right.svg, /data-texts-line>Texts in English · 1 in the other language \[DE\] · 1 not read by a person \(†\)</)
+  assert.ok(diagrams.every((d) => d.svg.includes('data-texts-line>Texts in English')))
+  // the set counts each file by itself: no sheet and no diagram reads "not counted" any more
+  const set = documentSet(P, { ...defaultDocumentSettings(P), sheet }, { t: T.en, lang: 'en' }, ['nesting', 'drillingDiagrams'])
+  const svgs = set.files.filter((f) => f.format === 'svg')
+  assert.ok(svgs.length > 2)
+  assert.ok(svgs.every((f) => f.texts !== null), svgs.filter((f) => f.texts === null).map((f) => f.file).join(', '))
 })

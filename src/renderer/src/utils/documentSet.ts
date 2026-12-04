@@ -424,11 +424,10 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   }
 
   if (want('nesting')) {
-    // each sheet in the set's language (its parts' names); a sheet says the texts of its whole layout, so its file
-    // reads as not counted (known defect E64)
+    // each sheet in the set's language (its parts' names), each counting what it says itself (E64)
     const sheets = nestingFiles(project, { ...settings.sheet }, { ...named, lang })
     if (sheets.length === 0) notes.push('nesting: no sheet (no sheet parts that count, or no usable sheet size)')
-    for (const s of sheets) add({ file: s.fileName, document: 'nesting', format: 'svg', content: s.svg, sheet: { material: s.group.materialName, thickness: s.group.thickness, n: s.sheetIndex + 1 } })
+    for (const s of sheets) add({ file: s.fileName, document: 'nesting', format: 'svg', content: s.svg, sheet: { material: s.group.materialName, thickness: s.group.thickness, n: s.sheetIndex + 1 } }, { texts: () => s.texts })
     // every sheet in one print, as the sheet layout's "print all sheets" makes it
     const print = texts()
     if (sheets.length) add({ file: nestingPrintFileName(project, named), document: 'nesting', format: 'html', content: nestingPrintHtml(project, { t, lang, release, date, rows: settings.rows, sheet: settings.sheet, tx: print.tx }) }, print)
@@ -444,7 +443,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   if (want('drillingDiagrams')) {
     const diagrams = drillingDiagramFiles(project, plan, base)
     if (diagrams.length === 0) notes.push('drillingDiagrams: no part has a drilling')
-    for (const d of diagrams) add({ file: d.fileName, document: 'drillingDiagrams', format: 'svg', content: d.svg, part: d.part.label })
+    for (const d of diagrams) add({ file: d.fileName, document: 'drillingDiagrams', format: 'svg', content: d.svg, part: d.part.label }, { texts: () => d.texts })
   }
 
   const workshop = workshopOutput(project, t, lang, settings.rows)
