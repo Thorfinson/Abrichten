@@ -75,7 +75,8 @@ test('a value that is no number, a size or a place that is missing, and what is 
 
 test('names of any type are safe, as a file is read', () => {
   const base = { width: 600, height: 400, depth: 18, position: { x: 0, y: 0, z: 0 }, materialId: 'eiche' }
-  assert.equal(boardOfModel({ ...base, name: { evil: true } }, 'b').name, 'Brett')
+  // a name that is none is left empty: the store names the part by the app's word, in both languages (E90)
+  assert.equal(boardOfModel({ ...base, name: { evil: true } }, 'b').name, '')
   assert.equal(boardOfModel({ ...base, name: 'Boden\r\n0\r\nLINE' }, 'b').name, 'Boden 0 LINE')
   // every board that is taken survives a save and a load
   const saved = JSON.parse(JSON.stringify({ assemblies: [{ id: 'A', boards: [{ ...boardOfModel({ ...base, name: 'b', rotationX: 45 }, 'b'), id: 'b0' }], joints: [] }] }))
