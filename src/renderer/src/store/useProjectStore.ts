@@ -41,7 +41,7 @@ import { textWriter, writingLanguage } from './textSource'
 import {
   baseRefusal, confirmRefusal, copiedTexts, copyName, keptTranslations, madeIn, marksRefusal, statedLanguage, tableRefusal, textsHangOnLanguage, translationsLast,
   textsRefusal, withBase, withTextLanguage, withTextsConfirmed, withTextTable, withTexts, withUnreadMarks,
-  withAcceptedByWord, withManyTextsConfirmed, wordAcceptRefusal,
+  withAcceptedByWord, withManyTextsConfirmed, withoutGoneTexts, wordAcceptRefusal,
   type ConfirmItem, type TableRowDone, type TextMark, type TextTableRow, type TextTarget, type TextValue, type TextsOptions
 } from './textActions'
 import type { PersonWord, WordScope } from '../utils/byWord'
@@ -739,7 +739,8 @@ const makeProjectStore = () => create<ProjectState>()(
       // a size set by hand (a handle, the arrow keys, a calculator, a typed number) replaces its formula
       updateBoard: (assemblyId, boardId, updates) =>
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
-          mapBoards(a, (b) => patch(b, withSizeRule(b, updates)), new Set([boardId]))))),
+          // a cut-out, a wall fixing or a connection zone taken away takes its translations with it (E73)
+          mapBoards(a, (b) => withoutGoneTexts(b, patch(b, withSizeRule(b, updates))), new Set([boardId]))))),
 
       removeBoard: (assemblyId, boardId) => get().removeBoards(assemblyId, [boardId]),
 
