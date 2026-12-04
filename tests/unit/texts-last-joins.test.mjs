@@ -265,3 +265,20 @@ test('a new part without a name is named by the app\'s word in both languages, a
   const [one] = plain.getState().addBoardsBatch('a1', [read])
   assert.equal(plain.getState().project.assemblies[0].boards.find((b) => b.id === one).name, 'Brett')
 })
+
+// ── E73: a list entry taken away in the window takes its translation with it ──────────────────────────────────────
+
+test('a cut-out, a wall fixing or a connection zone taken away takes its translation with it (E73)', async () => {
+  const { scratchProjectStore } = await app('renderer/src/store/useProjectStore.ts')
+  const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+  const p = await musterregal()
+  const side = { ...p.assemblies[0].boards[0], cutouts: [{ id: 'c1', x: 50, z: 100, width: 60, depth: 60, purpose: 'Kabel' }, { id: 'c2', x: 200, z: 100, width: 60, depth: 60, purpose: 'Lüftung' }],
+    translations: { en: { name: { text: 'Left side', of: textHash('Seite links') }, 'cutouts[id:c1].purpose': { text: 'Cable', of: textHash('Kabel') }, 'cutouts[id:c2].purpose': { text: 'Vent', of: textHash('Lüftung') } } } }
+  const s = scratchProjectStore(validateProject({ ...structuredClone(p), acceptedByWord: undefined, assemblies: [{ ...p.assemblies[0], boards: [side] }] }))
+  const now = () => s.getState().project.assemblies[0].boards[0]
+  s.getState().updateBoard('a1', 'sl', { cutouts: now().cutouts.filter((c) => c.id !== 'c1') })
+  assert.deepEqual(Object.keys(now().translations.en).sort(), ['cutouts[id:c2].purpose', 'name'], 'the taken cut-out\'s purpose goes, the rest stays')
+  // an edit that takes nothing away leaves every translation
+  s.getState().updateBoard('a1', 'sl', { width: 20 })
+  assert.deepEqual(Object.keys(now().translations.en).sort(), ['cutouts[id:c2].purpose', 'name'])
+})

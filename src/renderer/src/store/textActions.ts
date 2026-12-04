@@ -382,6 +382,32 @@ export function madeIn<T extends Owner>(owner: T, textLanguage: Lang | undefined
 }
 
 /**
+ * An object as an edit left it, without the translations of the texts the edit took away (E73): a cut-out, a wall
+ * fixing, a connection zone taken out of its list takes its translations with it — a text that was there before the
+ * edit and is not after. Everything else stays: a translation kept by a path no text has, a text that is gone since
+ * before (kept and named by loading, decision 0418).
+ */
+export function withoutGoneTexts<T extends Owner>(before: Owner, after: T): T {
+  const t = after.translations
+  if (!isPlain(t)) return after
+  const next: Record<string, unknown> = { ...t }
+  let changed = false
+  for (const lang of TEXT_LANGS) {
+    const block = t[lang]
+    if (!isPlain(block)) continue
+    const kept = Object.fromEntries(Object.entries(block).filter(([path]) => !(textAt(before, path).holds && !textAt(after, path).holds)))
+    if (Object.keys(kept).length === Object.keys(block).length) continue
+    changed = true
+    if (Object.keys(kept).length) next[lang] = kept
+    else delete next[lang]
+  }
+  if (!changed) return after
+  if (Object.keys(next).length) return { ...after, translations: next as Translations }
+  const { translations: _gone, ...rest } = after
+  return rest as T
+}
+
+/**
  * An object replaced by a description that says nothing of its translations (a room element, a key dimension written
  * again whole) keeps those of the one it replaces: they stand beside its texts, and a text changed since reads as older.
  * A description with `translations` of its own gives them.
