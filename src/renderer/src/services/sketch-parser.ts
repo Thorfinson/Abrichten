@@ -20,7 +20,8 @@ import { boardProblem, cleanName } from '../utils/validateProject'
  *    board was given chipboard and a note — a proposal is refused instead, so the assistant asks or corrects);
  *  - a size outside what a model may propose (SIZE_RANGE) or what a file may hold is refused, never cut to the
  *    nearest allowed size;
- *  - a board without a colour gets its material's, and a name that is none becomes "Brett", as a file is read.
+ *  - a board without a colour gets its material's; a name that is none is left empty, and the store names the part by
+ *    the word a file's loading fills in, in both languages where the project states the language of its texts.
  */
 
 const SIZES = ['width', 'height', 'depth'] as const
@@ -97,7 +98,8 @@ export function boardOfModel(raw: unknown, path: string, customMaterials: readon
   delete out.material
   out.materialId = id
   if (typeof raw.color !== 'string' || !raw.color) out.color = material!.color
-  if (typeof raw.name !== 'string' || raw.name !== cleanName(raw.name, 'Brett')) out.name = cleanName(raw.name, 'Brett')
+  // a name as one line; none: the store names the part by the word loading fills in, in both languages (E90)
+  if (typeof raw.name !== 'string' || raw.name !== cleanName(raw.name, '')) out.name = cleanName(raw.name, '')
 
   // a size outside what a model may propose is a reason to refuse the board: it is not cut to the nearest allowed
   // size (a 12 m part became 10 m, a 2 mm part 3 mm, without a word)

@@ -244,3 +244,24 @@ test('a niche size is named by the words of the language files, as every word of
   const src = readFileSync(srcPath('../../src/renderer/src/utils/installation.ts', import.meta.url), 'utf8')
   assert.doesNotMatch(src, /Nische Breite|Niche width/, 'no word of the app kept in the code')
 })
+
+// ── E90: a part the model left without a name gets the app's word in both languages ────────────────────────────────
+
+test('a new part without a name is named by the app\'s word in both languages, also one a model proposed (E90)', async () => {
+  const { scratchProjectStore } = await app('renderer/src/store/useProjectStore.ts')
+  const { validateProject } = await app('renderer/src/utils/validateProject.ts')
+  const { boardOfModel } = await app('renderer/src/services/sketch-parser.ts')
+  const p = await musterregal()
+  const s = scratchProjectStore(validateProject({ ...structuredClone(p), acceptedByWord: undefined, textLanguage: 'en', assemblies: [{ ...p.assemblies[0], boards: [] }] }))
+  // a model's board without a name: no German word put in by the parser
+  const read = boardOfModel({ width: 600, height: 18, depth: 300, position: { x: 0, y: 0, z: 0 }, materialId: 'multiplex' }, 'board')
+  assert.equal(read.name, '')
+  const id = s.getState().addBoard('a1', read)
+  const made = s.getState().project.assemblies[0].boards.find((b) => b.id === id)
+  assert.equal(made.name, 'Board', 'the field in the language of the texts')
+  assert.deepEqual(made.translations.de.name, { text: 'Brett', of: textHash('Board'), app: true }, 'the other language beside it, the app\'s, not unread')
+  // a project that states no language: the German word, as loading gives it
+  const plain = scratchProjectStore(validateProject({ ...structuredClone(p), acceptedByWord: undefined, textLanguage: undefined, assemblies: [{ ...p.assemblies[0], boards: [] }] }))
+  const [one] = plain.getState().addBoardsBatch('a1', [read])
+  assert.equal(plain.getState().project.assemblies[0].boards.find((b) => b.id === one).name, 'Brett')
+})

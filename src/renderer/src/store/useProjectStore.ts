@@ -154,6 +154,17 @@ function defaultNamed<T extends TextHolder & object>(kind: DefaultedOwner, owner
   return withAppText(kind, owner, LOADER_DEFAULTS[kind].path, { de: defaultText(kind, 'de'), en: defaultText(kind, 'en') }, tl, tl)
 }
 
+/**
+ * A new part as the store takes it: in the language it is written in (madeIn), and — where it comes without a name (a
+ * model's board, a script's) — named by the word loading fills in, in both languages where the project states the
+ * language of its texts (defaultNamed, decision 0427; E90), else the German word, as loading gives it.
+ */
+function newBoard(board: Board, project: Pick<Project, 'textLanguage'>): Board {
+  const made = madeIn(board, project.textLanguage, writingLanguage())
+  if (cleanName(made.name, '')) return made
+  return statedLanguage(project) ? defaultNamed('board', { ...made, name: '' }, '', project) : { ...made, name: defaultText('board', 'de') }
+}
+
 /** `fn` applied to the step with `id`; the same list when it is missing or unchanged. */
 function mapStep(list: AssemblyStep[], id: string, fn: (st: AssemblyStep) => AssemblyStep): AssemblyStep[] {
   const i = list.findIndex((st) => st.id === id)
@@ -721,7 +732,7 @@ const makeProjectStore = () => create<ProjectState>()(
       addBoard: (assemblyId, board) => {
         const id = uid()
         // a new part never brings a number: it gets the next free one of its assembly
-        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) => ({ ...a, boards: [...a.boards, madeIn({ ...board, id, partNo: undefined }, s.project.textLanguage, writingLanguage())] }))))
+        set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) => ({ ...a, boards: [...a.boards, newBoard({ ...board, id, partNo: undefined }, s.project)] }))))
         return refused ? '' : id
       },
 
@@ -884,7 +895,7 @@ const makeProjectStore = () => create<ProjectState>()(
         const newBoards: Board[] = boards.map((b, i) => ({ ...b, id: ids[i], partNo: undefined }))
         if (newBoards.length === 0) return ids
         set((s) => withAssemblies(s, mapAssembly(s.project.assemblies, assemblyId, (a) =>
-          ({ ...a, boards: [...a.boards, ...newBoards.map((b) => madeIn(b, s.project.textLanguage, writingLanguage()))] }))))
+          ({ ...a, boards: [...a.boards, ...newBoards.map((b) => newBoard(b, s.project))] }))))
         return refused ? [] : ids
       },
 
@@ -895,7 +906,7 @@ const makeProjectStore = () => create<ProjectState>()(
           boards: boards.map((b) => ({ ...b, id: uid(), partNo: undefined }))
         }
         set((s) => {
-          const made = (o: Board) => madeIn(o, s.project.textLanguage, writingLanguage())
+          const made = (o: Board) => newBoard(o, s.project)
           const assembly = madeWith('assembly', { ...added, boards: added.boards.map(made) }, 'name', words, s.project)
           return { project: { ...s.project, updatedAt: now(), assemblies: [...s.project.assemblies, assembly] } }
         })
