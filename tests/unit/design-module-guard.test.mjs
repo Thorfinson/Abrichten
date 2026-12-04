@@ -60,7 +60,9 @@ const MOUNTS = {
   'components/panels/textsPanelModel.ts': 'the rows of the entries\' texts in both languages (entryTexts entryTextRows) and the word that accepted a translation (designModel textWordOf)',
   // a release keeps the translations apart from its fingerprint, of the entries file too where the window holds one, and
   // says when they changed (decision 0428): a hash and a count, handed to the store's release as a plain list of owners
-  'components/release/ReleasePanel.tsx': 'the entries file the window holds, handed to the release so it keeps a hash of the entries\' translations and says when they changed'
+  'components/release/ReleasePanel.tsx': 'the entries file the window holds, handed to the release so it keeps a hash of the entries\' translations and says when they changed',
+  // and every output's band says it too (E88): one reading of the entries file the window holds, for the dialog and the band
+  'components/release/ReleaseMark.tsx': 'the entries file the window holds, handed to every output\'s release mark so it says when the entries\' translations changed since the release'
 }
 
 test('the builders of the lists and drawings read the notes as their own type, never the module', async () => {

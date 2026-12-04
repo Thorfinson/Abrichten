@@ -3,28 +3,18 @@ import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
-import { useDesignStore, type DesignState } from '../../design/useDesignStore'
+import { useDesignStore } from '../../design/useDesignStore'
 import { useDesignHint, useDesignLocked } from '../../hooks/useDesignLocked'
 import { useTexts } from '../../hooks/useTexts'
 import { Dialog, Button, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { activeAssemblies, countingJoints } from '../../utils/activeParts'
 import { GATE_STATES, releaseGateRows, type GateGroup, type GateRow } from '../../utils/releaseChecks'
-import { releaseTextsNotes, translationsNow, type EntriesTexts } from '../../utils/release'
+import { releaseTextsNotes, translationsNow } from '../../utils/release'
 import { releaseMarkOf } from '../../utils/releaseText'
 import { UNREAD_MARK } from '../../utils/texts'
 import { useFindings } from '../findings/useFindings'
-import { releaseLook } from './ReleaseMark'
-
-/** No entries file beside the project: nothing of it to translate */
-const NO_ENTRIES: EntriesTexts = { entries: [] }
-
-/**
- * The entries file as the window holds it, for the release (decision 0428): read, with or without problems; none beside
- * the project file (an empty one: nothing of it is translated); null where it is not known (no project file held, or one
- * that cannot be read). A selector of the design module's store: the same object while the file is the same.
- */
-export const windowEntries = (s: Pick<DesignState, 'status' | 'design'>): EntriesTexts | null =>
-  s.status === 'none' ? NO_ENTRIES : (s.status === 'loaded' || s.status === 'invalid') && s.design ? s.design : null
+// the entries file as the window holds it, for the release (decision 0428): one reading with every output's mark
+import { releaseLook, windowEntries } from './ReleaseMark'
 
 /**
  * The release gate (decision 0080): the workshop outputs are a draft until the designer releases them for
