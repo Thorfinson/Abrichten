@@ -328,6 +328,8 @@ const WORDS_DE: Record<string, string> = {
   allowRotation: '90° drehen erlaubt', sheetGrain: 'Faser der Platte', barStockMm: 'Stangenlänge', barKerfMm: 'Schnittfuge der Stangen', barTrimMm: 'Kappzugabe je Stangenende',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'Plansätze', revisions: 'Plansatz-Revision', changes: 'Änderung', jointsHash: 'Fingerabdruck der Verbindungen', roomHash: 'Fingerabdruck des Raums',
+  // the language of a record's labels and names (E89)
+  textsIn: 'Sprache der festgehaltenen Namen', lang: 'Sprache',
   // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)
   findingNotes: 'Vermerk zu einem Befund', state: 'Stand', severity: 'Schwere', basis: 'Grundlage', text: 'Wortlaut',
   loads: 'Last', joints: 'Verbindung', fasteners: 'Verbindungsmittel', cutouts: 'Ausschnitt', boards: 'Teil',
@@ -402,6 +404,8 @@ const WORDS_EN: Record<string, string> = {
   allowRotation: '90° rotation allowed', sheetGrain: 'grain of the sheet', barStockMm: 'bar length', barKerfMm: 'kerf of the bars', barTrimMm: 'trim per bar end',
   // workshop documents: the change list of the plan sets (utils/planSetLog)
   planSets: 'plan sets', revisions: 'plan set revision', changes: 'change', jointsHash: 'fingerprint of the joints', roomHash: 'fingerprint of the room',
+  // the language of a record's labels and names (E89)
+  textsIn: 'language of the names kept', lang: 'language',
   // a note on a finding of the checks, of an earlier version (decisions 0211, 0234)
   findingNotes: 'note on a finding', state: 'state', severity: 'severity', basis: 'basis', text: 'wording',
   loads: 'load', joints: 'joint', fasteners: 'fastener', cutouts: 'cutout', boards: 'part', assemblies: 'assembly',

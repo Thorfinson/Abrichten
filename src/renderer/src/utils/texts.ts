@@ -1,4 +1,4 @@
-import { BOARD_ROLES, ROOM_FACINGS, TEXT_DOORS, TEXT_LANGS, type Lang, type Project, type TextDoor, type TranslatedText, type Translations } from '../types/furniture'
+import { BOARD_ROLES, ROOM_FACINGS, TEXT_DOORS, TEXT_LANGS, type Lang, type Project, type RecordedIn, type TextDoor, type TranslatedText, type Translations } from '../types/furniture'
 import { hashText } from './release'
 import { cleanName } from './validateProject'
 import { cleanShortName, MAX_STORED_SHORT_NAME } from './partLabel'
@@ -453,6 +453,37 @@ export function shownText(kind: TextOwner, owner: TextHolder & object, path: str
   if (r?.same && original) return { text: original, lang, own: true, state, older, ...unread, quote }
   if (r?.text) return { text: r.text, lang, own: true, state, older, ...unread, quote }
   return { text: original, lang: base, own: false, state, older: false, quote }
+}
+
+/**
+ * The language a record's labels and names are written in as the project is now (E89): its text language (none where it
+ * states none), and each part whose texts are in the other (its own base). What a release and a printed plan set keep
+ * beside the labels and names they record, in no fingerprint, so a part that is gone is said with its own tag.
+ */
+export function recordedIn(project: Pick<Project, 'assemblies' | 'textLanguage'>): RecordedIn {
+  const tl = isLang(project.textLanguage) ? project.textLanguage : undefined
+  if (!tl) return {}
+  const parts: Record<string, Lang> = {}
+  for (const a of project.assemblies) for (const b of a.boards) { const base = baseOf(b, tl); if (base && base !== tl) parts[b.id] = base }
+  return { lang: tl, ...(Object.keys(parts).length ? { parts } : {}) }
+}
+
+/** The language a record of a part is in: a language; null where none was stated when it was recorded (said as
+ *  written); undefined for a record older than the rule (the language the project states now is taken) */
+export const recordedLang = (r: RecordedIn | undefined, id: string | undefined): Lang | null | undefined =>
+  (r ? (id ? r.parts?.[id] : undefined) ?? r.lang ?? null : undefined)
+
+/** A record's language as a file holds it: what reads is kept (an unknown field too), what does not is left out */
+export function cleanRecordedIn(v: unknown): RecordedIn | undefined {
+  if (!isPlain(v)) return undefined
+  const out: RecordedIn & Record<string, unknown> = { ...v }
+  if (out.lang !== undefined && !isLang(out.lang)) delete out.lang
+  if (out.parts !== undefined) {
+    const parts = isPlain(out.parts) ? Object.fromEntries(Object.entries(out.parts).filter(([, l]) => isLang(l))) as Record<string, Lang> : {}
+    if (Object.keys(parts).length) out.parts = parts
+    else delete out.parts
+  }
+  return out
 }
 
 /** A quote as said, in its own language, and — where that is not the language asked for — its translation beside it */
