@@ -125,7 +125,7 @@ export function findingsIn(project: Project, lang: 'de' | 'en', t: T, tx: Texts,
     design: null
   })
   if (shown.absent.includes('design')) return list
-  if (more.design) return withDesignFindings(list, more.design)
+  if (more.design) return withDesignFindings(list, more.design, { tx, heard: more.heard })
   return withEntryFindings(list, shown.findings.filter((f) => f.kind === 'design').map(withoutNote))
 }
 

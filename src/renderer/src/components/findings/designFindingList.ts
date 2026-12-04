@@ -19,7 +19,9 @@ export function designFindingsOf(report: DesignReport, words: DesignWords): Desi
     entryId: e.entry.id,
     kinds: [...e.notOk],
     partIds: partsOf.get(e.entry.id) ?? [],
-    text: [`${e.entry.id}: ${entryPrint(e.entry, 'statement', words.lang, tl)}`, ...(e.reasons[0] ? [reasonText(e.reasons[0], words)] : [])].join(' – ')
+    text: [`${e.entry.id}: ${entryPrint(e.entry, 'statement', words.lang, tl)}`, ...(e.reasons[0] ? [reasonText(e.reasons[0], words)] : [])].join(' – '),
+    // what a print of the finding counts: the statement it says (E86)
+    said: [{ kind: 'entry' as const, owner: e.entry, path: 'statement' }]
   }))
 }
 
