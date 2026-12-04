@@ -161,6 +161,7 @@ function defaultNamed<T extends TextHolder & object>(kind: DefaultedOwner, owner
  */
 function newBoard(board: Board, project: Pick<Project, 'textLanguage'>): Board {
   const made = madeIn(board, project.textLanguage, writingLanguage())
+  // text-ok: whether the new part brings a name at all, as its field holds it
   if (cleanName(made.name, '')) return made
   return statedLanguage(project) ? defaultNamed('board', { ...made, name: '' }, '', project) : { ...made, name: defaultText('board', 'de') }
 }
