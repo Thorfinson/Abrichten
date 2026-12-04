@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, FIELD_CLASS } from '../components/ui/Dialog'
 import type { Translate } from '../services/contactText'
-import { otherLang, TEXT_LANGS, type Lang, type TextRow } from '../utils/texts'
+import { confirmableText, otherLang, TEXT_LANGS, type Lang, type TextRow } from '../utils/texts'
+import { byWordText } from '../utils/byWord'
+import { textWordOf } from './designModel'
 import { entryShown, entryTextRows, holderLangs, textLabel, type EntryHolder } from './entryTexts'
 import { writeInWindow } from './designSync'
 import { marksOfShown, useEntryLangs } from './EntryText'
@@ -11,8 +13,9 @@ import { marksOfShown, useEntryLangs } from './EntryText'
  * Every text of an entry (or a bundle) in both languages, side by side (spec 13, decision 0423): German and English in
  * two equal columns, neither shown as the original. The text in the language its field is written in is read here and
  * changed with the entry's form; the other language is written here — by a person, through the window, so it is read —
- * and "Read, says the same" confirms what a script or the assistant translated, and what was older than its text
- * (confirmTranslation, a person's in the window only). A quote stays as it was said: what is written beside it is its
+ * and "Read, says the same" confirms what a script or the assistant translated, what was older than its text, and what
+ * a person's word accepted outside the window, whose word it says (confirmTranslation, a person's in the window only;
+ * utils/texts confirmableText, the one rule). A quote stays as it was said: what is written beside it is its
  * translation. Where no language is stated for the texts, the person says which one they are written in first
  * (setEntryBase). Read only where the window writes no entries (designSync notWritable).
  */
@@ -20,11 +23,11 @@ import { marksOfShown, useEntryLangs } from './EntryText'
 /** The text a row holds in its other language: the translation, or the text itself where it reads the same */
 const otherText = (row: TextRow): string => (row.record ? (row.record.same ? row.original : row.record.text ?? '') : '')
 
-/** Whether what stands in a language needs a person's confirmation: written by a script or the assistant and not read,
- *  or older than the text beside it, or written by a person after both were in step */
+/** The languages where a person can confirm what stands (utils/texts confirmableText): written by a script or the
+ *  assistant and not read, older than the text beside it or both changed, or accepted on a person's word */
 function toConfirm(holder: EntryHolder, rows: TextRow[]): Lang[] {
-  return TEXT_LANGS.filter((l) => rows.some((r) => r.base && otherLang(r.base) === l && r.record &&
-    (r.record.unread || r.state === 'translationOlder' || r.state === 'originalOlder' || r.state === 'bothChanged')) && Object.keys(holder.translations?.[l] ?? {}).length > 0)
+  return TEXT_LANGS.filter((l) => rows.some((r) => r.base && otherLang(r.base) === l && confirmableText(r.record, r.state, !!textWordOf(holder, l, r.path))) &&
+    Object.keys(holder.translations?.[l] ?? {}).length > 0)
 }
 
 export function DesignTranslations({ holder, target, writable }: { holder: EntryHolder; target: string | { bundle: string }; writable: boolean }) {
@@ -87,6 +90,8 @@ export function DesignTranslations({ holder, target, writable }: { holder: Entry
               )
             }
             const value = draft[r.path] ?? otherText(r)
+            // the word of a person that accepted it outside the window, where it still stands so (decision 0444)
+            const word = textWordOf(holder, l, r.path)
             return (
               <div key={l} data-testid="design-translation-other" data-lang={l} data-state={r.state} data-unread={r.record?.unread ?? ''}>
                 {writable
@@ -100,6 +105,7 @@ export function DesignTranslations({ holder, target, writable }: { holder: Entry
                     {r.record ? marks.title : t('texts.entries.panel.notTranslated')}
                   </div>
                 )}
+                {word && <div className="text-[11px] text-chrome-secondary" data-testid="design-translation-word">{byWordText(word, tr as never, 'text')}</div>}
               </div>
             )
           }

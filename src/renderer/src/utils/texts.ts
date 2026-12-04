@@ -685,6 +685,19 @@ export function takeTextRow<T extends TextHolder & object>(kind: TextOwner, owne
   return { owner: next, did: same ? 'same' : field === row.new ? 'taken' : 'older' }
 }
 
+/** The states where one side of a text is older than the other, or both changed since they were in step */
+const OLDER_STATES: readonly TextState[] = ['translationOlder', 'originalOlder', 'bothChanged']
+
+/**
+ * Whether a person can confirm a translation in the window, "Read, says the same" (decisions 0422, 0444, 0451): one a
+ * script or the assistant wrote that no person read, one whose side is older than the other or where both changed, and
+ * one a person's word accepted outside the window that nobody read here (`byWord`). The one rule for every place that
+ * offers it: the text field, an entry's two columns and the Texts panel. A name kept as two fields has no translation.
+ */
+export function confirmableText(record: TranslatedText | undefined | null, state: TextState, byWord: boolean): boolean {
+  return !!record && (!!record.unread || OLDER_STATES.includes(state) || byWord)
+}
+
 /**
  * A person read a text in both languages and says they say the same (in the window only; the store refuses a script and
  * the assistant): each translation named (all, without paths) is in step with the field's text and read.

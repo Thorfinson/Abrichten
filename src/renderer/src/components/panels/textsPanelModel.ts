@@ -1,5 +1,5 @@
 import type { Board, CustomHardwareItem, Joint, KeyDimension, Lang, Project, WordStamp } from '../../types/furniture'
-import { listTexts, otherLang, textOwners, TEXT_LANGS, type TextHolder, type TextOwner, type TextRow, type TextState, type Texts } from '../../utils/texts'
+import { confirmableText, listTexts, otherLang, textOwners, TEXT_LANGS, type TextHolder, type TextOwner, type TextRow, type Texts } from '../../utils/texts'
 import { listedIn, type ConfirmItem, type TextTarget } from '../../store/textActions'
 import { projectWordOf } from '../../utils/byWord'
 import { partLabelsIn, partTitle } from '../../utils/partLabel'
@@ -46,12 +46,8 @@ export interface PanelRow {
   confirmable: boolean
 }
 
-const OLDER: readonly TextState[] = ['translationOlder', 'originalOlder', 'bothChanged']
-
-/** Whether a person can confirm a text (TextField's and DesignTranslations' rule, with the word's) */
-export function confirmable(row: TextRow, word: WordStamp | null): boolean {
-  return !!row.record && !row.pair && (!!row.record.unread || OLDER.includes(row.state) || !!word)
-}
+/** Whether a person can confirm a text: the one rule (utils/texts confirmableText), with the word that accepted it */
+export const confirmable = (row: TextRow, word: WordStamp | null): boolean => !row.pair && confirmableText(row.record, row.state, !!word)
 
 /** Whether a text belongs to a filter: in either language, by the one rule (listedIn); `byWord` by the word's stamp */
 export function inFilter(r: PanelRow, f: PanelFilter): boolean {
