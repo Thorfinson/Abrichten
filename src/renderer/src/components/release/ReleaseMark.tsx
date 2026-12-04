@@ -5,12 +5,26 @@ import { useUIStore } from '../../store/useUIStore'
 import { releaseMarkOf, type ReleaseMark as Mark } from '../../utils/releaseText'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { useTexts } from '../../hooks/useTexts'
+import { useDesignStore, type DesignState } from '../../design/useDesignStore'
+import type { EntriesTexts } from '../../utils/release'
+
+/** The window without an entries file beside the project: no translations of entries, said as none */
+const NO_ENTRIES: EntriesTexts = { entries: [] }
+
+/**
+ * The entries file as the window holds it, for the release (decision 0428): read, with or without problems; none beside
+ * the project file (an empty one: nothing of it is translated); null where it is not known (no project file held, or one
+ * that cannot be read). A selector of the design module's store: the same object while the file is the same. The release
+ * dialog and every output's mark read it (E88).
+ */
+export const windowEntries = (s: Pick<DesignState, 'status' | 'design'>): EntriesTexts | null =>
+  s.status === 'none' ? NO_ENTRIES : (s.status === 'loaded' || s.status === 'invalid') && s.design ? s.design : null
 
 /**
  * The release state of the workshop outputs in the window's words (utils/releaseText releaseMarkOf), for the
  * screen and for what the panel prints or exports: one reading, so the screen and the paper say the same. A part is
- * named in the window's language; while the release holds, what changed in the project file's translations since and
- * how many no person read stand beside it (decision 0428). `lang`: in the words and the texts of an output's language
+ * named in the window's language; while the release holds, what changed in the translations since — of the project
+ * file, and of the entries file the window holds (E88) — and how many no person read stand beside it (decision 0428). `lang`: in the words and the texts of an output's language
  * instead (components/manufacturing/outputWords, spec 13); the state is the same.
  */
 export function useReleaseMark(active = true, lang?: 'de' | 'en'): Mark {
@@ -21,7 +35,9 @@ export function useReleaseMark(active = true, lang?: 'de' | 'en'): Mark {
   // a panel that is closed reads nothing (a drag changes the project at every step)
   const project = useProjectStore((s) => (active ? s.project : null))
   const tx = useTexts(lang)
-  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), language, { tx }) : CLOSED), [project, t, language, tx])
+  // the entries file beside the project, as the window holds it: the band says when its translations changed too
+  const entries = useDesignStore((s) => (active ? windowEntries(s) : null))
+  return useMemo(() => (project ? releaseMarkOf(project, (k, p) => t(k, p ?? {}), language, { tx, entries }) : CLOSED), [project, t, language, tx, entries])
 }
 
 /** What a closed panel holds: never shown, never printed */

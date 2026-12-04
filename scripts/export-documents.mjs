@@ -140,7 +140,9 @@ async function designInput(file, project, t, lang, settings) {
     log: reading?.design
       ? { file: DECISIONS_LOG_FILE, content: decisionsLogMarkdown(reading.design, words, { provenance: settings.decisionsLog.provenance, name: obs.name }) }
       : { none: `${obs.name} beside the project cannot be used (${read.status})` },
-    findings: report ? designFindingsOf(report, words) : null
+    findings: report ? designFindingsOf(report, words) : null,
+    // the entries' translations, for every document's release mark (decision 0428, E88)
+    entries: reading?.design ?? null
   }
 }
 
@@ -233,7 +235,7 @@ export async function exportDocuments(projectFile, outDir, { lang = 'de', only, 
     }
     // the design module's entries beside the project file, when there are any: the same check lists as in the window
     const design = await designInput(file, project, t, lang, settings)
-    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}), ...(design.log ? { decisionsLog: design.log } : {}), designFindings: design.findings ?? null }, kinds)
+    const set = documentSet(project, settings, { t, lang, images, ...(design.notes ? { notes: design.notes } : {}), ...(design.steps ? { designSteps: design.steps } : {}), ...(design.log ? { decisionsLog: design.log } : {}), designFindings: design.findings ?? null, ...(design.entries ? { entries: design.entries } : {}) }, kinds)
     if (design.manifest) {
       set.notes.push(design.manifest.state === 'loaded'
         ? `design module: ${design.manifest.file} beside the project is read; the cut list and the shop drawings carry each part's check list, the instruction what the entries say at a step`

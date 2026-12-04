@@ -202,3 +202,35 @@ test('a print of the findings counts the texts a cross-check\'s difference and a
   collectFindings(p, findingWords(p, en, 'en', page), { statics: null, drillings: null, steps: null, suggested: null, crossChecks: cross, design })
   assert.equal(page.tally().tagged, 2, printTextsLine(page.tally(), en))
 })
+
+// ── E88: the band of an output and every document speak of the entries' translations too ──────────────────────────
+
+test('every output\'s band and every document of the set say when the entries\' translations changed since the release (E88)', async () => {
+  const { useDesignStore, OFF } = await app('renderer/src/design/useDesignStore.ts')
+  const { useReleaseMark } = await app('renderer/src/components/release/ReleaseMark.tsx')
+  const { documentSet, defaultDocumentSettings } = await app('renderer/src/utils/documentSet.ts')
+  const en = await translator('en')
+  const entry = (text) => ({ id: 'E1', kind: 'decision', status: 'decided', statement: 'Seiten aus Multiplex', translations: { en: { statement: { text, of: textHash('Seiten aus Multiplex') } } } })
+  useProjectStore.getState().loadProject(structuredClone({ ...(await musterregal()), acceptedByWord: undefined }))
+  useProjectStore.getState().setReleased(true, { entries: [entry('Sides of multiplex')] })
+  const changed = { entries: [entry('Sides in multiplex')] }
+  const said = 'Translations of the entries changed since the release (1 at the release, 1 now)'
+  // the band: the entries file the window holds
+  useDesignStore.setState({ ...OFF, status: 'loaded', design: { version: 1, projectId: 'mr', entries: changed.entries } })
+  await i18n.changeLanguage('en')
+  asDrawn()
+  Object.assign(useDesignStore.getInitialState(), useDesignStore.getState())
+  let mark = null
+  const Probe = () => { mark = useReleaseMark(true); return null }
+  renderToStaticMarkup(createElement(Probe))
+  assert.equal(mark.state, 'released')
+  assert.ok(mark.texts?.includes(said), JSON.stringify(mark.texts))
+  // the set: the entries file a script reads beside the project, handed to every document's mark
+  const project = useProjectStore.getState().project
+  const set = documentSet(project, { ...defaultDocumentSettings(project), pictures: 'none' }, { t: en, lang: 'en', entries: changed }, ['cutList'])
+  const html = set.files.find((f) => f.format === 'html')
+  assert.ok(html.content.includes(said), 'the cut list says it in its mark')
+  const plain = documentSet(project, { ...defaultDocumentSettings(project), pictures: 'none' }, { t: en, lang: 'en' }, ['cutList'])
+  assert.ok(!plain.files.find((f) => f.format === 'html').content.includes('entries'), 'without the entries nothing is said of them')
+  useDesignStore.setState({ ...OFF })
+})

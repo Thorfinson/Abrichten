@@ -7,7 +7,7 @@ import { workshopOutput } from './machiningOutput'
 import { PLAN_VIEWS, planSetHtml, planSetSpecs, type PlanSheetSpec } from './planSet'
 import { changeNames, modelFingerprint, revisionLine, withPrintedSet, type ChangeNames } from './planSetLog'
 import type { PlanSetRevision } from '../types/furniture'
-import { releaseSnapshot, releaseState } from './release'
+import { releaseSnapshot, releaseState, type EntriesTexts } from './release'
 import { markFileName, releaseMarkOf, type ReleaseMark } from './releaseText'
 import { DEFAULT_CUT_LIST_VIEW, cutList, cutListCsv, cutListFileName, cutListPrintHtml, type CutListView, type T } from './cutListDocument'
 import { barPlan, barPlanCsv, barPlanFileName } from './barPlanDocument'
@@ -362,6 +362,9 @@ export interface DocumentSetContext {
   /** The project's decisions log as the optional design module builds it from the entries file beside the project
    *  (design/decisionsLog, the builder the entries panel calls), under its fixed name; or why there is none to write */
   decisionsLog?: { file: string; content: string } | { none: string }
+  /** The entries file beside the project, as a release reads its translations (decision 0428): the mark of every
+   *  document says when they changed since the release. Missing: nothing is said of them */
+  entries?: EntriesTexts | null
   /** The entries not OK yet, for the list of findings (utils/findings DesignFinding); null or missing: no entries file */
   designFindings?: DesignFinding[] | null
 }
@@ -386,7 +389,8 @@ export interface DocumentSet {
 /** The documents of the project as they are, for these settings (all kinds, or those named) */
 export function documentSet(project: Project, settings: DocumentSettings, ctx: DocumentSetContext, only: readonly DocumentKind[] = DOCUMENT_KINDS): DocumentSet {
   const { t, lang } = ctx
-  const release = releaseMarkOf(project, t, lang)
+  // the mark of every document, with what changed in the translations of the entries file where one is handed in (E88)
+  const release = releaseMarkOf(project, t, lang, ctx.entries ? { entries: ctx.entries } : {})
   const date = dayDate(settings.date)
   const want = (k: DocumentKind): boolean => only.includes(k)
   const files: DocumentFile[] = []
