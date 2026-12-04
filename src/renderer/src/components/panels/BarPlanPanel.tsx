@@ -69,7 +69,6 @@ export function BarPlanPanel() {
       onClose={() => setShow(false)}
       size="lg"
       bodyClassName="flex flex-col"
-      languageSwitch
       headerExtra={<>
         {/* a file written: said calmly, it is no state */}
         {exportToast && <span role="status" className="rounded bg-chrome-surface px-2 py-0.5 text-xs font-medium text-chrome-text">{exportToast}</span>}

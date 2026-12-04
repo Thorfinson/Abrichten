@@ -88,7 +88,6 @@ export function BinderPanel() {
       title={t('binder.title')}
       titleId="binder-title"
       onClose={() => setShow(false)}
-      languageSwitch
       size="xl" tall
       bodyClassName="flex min-h-0 flex-col bg-chrome-deep p-3"
       footer={<>

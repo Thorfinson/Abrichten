@@ -11,11 +11,11 @@
 // parts write the same list. In a converted file every reader carries `text-ok: <why>` on its line, or on a comment
 // line right above it: a sort or group key (a list is the same list in both languages), a fingerprint or a record kept
 // as it is, the field an editor writes, a file name. Every other place reads through `tx(kind, owner, path)` (hooks/
-// useTexts, utils/textMarks printTextsOf) and is no reader at all. A file in no area is pending: counted, and no
-// failure, while PENDING_ALLOWED holds (every pending file with its readers: TEXT_GUARD_LIST=1 node --test <this file>).
+// useTexts, utils/textMarks printTextsOf) and is no reader at all.
 //
-// THE LAST STEP OF SPEC 13: when every area is converted, PENDING_ALLOWED becomes false — then a text read in a file of
-// no area fails, and the test "no file reads a text outside a converted area" holds every file of the app.
+// THE LAST STEP OF SPEC 13 is taken: every area is converted and PENDING_ALLOWED is false, so a text read in a file of
+// no area fails — a new file that reads a text joins an area (the area of what it belongs to), and says it there.
+// While it was true, such a file was pending: counted, and no failure (TEXT_GUARD_LIST=1 lists them).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import ts from 'typescript'
@@ -24,8 +24,8 @@ import { join } from 'node:path'
 import { program, appSources, appPath, rendererRoot } from './ts-scan.mjs'
 import { app } from '../../scripts/lib/app.mjs'
 
-/** false at the last step of spec 13: no area is pending any more */
-const PENDING_ALLOWED = true
+/** false since the last step of spec 13: no area is pending any more (true only while parts converted their areas) */
+const PENDING_ALLOWED = false
 
 const { REGISTRY_TYPES, TEXT_PATHS } = await app('renderer/src/utils/texts.ts')
 const { program: p, checker } = program()
@@ -242,4 +242,11 @@ test('no file reads a text outside a converted area (the last step of spec 13)',
     return
   }
   assert.deepEqual(list, [], 'a file that reads a text and is in no area of tests/unit/text-guard/')
+})
+
+test('every workshop output shows the language switch: the frame\'s own, with no way to leave it out (the last step of spec 13)', () => {
+  const frame = readFileSync(join(rendererRoot, 'components', 'manufacturing', 'OutputFrame.tsx'), 'utf8')
+  assert.ok(frame.includes('const headerExtra = <><OutputLanguageSwitch />'), 'the frame puts the switch in the header of every output')
+  const passing = appSources().map((sf) => appPath(sf.fileName)).filter((f) => /(^|[^A-Za-z])languageSwitch([^A-Za-z]|$)/m.test(readFileSync(join(rendererRoot, f), 'utf8')))
+  assert.deepEqual(passing, [], 'no output turns the switch on or off: the frame holds it')
 })

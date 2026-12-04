@@ -101,7 +101,6 @@ export function ShopDrawingsPanel() {
       title={t('shopDrawings.title')}
       titleId="shop-drawings-title"
       onClose={() => setShowShopDrawingsPanel(false)}
-      languageSwitch
       size="xl" tall
       bodyClassName="flex flex-col bg-chrome-deep p-3"
       footer={<>

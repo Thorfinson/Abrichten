@@ -111,7 +111,6 @@ export function OrderListPanel() {
       titleId="order-list-title"
       onClose={() => setShow(false)}
       size="lg"
-      languageSwitch
       footer={<>
         <div className="mr-auto flex items-baseline gap-3">
           <span className="text-sm font-semibold text-chrome-secondary">{ot('order.totalKnown')}</span>
