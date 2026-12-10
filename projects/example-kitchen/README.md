@@ -6,17 +6,17 @@ This folder is produced by `node scripts/publish-example.mjs` and is never edite
 
 | File | What it is | SHA-256 |
 |---|---|---|
-| `example-kitchen.abrichten.json` | the project file as it was read, its acceptances on a person's word without who, when and the words | `a3fe8b756e03cd53be6988df5b603d541a8be8ad48df9acf81fe33cbc807ee65` |
-| `example-kitchen.abrichten.entwurf.json` | the entries beside it (decisions, requirements, questions, findings), without provenance | `56f116db0bb60c8538da58b1cf8dda32e1a40f7a249998bd18d74e3ab7d2916f` |
-| `decisions-log.md` | the entries as a page to read, without provenance (en) | `814575c47a5258da8f7571aa84c09f148d4a650eaffce3d06629638357aad764` |
-| `decisions-log.de.md` | the entries as a page to read, without provenance, in the other language (de) | `5566a9e38c5a2bfd4bfc610d903d7a4c3b7ac60a78e888c4114c4b887f27c719` |
+| `example-kitchen.abrichten.json` | the project file, byte for byte as it was read | `087f46047c3cebc4b88fc8d50f4e587bc744daf587df2014d61fd9a1f7b1582a` |
+| `example-kitchen.abrichten.entwurf.json` | the entries beside it (decisions, requirements, questions, findings), without provenance | `f4438d0ef7c7fc22d396c90efd49ad7871510024d920f47a46d73b26731dec52` |
+| `decisions-log.md` | the entries as a page to read, without provenance (en) | `c21d90b5a264a0b85d53ec9a898253fe067536088a97d8babb67aa784c156c0f` |
+| `decisions-log.de.md` | the entries as a page to read, without provenance, in the other language (de) | `a118ec8f4f174abf8104a2d22f5548aae41afdd6a507e554d6a6975e305e0bfb` |
 
 The decisions log in each language: [English](decisions-log.md), [Deutsch](decisions-log.de.md).
 
 Made from:
 
-- the project file with SHA-256 `c2437dc02d2f17f7537c4401d0d5ea9b35ba9824055da1b095fd78c896a19ea8`
-- the entries file with SHA-256 `c8189a34129a35bf25d24805029dde29543a6a626b22789205bd54babf4a399c`, as it was before its provenance was left out
+- the project file with SHA-256 `087f46047c3cebc4b88fc8d50f4e587bc744daf587df2014d61fd9a1f7b1582a`
+- the entries file with SHA-256 `c76ca6a3ba07b3b43f13c3a1598d8953f954d3037e5cbae14f17846d3f6198c3`, as it was before its provenance was left out
 - by Abrichten 1.0.0
 
 What counts as provenance is one rule of the app: `docs/dev/design-module-format.md`, section "Without provenance", in the repository of Abrichten.

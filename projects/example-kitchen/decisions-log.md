@@ -1,6 +1,6 @@
 # Decisions log: Kitchen 5 – draft – not released
 
-Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 239, superseded: 75. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said. The texts are in English. 164 entries and 0 translations accepted on the owner's word, not read in the window.
+Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 241, superseded: 77. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said. The texts are in English. 164 entries and 0 translations accepted on the owner's word, not read in the window.
 
 ## E1 · Decision · in the model
 
@@ -15,18 +15,18 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Drawer 1 Drawer front, oven bay; Sink bay 5 Pull-out front, sink bay; End panel 1 End panel, right; End panel 2 End panel, far end
 - Not OK yet: unchecked: never checked against the model
 
-## E5 · Decision · in the model
+## E5 · Decision · superseded – no longer valid
 
-**Rear panels behind the corner bay and bay 1: left out, the matt white metro tiles stay visible**
+~~Rear panels behind the corner bay and bay 1: left out, the matt white metro tiles stay visible~~
 
+- Superseded by E166 (Reason: Rear panels behind the corner bay and bay 1 after all, for bracing (E166)) – no longer valid
+- Superseded: person, by a script
 - Reason: Fits the palette, wipeable, does not swell. Condition: the frame must stay stiff sideways without these two rear panels.
 - Decided: person
 - Put into the model: AI, by a script
 - Entered: person, by a script
-- Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Dishwasher 2 Rear panel, left C (dishwasher)
-- Not OK yet: unchecked: never checked against the model
 
 ## E6 · Decision · superseded – no longer valid
 
@@ -106,7 +106,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; unchecked: never checked against the model
 
 ## E12 · Decision · in the model
 
@@ -120,7 +120,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; cut-out "Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 230 to 270 above the lower edge. The hose lies at its end, 100 from the rear edge and 250 above the lower edge, where it comes straight down the end frame from notch L2, and turns out there to the bottle right of the kitchen (E68). Behind the end of the slot the end frame is free: the narrow angle at the bottom of the end frame lies at least 35 below the hose, the second layer of the end sill 77.5 below it. The rear 40 of the slot lie over the end post at the wall, as they would at any height: the hose does not pass there, the panel slides past the post. The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163, E165). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)" in End panel 1 End panel, right
 - Relations to entries: raises F22; concerns E145
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E13 · Decision · in the model
 
@@ -133,7 +133,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended)
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## E14 · Decision · in the model
 
@@ -257,7 +257,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Drawer 2 Drawer bottom; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 1 Sink bay floor, bottom; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Sink bay 6 Sink support, left; Sink bay 7 Sink support, right; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
 - Relations to entries: raises F14; concerns E8; concerns E9; concerns E13
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## E24 · Decision · in the model
 
@@ -295,7 +295,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended)
 - Relations to entries: raises F23; concerns E13
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## E27 · Decision · in the model
 
@@ -464,7 +464,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
 - Relations to entries: raises F21
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 7 Hob side wall rail, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 22 Hob side cross beam, middle, top changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 27 Hob side cross beam, end, top changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 42 Sink side cross beam, end, top changed since the entry: joints; outdated: Frame 43 Hob side wall rail, oven bay changed since the entry: joints; outdated: Frame 44 Corner bay support, hob wall, 250 changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 46 Corner bay rail, middle, 250 changed since the entry: joints; outdated: Frame 47 Corner bay rail B, 250 changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 50 Corner bay rail, middle, 468 changed since the entry: joints; outdated: Frame 51 Corner bay rail B, 468 changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E40 · Decision · decided
 
@@ -502,7 +502,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Substrate 1 Substrate, left (corner to sink); Substrate 3 Substrate, left, rear; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Substrate 4 Cork underlay 3 mm, sink side, front (E21, F3); Substrate 8 Cork underlay 3 mm, sink side, rear (E21, F3)
 - Relations to entries: raises F4; concerns E33; concerns E26; concerns E146
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## E43 · Decision · decided
 
@@ -557,7 +557,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: End panel 1 End panel, right; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 11 Hob side wall beam, top; room: Double socket, low, hob wall (double frame); room: Cooker connection box (Bachmann, IP20, fixed connection); room: Chimney inspection opening (cleaning doors)
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; unchecked: never checked against the model
 
 ## E50 · Decision · in the model
 
@@ -570,7 +570,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 5 Pull-out front, sink bay
 - Relations to entries: concerns E147
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; unchecked: never checked against the model
 
 ## F1 · Requirement · in the model
 
@@ -724,7 +724,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: assumed
 - Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
+- Not OK yet: outdated: Frame 7 Hob side wall rail, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 22 Hob side cross beam, middle, top changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 27 Hob side cross beam, end, top changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 42 Sink side cross beam, end, top changed since the entry: joints; outdated: Frame 43 Hob side wall rail, oven bay changed since the entry: joints; outdated: Frame 44 Corner bay support, hob wall, 250 changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 46 Corner bay rail, middle, 250 changed since the entry: joints; outdated: Frame 47 Corner bay rail B, 250 changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 50 Corner bay rail, middle, 468 changed since the entry: joints; outdated: Frame 51 Corner bay rail B, 468 changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: assumed, not evidenced
 
 ## F14 · Requirement · decided
 
@@ -735,7 +735,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Drawer 2 Drawer bottom; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 1 Sink bay floor, bottom; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Sink bay 6 Sink support, left; Sink bay 7 Sink support, right; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: no check criterion the app can evaluate; unchecked: never checked against the model
 
 ## F15 · Requirement · decided
 
@@ -746,7 +746,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional)
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: no check criterion the app can evaluate; unchecked: never checked against the model
 
 ## F16 · Requirement · in the model
 
@@ -817,7 +817,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model
+- Not OK yet: outdated: Frame 7 Hob side wall rail, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 22 Hob side cross beam, middle, top changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 27 Hob side cross beam, end, top changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 42 Sink side cross beam, end, top changed since the entry: joints; outdated: Frame 43 Hob side wall rail, oven bay changed since the entry: joints; outdated: Frame 44 Corner bay support, hob wall, 250 changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 46 Corner bay rail, middle, 250 changed since the entry: joints; outdated: Frame 47 Corner bay rail B, 250 changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 50 Corner bay rail, middle, 468 changed since the entry: joints; outdated: Frame 51 Corner bay rail B, 468 changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; unchecked: no check criterion the app can evaluate; unchecked: never checked against the model
 
 ## F22 · Requirement · superseded – no longer valid
 
@@ -885,7 +885,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: open
 - Points in the model at: Sink bay 5 Pull-out front, sink bay; Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento)
 - Relations to entries: concerns E147; concerns E159
-- Not OK yet: unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: open, not known yet
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; unchecked: no check criterion the app can evaluate; unchecked: never checked against the model; uncertain: open, not known yet
 
 ## frage.e17.geraet-einbau · Open question · superseded – no longer valid
 
@@ -1244,7 +1244,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: read off
 - Points in the model at: Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 28 Hob side post, end, wall
 - Relations to entries: concerns E12; depends on E49
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## K-E15 · Finding · decided
 
@@ -1334,7 +1334,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: computed
 - Points in the model at: Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 40 Sink side post, end, wall
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer changed since the entry: its data; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner changed since the entry: its data; outdated: Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner changed since the entry: its data; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; unchecked: never checked against the model
 
 ## S08 · Decision · superseded – no longer valid
 
@@ -1357,7 +1357,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: computed
 - Points in the model at: Frame 19 Corner post; Frame 12 Sink side wall beam, top, A; Frame 14 Hob side front beam, top, outer; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended)
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## S08-a · Decision · in the model
 
@@ -1372,7 +1372,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: depends on E52; concerns E144; concerns E150
 - Check criterion: stands without a temporary support
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; outdated: Frame 78 Seat block under the second batten A at the corner post (S08-a) changed since the entry: joints; outdated: Frame 79 Seat block under the second batten A at post B, wall (S08-a) changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; unchecked: never checked against the model
 
 ## S08-b · Decision · in the model
 
@@ -1386,7 +1386,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 80 Knee brace, inner corner, top, 45° (S08-b); Frame 81 Knee brace, inner corner, bottom, 45° (S08-b); Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended); Frame 78 Seat block under the second batten A at the corner post (S08-a)
 - Relations to entries: depends on E51; depends on E134; concerns E150
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) changed since the entry: joints; outdated: Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) changed since the entry: joints; outdated: Frame 78 Seat block under the second batten A at the corner post (S08-a) changed since the entry: joints; unchecked: never checked against the model
 
 ## E51 · Decision · in the model
 
@@ -1400,7 +1400,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A
 - Supersedes: Q-D04, K-G4
 - Relations to entries: concerns E11
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; unchecked: never checked against the model
 
 ## E52 · Decision · in the model
 
@@ -1413,7 +1413,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a)
 - Relations to entries: concerns E15; concerns E39; concerns E144
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; unchecked: never checked against the model
 
 ## E53 · Decision · in the model
 
@@ -1441,7 +1441,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Dishwasher 2 Rear panel, left C (dishwasher); Oven 2 Oven bay side wall, right; Oven 1 Oven bay side wall, left
 - Relations to entries: concerns Q-D20; concerns Q-D03
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; unchecked: never checked against the model
 
 ## E55 · Decision · superseded – no longer valid
 
@@ -1634,7 +1634,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 17 Sink side front beam, top, A, inner
 - Relations to entries: concerns E149
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; unchecked: never checked against the model
 
 ## E70 · Decision · in the model
 
@@ -1649,7 +1649,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 19 Corner post
 - Relations to entries: concerns E144
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; unchecked: never checked against the model
 
 ## E71 · Decision · in the model
 
@@ -1779,7 +1779,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right
 - Relations to entries: concerns E65
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; unchecked: never checked against the model
 
 ## E75 · Decision · in the model
 
@@ -1806,7 +1806,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 7 Gas cooktop PBP6B6B80 580×510 (appliance); Substrate 2 Substrate, cooktop zone; Worktop 4 Worktop, cooktop, rear (strip); Worktop 5 Worktop, cooktop, front (strip); Worktop 10 L-profile 100 × 100 × 3 with foot, RAL 7016 (E32) hob wall, foot behind the cooktop (shortened to 50, E76, E142); Substrate 6 Cork underlay 3 mm, in front of the cooktop (E21, F3); Frame 15 Hob side front beam, top, inner
 - Supersedes: F20
 - Relations to entries: concerns Q-D16; concerns E64; concerns E146
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; unchecked: never checked against the model
 
 ## E77 · Decision · in the model
 
@@ -1834,7 +1834,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 84 Hob side front beam, top, inner, third batten below (E78); Frame 15 Hob side front beam, top, inner; Frame 14 Hob side front beam, top, outer
 - Relations to entries: concerns E52; concerns S08-a; concerns E144; concerns E150
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; unchecked: never checked against the model
 
 ## E79 · Decision · in the model
 
@@ -1849,7 +1849,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a)
 - Relations to entries: concerns E52; concerns E39; concerns S08-a; concerns E144; concerns E150
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; unchecked: never checked against the model
 
 ## E80 · Decision · in the model
 
@@ -1864,7 +1864,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 85 Hob side wall beam, top, second batten below (E80); Frame 11 Hob side wall beam, top; Frame 86 Corner bay support, hob wall, 468, second batten beside it (E80); Frame 48 Corner bay support, hob wall, 468; Frame 87 Sink side cross beam B, top, second batten beside it (E80); Frame 32 Sink side cross beam B, top
 - Relations to entries: concerns E72; concerns E144; concerns E150
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 85 Hob side wall beam, top, second batten below (E80) changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: joints; unchecked: never checked against the model
 
 ## E81 · Decision · in the model
 
@@ -1923,7 +1923,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Sink 1 Sink V&B 6323 91 RW, bottom (appliance); Sink bay 6 Sink support, left; Sink bay 7 Sink support, right; Frame 55 Sink side sink post B, front; Frame 57 Sink side sink post C, front; Frame 54 Sink side sink post B, wall; Frame 56 Sink side sink post C, wall; Frame 90 Tie block, sink post B front to post B front (E84); Frame 91 Tie block, sink post C front to post C front (E84)
 - Supersedes: Q-D08
 - Relations to entries: concerns S05; concerns E42; concerns E146; concerns E150
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E85 · Decision · decided
 
@@ -2049,7 +2049,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: Q-D20, frage.e18.ecke-tragweg
 - Relations to entries: concerns S09; concerns E144
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; unchecked: never checked against the model
 
 ## E94 · Decision · decided
 
@@ -2063,7 +2063,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
 - Supersedes: Q-D02
 - Relations to entries: concerns E18; concerns E73
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; unchecked: never checked against the model
 
 ## E95 · Decision · decided
 
@@ -2076,7 +2076,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - How known: decided
 - Points in the model at: Dishwasher 1 Dishwasher 60 (appliance); Sink bay 1 Sink bay floor, bottom; Frame 18 Sink side front beam, top, B; Frame 13 Sink side wall beam, top, B
 - Supersedes: Q-D07, K-G7, frage.e17.geraet-einbau
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; unchecked: never checked against the model
 
 ## E96 · Decision · in the model
 
@@ -2091,7 +2091,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
 - Supersedes: Q-D21
 - Relations to entries: concerns E29; concerns E6; concerns E145; concerns E147
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Corner 1 Corner bay shelf, bottom changed since the entry: size, position, machining, cut-outs, edges; outdated: Bay 1 Bay 1 shelf, bottom changed since the entry: size, position; outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; unchecked: never checked against the model
 
 ## E97 · Decision · decided
 
@@ -2185,7 +2185,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 14 Hob side front beam, top, outer; Frame 16 Sink side front beam, top, A, outer; Frame 24 Hob side post, middle, front; Frame 31 Sink side post B, front
 - Supersedes: Q-D15
 - Relations to entries: concerns E72
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; unchecked: never checked against the model
 
 ## E104 · Decision · decided
 
@@ -2199,7 +2199,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 2 Partition B, shear wall (sink bay, E54, recommended)
 - Supersedes: Q-D17, K-G1
 - Relations to entries: concerns E153
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## E105 · Decision · decided
 
@@ -2257,7 +2257,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E57, E59, E60, E61, E73, Q-D23
 - Relations to entries: concerns E78; concerns E80; concerns E67; concerns E64; concerns E144; concerns E145; concerns E146; concerns E150
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; unchecked: never checked against the model
 
 ## E109 · Decision · superseded – no longer valid
 
@@ -2301,7 +2301,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 3 Oven bay floor, top; Frame 14 Hob side front beam, top, outer; Drawer 1 Drawer front, oven bay
 - Supersedes: K-G6
 - Relations to entries: concerns E10; concerns E147
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; unchecked: never checked against the model
 
 ## E112 · Decision · in the model
 
@@ -2317,7 +2317,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: F22, E110
 - Relations to entries: concerns E12; concerns E68; concerns F17; concerns E98; concerns E108; concerns E109; concerns E145; concerns E163
 - View of: installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E113 · Decision · superseded – no longer valid
 
@@ -2348,7 +2348,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: End panel 1 End panel, right; End panel 2 End panel, far end; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 3 Plinth frame, end, hob side; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 6 Plinth frame, end, sink side
 - Relations to entries: concerns E98; concerns E30; concerns E112
 - View of: ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E115 · Decision · superseded – no longer valid
 
@@ -2405,7 +2405,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 28 Hob side post, end, wall; Oven 2 Oven bay side wall, right; Frame 26 Hob side sill, end, bottom; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; finding “Statics” on Frame 28 Hob side post, end, wall (`statics:biasls8m`); finding “Statics” on Oven 2 Oven bay side wall, right (`statics:x5encq3a`)
 - Relations to entries: concerns E54; concerns E74; concerns E12; concerns E108; concerns E112; concerns E151; concerns E152
 - View of: statics, installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; unchecked: never checked against the model
 
 ## E119 · Decision · decided
 
@@ -2465,7 +2465,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 40 Sink side post, end, wall; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 41 Sink side post, end, front
 - Relations to entries: concerns E54; concerns E82; concerns S07; concerns E118; concerns E150; concerns E160
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; unchecked: never checked against the model
 
 ## E123 · Decision · superseded – no longer valid
 
@@ -2495,7 +2495,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Butt Frame 11 Hob side wall beam, top – Frame 12 Sink side wall beam, top, A; Screw Frame 11 Hob side wall beam, top – Frame 22 Hob side cross beam, middle, top; Screw Frame 11 Hob side wall beam, top – Frame 27 Hob side cross beam, end, top; Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Screw Frame 13 Sink side wall beam, top, B – Frame 37 Sink side cross beam C, top; Screw Frame 13 Sink side wall beam, top, B – Frame 42 Sink side cross beam, end, top; Screw Frame 15 Hob side front beam, top, inner – Frame 22 Hob side cross beam, middle, top; Screw Frame 15 Hob side front beam, top, inner – Frame 27 Hob side cross beam, end, top; Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Screw Frame 18 Sink side front beam, top, B – Frame 37 Sink side cross beam C, top; Screw Frame 18 Sink side front beam, top, B – Frame 42 Sink side cross beam, end, top; Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner; Butt Frame 19 Corner post – Frame 44 Corner bay support, hob wall, 250; Butt Frame 19 Corner post – Frame 48 Corner bay support, hob wall, 468; Butt Frame 23 Hob side post, middle, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 23 Hob side post, middle, wall – Frame 44 Corner bay support, hob wall, 250; Butt Frame 23 Hob side post, middle, wall – Frame 46 Corner bay rail, middle, 250; Butt Frame 23 Hob side post, middle, wall – Frame 48 Corner bay support, hob wall, 468; Butt Frame 23 Hob side post, middle, wall – Frame 50 Corner bay rail, middle, 468; Butt Frame 24 Hob side post, middle, front – Frame 46 Corner bay rail, middle, 250; Butt Frame 24 Hob side post, middle, front – Frame 50 Corner bay rail, middle, 468; Butt Frame 28 Hob side post, end, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 30 Sink side post B, wall – Frame 47 Corner bay rail B, 250; Butt Frame 30 Sink side post B, wall – Frame 51 Corner bay rail B, 468; Butt Frame 31 Sink side post B, front – Frame 47 Corner bay rail B, 250; Butt Frame 31 Sink side post B, front – Frame 51 Corner bay rail B, 468; Butt Frame 30 Sink side post B, wall – Frame 45 Corner bay support, sink wall, 250; Butt Frame 30 Sink side post B, wall – Frame 49 Corner bay support, sink wall, 468
 - Relations to entries: concerns S07; concerns S01; concerns E69; concerns E43; concerns E122; concerns E118; concerns E149; concerns E150
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Butt Frame 11 Hob side wall beam, top – Frame 12 Sink side wall beam, top, A changed since the entry: its data; outdated: Screw Frame 11 Hob side wall beam, top – Frame 22 Hob side cross beam, middle, top changed since the entry: its data; outdated: Screw Frame 11 Hob side wall beam, top – Frame 27 Hob side cross beam, end, top changed since the entry: its data; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: its data; outdated: Screw Frame 15 Hob side front beam, top, inner – Frame 22 Hob side cross beam, middle, top changed since the entry: its data; outdated: Screw Frame 15 Hob side front beam, top, inner – Frame 27 Hob side cross beam, end, top changed since the entry: its data; outdated: Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: its data; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer changed since the entry: its data; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner changed since the entry: its data; outdated: Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner changed since the entry: its data; outdated: Butt Frame 19 Corner post – Frame 44 Corner bay support, hob wall, 250 changed since the entry: its data; outdated: Butt Frame 19 Corner post – Frame 48 Corner bay support, hob wall, 468 changed since the entry: its data; outdated: Butt Frame 23 Hob side post, middle, wall – Frame 43 Hob side wall rail, oven bay changed since the entry: its data; outdated: Butt Frame 23 Hob side post, middle, wall – Frame 44 Corner bay support, hob wall, 250 changed since the entry: its data; outdated: Butt Frame 23 Hob side post, middle, wall – Frame 46 Corner bay rail, middle, 250 changed since the entry: its data; outdated: Butt Frame 23 Hob side post, middle, wall – Frame 48 Corner bay support, hob wall, 468 changed since the entry: its data; outdated: Butt Frame 23 Hob side post, middle, wall – Frame 50 Corner bay rail, middle, 468 changed since the entry: its data; outdated: Butt Frame 24 Hob side post, middle, front – Frame 46 Corner bay rail, middle, 250 changed since the entry: its data; outdated: Butt Frame 24 Hob side post, middle, front – Frame 50 Corner bay rail, middle, 468 changed since the entry: its data; outdated: Butt Frame 28 Hob side post, end, wall – Frame 43 Hob side wall rail, oven bay changed since the entry: its data; outdated: Butt Frame 30 Sink side post B, wall – Frame 47 Corner bay rail B, 250 changed since the entry: its data; outdated: Butt Frame 30 Sink side post B, wall – Frame 51 Corner bay rail B, 468 changed since the entry: its data; outdated: Butt Frame 31 Sink side post B, front – Frame 47 Corner bay rail B, 250 changed since the entry: its data; outdated: Butt Frame 31 Sink side post B, front – Frame 51 Corner bay rail B, 468 changed since the entry: its data; outdated: Butt Frame 30 Sink side post B, wall – Frame 45 Corner bay support, sink wall, 250 changed since the entry: its data; outdated: Butt Frame 30 Sink side post B, wall – Frame 49 Corner bay support, sink wall, 468 changed since the entry: its data; unchecked: never checked against the model
 
 ## E125 · Decision · in the model
 
@@ -2511,7 +2511,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E113
 - Relations to entries: concerns E81; concerns E72; concerns E93; concerns E52; concerns E80; concerns E103; concerns F13; concerns E144
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; unchecked: never checked against the model
 
 ## E126 · Decision · in the model
 
@@ -2526,7 +2526,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board
 - Supersedes: E6
 - Relations to entries: concerns E1; concerns E96; concerns E127; concerns E108
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Corner 1 Corner bay shelf, bottom changed since the entry: size, position, machining, cut-outs, edges; outdated: Bay 1 Bay 1 shelf, bottom changed since the entry: size, position; outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; unchecked: never checked against the model
 
 ## E127 · Decision · in the model
 
@@ -2543,7 +2543,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns E18; concerns E108; concerns E94; concerns E150
 - Check criterion: thickness 30 mm to 30 mm
 - View of: statics, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; unchecked: never checked against the model
 
 ## E128 · Decision · in the model
 
@@ -2559,7 +2559,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E8
 - Relations to entries: concerns E14; concerns E23; concerns S05; raises F15
 - Check criterion: thickness 24 mm to 24 mm
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; unchecked: never checked against the model
 
 ## E129 · Decision · in the model
 
@@ -2575,7 +2575,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E10
 - Relations to entries: concerns E75; concerns E90; concerns E111; concerns E108; concerns E147
 - Check criterion: thickness 18 mm to 18 mm
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; unchecked: never checked against the model
 
 ## E130 · Decision · in the model
 
@@ -2635,7 +2635,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E18
 - Relations to entries: concerns E94; concerns E127; concerns E126; concerns E53; concerns E96; concerns E5; concerns S08-a; concerns S08-b; concerns E134; concerns E144; concerns E145; concerns E150
 - View of: carpentry, material, assembly, statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; outdated: Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) changed since the entry: joints; outdated: Frame 78 Seat block under the second batten A at the corner post (S08-a) changed since the entry: joints; outdated: Frame 79 Seat block under the second batten A at post B, wall (S08-a) changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: cut-out "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board changed since the entry: its data; outdated: cut-out "Notch around the middle post at the hob wall, 5 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board changed since the entry: its data; outdated: cut-out "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board changed since the entry: its data; outdated: cut-out "Notch around post B at the sink wall, 5 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board changed since the entry: its data; unchecked: never checked against the model
 
 ## E134 · Decision · in the model
 
@@ -2652,7 +2652,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns E133; concerns S08-b; concerns E144; concerns E150
 - Check criterion: stands without a temporary support
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) changed since the entry: joints; outdated: Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) changed since the entry: joints; unchecked: never checked against the model
 
 ## E135 · Decision · in the model
 
@@ -2668,7 +2668,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E123, E82
 - Relations to entries: concerns E52; concerns E54; concerns E56; concerns E35; concerns E116; concerns E121; concerns E122; concerns E136; concerns S08-b; concerns E147; concerns E148; concerns E150
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; unchecked: never checked against the model
 
 ## E136 · Decision · in the model
 
@@ -2698,7 +2698,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 87 Sink side cross beam B, top, second batten beside it (E80); Frame 32 Sink side cross beam B, top; Frame 12 Sink side wall beam, top, A; Frame 17 Sink side front beam, top, A, inner; Screw Frame 12 Sink side wall beam, top, A – Frame 32 Sink side cross beam B, top; Screw Frame 17 Sink side front beam, top, A, inner – Frame 32 Sink side cross beam B, top; Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Glued Frame 87 Sink side cross beam B, top, second batten beside it (E80) – Frame 32 Sink side cross beam B, top
 - Relations to entries: concerns E124; concerns E80; concerns S07; concerns E149; concerns E150
 - View of: statics, carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: its data; outdated: Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: its data; unchecked: never checked against the model
 
 ## E138 · Decision · in the model
 
@@ -2713,7 +2713,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 8 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, carrying leg; Oven 9 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, leg on the side wall; Oven 10 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, carrying leg; Oven 11 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, leg on the side wall; Oven 3 Oven bay floor, top; Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Screw Oven 9 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, leg on the side wall – Oven 1 Oven bay side wall, left; Screw Oven 8 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, carrying leg – Oven 3 Oven bay floor, top; Screw Oven 11 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, leg on the side wall – Oven 2 Oven bay side wall, right; Screw Oven 10 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, carrying leg – Oven 3 Oven bay floor, top
 - Relations to entries: concerns E96; concerns E90; concerns E129; concerns E124; concerns E147
 - View of: carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; unchecked: never checked against the model
 
 ## E139 · Decision · in the model
 
@@ -2728,7 +2728,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 91 Tie block, sink post C front to post C front (E84); Frame 36 Sink side post C, front; Frame 57 Sink side sink post C, front; Frame 39 Sink side sill C, bottom; Frame 37 Sink side cross beam C, top; Frame 18 Sink side front beam, top, B; Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Frame 90 Tie block, sink post B front to post B front (E84); Screw Frame 91 Tie block, sink post C front to post C front (E84) – Frame 36 Sink side post C, front; Screw Frame 57 Sink side sink post C, front – Frame 91 Tie block, sink post C front to post C front (E84)
 - Relations to entries: concerns E84; concerns E122; concerns E54; concerns E116; concerns E95; concerns E144; concerns E157
 - View of: carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; unchecked: never checked against the model
 
 ## E140 · Decision · superseded – no longer valid
 
@@ -2758,7 +2758,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Sink bay 1 Sink bay floor, bottom; Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Dishwasher 1 Dishwasher 60 (appliance); Frame 38 Sink side cross rail C, bottom; Frame 9 Sink side wall rail, bottom; Frame 88 Plinth frame, left, second piece (E81); Sink bay 13 Box back piece (waste pull-out, provisional); Frame 92 Diagonal, back field of the sink bay (E82); cut-out "Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge" in Sink bay 1 Sink bay floor, bottom; room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; room: Drain Ø 80 (wall pass-through); room: Dishwasher socket (single frame, plug pointing down)
 - Relations to entries: concerns E95; concerns E116; concerns E13; concerns F27; concerns E112; concerns E135; concerns E121; concerns E115; concerns E145; concerns E148
 - View of: installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; unchecked: never checked against the model
 
 ## Q-E146 · Open question · superseded – no longer valid
 
@@ -2787,7 +2787,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns E143; concerns E144; concerns E145; concerns E146; concerns E147; concerns E148; concerns E149; concerns E150; concerns E151; concerns E52; concerns E125; concerns E20; concerns E40; concerns F13
 - Check criterion: thickness 35 mm to 35 mm
 - View of: carpentry, material, assembly, statics, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 7 Hob side wall rail, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 22 Hob side cross beam, middle, top changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 27 Hob side cross beam, end, top changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 42 Sink side cross beam, end, top changed since the entry: joints; outdated: Frame 43 Hob side wall rail, oven bay changed since the entry: joints; outdated: Frame 44 Corner bay support, hob wall, 250 changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 46 Corner bay rail, middle, 250 changed since the entry: joints; outdated: Frame 47 Corner bay rail B, 250 changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 50 Corner bay rail, middle, 468 changed since the entry: joints; outdated: Frame 51 Corner bay rail B, 468 changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; outdated: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) changed since the entry: joints; outdated: Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; outdated: Frame 78 Seat block under the second batten A at the corner post (S08-a) changed since the entry: joints; outdated: Frame 79 Seat block under the second batten A at post B, wall (S08-a) changed since the entry: joints; outdated: Frame 85 Hob side wall beam, top, second batten below (E80) changed since the entry: joints; outdated: Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: joints; unchecked: never checked against the model
 
 ## E143 · Decision · in the model
 
@@ -2802,7 +2802,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 1 Plinth frame, rear; Frame 2 Plinth frame, front, hob side; Frame 3 Plinth frame, end, hob side; Frame 4 Plinth frame, left; Frame 5 Plinth frame, front, sink side; Frame 6 Plinth frame, end, sink side; Frame 7 Hob side wall rail, bottom; Frame 8 Hob side front rail, bottom; Frame 9 Sink side wall rail, bottom; Frame 10 Sink side front rail, bottom; Frame 11 Hob side wall beam, top; Frame 12 Sink side wall beam, top, A; Frame 13 Sink side wall beam, top, B; Frame 14 Hob side front beam, top, outer; Frame 15 Hob side front beam, top, inner; Frame 16 Sink side front beam, top, A, outer; Frame 17 Sink side front beam, top, A, inner; Frame 18 Sink side front beam, top, B; Frame 19 Corner post; Frame 20 Hob side cross rail, middle, bottom; Frame 21 Hob side sill, middle, bottom; Frame 22 Hob side cross beam, middle, top; Frame 23 Hob side post, middle, wall; Frame 24 Hob side post, middle, front; Frame 25 Hob side cross rail, end, bottom; Frame 26 Hob side sill, end, bottom; Frame 27 Hob side cross beam, end, top; Frame 28 Hob side post, end, wall; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 32 Sink side cross beam B, top; Frame 33 Sink side cross rail B, bottom; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 37 Sink side cross beam C, top; Frame 38 Sink side cross rail C, bottom; Frame 39 Sink side sill C, bottom; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 42 Sink side cross beam, end, top; Frame 43 Hob side wall rail, oven bay; Frame 44 Corner bay support, hob wall, 250; Frame 45 Corner bay support, sink wall, 250; Frame 46 Corner bay rail, middle, 250; Frame 47 Corner bay rail B, 250; Frame 48 Corner bay support, hob wall, 468; Frame 49 Corner bay support, sink wall, 468; Frame 50 Corner bay rail, middle, 468; Frame 51 Corner bay rail B, 468; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 54 Sink side sink post B, wall; Frame 55 Sink side sink post B, front; Frame 56 Sink side sink post C, wall; Frame 57 Sink side sink post C, front; Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended); Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 78 Seat block under the second batten A at the corner post (S08-a); Frame 79 Seat block under the second batten A at post B, wall (S08-a); Frame 80 Knee brace, inner corner, top, 45° (S08-b); Frame 81 Knee brace, inner corner, bottom, 45° (S08-b); Frame 83 Diagonal, end frame of the sink side (E65); Frame 84 Hob side front beam, top, inner, third batten below (E78); Frame 85 Hob side wall beam, top, second batten below (E80); Frame 86 Corner bay support, hob wall, 468, second batten beside it (E80); Frame 87 Sink side cross beam B, top, second batten beside it (E80); Frame 88 Plinth frame, left, second piece (E81); Frame 89 Splice block of the plinth frame, left, at post B (E81); Frame 90 Tie block, sink post B front to post B front (E84); Frame 91 Tie block, sink post C front to post C front (E84); Frame 92 Diagonal, back field of the sink bay (E82); Frame 93 Corner bay support, hob wall, 250, second batten beside it (E108); Frame 58 Levelling pad 10 mm, rear, corner; Frame 59 Levelling pad 10 mm, rear, oven left; Frame 60 Levelling pad 10 mm, rear, oven right; Frame 61 Levelling pad 10 mm, front, hob side, corner; Frame 62 Levelling pad 10 mm, front, hob side, oven left; Frame 63 Levelling pad 10 mm, front, hob side, oven right; Frame 64 Levelling pad 10 mm, end, hob side, middle; Frame 65 Levelling pad 10 mm, left, corner; Frame 66 Levelling pad 10 mm, left, post B; Frame 67 Levelling pad 10 mm, left, post C; Frame 69 Levelling pad 10 mm, front, sink side, corner; Frame 70 Levelling pad 10 mm, front, sink side, post B and sink post B (E157); Frame 71 Levelling pad 10 mm, front, sink side, post C and sink post C (E157); Frame 72 Levelling pad 10 mm, end, sink side, middle; Frame 73 Levelling pad 10 mm under the end post, wall; Frame 74 Levelling pad 10 mm under the end post, front
 - Relations to entries: concerns E142
 - View of: carpentry, material, assembly, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 7 Hob side wall rail, bottom changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; outdated: Frame 11 Hob side wall beam, top changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 14 Hob side front beam, top, outer changed since the entry: joints; outdated: Frame 15 Hob side front beam, top, inner changed since the entry: joints; outdated: Frame 17 Sink side front beam, top, A, inner changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 22 Hob side cross beam, middle, top changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 27 Hob side cross beam, end, top changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 42 Sink side cross beam, end, top changed since the entry: joints; outdated: Frame 43 Hob side wall rail, oven bay changed since the entry: joints; outdated: Frame 44 Corner bay support, hob wall, 250 changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 46 Corner bay rail, middle, 250 changed since the entry: joints; outdated: Frame 47 Corner bay rail B, 250 changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 50 Corner bay rail, middle, 468 changed since the entry: joints; outdated: Frame 51 Corner bay rail B, 468 changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Frame 56 Sink side sink post C, wall changed since the entry: joints; outdated: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) changed since the entry: joints; outdated: Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; outdated: Frame 78 Seat block under the second batten A at the corner post (S08-a) changed since the entry: joints; outdated: Frame 79 Seat block under the second batten A at post B, wall (S08-a) changed since the entry: joints; outdated: Frame 85 Hob side wall beam, top, second batten below (E80) changed since the entry: joints; outdated: Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: joints; unchecked: never checked against the model
 
 ## E144 · Decision · in the model
 
@@ -2817,7 +2817,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 19 Corner post; Frame 52 Sink side wall rail, sink bay; Frame 53 Sink side front rail, sink bay; Frame 84 Hob side front beam, top, inner, third batten below (E78); Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 44 Corner bay support, hob wall, 250; Frame 48 Corner bay support, hob wall, 468; Frame 86 Corner bay support, hob wall, 468, second batten beside it (E80); Frame 93 Corner bay support, hob wall, 250, second batten beside it (E108); Frame 4 Plinth frame, left; Frame 88 Plinth frame, left, second piece (E81); Frame 89 Splice block of the plinth frame, left, at post B (E81); Frame 9 Sink side wall rail, bottom; Frame 75 Corner bay short post, sink wall, 250 (S01, recommended); Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended); Frame 78 Seat block under the second batten A at the corner post (S08-a); Frame 79 Seat block under the second batten A at post B, wall (S08-a); Frame 91 Tie block, sink post C front to post C front (E84); Frame 90 Tie block, sink post B front to post B front (E84); Frame 58 Levelling pad 10 mm, rear, corner; End panel 1 End panel, right; Screw Frame 91 Tie block, sink post C front to post C front (E84) – Frame 36 Sink side post C, front; Screw Frame 57 Sink side sink post C, front – Frame 91 Tie block, sink post C front to post C front (E84); room: Chimney inspection opening (cleaning doors)
 - Relations to entries: concerns E142; concerns E143; concerns E52; concerns E93; concerns K-E15; concerns E125; concerns E14; concerns E78; concerns E79; concerns S08-a; concerns E80; concerns E81; concerns E134; concerns E133; concerns E139; concerns E70; concerns E86; concerns E108; concerns E62; concerns Q-D23
 - View of: carpentry, material, assembly, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; outdated: Frame 44 Corner bay support, hob wall, 250 changed since the entry: joints; outdated: Frame 48 Corner bay support, hob wall, 468 changed since the entry: joints; outdated: Frame 9 Sink side wall rail, bottom changed since the entry: joints; outdated: Frame 75 Corner bay short post, sink wall, 250 (S01, recommended) changed since the entry: joints; outdated: Frame 76 Corner bay seat block, sink wall, 468 (S01, recommended) changed since the entry: joints; outdated: Frame 78 Seat block under the second batten A at the corner post (S08-a) changed since the entry: joints; outdated: Frame 79 Seat block under the second batten A at post B, wall (S08-a) changed since the entry: joints; unchecked: never checked against the model
 
 ## E145 · Decision · in the model
 
@@ -2832,7 +2832,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Corner 1 Corner bay shelf, bottom; Bay 1 Bay 1 shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 3 Corner bay shelf B, front board; Corner 4 Corner bay shelf A, rear board; Corner 5 Corner bay shelf A, front board; Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top; Dishwasher 2 Rear panel, left C (dishwasher); Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); Sink bay 5 Pull-out front, sink bay; Drawer 1 Drawer front, oven bay; Drawer 3 Drawer side, left; Drawer 4 Drawer side, right; Drawer 5 Drawer front piece; Drawer 6 Drawer back piece; Sink bay 12 Box front piece (waste pull-out, provisional); Sink bay 13 Box back piece (waste pull-out, provisional); Sink bay 14 Box bottom (waste pull-out, provisional); Sink bay 10 Box side, left (waste pull-out, provisional); Sink bay 11 Box side, right (waste pull-out, provisional); End panel 1 End panel, right; End panel 2 End panel, far end; Plinth 1 Plinth carrier strip, hob side; Plinth 2 Plinth carrier strip, sink side; Plinth 3 Plinth tiles, hob side; Plinth 4 Plinth tiles, sink side; cut-out "Notch around the corner post and the short post under the corner-bay support, 5 mm air (Q-D21 c)" in Corner 1 Corner bay shelf, bottom; cut-out "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board; cut-out "Notch around the middle post at the hob wall, 5 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board; cut-out "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board; cut-out "Notch around post B at the sink wall, 5 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board; cut-out "klxrjat1" in Sink bay 1 Sink bay floor, bottom; cut-out "lkop6b5f" in Sink bay 1 Sink bay floor, bottom; cut-out "cjhd0btp" in Sink bay 1 Sink bay floor, bottom; cut-out "Hole for the inlet hose, the drain hose and the cable of the dishwasher, which come along the floor under cross rail C and go up behind the waste pull-out to the appliance valve, the trap and the socket (E95, E141); 70 mm provisional: the size is set by the data sheet of the appliance, the housing of the inlet valve and the plug must pass (E116); seal the cut edge" in Sink bay 1 Sink bay floor, bottom; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; cut-out "Ö1 notch for the skirting board (F17, F22)" in End panel 1 End panel, right; cut-out "Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 230 to 270 above the lower edge. The hose lies at its end, 100 from the rear edge and 250 above the lower edge, where it comes straight down the end frame from notch L2, and turns out there to the bottle right of the kitchen (E68). Behind the end of the slot the end frame is free: the narrow angle at the bottom of the end frame lies at least 35 below the hose, the second layer of the end sill 77.5 below it. The rear 40 of the slot lie over the end post at the wall, as they would at any height: the hose does not pass there, the panel slides past the post. The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163, E165). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)" in End panel 1 End panel, right; cut-out "Ö1 notch for the skirting board (F17, F22)" in End panel 2 End panel, far end
 - Relations to entries: concerns E142; concerns E133; concerns E96; concerns E108; concerns E121; concerns E140; concerns E141; concerns E112; concerns E12; concerns E115
 - View of: carpentry, material, assembly, installation, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Corner 1 Corner bay shelf, bottom changed since the entry: size, position, machining, cut-outs, edges; outdated: Bay 1 Bay 1 shelf, bottom changed since the entry: size, position; outdated: Corner 2 Corner bay shelf B, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Corner 4 Corner bay shelf A, rear board changed since the entry: size, position, machining, cut-outs, edges; outdated: Corner 5 Corner bay shelf A, front board changed since the entry: size, position; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: cut-out "Notch around the corner post and the short post under the corner-bay support, 5 mm air (Q-D21 c)" in Corner 1 Corner bay shelf, bottom changed since the entry: its data; outdated: cut-out "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board changed since the entry: its data; outdated: cut-out "Notch around the middle post at the hob wall, 5 mm air, marked from the post on the standing frame (E133)" in Corner 2 Corner bay shelf B, rear board changed since the entry: its data; outdated: cut-out "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board changed since the entry: its data; outdated: cut-out "Notch around post B at the sink wall, 5 mm air, marked from the post on the standing frame (E133)" in Corner 4 Corner bay shelf A, rear board changed since the entry: its data; unchecked: never checked against the model
 
 ## E146 · Decision · in the model
 
@@ -2862,7 +2862,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Oven 5 Oven HBG675BS1 (appliance); Oven 6 Oven HBG675BS1 front (appliance); Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Oven 3 Oven bay floor, top; Oven 8 Aluminium angle 20 × 10 × 2 under the oven bay floor, left, carrying leg; Oven 10 Aluminium angle 20 × 10 × 2 under the oven bay floor, right, carrying leg; Drawer 1 Drawer front, oven bay; Dishwasher 1 Dishwasher 60 (appliance); Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front; Frame 13 Sink side wall beam, top, B; Sink bay 5 Pull-out front, sink bay; Sink bay 1 Sink bay floor, bottom; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 9 Partition C, bottom (sink bay, carries the Movento); End panel 1 End panel, right; Frame 28 Hob side post, end, wall
 - Relations to entries: concerns E142; concerns E151; concerns E75; concerns E90; concerns E129; concerns E111; concerns E96; concerns E138; concerns E83; concerns E101; concerns K-E25; concerns E116; concerns E135; concerns E86; concerns E35; concerns E117; concerns E50; concerns F27; concerns E158
 - View of: installation, carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E148 · Decision · in the model
 
@@ -2892,7 +2892,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Screw Frame 7 Hob side wall rail, bottom – Frame 21 Hob side sill, middle, bottom; Screw Frame 7 Hob side wall rail, bottom – Frame 26 Hob side sill, end, bottom; Screw Frame 8 Hob side front rail, bottom – Frame 21 Hob side sill, middle, bottom; Screw Frame 8 Hob side front rail, bottom – Frame 26 Hob side sill, end, bottom; Screw Frame 9 Sink side wall rail, bottom – Frame 34 Sink side sill B, bottom; Screw Frame 9 Sink side wall rail, bottom – Frame 39 Sink side sill C, bottom; Screw Frame 10 Sink side front rail, bottom – Frame 34 Sink side sill B, bottom; Screw Frame 10 Sink side front rail, bottom – Frame 39 Sink side sill C, bottom; Screw Frame 20 Hob side cross rail, middle, bottom – Frame 21 Hob side sill, middle, bottom; Screw Frame 25 Hob side cross rail, end, bottom – Frame 26 Hob side sill, end, bottom; Screw Frame 33 Sink side cross rail B, bottom – Frame 34 Sink side sill B, bottom; Screw Frame 38 Sink side cross rail C, bottom – Frame 39 Sink side sill C, bottom; Glued Frame 14 Hob side front beam, top, outer – Frame 15 Hob side front beam, top, inner; Glued Frame 16 Sink side front beam, top, A, outer – Frame 17 Sink side front beam, top, A, inner; Glued Frame 87 Sink side cross beam B, top, second batten beside it (E80) – Frame 32 Sink side cross beam B, top; Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner; Screw Frame 56 Sink side sink post C, wall – Frame 35 Sink side post C, wall
 - Relations to entries: concerns E142; concerns E150; concerns S07; concerns E69; concerns E124; concerns E137; concerns E152; concerns E153
 - View of: carpentry, material, assembly, statics, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer changed since the entry: its data; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner changed since the entry: its data; outdated: Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner changed since the entry: its data; unchecked: never checked against the model
 
 ## E150 · Decision · in the model
 
@@ -2907,7 +2907,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 49 Corner bay support, sink wall, 468; Frame 45 Corner bay support, sink wall, 250; Frame 93 Corner bay support, hob wall, 250, second batten beside it (E108); Frame 86 Corner bay support, hob wall, 468, second batten beside it (E80); Frame 21 Hob side sill, middle, bottom; Frame 35 Sink side post C, wall; Frame 19 Corner post; Frame 12 Sink side wall beam, top, A; Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a); Frame 84 Hob side front beam, top, inner, third batten below (E78); Frame 32 Sink side cross beam B, top; Frame 87 Sink side cross beam B, top, second batten beside it (E80); Frame 92 Diagonal, back field of the sink bay (E82); Frame 83 Diagonal, end frame of the sink side (E65); Frame 37 Sink side cross beam C, top; Corner 3 Corner bay shelf B, front board; Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner
 - Relations to entries: concerns E142; concerns S09; concerns E125; concerns E78; concerns E108; concerns E79; concerns S08-a; concerns E80; concerns E127; concerns E135; concerns E124; concerns E133; concerns E84; concerns E122; concerns E134; concerns E137; concerns S08-b; concerns E155
 - View of: statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 19 Corner post changed since the entry: joints; outdated: Frame 12 Sink side wall beam, top, A changed since the entry: joints; outdated: Frame 77 Sink side wall beam, top, A, second batten below (E52; S08-a) changed since the entry: joints; outdated: Frame 87 Sink side cross beam B, top, second batten beside it (E80) changed since the entry: joints; outdated: Frame 37 Sink side cross beam C, top changed since the entry: joints; outdated: Corner 3 Corner bay shelf B, front board changed since the entry: size, position; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer changed since the entry: its data; outdated: Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner changed since the entry: its data; outdated: Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner changed since the entry: its data; unchecked: never checked against the model
 
 ## E151 · Decision · in the model
 
@@ -2922,7 +2922,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 28 Hob side post, end, wall; Oven 2 Oven bay side wall, right; Frame 26 Hob side sill, end, bottom; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; finding “Statics” on Frame 28 Hob side post, end, wall (`statics:biasls8m`); finding “Statics” on Oven 2 Oven bay side wall, right (`statics:x5encq3a`)
 - Relations to entries: concerns E142; concerns E149; concerns E54; concerns E118; concerns E152
 - View of: statics, installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; unchecked: never checked against the model
 
 ## E152 · Decision · in the model
 
@@ -2937,7 +2937,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 28 Hob side post, end, wall; Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right
 - Relations to entries: concerns E151; concerns E118; concerns E149; concerns E142
 - View of: carpentry, material, assembly, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; unchecked: never checked against the model
 
 ## E153 · Decision · in the model
 
@@ -2952,7 +2952,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 54 Sink side sink post B, wall; Sink bay 8 Partition B, bottom (sink bay, carries the Movento); Sink bay 1 Sink bay floor, bottom; Frame 52 Sink side wall rail, sink bay; Sink bay 6 Sink support, left; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Butt Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) – Frame 52 Sink side wall rail, sink bay; Screw Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) – Frame 54 Sink side sink post B, wall; Screw Sink bay 6 Sink support, left – Frame 54 Sink side sink post B, wall; Screw Frame 54 Sink side sink post B, wall – Sink bay 8 Partition B, bottom (sink bay, carries the Movento)
 - Relations to entries: concerns E104; concerns E121; concerns E142; concerns E54; concerns E149; concerns E145
 - View of: carpentry, material, assembly, installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Sink bay 1 Sink bay floor, bottom changed since the entry: joints; outdated: Frame 52 Sink side wall rail, sink bay changed since the entry: joints; outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; outdated: Butt Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) – Frame 52 Sink side wall rail, sink bay changed since the entry: its data; unchecked: never checked against the model
 
 ## E154 · Decision · decided
 
@@ -2980,7 +2980,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 94 Sink side wall beam, top, B, second batten beside it (E155); Frame 95 Sink side front beam, top, B, second batten beside it (E155); Frame 96 Corner bay support, sink wall, 250, second batten beside it (E155); Frame 97 Corner bay support, sink wall, 468, second batten beside it (E155); Frame 13 Sink side wall beam, top, B; Frame 18 Sink side front beam, top, B; Frame 45 Corner bay support, sink wall, 250; Frame 49 Corner bay support, sink wall, 468
 - Relations to entries: concerns E80; concerns E108; concerns E150; concerns E142
 - View of: statics, carpentry, material, assembly, ordering
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 94 Sink side wall beam, top, B, second batten beside it (E155) changed since the entry: joints; outdated: Frame 95 Sink side front beam, top, B, second batten beside it (E155) changed since the entry: joints; outdated: Frame 45 Corner bay support, sink wall, 250 changed since the entry: joints; outdated: Frame 49 Corner bay support, sink wall, 468 changed since the entry: joints; unchecked: never checked against the model
 
 ## E156 · Decision · decided
 
@@ -3008,7 +3008,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161); Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161); Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161); Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161); Frame 21 Hob side sill, middle, bottom; Frame 26 Hob side sill, end, bottom; Frame 34 Sink side sill B, bottom; Frame 39 Sink side sill C, bottom; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 31 Sink side post B, front; Frame 36 Sink side post C, front; Frame 90 Tie block, sink post B front to post B front (E84); Frame 91 Tie block, sink post C front to post C front (E84); Frame 70 Levelling pad 10 mm, front, sink side, post B and sink post B (E157); Frame 71 Levelling pad 10 mm, front, sink side, post C and sink post C (E157); Glued Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) – Frame 21 Hob side sill, middle, bottom; Glued Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161) – Frame 26 Hob side sill, end, bottom; Glued Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161) – Frame 34 Sink side sill B, bottom; Glued Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161) – Frame 39 Sink side sill C, bottom; Screw Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) – Frame 24 Hob side post, middle, front; Screw Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161) – Frame 29 Hob side post, end, front; Screw Frame 31 Sink side post B, front – Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161); Screw Frame 36 Sink side post C, front – Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161); Screw Frame 91 Tie block, sink post C front to post C front (E84) – Frame 36 Sink side post C, front; Butt Frame 29 Hob side post, end, front – End panel 1 End panel, right
 - Relations to entries: concerns E107; concerns E84; concerns E139; concerns E122; concerns E155; concerns E142; raises Q-E157; concerns E161
 - View of: statics, carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; unchecked: never checked against the model
 
 ## Q-E157 · Open question · proposed
 
@@ -3020,7 +3020,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 31 Sink side post B, front; Frame 36 Sink side post C, front; Frame 21 Hob side sill, middle, bottom; Frame 26 Hob side sill, end, bottom; Frame 34 Sink side sill B, bottom; Frame 39 Sink side sill C, bottom; Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161); Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161); Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161); Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161); Frame 8 Hob side front rail, bottom; Frame 10 Sink side front rail, bottom; Frame 2 Plinth frame, front, hob side; Frame 5 Plinth frame, front, sink side; Frame 62 Levelling pad 10 mm, front, hob side, oven left; Frame 63 Levelling pad 10 mm, front, hob side, oven right; Frame 70 Levelling pad 10 mm, front, sink side, post B and sink post B (E157); Frame 71 Levelling pad 10 mm, front, sink side, post C and sink post C (E157); Oven 1 Oven bay side wall, left; Oven 2 Oven bay side wall, right; Sink bay 2 Partition B, shear wall (sink bay, E54, recommended); Sink bay 3 Partition C, shear wall (sink bay, E54, recommended); Screw Frame 8 Hob side front rail, bottom – Frame 21 Hob side sill, middle, bottom; Screw Frame 8 Hob side front rail, bottom – Frame 26 Hob side sill, end, bottom; Screw Frame 10 Sink side front rail, bottom – Frame 34 Sink side sill B, bottom; Screw Frame 10 Sink side front rail, bottom – Frame 39 Sink side sill C, bottom
 - Relations to entries: concerns E157; concerns E54; concerns E74; concerns E122; concerns E51; concerns E5
 - View of: statics
-- Not OK yet: uncertain: open, not known yet; uncertain: open question
+- Not OK yet: outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) changed since the entry: joints; uncertain: open, not known yet; uncertain: open question
 
 ## E158 · Decision · in the model
 
@@ -3036,7 +3036,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E116
 - Relations to entries: concerns E147; concerns E82; concerns E95; concerns E35; concerns E154
 - View of: installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 35 Sink side post C, wall changed since the entry: joints; unchecked: never checked against the model
 
 ## E159 · Decision · in the model
 
@@ -3052,7 +3052,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Supersedes: E115, E100
 - Relations to entries: concerns E24; concerns F27; concerns E83; concerns E101; concerns E9; concerns E7; concerns Q-D09; concerns E142; concerns E147
 - View of: manufacturer data, ordering, carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; unchecked: never checked against the model
 
 ## E160 · Decision · in the model
 
@@ -3067,7 +3067,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 40 Sink side post, end, wall; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 41 Sink side post, end, front
 - Relations to entries: concerns E122; concerns E124; concerns S07; concerns E157; concerns E43; concerns E54; concerns Q-E157; raises Q-E160
 - View of: ordering, statics
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; unchecked: never checked against the model
 
 ## Q-E160 · Open question · proposed
 
@@ -3079,7 +3079,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 40 Sink side post, end, wall; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 41 Sink side post, end, front; Frame 34 Sink side sill B, bottom; Frame 39 Sink side sill C, bottom; Frame 21 Hob side sill, middle, bottom; Frame 26 Hob side sill, end, bottom; Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161); Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161); Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161); Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161); Oven 2 Oven bay side wall, right; End panel 1 End panel, right; Frame 6 Plinth frame, end, sink side; Bay 1 Bay 1 shelf, bottom; Corner 1 Corner bay shelf, bottom
 - Relations to entries: concerns E160; concerns E122; concerns E157; concerns S07; concerns Q-E157; concerns E54
 - View of: statics, carpentry, material, assembly
-- Not OK yet: uncertain: open, not known yet; uncertain: open question
+- Not OK yet: outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Bay 1 Bay 1 shelf, bottom changed since the entry: size, position; outdated: Corner 1 Corner bay shelf, bottom changed since the entry: size, position, machining, cut-outs, edges; uncertain: open, not known yet; uncertain: open question
 
 ## E161 · Decision · in the model
 
@@ -3094,23 +3094,23 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161); Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161); Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161); Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161); Frame 21 Hob side sill, middle, bottom; Frame 26 Hob side sill, end, bottom; Frame 34 Sink side sill B, bottom; Frame 39 Sink side sill C, bottom; Frame 23 Hob side post, middle, wall; Frame 28 Hob side post, end, wall; Frame 30 Sink side post B, wall; Frame 35 Sink side post C, wall; Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 31 Sink side post B, front; Frame 36 Sink side post C, front; End panel 1 End panel, right; Frame 43 Hob side wall rail, oven bay; Glued Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) – Frame 21 Hob side sill, middle, bottom; Glued Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161) – Frame 26 Hob side sill, end, bottom; Glued Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161) – Frame 34 Sink side sill B, bottom; Glued Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161) – Frame 39 Sink side sill C, bottom; Screw Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) – Frame 23 Hob side post, middle, wall; Screw Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161) – Frame 28 Hob side post, end, wall; Screw Frame 30 Sink side post B, wall – Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161); Screw Frame 35 Sink side post C, wall – Frame 101 Sink side sill C, bottom, second layer over its whole length (E157, E161); Butt Frame 28 Hob side post, end, wall – End panel 1 End panel, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 23 Hob side post, middle, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 28 Hob side post, end, wall – Frame 43 Hob side wall rail, oven bay
 - Relations to entries: concerns E157; concerns E160; concerns Q-E160; concerns E124; concerns E142
 - View of: statics, carpentry, material, assembly
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Frame 98 Hob side sill, middle, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Frame 100 Sink side sill B, bottom, second layer over its whole length (E157, E161) changed since the entry: joints; outdated: Frame 21 Hob side sill, middle, bottom changed since the entry: joints; outdated: Frame 26 Hob side sill, end, bottom changed since the entry: joints; outdated: Frame 34 Sink side sill B, bottom changed since the entry: joints; outdated: Frame 39 Sink side sill C, bottom changed since the entry: joints; outdated: Frame 23 Hob side post, middle, wall changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Frame 30 Sink side post B, wall changed since the entry: joints; outdated: Frame 35 Sink side post C, wall changed since the entry: joints; outdated: Frame 24 Hob side post, middle, front changed since the entry: joints; outdated: Frame 31 Sink side post B, front changed since the entry: joints; outdated: Frame 43 Hob side wall rail, oven bay changed since the entry: joints; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; outdated: Butt Frame 23 Hob side post, middle, wall – Frame 43 Hob side wall rail, oven bay changed since the entry: its data; outdated: Butt Frame 28 Hob side post, end, wall – Frame 43 Hob side wall rail, oven bay changed since the entry: its data; unchecked: never checked against the model
 
-## E162 · Decision · in the model
+## E162 · Decision · superseded – no longer valid
 
-**The rear panels behind the sink bay and behind the oven bay are left out. With them go the access window behind the sink (E121), the opening behind the oven at the cooker connection box and the double socket (E140), and the staples that held the two panels. The rear panel behind the dishwasher stays as it is, MDF 3 mm, nailed (E56). Behind the sink the tiles of the sink wall show, as behind the corner bay and bay 1 (E5). Both angle valves, the drain and the socket of the dishwasher are reached from the sink bay once the waste box is out (F23, E104); no window is marked or cut on the standing frame. Behind the oven the double socket and the cooker connection box lie open: the plugs of the oven and of the cooktop ignition go straight into the socket, and the box stays as it is, closed and not used (E119). This restates for these two panels what E56 and E91 say of the rear panels and what E145 says of their sizes, the window and the field at the box; the rest of those entries stands.**
+~~The rear panels behind the sink bay and behind the oven bay are left out. With them go the access window behind the sink (E121), the opening behind the oven at the cooker connection box and the double socket (E140), and the staples that held the two panels. The rear panel behind the dishwasher stays as it is, MDF 3 mm, nailed (E56). Behind the sink the tiles of the sink wall show, as behind the corner bay and bay 1 (E5). Both angle valves, the drain and the socket of the dishwasher are reached from the sink bay once the waste box is out (F23, E104); no window is marked or cut on the standing frame. Behind the oven the double socket and the cooker connection box lie open: the plugs of the oven and of the cooktop ignition go straight into the socket, and the box stays as it is, closed and not used (E119). This restates for these two panels what E56 and E91 say of the rear panels and what E145 says of their sizes, the window and the field at the box; the rest of those entries stands.~~
 
+- Superseded by E166 (Reason: Rear panels behind the sink bay and the oven bay back on, for bracing (E166)) – no longer valid
+- Superseded: person, by a script
 - Reason: Decided by the owner; what follows from it is worked out in the plan. The rear panels count for nothing in the bracing: E56 says so, and the structural papers count none of their staples, a nailed MDF panel being a cover. The bracing is the screwed walls B and C, the two oven-bay walls, the diagonal battens, the hold-down straps, the post-top angles and the top (E54). Nothing else relied on the two panels: they carried nothing, no part stood on them, and no key dimension named them. The app’s structural check reads the frame as before: the parts the panels were stapled to lose only the panels’ own small weight, and the two panels leave its count. The room check loses six findings, all on the two panels, and finds nothing new; nothing stands against the box or the socket behind the oven, and the frame goes to the wall as before. Behind the sink and the oven the gap to the wall gains the 3 mm of the panel. With the panels go 15 joints and 105 staples 1.5 × 25; the panel behind the dishwasher keeps its 37. That is a reading of the model, the papers and the app, checked by no competent person.
 - Decided: person
 - Put into the model: person, by a script
 - Entered: person, by a script
-- Accepted on the owner's word, not read in the window
 - How known: decided
 - Points in the model at: Dishwasher 2 Rear panel, left C (dishwasher); Frame 9 Sink side wall rail, bottom; Frame 30 Sink side post B, wall; Frame 34 Sink side sill B, bottom; Frame 35 Sink side post C, wall; Frame 39 Sink side sill C, bottom; Frame 52 Sink side wall rail, sink bay; Frame 56 Sink side sink post C, wall; Sink bay 1 Sink bay floor, bottom; Frame 7 Hob side wall rail, bottom; Frame 11 Hob side wall beam, top; Frame 21 Hob side sill, middle, bottom; Frame 23 Hob side post, middle, wall; Frame 26 Hob side sill, end, bottom; Frame 28 Hob side post, end, wall; Frame 43 Hob side wall rail, oven bay; room: Angle valve, right (appliance valve of the dishwasher, Aquastop) – rosette Ø 55; room: Angle valve, left (Schell) – rosette; room: Drain Ø 80 (wall pass-through); room: Dishwasher socket (single frame, plug pointing down); room: Cooker connection box (Bachmann, IP20, fixed connection); room: Double socket, low, hob wall (double frame)
 - Supersedes: E121, E140
 - Relations to entries: concerns E56; concerns E91; concerns E145; concerns E5; concerns E119; concerns F23; concerns E104; concerns E40; concerns E54; concerns E153
 - View of: installation, carpentry, material, assembly, statics
-- Not OK yet: unchecked: never checked against the model
 
 ## E163 · Decision · in the model
 
@@ -3125,7 +3125,7 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: End panel 1 End panel, right; Oven 2 Oven bay side wall, right; Frame 28 Hob side post, end, wall; cut-out "Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 230 to 270 above the lower edge. The hose lies at its end, 100 from the rear edge and 250 above the lower edge, where it comes straight down the end frame from notch L2, and turns out there to the bottle right of the kitchen (E68). Behind the end of the slot the end frame is free: the narrow angle at the bottom of the end frame lies at least 35 below the hose, the second layer of the end sill 77.5 below it. The rear 40 of the slot lie over the end post at the wall, as they would at any height: the hose does not pass there, the panel slides past the post. The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163, E165). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)" in End panel 1 End panel, right; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – End panel 1 End panel, right; Butt Frame 3 Plinth frame, end, hob side – End panel 1 End panel, right; Butt Frame 29 Hob side post, end, front – End panel 1 End panel, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right
 - Relations to entries: concerns E112; concerns E145; concerns E68; concerns E12; concerns E98; concerns E30; concerns E161; concerns E165
 - View of: installation
-- Not OK yet: unchecked: never checked against the model
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; unchecked: never checked against the model
 
 ## E164 · Decision · decided
 
@@ -3152,4 +3152,34 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Points in the model at: End panel 1 End panel, right; Oven 2 Oven bay side wall, right; Frame 28 Hob side post, end, wall; Frame 99 Hob side sill, end, bottom, second layer over its whole length (E157, E161); cut-out "Ö2 slot 40 wide for the gas hose, open to the rear edge of the panel: 120 deep from the rear edge, 230 to 270 above the lower edge. The hose lies at its end, 100 from the rear edge and 250 above the lower edge, where it comes straight down the end frame from notch L2, and turns out there to the bottle right of the kitchen (E68). Behind the end of the slot the end frame is free: the narrow angle at the bottom of the end frame lies at least 35 below the hose, the second layer of the end sill 77.5 below it. The rear 40 of the slot lie over the end post at the wall, as they would at any height: the hose does not pass there, the panel slides past the post. The panel comes off with the hose connected: pulled straight off its push-on fittings, then drawn forward off the hose (E163, E165). Cut as a hole Ø 40 with the hole saw and two saw cuts from it to the rear edge; the edges rounded and sanded smooth, no grommet. The gas fitter sets the final width before cutting (E112)" in End panel 1 End panel, right; cut-out "L2 gas hose from the cooktop through the right oven-bay wall into the end frame, on through Ö2 of the end panel to the bottle (E12, E108); size by the gas fitter" in Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – End panel 1 End panel, right; Butt Frame 29 Hob side post, end, front – End panel 1 End panel, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right
 - Relations to entries: concerns E163; concerns E161; concerns E112; concerns E118; concerns E68; concerns E30; concerns E98
 - View of: installation
+- Not OK yet: outdated: Oven 2 Oven bay side wall, right changed since the entry: joints; outdated: Frame 28 Hob side post, end, wall changed since the entry: joints; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; outdated: Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right changed since the entry: its data; unchecked: never checked against the model
+
+## E166 · Decision · in the model
+
+**Rear panels of 3 mm MDF behind the whole kitchen, for bracing. Five panels lie on the wall side of the frame, between the frame and the tiles, each stapled to every frame part it lies on, staples 1.5 × 25 every 100 mm all round: behind the corner bay along the hob wall, 1230 × 795; behind the corner bay and bay 1 along the sink wall, 1078 × 795; behind the oven bay, 685 × 795, with the opening at the cooker connection box and the double socket (E140); behind the sink bay, 980 × 580, with the access window of 290 × 340 for the two angle valves, the drain and the dishwasher socket (E121); and behind the dishwasher, 690 × 795, as before. All begin 90 mm above the floor. The loose shelves of the corner bay and bay 1 are 5 mm shorter at the walls and end at the face of the rear panel; their notches around the posts keep 5 mm of air. The metro tiles behind the corner bay and bay 1 are no longer seen (E5).**
+
+- Reason: Given by the owner: the panels go back on for bracing, behind everything, with the openings at water and power. The kitchen stands free, without fixing to the wall (S08-b): the stapled panels brace the frame at its back in every bay, where E162 had left out those behind the sink and the oven, and E5 those behind the corner bay and bay 1. The two openings and the access window are those of E140 and E121, taken over unchanged with the two panels. In the app: no new collision and no new finding in the structural check; the order list has two sheets of 3 mm MDF and the staples. A reading of the model and the app, checked by no competent person.
+- Decided: person
+- Put into the model: person, by a script
+- Entered: person, by a script
+- Accepted on the owner's word, not read in the window
+- How known: decided
+- Points in the model at: Corner 6 Rear panel, rear left (corner bay); Corner 7 Rear panel, left A (corner and bay 1); Oven 12 Rear panel, rear right; Sink bay 15 Rear panel, left B (sink); Dishwasher 2 Rear panel, left C (dishwasher); Corner 1 Corner bay shelf, bottom; Corner 2 Corner bay shelf B, rear board; Corner 4 Corner bay shelf A, rear board; Corner 3 Corner bay shelf B, front board; Bay 1 Bay 1 shelf, bottom; Corner 5 Corner bay shelf A, front board
+- Supersedes: E5, E162
+- Relations to entries: concerns E133; concerns E121; concerns E140; concerns E54; concerns S08-b
+- View of: carpentry, material, assembly, installation
+- Not OK yet: unchecked: never checked against the model
+
+## E167 · Decision · decided
+
+**The 33 narrow steel angles of the frame and the end frame are Simpson Strong-Tie AC35350, 50 × 50 × 35 × 2.0 mm, galvanised, with four holes Ø 5 and one Ø 8.5 in each leg: the same article as the seven angles at the post tops (E160), one box of 100 for all 40. Their legs are 50 long instead of 60. Their screws stay as the joints give them, in the angle’s 5 mm holes, pre-drilled. Two places differ from the 60 mm angle. At the two angles under the wall rail of the oven bay (E161) the lower leg reaches only about 10 mm onto the sill: both of its screws go into the second layer, which is glued over its full face onto the sill. At the two angles across the cable gap of the end frame (E118, E151) about 23 mm of the leg lie on the side wall instead of 33: there it takes 2 screws 4 × 16 instead of 3. One check before building: the three corner angles of the front beams carry the most of all angles (0.90, E150). The hand calculation counts their four screws per leg, which the four holes keep, and took the two rows about 15 mm apart (E149). Measure on one angle that its holes lie at least 20 mm apart along the batten and at least 12 mm across it (EN 1995-1-1, table 8.2, pre-drilled); if they do not, these three get another angle. What entries in force said and what applies now; otherwise each stays in force. E124 and E137: the angles are 50 × 50 × 35 × 2, not 60 × 60, and the product is no longer open. E118, E151 and E152: the leg on the wall is 50 long, about 23 mm of it on the wall, with 2 screws 4 × 16 instead of 3; the product is AC35350. E153: the angle under the end of the wall rail of the sink bay is an AC35350.**
+
+- Reason: Proposed for the order; a reading of the model and the data sheets, checked by no competent person. No product is 60 × 60 × 35 × 2 mm. The AC35350 is the nearest: it keeps the 2 mm steel, the width of 35 mm and four holes per leg, and it is already on the order list for the post tops. The Simpson AB3560 would keep the 60 mm leg but is 1.5 mm thick. Checked in the model: the 50 mm legs have room at all 33 places; the structural check of the app reads the frame as before, with no new finding; the order list keeps its screws, except 2 screws 4 × 16 fewer. The hole layout of the AC35350 is shown only as a drawing in its data sheets, so it is measured on the part.
+- Decided: person, by a script
+- Entered: AI, by a script
+- Accepted on the owner's word, not read in the window
+- How known: decided
+- Points in the model at: Butt Frame 11 Hob side wall beam, top – Frame 12 Sink side wall beam, top, A; Screw Frame 11 Hob side wall beam, top – Frame 22 Hob side cross beam, middle, top; Screw Frame 11 Hob side wall beam, top – Frame 27 Hob side cross beam, end, top; Butt Frame 12 Sink side wall beam, top, A – Frame 14 Hob side front beam, top, outer; Butt Frame 12 Sink side wall beam, top, A – Frame 15 Hob side front beam, top, inner; Butt Frame 14 Hob side front beam, top, outer – Frame 17 Sink side front beam, top, A, inner; Screw Frame 15 Hob side front beam, top, inner – Frame 22 Hob side cross beam, middle, top; Screw Frame 15 Hob side front beam, top, inner – Frame 27 Hob side cross beam, end, top; Butt Frame 19 Corner post – Frame 44 Corner bay support, hob wall, 250; Butt Frame 19 Corner post – Frame 48 Corner bay support, hob wall, 468; Butt Frame 23 Hob side post, middle, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 23 Hob side post, middle, wall – Frame 44 Corner bay support, hob wall, 250; Butt Frame 23 Hob side post, middle, wall – Frame 46 Corner bay rail, middle, 250; Butt Frame 23 Hob side post, middle, wall – Frame 48 Corner bay support, hob wall, 468; Butt Frame 23 Hob side post, middle, wall – Frame 50 Corner bay rail, middle, 468; Butt Frame 24 Hob side post, middle, front – Frame 46 Corner bay rail, middle, 250; Butt Frame 24 Hob side post, middle, front – Frame 50 Corner bay rail, middle, 468; Butt Frame 28 Hob side post, end, wall – Frame 43 Hob side wall rail, oven bay; Butt Frame 30 Sink side post B, wall – Frame 45 Corner bay support, sink wall, 250; Butt Frame 30 Sink side post B, wall – Frame 47 Corner bay rail B, 250; Butt Frame 30 Sink side post B, wall – Frame 49 Corner bay support, sink wall, 468; Butt Frame 30 Sink side post B, wall – Frame 51 Corner bay rail B, 468; Butt Frame 31 Sink side post B, front – Frame 47 Corner bay rail B, 250; Butt Frame 31 Sink side post B, front – Frame 51 Corner bay rail B, 468; Butt Frame 12 Sink side wall beam, top, A – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Butt Frame 17 Sink side front beam, top, A, inner – Frame 87 Sink side cross beam B, top, second batten beside it (E80); Butt Sink bay 2 Partition B, shear wall (sink bay, E54, recommended) – Frame 52 Sink side wall rail, sink bay; Butt Frame 37 Sink side cross beam C, top – Frame 94 Sink side wall beam, top, B, second batten beside it (E155); Butt Frame 42 Sink side cross beam, end, top – Frame 94 Sink side wall beam, top, B, second batten beside it (E155); Butt Frame 37 Sink side cross beam C, top – Frame 95 Sink side front beam, top, B, second batten beside it (E155); Butt Frame 42 Sink side cross beam, end, top – Frame 95 Sink side front beam, top, B, second batten beside it (E155); Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right; Butt Frame 28 Hob side post, end, wall – Oven 2 Oven bay side wall, right
+- Relations to entries: concerns E124; concerns E137; concerns E118; concerns E151; concerns E152; concerns E153; concerns E160; concerns E150; concerns E149; concerns E161; concerns S07
+- View of: carpentry, material, assembly, statics, ordering
 - Not OK yet: unchecked: never checked against the model

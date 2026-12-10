@@ -6,7 +6,7 @@
   "language": "en",
   "textLanguage": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-11-29T08:17:00.000Z",
+  "updatedAt": "2026-12-09T23:00:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -5076,7 +5076,7 @@
           "position": {
             "x": 27.5,
             "y": 100,
-            "z": 825.5
+            "z": 827.5
           },
           "fasteners": [
             {
@@ -5393,7 +5393,7 @@
           "position": {
             "x": 522.5,
             "y": 100,
-            "z": 825.5
+            "z": 827.5
           },
           "fasteners": [
             {
@@ -5464,7 +5464,7 @@
               "id": "z90kqj6c",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -5480,12 +5480,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. Only holds the position now; the corner is carried by the seat block under the second batten (S08-a, E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. Only holds the position now; the corner is carried by the seat block under the second batten (S08-a, E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Hält jetzt nur die Lage; die Ecke trägt der Sitzklotz unter der zweiten Latte (S08-a, E124)",
-                "of": "17cb9fea"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Hält jetzt nur die Lage; die Ecke trägt der Sitzklotz unter der zweiten Latte (S08-a, E124)",
+                "of": "09eae024",
+                "unread": "script"
               }
             }
           }
@@ -5546,7 +5547,7 @@
               "id": "61jtp1j6",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -5562,12 +5563,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
-                "of": "1c8b9a0b"
+                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
+                "of": "1987c690",
+                "unread": "script"
               }
             }
           }
@@ -5628,7 +5630,7 @@
               "id": "2m0oy3jc",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -5644,12 +5646,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
-                "of": "1c8b9a0b"
+                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
+                "of": "1987c690",
+                "unread": "script"
               }
             }
           }
@@ -5763,7 +5766,7 @@
               "id": "7kc8ovxh",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -5779,12 +5782,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, 4 × 4×30 per leg in a 2 × 2 pattern by drilling template, pre-drilled, the two rows about 15 mm apart (S07, E124); 4×30 instead of 4×35, which would end 2 mm under the far face of the 35 mm batten (E69, E142)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, 4 × 4×30 per leg in the four 5 mm holes of the leg (2 × 2), pre-drilled through them; the calculation took the two rows about 15 mm apart: before building, measure that the holes lie at least 20 mm apart along the batten and 12 mm across it (S07, E124, E167); 4×30 instead of 4×35, which would end 2 mm under the far face of the 35 mm batten (E69, E142)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, 4 × 4×30 je Schenkel im Raster 2 × 2 nach Bohrschablone, vorgebohrt, die beiden Reihen etwa 15 mm auseinander (S07, E124); 4×30 statt 4×35, die 2 mm unter der Gegenseite der 35-mm-Latte enden würde (E69, E142)",
-                "of": "1ed14799"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, 4 × 4×30 je Schenkel in den vier 5-mm-Löchern des Schenkels (2 × 2), durch sie vorgebohrt; die Rechnung nahm die beiden Reihen etwa 15 mm auseinander an: vor dem Bau nachmessen, dass die Löcher entlang der Latte mindestens 20 mm und quer dazu mindestens 12 mm auseinander liegen (S07, E124, E167); 4×30 statt 4×35, die 2 mm unter der Gegenseite der 35-mm-Latte enden würde (E69, E142)",
+                "of": "0a830d44",
+                "unread": "script"
               }
             }
           }
@@ -5804,7 +5808,7 @@
               "id": "0b2azd7i",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -5820,12 +5824,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, 4 × 4×30 per leg in a 2 × 2 pattern by drilling template, pre-drilled, the two rows about 15 mm apart (S07, E124); 4×30 instead of 4×35, which would end 2 mm under the far face of the 35 mm batten (E69, E142)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, 4 × 4×30 per leg in the four 5 mm holes of the leg (2 × 2), pre-drilled through them; the calculation took the two rows about 15 mm apart: before building, measure that the holes lie at least 20 mm apart along the batten and 12 mm across it (S07, E124, E167); 4×30 instead of 4×35, which would end 2 mm under the far face of the 35 mm batten (E69, E142)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, 4 × 4×30 je Schenkel im Raster 2 × 2 nach Bohrschablone, vorgebohrt, die beiden Reihen etwa 15 mm auseinander (S07, E124); 4×30 statt 4×35, die 2 mm unter der Gegenseite der 35-mm-Latte enden würde (E69, E142)",
-                "of": "1ed14799"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, 4 × 4×30 je Schenkel in den vier 5-mm-Löchern des Schenkels (2 × 2), durch sie vorgebohrt; die Rechnung nahm die beiden Reihen etwa 15 mm auseinander an: vor dem Bau nachmessen, dass die Löcher entlang der Latte mindestens 20 mm und quer dazu mindestens 12 mm auseinander liegen (S07, E124, E167); 4×30 statt 4×35, die 2 mm unter der Gegenseite der 35-mm-Latte enden würde (E69, E142)",
+                "of": "0a830d44",
+                "unread": "script"
               }
             }
           }
@@ -6160,7 +6165,7 @@
               "id": "fkysujnt",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -6176,12 +6181,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner, 4 × 4×30 per leg in a 2 × 2 pattern by drilling template, pre-drilled, the two rows about 15 mm apart (S07, E124); 4×30 instead of 4×35, which would end 2 mm under the far face of the 35 mm batten (E69, E142)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, 4 × 4×30 per leg in the four 5 mm holes of the leg (2 × 2), pre-drilled through them; the calculation took the two rows about 15 mm apart: before building, measure that the holes lie at least 20 mm apart along the batten and 12 mm across it (S07, E124, E167); 4×30 instead of 4×35, which would end 2 mm under the far face of the 35 mm batten (E69, E142)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, 4 × 4×30 je Schenkel im Raster 2 × 2 nach Bohrschablone, vorgebohrt, die beiden Reihen etwa 15 mm auseinander (S07, E124); 4×30 statt 4×35, die 2 mm unter der Gegenseite der 35-mm-Latte enden würde (E69, E142)",
-                "of": "1ed14799"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, 4 × 4×30 je Schenkel in den vier 5-mm-Löchern des Schenkels (2 × 2), durch sie vorgebohrt; die Rechnung nahm die beiden Reihen etwa 15 mm auseinander an: vor dem Bau nachmessen, dass die Löcher entlang der Latte mindestens 20 mm und quer dazu mindestens 12 mm auseinander liegen (S07, E124, E167); 4×30 statt 4×35, die 2 mm unter der Gegenseite der 35-mm-Latte enden würde (E69, E142)",
+                "of": "0a830d44",
+                "unread": "script"
               }
             }
           }
@@ -6336,7 +6342,7 @@
               "id": "9z8efrdv",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -6352,12 +6358,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
-                "of": "1c8b9a0b"
+                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
+                "of": "1987c690",
+                "unread": "script"
               }
             }
           }
@@ -6386,7 +6393,7 @@
               "id": "i5g7g54l",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -6402,12 +6409,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle 60×60×2, at most 35 mm wide, inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
-                "of": "1c8b9a0b"
+                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
+                "of": "1987c690",
+                "unread": "script"
               }
             }
           }
@@ -6804,7 +6812,7 @@
               "id": "c5pkf0v9",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -6820,12 +6828,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -6845,7 +6854,7 @@
               "id": "gr8femip",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -6861,12 +6870,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7011,7 +7021,7 @@
               "id": "9qat8n7j",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7027,12 +7037,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face. The post stands on the second layer of its sill and ends 5 mm below the rail (E161): the lower leg lies flat on the post, the layer and the sill, all in one plane, and its two screws go into the layer and the sill below the post (E124, E161)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face. The post stands on the second layer of its sill and ends 5 mm below the rail (E161): the lower leg, 50 long, lies flat on the post and the layer and reaches about 10 mm onto the sill, all in one plane; its two screws go into the layer below the post, which is glued over its full face onto the sill (E124, E161, E167)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche. Der Pfosten steht auf der zweiten Lage seiner Schwelle und endet 5 mm unter der Leiste (E161): der untere Schenkel liegt flach an Pfosten, Lage und Schwelle an, alle in einer Ebene, und seine zwei Schrauben gehen in die Lage und die Schwelle unter dem Pfosten (E124, E161)",
-                "of": "15441b1f"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche. Der Pfosten steht auf der zweiten Lage seiner Schwelle und endet 5 mm unter der Leiste (E161): der untere Schenkel, 50 lang, liegt flach an Pfosten und Lage an und reicht etwa 10 mm auf die Schwelle, alle in einer Ebene; seine zwei Schrauben gehen in die Lage unter dem Pfosten, die vollflächig auf die Schwelle geleimt ist (E124, E161, E167)",
+                "of": "1acd8ef2",
+                "unread": "script"
               }
             }
           }
@@ -7052,7 +7063,7 @@
               "id": "dvy311zt",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7068,12 +7079,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7093,7 +7105,7 @@
               "id": "c4lhr5s2",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7109,12 +7121,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7134,7 +7147,7 @@
               "id": "cxzeaobd",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7150,12 +7163,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7175,7 +7189,7 @@
               "id": "erfatea7",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7191,12 +7205,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7216,7 +7231,7 @@
               "id": "opwrkjmf",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7232,12 +7247,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7257,7 +7273,7 @@
               "id": "ktzftfu9",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7273,12 +7289,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7454,7 +7471,7 @@
               "id": "8lv70ztn",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7470,12 +7487,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face. The post stands on the second layer of its sill and ends 5 mm below the rail (E161): the lower leg lies flat on the post, the layer and the sill, all in one plane, and its two screws go into the layer and the sill below the post (E124, E161)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face. The post stands on the second layer of its sill and ends 5 mm below the rail (E161): the lower leg, 50 long, lies flat on the post and the layer and reaches about 10 mm onto the sill, all in one plane; its two screws go into the layer below the post, which is glued over its full face onto the sill (E124, E161, E167)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche. Der Pfosten steht auf der zweiten Lage seiner Schwelle und endet 5 mm unter der Leiste (E161): der untere Schenkel liegt flach an Pfosten, Lage und Schwelle an, alle in einer Ebene, und seine zwei Schrauben gehen in die Lage und die Schwelle unter dem Pfosten (E124, E161)",
-                "of": "15441b1f"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche. Der Pfosten steht auf der zweiten Lage seiner Schwelle und endet 5 mm unter der Leiste (E161): der untere Schenkel, 50 lang, liegt flach an Pfosten und Lage an und reicht etwa 10 mm auf die Schwelle, alle in einer Ebene; seine zwei Schrauben gehen in die Lage unter dem Pfosten, die vollflächig auf die Schwelle geleimt ist (E124, E161, E167)",
+                "of": "1acd8ef2",
+                "unread": "script"
               }
             }
           }
@@ -7629,7 +7647,7 @@
               "id": "tzk4jfft",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7645,12 +7663,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on the 35 mm face of the post the two screws sit one behind the other on the middle of the face (S01, E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on the 35 mm face of the post the two screws sit one behind the other on the middle of the face (S01, E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf der 35-mm-Fläche des Pfostens sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (S01, E124)",
-                "of": "07115978"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf der 35-mm-Fläche des Pfostens sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (S01, E124)",
+                "of": "0c397866",
+                "unread": "script"
               }
             }
           }
@@ -7670,7 +7689,7 @@
               "id": "5xbbulih",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7686,12 +7705,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7711,7 +7731,7 @@
               "id": "rb61yz4g",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7727,12 +7747,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on the 35 mm face of the post the two screws sit one behind the other on the middle of the face (S01, E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on the 35 mm face of the post the two screws sit one behind the other on the middle of the face (S01, E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf der 35-mm-Fläche des Pfostens sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (S01, E124)",
-                "of": "07115978"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf der 35-mm-Fläche des Pfostens sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (S01, E124)",
+                "of": "0c397866",
+                "unread": "script"
               }
             }
           }
@@ -7752,7 +7773,7 @@
               "id": "60luzpu6",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7768,12 +7789,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7855,7 +7877,7 @@
               "id": "fz33vpk3",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7871,12 +7893,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -7896,7 +7919,7 @@
               "id": "6cp5ven7",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -7912,12 +7935,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the end of the rail at the post, 4 × 4×30 (pan head), two per leg; on a 35 mm face the two screws sit one behind the other on the middle of the face (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
-                "of": "0617e242"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter dem Ende der Leiste am Pfosten, 4 × 4×30 (Flachkopf), zwei je Schenkel; auf einer 35-mm-Fläche sitzen die beiden Schrauben hintereinander auf der Mitte der Fläche (E124)",
+                "of": "12eb05f8",
+                "unread": "script"
               }
             }
           }
@@ -9928,7 +9952,7 @@
               "id": "42f73tjy",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -9944,12 +9968,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of cross beam B: the two battens are glued into one pair (E80, E124, E137)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the second batten, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of cross beam B: the two battens are glued into one pair (E80, E124, E137)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke an der freien Seite der zweiten Latte, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Endes von Querbalken B: die beiden Latten sind zu einem Paar geleimt (E80, E124, E137)",
-                "of": "05c0db80"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke an der freien Seite der zweiten Latte, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Endes von Querbalken B: die beiden Latten sind zu einem Paar geleimt (E80, E124, E137)",
+                "of": "03c5aefc",
+                "unread": "script"
               }
             }
           }
@@ -9969,7 +9994,7 @@
               "id": "9t9kl2yf",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -9985,12 +10010,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of cross beam B: the two battens are glued into one pair (E80, E124, E137)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the second batten, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of cross beam B: the two battens are glued into one pair (E80, E124, E137)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke an der freien Seite der zweiten Latte, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Endes von Querbalken B: die beiden Latten sind zu einem Paar geleimt (E80, E124, E137)",
-                "of": "05c0db80"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke an der freien Seite der zweiten Latte, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Endes von Querbalken B: die beiden Latten sind zu einem Paar geleimt (E80, E124, E137)",
+                "of": "03c5aefc",
+                "unread": "script"
               }
             }
           }
@@ -10010,7 +10036,7 @@
               "id": "k97-wandleiste-winkel-w",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -10038,12 +10064,13 @@
               "intoA": 0
             }
           ],
-          "note": "End of the wall rail of the sink bay on a narrow angle 2 mm, at most 35 wide, 60 × 60, under the rail on shear wall B: the sink post no longer stands under this end (E153). 4 × 4×40 through the shear wall (6.5) into the main post B at the wall behind it, 2 × 4×30 up into the rail, all pre-drilled",
+          "note": "End of the wall rail of the sink bay on a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), under the rail on shear wall B: the sink post no longer stands under this end (E153). 4 × 4×40 through the shear wall (6.5) into the main post B at the wall behind it, 2 × 4×30 up into the rail, all pre-drilled",
           "translations": {
             "de": {
               "note": {
-                "text": "Ende der Wandleiste des Spülenfachs auf einem schmalen Winkel 2 mm, höchstens 35 breit, 60 × 60, unter der Leiste an Schubwand B: der Spülstein-Pfosten steht nicht mehr unter diesem Ende (E153). 4 × 4×40 durch die Schubwand (6,5) in den Hauptpfosten B an der Wand dahinter, 2 × 4×30 nach oben in die Leiste, alle vorgebohrt",
-                "of": "1cae6e4c"
+                "text": "Ende der Wandleiste des Spülenfachs auf einem schmalen Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), unter der Leiste an Schubwand B: der Spülstein-Pfosten steht nicht mehr unter diesem Ende (E153). 4 × 4×40 durch die Schubwand (6,5) in den Hauptpfosten B an der Wand dahinter, 2 × 4×30 nach oben in die Leiste, alle vorgebohrt",
+                "of": "18bf85e9",
+                "unread": "script"
               }
             }
           }
@@ -10127,7 +10154,7 @@
               "id": "t2k1eovz",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -10143,12 +10170,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
-                "of": "15620d53"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
+                "of": "0917c3e1",
+                "unread": "script"
               }
             }
           }
@@ -10168,7 +10196,7 @@
               "id": "ylc17a7g",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -10184,12 +10212,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
-                "of": "15620d53"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
+                "of": "0917c3e1",
+                "unread": "script"
               }
             }
           }
@@ -10273,7 +10302,7 @@
               "id": "yhhvasvm",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -10289,12 +10318,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
-                "of": "15620d53"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
+                "of": "0917c3e1",
+                "unread": "script"
               }
             }
           }
@@ -10314,7 +10344,7 @@
               "id": "w8xrcsk0",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -10330,12 +10360,13 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "Narrow angle 60×60×2, at most 35 mm wide, inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the second batten beside the beam over the dishwasher bay, on the sides of the batten and the cross beam (angle edge vertical), 4 × 4×30 into the side grain, two per leg. It is the angle of this end of the beam: the two battens are glued into one pair (E155)",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 60×60×2, höchstens 35 mm breit, innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
-                "of": "15620d53"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke an der freien Seite der zweiten Latte neben dem Balken über dem Geschirrspülerfach, an die Seiten von Latte und Querbalken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel. Er ist der Winkel dieses Balkenendes: die beiden Latten sind zu einem Paar geleimt (E155)",
+                "of": "0917c3e1",
+                "unread": "script"
               }
             }
           }
@@ -10594,6 +10625,1229 @@
               }
             }
           }
+        },
+        {
+          "id": "bubxuphh",
+          "type": "butt",
+          "boardA": "u378xxud",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "x": 1572.5,
+            "y": 95,
+            "z": 0
+          },
+          "fasteners": [
+            {
+              "id": "jc08tdeo",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "obig5j3j",
+          "type": "butt",
+          "boardA": "n1hs9r20",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 95,
+            "z": 1565
+          },
+          "fasteners": [
+            {
+              "id": "swbr1l3c",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 11,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "mnk2129o",
+          "type": "butt",
+          "boardA": "avtft5ii",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "x": 1572.5,
+            "y": 857.5,
+            "z": 0
+          },
+          "fasteners": [
+            {
+              "id": "aurrdao4",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "p1u67hi0",
+          "type": "butt",
+          "boardA": "ch173w8f",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "x": 1245,
+            "y": 117.5,
+            "z": 0
+          },
+          "fasteners": [
+            {
+              "id": "1p1i1ug9",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "9bckx00t",
+          "type": "butt",
+          "boardA": "fedqe5c9",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "z": 0,
+            "x": 1245,
+            "y": 490
+          },
+          "fasteners": [
+            {
+              "id": "8hp4cu3e",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "of8l5nvd",
+          "type": "butt",
+          "boardA": "q9v4zr26",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "x": 1887.5,
+            "y": 117.5,
+            "z": 0
+          },
+          "fasteners": [
+            {
+              "id": "zzb6ly6p",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "kgmb7nw2",
+          "type": "butt",
+          "boardA": "biasls8m",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "x": 1887.5,
+            "y": 490,
+            "z": 0
+          },
+          "fasteners": [
+            {
+              "id": "vxapbro4",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "aqbikzan",
+          "type": "butt",
+          "boardA": "yxfogw5a",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 410,
+            "z": 1092.5
+          },
+          "fasteners": [
+            {
+              "id": "37382u3t",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "1fe4l6na",
+          "type": "butt",
+          "boardA": "69g08ef8",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 117.5,
+            "z": 1092.5
+          },
+          "fasteners": [
+            {
+              "id": "i75xb21x",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "i69xgobg",
+          "type": "butt",
+          "boardA": "hb1g54yi",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 410,
+            "z": 2042.5
+          },
+          "fasteners": [
+            {
+              "id": "m5vzoon8",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "bjidghh9",
+          "type": "butt",
+          "boardA": "y9fatvmt",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 117.5,
+            "z": 2042.5
+          },
+          "fasteners": [
+            {
+              "id": "fqg5302s",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "kvh7btg6",
+          "type": "butt",
+          "boardA": "87svr249",
+          "boardB": "4nqxf7yz",
+          "position": {
+            "x": 1560,
+            "y": 192.5,
+            "z": 0
+          },
+          "fasteners": [
+            {
+              "id": "yh5yy2c8",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 6,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "fggz8cxt",
+          "type": "butt",
+          "boardA": "nxe4ylu0",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 622.5,
+            "z": 1569
+          },
+          "fasteners": [
+            {
+              "id": "8o5mn2ib",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 11,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "ur04br2d",
+          "type": "butt",
+          "boardA": "sy266mny",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 347.5,
+            "z": 1996
+          },
+          "fasteners": [
+            {
+              "id": "ey7bumb5",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 6,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "u378xxud",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 615,
+            "y": 95
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 14,
+              "headType": "pan",
+              "material": "steel",
+              "id": "3c2d4012-c123-437c-bf51-435784d9e834"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "c7mgg8yb",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "avtft5ii",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 615,
+            "y": 857.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 14,
+              "headType": "pan",
+              "material": "steel",
+              "id": "9612f48e-0a38-415c-8f75-df87138408fa"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "g4h9zm4u",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "5kk5806e",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 17.5,
+            "y": 465
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 9,
+              "headType": "pan",
+              "material": "steel",
+              "id": "6b7f9829-5bd7-451a-b149-cbd111d20698"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "bvltxjun",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "ch173w8f",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 1217.5,
+            "y": 117.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "id": "42a93176-1604-4200-a8d5-5bacfd5e0081"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "6lfbnp3j",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "fedqe5c9",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 1217.5,
+            "y": 500
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel",
+              "id": "b7aeb2c8-0dc7-40e3-afcd-7708e821060d"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "q1o161xs",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "wex8apzo",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 620,
+            "y": 372.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 13,
+              "headType": "pan",
+              "material": "steel",
+              "id": "074b7666-aaa7-46b5-b151-69b11813352f"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "4iz7kn0v",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "sm2v97pn",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 620,
+            "y": 592.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 13,
+              "headType": "pan",
+              "material": "steel",
+              "id": "2dd46ab3-b157-4bb7-b7f0-201ae24b6ff4"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "0xzm7hiu",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "k63-wandbalken-herd-unten",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 620,
+            "y": 802.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 13,
+              "headType": "pan",
+              "material": "steel",
+              "id": "c99c9116-89c8-4c06-b3d0-6b9785de282a"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "l7q7wfw0",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "k100-schwelle-herd-mitte-zweite",
+          "boardB": "rp-os-eck",
+          "position": {
+            "z": 0,
+            "x": 1217.5,
+            "y": 152.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "id": "a7bf2633-36da-4831-8988-4955d9c885da"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "xt4msbef",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "u378xxud",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 95,
+            "z": 27.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "id": "1281df54-c2e8-4778-abe8-e948e8317fd8"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "uiwp1zdr",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "n1hs9r20",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 95,
+            "z": 565
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 12,
+              "headType": "pan",
+              "material": "steel",
+              "id": "03789c06-5747-4e42-875a-1b2cd2dfe4cf"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "2nzxkica",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "avtft5ii",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 857.5,
+            "z": 17.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "id": "f19af0b7-ce48-4958-9d71-ea3c8acb3a43"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "w5eu9c7f",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "ub0re15m",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 857.5,
+            "z": 555
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 12,
+              "headType": "pan",
+              "material": "steel",
+              "id": "4f3c8566-a0c1-4694-b915-ceef47e523c6"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "l89umw7g",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "5kk5806e",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 465,
+            "z": 27.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 9,
+              "headType": "pan",
+              "material": "steel",
+              "id": "1f363200-95aa-4018-8b20-f297f733a085"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "p8ntyueu",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "yxfogw5a",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 500,
+            "z": 1065
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 8,
+              "headType": "pan",
+              "material": "steel",
+              "id": "94a4e2a4-e94c-495a-9f3a-625c2ba7f14d"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "auqwg4rh",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "69g08ef8",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 117.5,
+            "z": 1065
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "id": "e200cc91-0ef9-40b8-af70-a7c614c20e62"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "3ihw31fx",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "a3ooj3y9",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 372.5,
+            "z": 555
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 11,
+              "headType": "pan",
+              "material": "steel",
+              "id": "919a6cde-d371-4f2c-8f3b-30b1243a078d"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "9uv0q5zr",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "3z33z746",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 592.5,
+            "z": 555
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 11,
+              "headType": "pan",
+              "material": "steel",
+              "id": "d33f3e77-9e35-460a-9e51-0a1c3c61b312"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "s68u9p1k",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "b02-eckfach-stuetze-250",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 227.5,
+            "z": 82.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 4,
+              "headType": "pan",
+              "material": "steel",
+              "id": "ca71b690-835b-4b20-9ce1-ab8f1dc26d54"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "zqfo3uc5",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "b02-eckfach-sitzklotz-468",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 500,
+            "z": 82.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel",
+              "id": "b6c1b923-7e7e-42ce-be62-157f5fce74d5"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "pm017qxs",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "c04-wandbalken-a-unten",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 802.5,
+            "z": 555
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 11,
+              "headType": "pan",
+              "material": "steel",
+              "id": "87b62070-eed9-4926-a52a-27514c79a0ac"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "ruxxxvn8",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "c04-sitz-a-eckpfosten",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 710,
+            "z": 82.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel",
+              "id": "0703a0b6-8416-483d-8a35-aafa3f1d5025"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "0n1w6raa",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "c04-sitz-a-pfosten-b",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 710,
+            "z": 1027.5
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 3,
+              "headType": "pan",
+              "material": "steel",
+              "id": "bc398545-8183-41ae-a134-b7b55fa636fa"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "k0dz9soa",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "type": "butt",
+          "boardA": "k100-schwelle-b-zweite",
+          "boardB": "rp-ls-a",
+          "position": {
+            "x": 0,
+            "y": 152.5,
+            "z": 1065
+          },
+          "fasteners": [
+            {
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 2,
+              "headType": "pan",
+              "material": "steel",
+              "id": "68a1ed99-2762-4a0f-9339-b2e7b851e51b"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "id": "heuc9fvo",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
       "lastPartNo": 101,
@@ -10615,13 +11869,13 @@
         {
           "id": "mnk6bu6z",
           "name": "Corner bay shelf, bottom",
-          "width": 1210,
+          "width": 1205,
           "height": 18,
-          "depth": 605,
+          "depth": 600,
           "position": {
-            "x": -5,
+            "x": 0,
             "y": 100,
-            "z": -5
+            "z": 0
           },
           "rotation": {
             "x": 0,
@@ -10643,8 +11897,8 @@
               "id": "k70-ausklinkung-eckpfosten",
               "x": 0,
               "z": 0,
-              "width": 45,
-              "depth": 120,
+              "width": 40,
+              "depth": 115,
               "purpose": "Notch around the corner post and the short post under the corner-bay support, 5 mm air (Q-D21 c)"
             }
           ],
@@ -10684,13 +11938,13 @@
         {
           "id": "7q74r08g",
           "name": "Corner bay shelf B, rear board",
-          "width": 1250,
+          "width": 1245,
           "height": 30,
-          "depth": 300,
+          "depth": 295,
           "position": {
-            "x": -5,
+            "x": 0,
             "y": 390,
-            "z": -5
+            "z": 0
           },
           "rotation": {
             "x": 0,
@@ -10705,16 +11959,16 @@
               "id": "k86-ausklinkung-b-eckpfosten",
               "x": 0,
               "z": 0,
-              "width": 45,
-              "depth": 65,
+              "width": 40,
+              "depth": 60,
               "purpose": "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)"
             },
             {
               "id": "k86-ausklinkung-b-pfosten-mitte",
-              "x": 1205,
+              "x": 1200,
               "z": 0,
               "width": 45,
-              "depth": 45,
+              "depth": 40,
               "purpose": "Notch around the middle post at the hob wall, 5 mm air, marked from the post on the standing frame (E133)"
             }
           ],
@@ -10777,11 +12031,11 @@
         {
           "id": "zp89t1fs",
           "name": "Corner bay shelf B, front board",
-          "width": 1250,
+          "width": 1245,
           "height": 30,
           "depth": 260,
           "position": {
-            "x": -5,
+            "x": 0,
             "y": 390,
             "z": 300
           },
@@ -10845,13 +12099,13 @@
         {
           "id": "u6tpscn9",
           "name": "Corner bay shelf A, rear board",
-          "width": 300,
+          "width": 295,
           "height": 30,
-          "depth": 1100,
+          "depth": 1095,
           "position": {
-            "x": -5,
+            "x": 0,
             "y": 610,
-            "z": -5
+            "z": 0
           },
           "rotation": {
             "x": 0,
@@ -10866,15 +12120,15 @@
               "id": "k86-ausklinkung-a-eckpfosten",
               "x": 0,
               "z": 0,
-              "width": 45,
-              "depth": 65,
+              "width": 40,
+              "depth": 60,
               "purpose": "Notch around the corner post, 5 mm air, marked from the post on the standing frame (E133)"
             },
             {
               "id": "k86-ausklinkung-a-pfosten-b",
               "x": 0,
-              "z": 1055,
-              "width": 45,
+              "z": 1050,
+              "width": 40,
               "depth": 45,
               "purpose": "Notch around post B at the sink wall, 5 mm air, marked from the post on the standing frame (E133)"
             }
@@ -10941,11 +12195,11 @@
           "name": "Corner bay shelf A, front board",
           "width": 260,
           "height": 30,
-          "depth": 1100,
+          "depth": 1095,
           "position": {
             "x": 300,
             "y": 610,
-            "z": -5
+            "z": 0
           },
           "rotation": {
             "x": 0,
@@ -11004,10 +12258,105 @@
               }
             }
           }
+        },
+        {
+          "id": "rp-os-eck",
+          "name": "Rear panel, rear left (corner bay)",
+          "width": 1230,
+          "height": 795,
+          "depth": 3,
+          "position": {
+            "x": 0,
+            "y": 90,
+            "z": -3
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "mdf",
+          "color": "#C4A882",
+          "role": "back",
+          "carriesNothing": true,
+          "partNo": 6,
+          "translations": {
+            "de": {
+              "name": {
+                "text": "Rückwand hinten links (Eckfach)",
+                "of": "0b4a17a4",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "rp-ls-a",
+          "name": "Rear panel, left A (corner and bay 1)",
+          "width": 3,
+          "height": 795,
+          "depth": 1078,
+          "position": {
+            "x": -3,
+            "y": 90,
+            "z": -3
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "mdf",
+          "color": "#C4A882",
+          "role": "back",
+          "carriesNothing": true,
+          "partNo": 7,
+          "translations": {
+            "de": {
+              "name": {
+                "text": "Rückwand links A (Eckfach und Fach 1)",
+                "of": "0362fc6f",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
-      "joints": [],
-      "lastPartNo": 5,
+      "joints": [
+        {
+          "id": "e1ujtxwp",
+          "type": "butt",
+          "boardA": "d5hofsfm",
+          "boardB": "89ox50td",
+          "position": {
+            "x": 0,
+            "y": 112,
+            "z": 1569
+          },
+          "fasteners": [
+            {
+              "id": "kcerh0xg",
+              "type": "nail",
+              "diameter": 1.5,
+              "length": 25,
+              "quantity": 11,
+              "headType": "pan",
+              "material": "steel"
+            }
+          ],
+          "note": "staples every 100 mm, all round (bracing – the kitchen stands free)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Klammern alle 100 mm, ringsum (Aussteifung – die Küche steht frei)",
+                "of": "1caaa428",
+                "unread": "script"
+              }
+            }
+          }
+        }
+      ],
+      "lastPartNo": 7,
       "translations": {
         "de": {
           "name": {
@@ -11482,6 +12831,67 @@
               }
             }
           }
+        },
+        {
+          "id": "4nqxf7yz",
+          "name": "Rear panel, rear right",
+          "width": 685,
+          "height": 795,
+          "depth": 3,
+          "position": {
+            "x": 1230,
+            "y": 90,
+            "z": -3
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "mdf",
+          "color": "#C4A882",
+          "role": "back",
+          "partNo": 12,
+          "carriesNothing": true,
+          "cutouts": [
+            {
+              "id": "k92-oeffnung-herdanschlussdose",
+              "x": 365,
+              "z": 165,
+              "width": 95,
+              "depth": 100,
+              "purpose": "Opening at the cooker connection box behind the oven: the box is not used (E119) but stands proud of the tiles, and the opening lets the frame stand at the wall; one opening with the field of the double socket beside it; cut to the measured box (E140)",
+              "roomElementId": "raum-herdanschlussdose"
+            },
+            {
+              "id": "k72-oeffnung-doppelsteckdose",
+              "x": 460,
+              "z": 165,
+              "width": 170,
+              "depth": 100,
+              "purpose": "Opening at the double socket behind the oven, for the plugs of the oven and of the cooktop ignition (E108); cut to the measured outlets",
+              "roomElementId": "raum-doppelsteckdose"
+            }
+          ],
+          "translations": {
+            "de": {
+              "name": {
+                "text": "Rückwand hinten rechts",
+                "of": "17727643",
+                "unread": "script"
+              },
+              "cutouts[id:k92-oeffnung-herdanschlussdose].purpose": {
+                "text": "Öffnung an der Herdanschlussdose hinter dem Backofen: die Dose wird nicht genutzt (E119), steht aber vor den Fliesen vor, und die Öffnung lässt das Gestell an der Wand stehen; eine Öffnung mit dem Feld der Doppelsteckdose daneben; nach der gemessenen Dose geschnitten (E140)",
+                "of": "0e3d7e57",
+                "unread": "script"
+              },
+              "cutouts[id:k72-oeffnung-doppelsteckdose].purpose": {
+                "text": "Öffnung an der Doppelsteckdose hinter dem Backofen, für die Stecker des Backofens und der Zündung des Kochfelds (E108); nach den gemessenen Steckdosen geschnitten",
+                "of": "0ee98f82",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
       "joints": [
@@ -11563,7 +12973,7 @@
               "id": "b09-winkel-oben-w",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -11584,19 +12994,20 @@
               "type": "wood_screw",
               "diameter": 4,
               "length": 16,
-              "quantity": 3,
+              "quantity": 2,
               "headType": "pan",
               "material": "steel",
               "fastenFrom": "each",
               "intoA": 0
             }
           ],
-          "note": "Narrow angle 2 mm, at most 35 wide, in the end frame at the top, below notch L2: one leg on the front face of the end post at the wall (at most 50 long, the post is 55 wide), the other across the 27 mm of the cable gap onto the outer face of the side wall (60 long, about 33 mm of it on the wall); 3 × 4×30 into the post, where a 4×35 would end 2 mm under the back face of the 35 mm post (E152), and 3 × 4×16 with pan head into the 18 mm wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 35–62, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118, E142). Edges deburred, the gas hose from L2 passes in front of it. Product open, as for the hold-downs",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), in the end frame at the top, below notch L2: one leg on the front face of the end post at the wall (50 long, the post is 55 wide), the other across the 27 mm of the cable gap onto the outer face of the side wall (50 long, about 23 mm of it on the wall); 3 × 4×30 into the post, where a 4×35 would end 2 mm under the back face of the 35 mm post (E152), and 2 × 4×16 with pan head into the 18 mm wall, in the holes that lie over the wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 35–62, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118, E142). Edges deburred, the gas hose from L2 passes in front of it.",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 2 mm, höchstens 35 breit, im Endrahmen oben, unter der Ausklinkung L2: ein Schenkel auf der Vorderseite des Endpfostens an der Wand (höchstens 50 lang, der Pfosten ist 55 breit), der andere über die 27 mm des Kabelspalts hinweg auf die Außenseite der Seitenwand (60 lang, davon etwa 33 mm auf der Wand); 3 × 4×30 in den Pfosten, wo eine 4×35 2 mm unter der Rückseite des 35-mm-Pfostens enden würde (E152), und 3 × 4×16 mit Flachkopf in die 18-mm-Wand, keine längere: eine längere Schraube käme im Herdfach heraus. Die Teile berühren sich nicht (Spalt z 35–62, er bleibt frei): der Winkel überbrückt ihn planmäßig, und die Statikprüfung zählt keine Verbindung über Luft (E54, E118, E142). Kanten entgratet, der Gasschlauch von L2 läuft vor ihm vorbei. Produkt offen, wie bei den Zugankern",
-                "of": "01c23280"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), im Endrahmen oben, unter der Ausklinkung L2: ein Schenkel auf der Vorderseite des Endpfostens an der Wand (50 lang, der Pfosten ist 55 breit), der andere über die 27 mm des Kabelspalts hinweg auf die Außenseite der Seitenwand (50 lang, davon etwa 23 mm auf der Wand); 3 × 4×30 in den Pfosten, wo eine 4×35 2 mm unter der Rückseite des 35-mm-Pfostens enden würde (E152), und 2 × 4×16 mit Flachkopf in die 18-mm-Wand, in die Löcher über der Wand, keine längere: eine längere Schraube käme im Herdfach heraus. Die Teile berühren sich nicht (Spalt z 35–62, er bleibt frei): der Winkel überbrückt ihn planmäßig, und die Statikprüfung zählt keine Verbindung über Luft (E54, E118, E142). Kanten entgratet, der Gasschlauch von L2 läuft vor ihm vorbei.",
+                "of": "099eeae7",
+                "unread": "script"
               }
             }
           }
@@ -11616,7 +13027,7 @@
               "id": "b09-winkel-unten-w",
               "type": "angle_bracket",
               "diameter": 35,
-              "length": 60,
+              "length": 50,
               "quantity": 1,
               "headType": "pan",
               "material": "steel"
@@ -11637,19 +13048,20 @@
               "type": "wood_screw",
               "diameter": 4,
               "length": 16,
-              "quantity": 3,
+              "quantity": 2,
               "headType": "pan",
               "material": "steel",
               "fastenFrom": "each",
               "intoA": 0
             }
           ],
-          "note": "Narrow angle 2 mm, at most 35 wide, in the end frame at the bottom, just above the second layer of the end sill, its middle 195 mm above the floor (E161): one leg on the front face of the end post at the wall (at most 50 long, the post is 55 wide), the other across the 27 mm of the cable gap onto the outer face of the side wall (60 long, about 33 mm of it on the wall); 3 × 4×30 into the post, where a 4×35 would end 2 mm under the back face of the 35 mm post (E152), and 3 × 4×16 with pan head into the 18 mm wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 35–62, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118, E142). Edges deburred; Ö2 of the end panel lies above it (E165): the gas hose from L2 comes down the end frame and turns out through Ö2 at least 35 mm above the angle. Product open, as for the hold-downs",
+          "note": "Narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), in the end frame at the bottom, just above the second layer of the end sill, its middle 195 mm above the floor (E161): one leg on the front face of the end post at the wall (50 long, the post is 55 wide), the other across the 27 mm of the cable gap onto the outer face of the side wall (50 long, about 23 mm of it on the wall); 3 × 4×30 into the post, where a 4×35 would end 2 mm under the back face of the 35 mm post (E152), and 2 × 4×16 with pan head into the 18 mm wall, in the holes that lie over the wall, none longer: a longer screw would come out inside the oven bay. The parts do not touch (gap z 35–62, it stays free): the angle bridges it by design, and the structural check does not count a joint across air (E54, E118, E142). Edges deburred; Ö2 of the end panel lies above it (E165): the gas hose from L2 comes down the end frame and turns out through Ö2 at least 35 mm above the angle.",
           "translations": {
             "de": {
               "note": {
-                "text": "Schmaler Winkel 2 mm, höchstens 35 breit, im Endrahmen unten, knapp über der zweiten Lage der Endschwelle, seine Mitte 195 mm über dem Boden (E161): ein Schenkel auf der Vorderseite des Endpfostens an der Wand (höchstens 50 lang, der Pfosten ist 55 breit), der andere über die 27 mm des Kabelspalts hinweg auf die Außenseite der Seitenwand (60 lang, davon etwa 33 mm auf der Wand); 3 × 4×30 in den Pfosten, wo eine 4×35 2 mm unter der Rückseite des 35-mm-Pfostens enden würde (E152), und 3 × 4×16 mit Flachkopf in die 18-mm-Wand, keine längere: eine längere Schraube käme im Herdfach heraus. Die Teile berühren sich nicht (Spalt z 35–62, er bleibt frei): der Winkel überbrückt ihn planmäßig, und die Statikprüfung zählt keine Verbindung über Luft (E54, E118, E142). Kanten entgratet; Ö2 der Wange liegt darüber (E165): der Gasschlauch von L2 kommt im Endrahmen herunter und biegt mindestens 35 mm über dem Winkel durch Ö2 nach außen ab. Produkt offen, wie bei den Zugankern",
-                "of": "1ed82d52"
+                "text": "Schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), im Endrahmen unten, knapp über der zweiten Lage der Endschwelle, seine Mitte 195 mm über dem Boden (E161): ein Schenkel auf der Vorderseite des Endpfostens an der Wand (50 lang, der Pfosten ist 55 breit), der andere über die 27 mm des Kabelspalts hinweg auf die Außenseite der Seitenwand (50 lang, davon etwa 23 mm auf der Wand); 3 × 4×30 in den Pfosten, wo eine 4×35 2 mm unter der Rückseite des 35-mm-Pfostens enden würde (E152), und 2 × 4×16 mit Flachkopf in die 18-mm-Wand, in die Löcher über der Wand, keine längere: eine längere Schraube käme im Herdfach heraus. Die Teile berühren sich nicht (Spalt z 35–62, er bleibt frei): der Winkel überbrückt ihn planmäßig, und die Statikprüfung zählt keine Verbindung über Luft (E54, E118, E142). Kanten entgratet; Ö2 der Wange liegt darüber (E165): der Gasschlauch von L2 kommt im Endrahmen herunter und biegt mindestens 35 mm über dem Winkel durch Ö2 nach außen ab.",
+                "of": "19ea8a4e",
+                "unread": "script"
               }
             }
           }
@@ -11846,7 +13258,7 @@
           }
         }
       ],
-      "lastPartNo": 11,
+      "lastPartNo": 12,
       "front": "+z",
       "translations": {
         "de": {
@@ -12400,11 +13812,11 @@
         {
           "id": "v464dh7t",
           "name": "Bay 1 shelf, bottom",
-          "width": 605,
+          "width": 600,
           "height": 18,
           "depth": 455,
           "position": {
-            "x": -5,
+            "x": 0,
             "y": 100,
             "z": 600
           },
@@ -13020,6 +14432,95 @@
               "name": {
                 "text": "Kasten Boden (Müll-Auszug, vorläufig)",
                 "of": "1d30f78e"
+              }
+            }
+          }
+        },
+        {
+          "id": "89ox50td",
+          "name": "Rear panel, left B (sink)",
+          "width": 3,
+          "height": 580,
+          "depth": 980,
+          "position": {
+            "x": -3,
+            "y": 90,
+            "z": 1075
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "mdf",
+          "color": "#C4A882",
+          "role": "back",
+          "partNo": 15,
+          "carriesNothing": true,
+          "cutouts": [
+            {
+              "id": "k81-fenster-ventil-rechts",
+              "x": 350,
+              "z": 105,
+              "width": 100,
+              "depth": 130,
+              "purpose": "Access window behind the sink, field at the right angle valve (the appliance valve of the dishwasher). The four fields, two beside two, are one opening, 290 × 340, for both angle valves, the drain and the dishwasher socket, with room for a hand. Provisional: its final size and place are marked from the measured valves, drain and socket on the standing frame and cut before the panel is nailed (E40, E121)",
+              "roomElementId": "raum-ventil-rechts"
+            },
+            {
+              "id": "k81-fenster-ablauf",
+              "x": 110,
+              "z": 105,
+              "width": 240,
+              "depth": 130,
+              "purpose": "Access window behind the sink, field at the drain; one opening with the fields beside it (E121)",
+              "roomElementId": "raum-ablauf"
+            },
+            {
+              "id": "k81-fenster-ventil-links",
+              "x": 340,
+              "z": 235,
+              "width": 110,
+              "depth": 160,
+              "purpose": "Access window behind the sink, field at the left angle valve; one opening with the fields beside it (E121)",
+              "roomElementId": "raum-ventil-links"
+            },
+            {
+              "id": "k81-fenster-steckdose",
+              "x": 110,
+              "z": 235,
+              "width": 230,
+              "depth": 160,
+              "purpose": "Access window behind the sink, field at the dishwasher socket, with the room below it for the plug, which points down (F18); one opening with the fields beside it (E121)",
+              "roomElementId": "raum-steckdose-spueler"
+            }
+          ],
+          "translations": {
+            "de": {
+              "name": {
+                "text": "Rückwand links B (Spüle)",
+                "of": "12ef25ab",
+                "unread": "script"
+              },
+              "cutouts[id:k81-fenster-ventil-rechts].purpose": {
+                "text": "Revisionsfenster hinter dem Spülstein, Feld am rechten Eckventil (dem Geräteventil des Geschirrspülers). Die vier Felder, zwei neben zwei, sind eine Öffnung, 290 × 340, für beide Eckventile, den Ablauf und die Steckdose des Geschirrspülers, mit Platz für eine Hand. Vorläufig: Ihre endgültige Größe und Lage werden am stehenden Gestell nach den gemessenen Ventilen, dem Ablauf und der Steckdose angerissen und geschnitten, bevor die Platte genagelt wird (E40, E121)",
+                "of": "1d98ce83",
+                "unread": "script"
+              },
+              "cutouts[id:k81-fenster-ablauf].purpose": {
+                "text": "Revisionsfenster hinter dem Spülstein, Feld am Ablauf; eine Öffnung mit den Feldern daneben (E121)",
+                "of": "1302bf19",
+                "unread": "script"
+              },
+              "cutouts[id:k81-fenster-ventil-links].purpose": {
+                "text": "Revisionsfenster hinter dem Spülstein, Feld am linken Eckventil; eine Öffnung mit den Feldern daneben (E121)",
+                "of": "15256c51",
+                "unread": "script"
+              },
+              "cutouts[id:k81-fenster-steckdose].purpose": {
+                "text": "Revisionsfenster hinter dem Spülstein, Feld an der Steckdose des Geschirrspülers, mit dem Raum darunter für den Stecker, der nach unten zeigt (F18); eine Öffnung mit den Feldern daneben (E121)",
+                "of": "04f26d23",
+                "unread": "script"
               }
             }
           }
@@ -13739,7 +15240,7 @@
           }
         }
       ],
-      "lastPartNo": 14,
+      "lastPartNo": 15,
       "front": "+x",
       "shortName": "Sink bay",
       "translations": {
