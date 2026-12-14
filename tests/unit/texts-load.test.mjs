@@ -90,6 +90,25 @@ test('a file with translations on every kind of object loads with them, last in 
   assert.equal(rows.find((r) => r.kind === 'project' && r.path === 'roleFinishes.worktop.note').texts.de, 'Hartwachsöl')
 })
 
+test('a field an edit adds after the translations is written before them: the saved file loads and saves again byte for byte', () => {
+  const store = useProjectStore.getState()
+  assert.deepEqual(store.loadProject(kitchen()), [])
+  // each adds a field the project did not have, after its translations in memory
+  store.setMaterialStock('spanplatte', [{ kind: 'sheet', lengthMm: 1250, widthMm: 1000 }])
+  store.setWorkshopSettings({ sheetKerfMm: 4 })
+  store.setTolerances({ cutMm: 1 })
+  store.updateBoard('a', 'b1', { weightKg: 3 })
+  const project = useProjectStore.getState().project
+  assert.notEqual(Object.keys(project).at(-1), 'translations', 'the case: in memory a field stands after them')
+  const saved = projectFileContent(project)
+  const file = JSON.parse(saved)
+  for (const o of [file, file.assemblies[0], file.assemblies[0].boards[0]]) assert.equal(Object.keys(o).at(-1), 'translations', o.name)
+  assert.deepEqual(file.materialStock.spanplatte, [{ kind: 'sheet', lengthMm: 1250, widthMm: 1000 }])
+  assert.equal(file.assemblies[0].boards[0].weightKg, 3)
+  assert.deepEqual(useProjectStore.getState().loadProject(JSON.parse(saved)), [])
+  assert.equal(projectFileContent(useProjectStore.getState().project), saved, 'saved again: the same bytes')
+})
+
 test('a record that does not read is dropped and reported; a text is cleaned by its field\'s rule; the own language is dropped', () => {
   const raw = kitchen()
   const t = raw.assemblies[0].boards[0].translations.de
