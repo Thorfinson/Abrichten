@@ -6,17 +6,17 @@ This folder is produced by `node scripts/publish-example.mjs` and is never edite
 
 | File | What it is | SHA-256 |
 |---|---|---|
-| `example-kitchen.abrichten.json` | the project file, byte for byte as it was read | `ffde94512143415c31e3057d9346f798109276f78246309253c835e50e26d016` |
-| `example-kitchen.abrichten.entwurf.json` | the entries beside it (decisions, requirements, questions, findings), without provenance | `8376078757f06398ffc8f55af6d2a8830b10950eefeda14186bd9e45139ffe58` |
-| `decisions-log.md` | the entries as a page to read, without provenance (en) | `c1a93c71a9d8e9a2db06c25c88048b979e5ca69a90a202aa1e5d0c5074894da1` |
-| `decisions-log.de.md` | the entries as a page to read, without provenance, in the other language (de) | `f04ceb5bab0bba64e1175169a3d0c3b939506f279bc4d0b19fee456cc7a6db4c` |
+| `example-kitchen.abrichten.json` | the project file, byte for byte as it was read | `4091ce5e50f3dbf2a5c3db63ac6c95cdedf530d8ccf8a479c5c1aede2b2b108b` |
+| `example-kitchen.abrichten.entwurf.json` | the entries beside it (decisions, requirements, questions, findings), without provenance | `f7659da5d850097b5d434275a42a6698a3741c8a8c016ec3e42fd3364d541457` |
+| `decisions-log.md` | the entries as a page to read, without provenance (en) | `7519f3720a80913c9141b064696ca2e52446eaa2c79207ef784e0946d1dc567c` |
+| `decisions-log.de.md` | the entries as a page to read, without provenance, in the other language (de) | `8b7ae2e1519a207e429aff25219fecc51e9c8f69f8cf5d6a9af65416a2a76933` |
 
 The decisions log in each language: [English](decisions-log.md), [Deutsch](decisions-log.de.md).
 
 Made from:
 
-- the project file with SHA-256 `ffde94512143415c31e3057d9346f798109276f78246309253c835e50e26d016`
-- the entries file with SHA-256 `877abcd5cf743c3db20470b9454cac49f45ca8b493808fd41aa34fdce63db7e6`, as it was before its provenance was left out
+- the project file with SHA-256 `4091ce5e50f3dbf2a5c3db63ac6c95cdedf530d8ccf8a479c5c1aede2b2b108b`
+- the entries file with SHA-256 `9c256b5078c0121d3022e5bea30484c4fee323a0f17c8e631955f963d74aa8c2`, as it was before its provenance was left out
 - by Abrichten 1.0.0
 
 What counts as provenance is one rule of the app: `docs/dev/design-module-format.md`, section "Without provenance", in the repository of Abrichten.

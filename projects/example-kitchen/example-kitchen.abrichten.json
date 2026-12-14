@@ -6,7 +6,7 @@
   "language": "en",
   "textLanguage": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-12-14T17:30:00.000Z",
+  "updatedAt": "2026-12-14T19:30:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -4655,38 +4655,6 @@
           }
         },
         {
-          "id": "3kyd2ksu",
-          "type": "screw",
-          "boardA": "u378xxud",
-          "boardB": "mnk6bu6z",
-          "position": {
-            "x": 602.5,
-            "y": 100,
-            "z": 27.5
-          },
-          "fasteners": [
-            {
-              "id": "s4euy61u",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 50,
-              "quantity": 4,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "from above through the floor into the rail, pre-drilled",
-          "fastenFrom": "b",
-          "translations": {
-            "de": {
-              "note": {
-                "text": "von oben durch den Boden in die Leiste, vorgebohrt",
-                "of": "03c27fa4"
-              }
-            }
-          }
-        },
-        {
           "id": "0gzzwqvv",
           "type": "screw",
           "boardA": "l8p2dsbj",
@@ -4879,38 +4847,6 @@
           }
         },
         {
-          "id": "d108i453",
-          "type": "screw",
-          "boardA": "l8p2dsbj",
-          "boardB": "mnk6bu6z",
-          "position": {
-            "x": 630,
-            "y": 100,
-            "z": 522.5
-          },
-          "fasteners": [
-            {
-              "id": "2j04qwiw",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 50,
-              "quantity": 4,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "from above through the floor into the rail, pre-drilled",
-          "fastenFrom": "b",
-          "translations": {
-            "de": {
-              "note": {
-                "text": "von oben durch den Boden in die Leiste, vorgebohrt",
-                "of": "03c27fa4"
-              }
-            }
-          }
-        },
-        {
           "id": "i8vjab6w",
           "type": "screw",
           "boardA": "n1hs9r20",
@@ -5065,70 +5001,6 @@
               "note": {
                 "text": "schräg durch den Pfostenfuß nach unten",
                 "of": "062e9293"
-              }
-            }
-          }
-        },
-        {
-          "id": "or7fwhi6",
-          "type": "screw",
-          "boardA": "n1hs9r20",
-          "boardB": "mnk6bu6z",
-          "position": {
-            "x": 27.5,
-            "y": 100,
-            "z": 327.5
-          },
-          "fasteners": [
-            {
-              "id": "wx9uif0y",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 50,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "from above through the floor into the rail, pre-drilled",
-          "fastenFrom": "b",
-          "translations": {
-            "de": {
-              "note": {
-                "text": "von oben durch den Boden in die Leiste, vorgebohrt",
-                "of": "03c27fa4"
-              }
-            }
-          }
-        },
-        {
-          "id": "mu8shqaq",
-          "type": "screw",
-          "boardA": "n1hs9r20",
-          "boardB": "v464dh7t",
-          "position": {
-            "x": 27.5,
-            "y": 100,
-            "z": 827.5
-          },
-          "fasteners": [
-            {
-              "id": "l66e8xly",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 50,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "from above through the floor into the rail, pre-drilled",
-          "fastenFrom": "b",
-          "translations": {
-            "de": {
-              "note": {
-                "text": "von oben durch den Boden in die Leiste, vorgebohrt",
-                "of": "03c27fa4"
               }
             }
           }
@@ -5382,70 +5254,6 @@
               "note": {
                 "text": "schräg durch den Pfostenfuß nach unten",
                 "of": "062e9293"
-              }
-            }
-          }
-        },
-        {
-          "id": "daal7cvd",
-          "type": "screw",
-          "boardA": "jexbse7k",
-          "boardB": "mnk6bu6z",
-          "position": {
-            "x": 522.5,
-            "y": 100,
-            "z": 575
-          },
-          "fasteners": [
-            {
-              "id": "p5nevrbb",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 50,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "from above through the floor into the rail, pre-drilled",
-          "fastenFrom": "b",
-          "translations": {
-            "de": {
-              "note": {
-                "text": "von oben durch den Boden in die Leiste, vorgebohrt",
-                "of": "03c27fa4"
-              }
-            }
-          }
-        },
-        {
-          "id": "qae3212t",
-          "type": "screw",
-          "boardA": "jexbse7k",
-          "boardB": "v464dh7t",
-          "position": {
-            "x": 522.5,
-            "y": 100,
-            "z": 827.5
-          },
-          "fasteners": [
-            {
-              "id": "pp36av62",
-              "type": "wood_screw",
-              "diameter": 4,
-              "length": 50,
-              "quantity": 2,
-              "headType": "countersunk",
-              "material": "steel"
-            }
-          ],
-          "note": "from above through the floor into the rail, pre-drilled",
-          "fastenFrom": "b",
-          "translations": {
-            "de": {
-              "note": {
-                "text": "von oben durch den Boden in die Leiste, vorgebohrt",
-                "of": "03c27fa4"
               }
             }
           }
@@ -12098,7 +11906,7 @@
           "id": "mnk6bu6z",
           "name": "Corner bay shelf, bottom",
           "width": 1205,
-          "height": 18,
+          "height": 30,
           "depth": 600,
           "position": {
             "x": 0,
@@ -14041,7 +13849,7 @@
           "id": "v464dh7t",
           "name": "Bay 1 shelf, bottom",
           "width": 600,
-          "height": 18,
+          "height": 30,
           "depth": 455,
           "position": {
             "x": 0,
