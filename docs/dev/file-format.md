@@ -687,6 +687,8 @@ What the app does with a file that has notes ([decision 0234](../decisions-log/0
 
 Every text a person reads stands in German and in English ([spec 13](../specs/13-two-languages.md), [decision 0418](../decisions-log/0418-a-text-keeps-its-own-language-in-its-field-and-its-translation-stands-beside-it-in-the-object-that-holds-it.md)). A text keeps the language it was written in, in its own field, as before; `Project.textLanguage` says which language that is. The other language stands beside it in `translations` on the object that holds it, by the text's path there. The one rule is `utils/texts.ts`: which texts there are (`TEXT_PATHS`), how the two languages stand to each other, what the window shows and a print says. No fingerprint reads a translation ([decision 0419](../decisions-log/0419-a-translation-is-in-no-fingerprint.md)); a release keeps a hash of them apart and says beside it when they changed ([Release](#release) `texts`, [decision 0428](../decisions-log/0428-a-release-keeps-a-hash-of-the-translations-apart-from-its-fingerprint-and-says-when-they-changed.md)).
 
+`translations` is always the last field of the object that holds it: loading puts it there, and a save writes it there whatever field an edit added after it, so a saved file loads and saves again byte for byte (`src/shared/projectFile.ts` `projectFileContent`, [decision 0453](../decisions-log/0453-a-saved-project-file-writes-every-objects-translations-last.md)).
+
 | Field | Type | Meaning | If missing or invalid |
 |---|---|---|---|
 | `base` | `"de"`, `"en"` | The language this object's own fields are written in, where it is not the project's `textLanguage` (an object made while the window was in the other language) | Anything else: dropped (reported) |

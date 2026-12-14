@@ -163,11 +163,22 @@ export class ReadOnlyFormatError extends Error {
  * The file content of a project: the one serialisation, used by the window's save and by scripts/edit-project.mjs. It
  * names the format first (FORMAT_VERSION). A project that still carries a `formatVersion` of its own came from a newer
  * or an unreadable format and is never written (ReadOnlyFormatError): what this app does not know would be changed or lost.
+ * An object's `translations` are written as the last of its fields, where loading puts them (decision 0418), whatever
+ * field an edit added after them: so a saved file loads and saves again byte for byte (decision 0453).
  */
 export function projectFileContent(project: object): string {
   const version = (project as { formatVersion?: unknown }).formatVersion
   if (version !== undefined && version !== null && isReadOnlyFormat(version)) throw new ReadOnlyFormatError(version)
   // the format first; a formatVersion of the project's own (an older one) is replaced in its place
   const { formatVersion: _own, ...rest } = project as { formatVersion?: unknown }
-  return JSON.stringify({ formatVersion: FORMAT_VERSION, ...rest }, null, 2)
+  return JSON.stringify({ formatVersion: FORMAT_VERSION, ...rest },
+    (_key, value: unknown) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? translationsLast(value) : value), 2)
+}
+
+/** An object with its translations as the last of its fields, as a file holds them (decisions 0418, 0453) */
+export function translationsLast<T extends object>(owner: T): T {
+  const keys = Object.keys(owner)
+  if ((owner as { translations?: unknown }).translations === undefined || keys[keys.length - 1] === 'translations') return owner
+  const { translations, ...rest } = owner as T & { translations?: unknown }
+  return { ...rest, translations } as T
 }

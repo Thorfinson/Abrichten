@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **A saved project loads and saves again byte for byte after every edit**: a field an edit added after an object's translations (a material's sheet size, the workshop settings, the tolerances, a part's weight …) made the next save change the file without a change; the save now writes the translations last, where loading puts them ([decision 0453](docs/decisions-log/0453-a-saved-project-file-writes-every-objects-translations-last.md)).
+
 ### Two languages: the last joins
 The last parts of [spec 13](docs/specs/13-two-languages.md) are in, and every text a person reads is in German and English: no part of the app reads a text outside the rule any more ([decision 0450](docs/decisions-log/0450-the-last-parts-join-through-one-resolver-and-what-another-builder-says-is-counted-where-it-is-printed.md), [decision 0451](docs/decisions-log/0451-a-persons-word-is-confirmed-where-every-translation-is-and-its-words-stand-with-their-translation-beside-them.md), [decision 0452](docs/decisions-log/0452-every-area-is-converted-and-a-record-keeps-the-language-of-what-it-recorded.md)).
 - **Every workshop output shows its language switch** in its header — "Language: Deutsch | English" — and prints, exports and shows its texts in the language chosen there.

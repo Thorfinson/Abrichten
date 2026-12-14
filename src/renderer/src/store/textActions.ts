@@ -11,6 +11,7 @@ import {
 } from '../utils/byWord'
 import { cleanShortName, defaultShortName, MAX_STORED_SHORT_NAME, partLabels, partTitle, shortNameIn } from '../utils/partLabel'
 import type { TextWriterKind } from './textSource'
+import { translationsLast } from '../../../shared/projectFile'
 
 /*
  * What the project store's text actions do to a project (spec 13 part P1, decision 0422): set the language the texts
@@ -106,13 +107,8 @@ export function withOwner(project: Project, place: TextPlace, fn: (o: Owner) => 
   return project
 }
 
-/** An object with its translations as the last of its fields, as a file holds them (decision 0418) */
-export function translationsLast<T extends Owner>(owner: T): T {
-  const keys = Object.keys(owner)
-  if (owner.translations === undefined || keys[keys.length - 1] === 'translations') return owner
-  const { translations, ...rest } = owner as T & Record<string, unknown>
-  return { ...rest, translations } as unknown as T
-}
+/** An object with its translations as the last of its fields, as a file holds them: the save's one rule (decision 0453) */
+export { translationsLast }
 
 const writerOf = (who: TextWriterKind, of?: string): TextWriter => (who === 'person' ? { by: 'person' } : { by: who, ...(of !== undefined ? { of } : {}) })
 
