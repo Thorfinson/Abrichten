@@ -23751,7 +23751,7 @@
       "kind": "decision",
       "statement": "Open shelves: the bottom shelf of the corner bay, the bottom shelf of bay 1 and the four loose boards of the corner bay (levels A and B, two boards each): birch plywood, oiled, all of the same wood. The two bottom shelves are 18 mm thick; the four loose boards are 30 mm (E108, E127). As before (E6) in everything else; changed is the thickness of the loose boards, and the shelves are six parts, not four, since each level of the corner bay is two boards.",
       "reason": "As before (E6): the same task (heavy pots), the same wear (abrasion, knocks on the edges, grease, mopping water at the bottom), visible together; the same wood as the fronts and end panels. Rejected: solid oak (a second wood, moves, more expensive), stainless-steel sheet on top (noisy, like a commercial kitchen). The earlier text gave all four shelves as 18 mm; the loose boards became thicker instead of getting a load limit (E127).",
-      "status": "inModel",
+      "status": "superseded",
       "known": "decided",
       "provenance": {
         "agent": "person",
@@ -23836,12 +23836,17 @@
           "status": "inModel",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "ai",
+          "via": "script"
         }
       ],
       "entered": {
-        "agent": "person",
+        "agent": "ai",
         "via": "script",
-        "seen": "0da3fb433e299c"
+        "seen": "0b5fb7660f2e3e"
       },
       "relations": [
         {
@@ -32549,7 +32554,7 @@
       "id": "Q-E157",
       "kind": "question",
       "statement": "What holds the four front posts down below their hold-down straps? The bracing papers give an uplift at the feet of the middle and the end front post of the hob side (from the two oven-bay walls) and of post B front and post C front of the sink side (from shear walls B and C) of 1.8 to 3.5 kN under the design push. The straps take it into the sill (E157). But the end of each sill is held to the bottom rail only by 2 screws 5 × 60 with 25 mm in the rail: 1.7 kN by the formula the papers use, and nothing by the rule of EN 1995-1-1 for screws in withdrawal (at least 30 mm of thread). The rail stands on a levelling pad that can only press, with 0.25 to 0.74 kN of dead load on it. So under the design push the base lifts off these pads, and the walls rock instead of bracing. The rail is 55 × 35, so the rules for screw spacing leave room for one screw of 5 mm per foot, about 1 kN. No screw in the base closes the gap. Three directions, none decided: another bracing wall where the push comes in, so that less uplift reaches these feet (for the push at the corner, a screwed wall along the sink wall behind the corner bay; it touches E5, and it does not help a push at the hob end); anchoring the base at the feet to the floor, or to the wall (E51); or keeping the bracing as it is and letting the pull test before the slate decide, with a competent person. Until this is answered, the bracing of the corner and the hob leg in both directions, and of the dishwasher bay across the leg, is not shown by hand calculation. The pull test is expected to lift the base at the pad under the middle front post of the hob side, and at the hob end when pushed there; a reading over 1 mm there is this chain.",
-      "status": "proposed",
+      "status": "superseded",
       "known": "open",
       "provenance": {
         "agent": "ai",
@@ -32881,12 +32886,17 @@
           "status": "proposed",
           "agent": "ai",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "ai",
+          "via": "script"
         }
       ],
       "entered": {
         "agent": "ai",
         "via": "script",
-        "seen": "13052d9007b4c2"
+        "seen": "17c6ad4d1134e4"
       },
       "relations": [
         {
@@ -36068,9 +36078,330 @@
           }
         }
       }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "statics"
+      ],
+      "statement": "The post feet are judged by the push test on the finished frame, 0.5 kN with at most 1 mm (E54, S09), not by the design push of Q-E157 (1.8 to 3.5 kN uplift at the feet): that larger calculation is not needed. The hold-down straps stay (E160). Where each strap goes at its foot and which screws it takes, the owner settles at the frame (Q-E160).",
+      "reason": "Decided by the owner, who answered the question whether the larger calculation is needed with his own words and then with \"Ja\" to the sentence \"Die Schubprobe reicht, die große Rechnung brauchen wir nicht\". The kitchen stands in the corner against two walls and carries the slate; the source of the design push is not documented. Note from the model for the detail work: the middle and the end front post of the hob side are 35 mm deep, so a CSA 5 × 40 mm screw through the 2 mm strap from behind would come out 3 mm at the front; there the strap takes shorter screws, for instance 4 × 30 mm.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [],
+      "id": "E171",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0ae0c0c426482f"
+      },
+      "relations": [
+        {
+          "kind": "supersedes",
+          "to": "Q-E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "Q-E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "S09"
+        },
+        {
+          "kind": "concerns",
+          "to": "E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E122"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "0ae0c0c426482f"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die Pfostenfüße werden nach der Schubprobe am fertigen Gestell beurteilt, 0,5 kN mit höchstens 1 mm (E54, S09), nicht nach dem Bemessungsschub aus Q-E157 (1,8 bis 3,5 kN abhebend an den Füßen): Diese größere Rechnung ist nicht nötig. Die Zuganker bleiben (E160). Wo jeder Zuganker an seinem Fuß sitzt und welche Schrauben er bekommt, legt der Eigentümer am Gestell fest (Q-E160).",
+            "of": "182ddb83",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden, der die Frage, ob die größere Rechnung nötig ist, mit seinen eigenen Worten beantwortet hat und dann mit „Ja“ auf den Satz „Die Schubprobe reicht, die große Rechnung brauchen wir nicht“. Die Küche steht in der Ecke an zwei Wänden und trägt den Schiefer; woher der Bemessungsschub kommt, ist nicht belegt. Hinweis aus dem Modell für die Feinarbeit: Der mittlere und der Endpfosten vorn auf der Herdseite sind 35 mm tief; eine Schraube CSA 5 × 40 mm von hinten durch das 2 mm dicke Band käme vorn 3 mm heraus; dort bekommt das Band kürzere Schrauben, etwa 4 × 30 mm.",
+            "of": "0f517b42",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "The four loose boards of the corner bay, 30 mm (E127), are each made of two boards of birch multiplex 15 mm, glued over the full face with the D3 wood glue (E168) and pressed until the glue has set. The model keeps each board as one part of 30 mm.",
+      "reason": "Decided by the owner: the market where the boards are bought and cut sells multiplex only up to 18 mm, so no 30 mm. Two layers glued over the full face carry as one board of 30 mm. Hint, not decided: glue the layers with a little excess and cut the board to its final size once the glue has set; the eight layers of 15 mm fit on one board 1220 × 2500 mm.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [],
+      "id": "E172",
+      "status": "superseded",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "0ee989bed657c0"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E127"
+        },
+        {
+          "kind": "concerns",
+          "to": "E126"
+        },
+        {
+          "kind": "concerns",
+          "to": "E168"
+        },
+        {
+          "kind": "concerns",
+          "to": "E105"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "110d24dc4eb6cf"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die vier losen Bretter des Eckfachs, 30 mm (E127), bestehen je aus zwei Brettern Multiplex Birke 15 mm, vollflächig mit dem Holzleim D3 (E168) verleimt und gepresst, bis der Leim abgebunden hat. Das Modell führt jedes Brett weiter als ein Teil mit 30 mm.",
+            "of": "17d62eb6",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden: Der Markt, in dem die Platten gekauft und zugeschnitten werden, führt Multiplex nur bis 18 mm, also kein 30 mm. Zwei vollflächig verleimte Lagen tragen wie ein Brett mit 30 mm. Hinweis, nicht entschieden: die Lagen mit etwas Übermaß verleimen und das Brett nach dem Abbinden auf sein Endmaß schneiden; die acht Lagen mit 15 mm passen auf eine Platte 1220 × 2500 mm.",
+            "of": "0efb41de",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "The four loose boards of the corner bay stay single boards of birch multiplex 30 mm (E127), bought from a timber dealer; the boards of 2 × 15 mm glued (E172) are withdrawn.",
+      "reason": "Decided by the owner: the two partition walls of 6.5 mm cannot be had at the market either, so a timber dealer is needed anyway, and he has 30 mm.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [],
+      "id": "E173",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "1324d535092af6"
+      },
+      "relations": [
+        {
+          "kind": "supersedes",
+          "to": "E172"
+        },
+        {
+          "kind": "concerns",
+          "to": "E127"
+        },
+        {
+          "kind": "concerns",
+          "to": "E105"
+        },
+        {
+          "kind": "concerns",
+          "to": "E13"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "1324d535092af6"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die vier losen Bretter des Eckfachs bleiben einzelne Bretter Multiplex Birke 30 mm (E127), gekauft bei einem Holzhändler; die verleimten Bretter aus 2 × 15 mm (E172) entfallen.",
+            "of": "0a860c44",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden: Die zwei Trennwände mit 6,5 mm gibt es im Markt auch nicht, ein Holzhändler ist also ohnehin nötig, und er hat 30 mm.",
+            "of": "04039d5d",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "Open floors: the lower floor of the corner bay, the lower floor of bay 1 and the four loose boards of the corner bay (levels A and B, two boards each): birch multiplex, oiled, all of the same wood, all 30 mm (E127, E173). The two lower floors lie loose on the battens, without screws, like the boards above them; E166 already calls them loose. Changed against E126: the two lower floors are 30 mm instead of 18 mm and are no longer screwed (16 screws 4 × 50 mm fewer, already bought). Otherwise as before (E126, E6).",
+      "reason": "Decided by the owner, who answered whether the two lower floors are 18 mm or 30 mm with \"ja 30mm\" and asked why they are screwed at all; the plan gave no reason for the screws. A thicker board lying on the battens holds better and bends less, and a loose floor can be taken out for cleaning.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "mnk6bu6z",
+          "seen": {
+            "size": "12a86712139f3a",
+            "position": "0e957887158df9",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "15202279b28c9e",
+            "machining": "0ae5dc4543f007"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "v464dh7t",
+          "seen": {
+            "size": "0d0120e0354d81",
+            "position": "0a740651257e5d",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "15202279b28c9e",
+            "machining": "12571109010057"
+          }
+        }
+      ],
+      "id": "E174",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "081d2ed0b54041"
+      },
+      "relations": [
+        {
+          "kind": "supersedes",
+          "to": "E126"
+        },
+        {
+          "kind": "concerns",
+          "to": "E127"
+        },
+        {
+          "kind": "concerns",
+          "to": "E173"
+        },
+        {
+          "kind": "concerns",
+          "to": "E166"
+        },
+        {
+          "kind": "concerns",
+          "to": "E6"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "081d2ed0b54041"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Offene Böden: der untere Boden des Eckfachs, der untere Boden von Fach 1 und die vier losen Bretter des Eckfachs (Ebenen A und B, je zwei Bretter): Multiplex Birke, geölt, alle aus demselben Holz, alle 30 mm (E127, E173). Die beiden unteren Böden liegen lose auf den Leisten, ohne Schrauben, wie die Bretter darüber; E166 nennt sie schon lose. Geändert gegenüber E126: Die beiden unteren Böden sind 30 mm statt 18 mm und werden nicht mehr verschraubt (16 Schrauben 4 × 50 mm weniger, schon gekauft). Im Übrigen wie bisher (E126, E6).",
+            "of": "1f6ddac8",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden, der auf die Frage, ob die beiden unteren Böden 18 mm oder 30 mm stark sind, mit „ja 30mm“ geantwortet und gefragt hat, wozu sie überhaupt verschraubt werden; der Plan nannte für die Schrauben keinen Grund. Ein dickeres Brett, das auf den Leisten liegt, hält besser und biegt sich weniger durch, und ein loser Boden lässt sich zum Putzen herausnehmen.",
+            "of": "0cf53a2a",
+            "unread": "script"
+          }
+        }
+      }
     }
   ],
-  "lastEntryNo": 170,
+  "lastEntryNo": 174,
   "freeEntryNos": [
     [
       2,
