@@ -35565,9 +35565,512 @@
           }
         }
       }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "Wood glue for the 16 glued pairs of the frame, the doubled beams and battens (E78, E79, E80, E108, E155) and the second layer on the four sills (E157, E161): a PVAc wood glue of class D3 to EN 204, water-resistant, such as Ponal Wasserfest or Titebond II, bought in a shop rather than sent in winter (a bottle that has frozen is spoiled). One bottle of 500 g for about 0.6 m² of glued faces. Glued at the temperature the bottle states, usually at least 10 °C for the wood and the room, one pair at a time, its screws set at once; glued faces stay unpainted. Not for the joints with metal, stone, tile or fibre cement.",
+      "reason": "Proposed for the order. The hand calculation counts each glued pair as one section (E79, E157), so the glue line carries. D3 because the pairs stand in a kitchen beside the sink, where a D2 glue is not water-resistant enough; the class is tested to the standard whatever the brand. The order list of the app estimates 0.1 kg for 0.6 m² at 0.15 kg/m², without waste or a second glued face. A reading of the model and the order list, checked by no competent person.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "joint",
+          "id": "40pyqd16",
+          "seen": {
+            "self": "1c9ca666bb7734"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "h9btklzl",
+          "seen": {
+            "self": "1dc44bdea9b362"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "c05-balken-a-doppel",
+          "seen": {
+            "self": "1adee86ad3926d"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k61-dritte-latte-innen",
+          "seen": {
+            "self": "1dae42d5051dcd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k63-wandbalken-herd-doppel",
+          "seen": {
+            "self": "1b707b26a72a86"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k63-auflage-herdwand-doppel",
+          "seen": {
+            "self": "078617dcd4f988"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k63-querbalken-b-doppel",
+          "seen": {
+            "self": "14e5ab6b49a1f8"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k72-auflage-herdwand-250-doppel",
+          "seen": {
+            "self": "18a2fc6d43ce25"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k98-wandbalken-b-zweite-doppel",
+          "seen": {
+            "self": "1c7c4559634fe7"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k98-frontbalken-b-zweite-doppel",
+          "seen": {
+            "self": "08882dfaa571a1"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k98-eckfach-auflage-250-zweite-doppel",
+          "seen": {
+            "self": "18f4b722a1efc2"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k98-eckfach-auflage-468-zweite-doppel",
+          "seen": {
+            "self": "06f1404afda80c"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-herd-mitte-zweite-leim",
+          "seen": {
+            "self": "1fe60a88f09a04"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-herd-ende-zweite-leim",
+          "seen": {
+            "self": "183fa715f179da"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-b-zweite-leim",
+          "seen": {
+            "self": "0834e5d0743116"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k100-schwelle-c-zweite-leim",
+          "seen": {
+            "self": "1d78d0eb3e47d9"
+          }
+        }
+      ],
+      "id": "E168",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "01b0574b662d59"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E78"
+        },
+        {
+          "kind": "concerns",
+          "to": "E79"
+        },
+        {
+          "kind": "concerns",
+          "to": "E80"
+        },
+        {
+          "kind": "concerns",
+          "to": "E108"
+        },
+        {
+          "kind": "concerns",
+          "to": "E155"
+        },
+        {
+          "kind": "concerns",
+          "to": "E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "E161"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "01b0574b662d59"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Holzleim für die 16 geleimten Paare des Gestells, die gedoppelten Balken und Leisten (E78, E79, E80, E108, E155) und die zweite Lage auf den vier Schwellen (E157, E161): ein PVAc-Holzleim der Klasse D3 nach EN 204, wasserfest, etwa Ponal Wasserfest oder Titebond II, im Laden gekauft statt im Winter verschickt (eine Flasche, die gefroren war, ist verdorben). Eine Flasche zu 500 g für etwa 0,6 m² Leimfläche. Geleimt bei der Temperatur, die auf der Flasche steht, meist mindestens 10 °C für Holz und Raum, ein Paar nach dem anderen, seine Schrauben gleich gesetzt; Leimflächen bleiben ungestrichen. Nicht für die Verbindungen mit Metall, Stein, Fliese oder Faserzement.",
+            "of": "124c2539",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Für die Bestellung vorgeschlagen. Die Handrechnung zählt jedes geleimte Paar als einen Querschnitt (E79, E157), die Leimfuge trägt also. D3, weil die Paare in einer Küche neben der Spüle stehen, wo ein D2-Leim nicht wasserfest genug ist; die Klasse ist nach der Norm geprüft, gleich welche Marke. Die Bestellliste der App schätzt 0,1 kg für 0,6 m² bei 0,15 kg/m², ohne Verschnitt und ohne zweite Leimseite. Eine Lesung des Modells und der Bestellliste, von keiner fachkundigen Person geprüft.",
+            "of": "1163270e",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "installation",
+        "ordering"
+      ],
+      "statement": "Adhesive for the feet of the L-profiles on the fibre cement (F1, E27) and for the two joints of the wall profiles with the end profiles: an elastic MS-polymer (hybrid) assembly adhesive with high initial tack, such as Soudal Fix ALL High Tack or Sikaflex-111 Stick & Seal, temperature-resistant to at least 90 °C by its data sheet. The aluminium degreased, the fibre cement free of dust, a primer only where the data sheet asks for one. Spread over the full area with a fine notched spatula and pressed down, the glue line about 1 mm, the profile weighed down until the adhesive has set; adhesive squeezed out is removed before the cork is laid. Cork and slate follow after at least 24 hours. Three cartridges of 290 ml for about 0.50 m² of feet. With the glue line the foot stands about 1 mm above the 3 mm cork; the silicone bed of the slate over the cork takes it up.",
+      "reason": "Decided on the word of the owner, who left the choice to this proposal. Aluminium on fibre cement needs an adhesive that holds on metal and on a porous mineral board, stays elastic where the two move differently with heat (one foot lies behind the gas cooktop), and stands water at the sink wall. An MS-polymer adhesive does that without solvents; an epoxy is rigid and cracks, a polyurethane foams, and silicone holds too little and leaves a film nothing else bonds to. It can be cut with a wire if a profile has to come off, as the slate can (E21). The foot carries the slate in compression, so the adhesive only keeps the profile in place. A reading of the model and of the product class, checked by no competent person; the products named are examples, not tested here.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "joint",
+          "id": "s9h4v6mu",
+          "seen": {
+            "self": "0164dcba9ba7d3"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "u7lif665",
+          "seen": {
+            "self": "1dde0971340ccf"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "w5pr17dl",
+          "seen": {
+            "self": "0d08b2bc7022e9"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "yctjh3py",
+          "seen": {
+            "self": "0ccbc4be82dac6"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "pt9m6xiw",
+          "seen": {
+            "self": "1acdd72bf24bfd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "vf9ohiro",
+          "seen": {
+            "self": "03632de5f2c078"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "7bz23koh",
+          "seen": {
+            "self": "16e9c8f17bc418"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "z3ffkemi",
+          "seen": {
+            "self": "07185239620ebd"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "cokb1qk7",
+          "seen": {
+            "self": "08dabbf535c42e"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "w3c0wdts",
+          "seen": {
+            "self": "1232bf494ce916"
+          }
+        }
+      ],
+      "id": "E169",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "1ca17e749c9675"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "F1"
+        },
+        {
+          "kind": "concerns",
+          "to": "E27"
+        },
+        {
+          "kind": "concerns",
+          "to": "E32"
+        },
+        {
+          "kind": "concerns",
+          "to": "E88"
+        },
+        {
+          "kind": "concerns",
+          "to": "E21"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "1ca17e749c9675"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Kleber für die Füße der L-Profile auf der Zementfaser (F1, E27) und für die beiden Stöße der Wandprofile mit den Endprofilen: ein elastischer MS-Polymer-Montagekleber (Hybrid) mit hoher Anfangshaftung, etwa Soudal Fix ALL High Tack oder Sikaflex-111 Stick & Seal, laut Datenblatt bis mindestens 90 °C beständig. Das Aluminium entfettet, die Zementfaser staubfrei, eine Grundierung nur, wo das Datenblatt sie verlangt. Vollflächig mit einem feinen Zahnspachtel aufgetragen und angedrückt, Klebefuge etwa 1 mm, das Profil beschwert, bis der Kleber angezogen hat; herausgequollener Kleber wird entfernt, bevor der Kork liegt. Kork und Schiefer folgen frühestens nach 24 Stunden. Drei Kartuschen zu 290 ml für etwa 0,50 m² Fußfläche. Mit der Klebefuge steht der Fuß etwa 1 mm über dem 3-mm-Kork; das Silikonbett des Schiefers über dem Kork gleicht das aus.",
+            "of": "0c161f66",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Auf das Wort des Eigentümers entschieden, der die Wahl diesem Vorschlag überlassen hat. Aluminium auf Zementfaser braucht einen Kleber, der auf Metall und auf einer porösen mineralischen Platte hält, elastisch bleibt, wo beide sich bei Wärme verschieden bewegen (ein Fuß liegt hinter dem Gaskochfeld), und an der Spülenwand Wasser verträgt. Ein MS-Polymer-Kleber kann das ohne Lösemittel; Epoxid ist starr und reißt, Polyurethan schäumt, und Silikon hält zu wenig und hinterlässt einen Film, auf dem nichts anderes mehr hält. Er lässt sich mit einem Draht schneiden, wenn ein Profil wieder ab muss, wie der Schiefer (E21). Der Fuß trägt den Schiefer auf Druck, der Kleber hält das Profil also nur an seinem Platz. Eine Lesung des Modells und der Produktklasse, von keiner fachkundigen Person geprüft; die genannten Produkte sind Beispiele, hier nicht geprüft.",
+            "of": "10809ea7",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "statics",
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "Fibre cement as it can be bought singly: 3 boards fermacell Powerpanel H2O 1250 × 1000 × 12.5 mm (1250 × 2000 only from 10 boards). Cut: board 1 the substrate corner to sink 1125 × 605 and three strips 1250 × 100 for the plinth carrier strips (two whole, the third gives the rests 115 and 275: each plinth carrier strip, 1365 and 1525 long, is pieced from a whole strip and a rest); board 2 the substrate behind the sink 730 × 605 and the cooktop zone, right, 705 × 605; board 3 the cooktop zone, left, 610 × 605, the rest spare. The cooktop zone (1315) is longer than a board, so it is split in two at x 1210 over the middle cross beam: a second batten 35 × 55 × 495 beside the beam on the corner side, glued over the full face and screwed 3 × 5×60 as the other second battens (E80), and the joint of the two pieces lies over the seam of batten and beam, so each piece rests on 35 mm of its own batten. Each piece is screwed along the joint with 4 screws every 150 mm, 17.5 mm from its edge. Between the joint and the cooktop cut-out stay 45 mm of fibre cement; the cut-out keeps its place. The two angles of the middle cross beam go to the free side of the pair, towards the oven bay, as at cross beam B (E137). All fibre-cement screws are the board maker's system screw 3.9 × 35 instead of 4.2 × 35: 112 screws in 23 joints, one box of 500. The model keeps 12 mm: the boards measure 12.5, so the slate lies 0.5 mm higher; the real thickness is measured on the bought boards (E105), and 12.5 in the model would move about 40 parts off the 5 mm grid (E142). When the clamp pockets are marked from the cooktop (E87): if a pocket falls on the left edge of the cut-out, the 45 mm towards the joint shrink to about 5; then the joint is looked at again before anything is cut. The statics shows every part ok; a joint at 1200 would have raised the third batten under the inner front beam (E78) to 81 %.",
+      "reason": "The fibre-cement boards the plan assumed are sold here only in lots of ten; the one size sold singly is 1250 × 1000, and the owner can only get that one. Three of them hold every fibre-cement part except the cooktop zone, which therefore gets a joint. Over the middle cross beam the joint is carried by the frame; a second batten beside the beam gives the second piece its own bearing, so that no edge lies on less than 35 mm and every screw keeps its distance from the edge. The 3.9 × 35 screw is the one the board maker sells for these boards. A reading of the model and of the maker's range, checked by no competent person.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "k170-querbalken-mitte-zweite",
+          "seen": {
+            "size": "0cbfda0a0ac394",
+            "position": "152cccc7063870",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0ec0303c1c15bb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zvxs9dfu",
+          "seen": {
+            "size": "00f6602c9112c6",
+            "position": "146f801518a2e6",
+            "material": "12dd2f495faf05",
+            "role": "03b9516b6348ac",
+            "joints": "0420ccacade200",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k170-unterlage-herd-rechts",
+          "seen": {
+            "size": "05003a48f351c4",
+            "position": "050e9d7fb3adee",
+            "material": "12dd2f495faf05",
+            "role": "03b9516b6348ac",
+            "joints": "1e008019e52de3",
+            "machining": "1fad87bd4c739c"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k170-querbalken-mitte-leim",
+          "seen": {
+            "self": "1e4447aa392c75"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k170-stoss-links",
+          "seen": {
+            "self": "0c478e6848c806"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "k170-stoss-rechts",
+          "seen": {
+            "self": "0a2dfcb2ec8a6f"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "y15k28nf",
+          "seen": {
+            "self": "16a00d51319f8f"
+          }
+        },
+        {
+          "kind": "joint",
+          "id": "uso9a273",
+          "seen": {
+            "self": "000232cff07d8f"
+          }
+        }
+      ],
+      "id": "E170",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "116af1c67aeeea"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "E76"
+        },
+        {
+          "kind": "concerns",
+          "to": "E78"
+        },
+        {
+          "kind": "concerns",
+          "to": "E80"
+        },
+        {
+          "kind": "concerns",
+          "to": "E87"
+        },
+        {
+          "kind": "concerns",
+          "to": "E105"
+        },
+        {
+          "kind": "concerns",
+          "to": "E137"
+        },
+        {
+          "kind": "concerns",
+          "to": "E142"
+        },
+        {
+          "kind": "concerns",
+          "to": "E167"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "116af1c67aeeea"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Zementfaser, wie sie einzeln zu kaufen ist: 3 Platten fermacell Powerpanel H2O 1250 × 1000 × 12,5 mm (1250 × 2000 erst ab 10 Platten). Zuschnitt: Platte 1 die Unterlage Ecke bis Spüle 1125 × 605 und drei Streifen 1250 × 100 für die Sockelträgerleisten (zwei ganz, der dritte gibt die Reste 115 und 275: jede Sockelträgerleiste, 1365 und 1525 lang, wird aus einem ganzen Streifen und einem Rest gestoßen); Platte 2 die Unterlage hinter der Spüle 730 × 605 und die Herdzone rechts 705 × 605; Platte 3 die Herdzone links 610 × 605, der Rest ist Reserve. Die Herdzone (1315) ist länger als eine Platte und wird deshalb bei x 1210 über dem mittleren Querbalken geteilt: eine zweite Latte 35 × 55 × 495 neben dem Balken auf der Eckseite, vollflächig geleimt und 3 × 5×60 verschraubt wie die anderen zweiten Latten (E80), und der Stoß der beiden Stücke liegt über der Fuge von Latte und Balken, so dass jedes Stück auf 35 mm seiner eigenen Latte aufliegt. Jedes Stück wird entlang des Stoßes mit 4 Schrauben alle 150 mm verschraubt, 17,5 mm von seiner Kante. Zwischen dem Stoß und dem Kochfeldausschnitt bleiben 45 mm Zementfaser; der Ausschnitt bleibt, wo er war. Die beiden Winkel des mittleren Querbalkens kommen auf die freie Seite des Paars, zum Backofenfach hin, wie am Querbalken B (E137). Alle Zementfaserschrauben sind die Systemschraube des Plattenherstellers 3,9 × 35 statt 4,2 × 35: 112 Schrauben in 23 Verbindungen, eine Packung zu 500. Das Modell bleibt bei 12 mm: Die Platten messen 12,5, der Schiefer liegt also 0,5 mm höher; die wirkliche Dicke wird an den gekauften Platten gemessen (E105), und 12,5 im Modell schöbe etwa 40 Teile aus dem 5-mm-Raster (E142). Wenn die Taschen der Spannpratzen vom Kochfeld angerissen werden (E87): Fällt eine Tasche auf die linke Kante des Ausschnitts, schrumpfen die 45 mm zum Stoß auf etwa 5; dann wird der Stoß vor jedem Schnitt noch einmal angesehen. Die Statik zeigt jedes Teil ok; ein Stoß bei 1200 hätte die dritte Latte unter dem inneren Frontbalken (E78) auf 81 % gebracht.",
+            "of": "0ac9f216",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Die Zementfaserplatten, mit denen der Plan rechnete, gibt es hier nur zu zehn; einzeln verkauft wird nur 1250 × 1000, und nur diese Größe bekommt der Eigentümer. Drei davon reichen für alle Teile aus Zementfaser außer der Herdzone, die deshalb einen Stoß bekommt. Über dem mittleren Querbalken trägt das Gestell den Stoß; eine zweite Latte neben dem Balken gibt dem zweiten Stück seine eigene Auflage, so dass keine Kante auf weniger als 35 mm liegt und jede Schraube ihren Randabstand hält. Die Schraube 3,9 × 35 ist die, die der Plattenhersteller für diese Platten anbietet. Eine Lesung des Modells und des Herstellersortiments, von keiner fachkundigen Person geprüft.",
+            "of": "02baa02f",
+            "unread": "script"
+          }
+        }
+      }
     }
   ],
-  "lastEntryNo": 167,
+  "lastEntryNo": 170,
   "freeEntryNos": [
     [
       2,
