@@ -40,8 +40,9 @@ scripts/*
 !scripts/bundle.mjs
 !scripts/lib/
 *.abrichten.json
-# Private material beside the code (real projects, notes): never committed
+# Private material beside the code (real projects, notes, orders): never committed
 /private/
+/bestellungen/
 # Projects planned with the app, one folder each: private, except an example published on purpose
 /projects/*
 !/projects/README.md
