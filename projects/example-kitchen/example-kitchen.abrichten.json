@@ -6,7 +6,7 @@
   "language": "en",
   "textLanguage": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-12-09T23:00:00.000Z",
+  "updatedAt": "2026-12-14T17:30:00.000Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -3859,6 +3859,39 @@
               }
             }
           }
+        },
+        {
+          "id": "k170-querbalken-mitte-zweite",
+          "name": "Hob side cross beam, middle, top, second batten beside it (E170)",
+          "width": 35,
+          "height": 55,
+          "depth": 495,
+          "position": {
+            "x": 1175,
+            "y": 830,
+            "z": 35
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "fichte",
+          "color": "#F5DEB3",
+          "grainDirection": "depth",
+          "role": "substructure",
+          "origin": "stock",
+          "deflectionLimit": "stone",
+          "partNo": 102,
+          "translations": {
+            "de": {
+              "name": {
+                "text": "OS Querbalken Mitte oben, zweite Latte daneben (E170)",
+                "of": "13c666cf",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
       "joints": [
@@ -5563,12 +5596,12 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the pair, towards the oven bay (its second batten lies on the other side, E170), on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
-                "of": "1987c690",
+                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke auf der freien Seite des Paars, zum Backofenfach hin (die zweite Latte liegt auf der anderen Seite, E170), an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
+                "of": "1a3aa198",
                 "unread": "script"
               }
             }
@@ -5703,7 +5736,7 @@
             {
               "id": "3w2cykvb",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 4,
               "headType": "countersunk",
@@ -5726,7 +5759,7 @@
           "boardA": "avtft5ii",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1329.5,
+            "x": 905,
             "y": 885,
             "z": 17.5
           },
@@ -5734,9 +5767,9 @@
             {
               "id": "m6o4uwt8",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
-              "quantity": 7,
+              "quantity": 4,
               "headType": "countersunk",
               "material": "steel"
             }
@@ -5912,7 +5945,7 @@
             {
               "id": "igd98axq",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 8,
               "headType": "countersunk",
@@ -6100,7 +6133,7 @@
             {
               "id": "f9klxdgm",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 6,
               "headType": "countersunk",
@@ -6270,7 +6303,7 @@
             {
               "id": "aorpgw6v",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 4,
               "headType": "countersunk",
@@ -6293,7 +6326,7 @@
           "boardA": "vitoiitu",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1329.5,
+            "x": 905,
             "y": 885,
             "z": 582.5
           },
@@ -6301,9 +6334,9 @@
             {
               "id": "88sfntv6",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
-              "quantity": 7,
+              "quantity": 4,
               "headType": "countersunk",
               "material": "steel"
             }
@@ -6358,12 +6391,12 @@
               "fastenFrom": "each"
             }
           ],
-          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner, on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
+          "note": "through the rail/post into the end grain, pre-drilled, both screws slightly angled against each other; in addition a narrow angle Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), inside into the corner on the free side of the pair, towards the oven bay (its second batten lies on the other side, E170), on the sides of both beams (angle edge vertical), 4 × 4×30 into the side grain, two per leg (E124)",
           "translations": {
             "de": {
               "note": {
-                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke, an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
-                "of": "1987c690",
+                "text": "durch Leiste/Pfosten ins Hirnholz, vorgebohrt, beide Schrauben leicht schräg gegeneinander; zusätzlich ein schmaler Winkel Simpson AC35350, 50 × 50 × 35 × 2 mm (E167), innen in die Ecke auf der freien Seite des Paars, zum Backofenfach hin (die zweite Latte liegt auf der anderen Seite, E170), an die Seiten beider Balken (Winkelkante senkrecht), 4 × 4×30 ins Längsholz, zwei je Schenkel (E124)",
+                "of": "1a3aa198",
                 "unread": "script"
               }
             }
@@ -6434,7 +6467,7 @@
             {
               "id": "7feqjp25",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 4,
               "headType": "countersunk",
@@ -6457,7 +6490,7 @@
           "boardA": "6tvfhec4",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 1329.5,
+            "x": 905,
             "y": 885,
             "z": 547.5
           },
@@ -6465,9 +6498,9 @@
             {
               "id": "le8c6vtg",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
-              "quantity": 7,
+              "quantity": 4,
               "headType": "countersunk",
               "material": "steel"
             }
@@ -6560,7 +6593,7 @@
             {
               "id": "8vivoolk",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 5,
               "headType": "countersunk",
@@ -6622,7 +6655,7 @@
             {
               "id": "fw6lsc8r",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 5,
               "headType": "countersunk",
@@ -6779,7 +6812,7 @@
             {
               "id": "zwtzdrnu",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 6,
               "headType": "countersunk",
@@ -9579,7 +9612,7 @@
             {
               "id": "k63f4",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 3,
               "headType": "countersunk",
@@ -10121,7 +10154,7 @@
             {
               "id": "k98-wandbalken-b-zweite-platte-s23s0d9m-f",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 5,
               "headType": "countersunk",
@@ -10269,7 +10302,7 @@
             {
               "id": "k98-frontbalken-b-zweite-platte-s23s0d9m-f",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 5,
               "headType": "countersunk",
@@ -11848,9 +11881,204 @@
               }
             }
           }
+        },
+        {
+          "id": "k170-querbalken-mitte-leim",
+          "type": "glued",
+          "boardA": "k170-querbalken-mitte-zweite",
+          "boardB": "0qob3wtc",
+          "position": {
+            "x": 1210,
+            "y": 857.5,
+            "z": 282.5
+          },
+          "fasteners": [
+            {
+              "id": "k170-querbalken-mitte-leim-f",
+              "type": "wood_screw",
+              "diameter": 5,
+              "length": 60,
+              "quantity": 3,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "a",
+          "note": "Second batten beside the middle cross beam: glued over the full face and 3 × 5×60 from the side every 200 mm, pre-drilled, staggered (two battens of 35: a 5×70 would reach the far face, E142); glued faces stay unpainted. It carries the joint of the fibre cement of the cooktop zone (E170)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zweite Latte neben dem mittleren Querbalken: vollflächig geleimt und 3 × 5×60 von der Seite alle 200 mm, vorgebohrt, versetzt (zwei Latten zu 35: eine 5×70 würde bis an die Gegenseite reichen, E142); Leimflächen bleiben ungestrichen. Sie trägt den Stoß der Zementfaser der Herdzone (E170)",
+                "of": "0acbd598",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-unterlage-herd-rechts-j1",
+          "type": "screw",
+          "boardA": "avtft5ii",
+          "boardB": "k170-unterlage-herd-rechts",
+          "position": {
+            "x": 1562.5,
+            "y": 885,
+            "z": 17.5
+          },
+          "fasteners": [
+            {
+              "id": "k170-unterlage-herd-rechts-j1-f",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 5,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws (corrosion-protected, drill point) from above through the board into the beam; spacing 150 mm within 600 mm of the shear walls, otherwise 200 mm (E54)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben (korrosionsgeschützt, Bohrspitze) von oben durch die Platte in den Balken; Abstand 150 mm innerhalb 600 mm der Schubwände, sonst 200 mm (E54)",
+                "of": "10a182f7",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-unterlage-herd-rechts-j2",
+          "type": "screw",
+          "boardA": "vitoiitu",
+          "boardB": "k170-unterlage-herd-rechts",
+          "position": {
+            "x": 1562.5,
+            "y": 885,
+            "z": 582.5
+          },
+          "fasteners": [
+            {
+              "id": "k170-unterlage-herd-rechts-j2-f",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 5,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws (corrosion-protected, drill point) from above through the board into the beam; spacing 150 mm within 600 mm of the shear walls, otherwise 200 mm (E54)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben (korrosionsgeschützt, Bohrspitze) von oben durch die Platte in den Balken; Abstand 150 mm innerhalb 600 mm der Schubwände, sonst 200 mm (E54)",
+                "of": "10a182f7",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-unterlage-herd-rechts-j3",
+          "type": "screw",
+          "boardA": "6tvfhec4",
+          "boardB": "k170-unterlage-herd-rechts",
+          "position": {
+            "x": 1562.5,
+            "y": 885,
+            "z": 547.5
+          },
+          "fasteners": [
+            {
+              "id": "k170-unterlage-herd-rechts-j3-f",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 5,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws (corrosion-protected, drill point) from above through the board into the beam; spacing 150 mm within 600 mm of the shear walls, otherwise 200 mm (E54)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben (korrosionsgeschützt, Bohrspitze) von oben durch die Platte in den Balken; Abstand 150 mm innerhalb 600 mm der Schubwände, sonst 200 mm (E54)",
+                "of": "10a182f7",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-stoss-links",
+          "type": "screw",
+          "boardA": "k170-querbalken-mitte-zweite",
+          "boardB": "zvxs9dfu",
+          "position": {
+            "x": 1192.5,
+            "y": 885,
+            "z": 282.5
+          },
+          "fasteners": [
+            {
+              "id": "k170-stoss-links-f",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 4,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "b",
+          "note": "Fibre cement screws 3.9×35 (board maker's system screw) from above through the board into the second batten beside the middle cross beam, every 150 mm along the joint of the two pieces, at least 15 mm from the edge of the board (E170, E54)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben 3,9×35 (Systemschraube des Plattenherstellers) von oben durch die Platte in die zweite Latte neben dem mittleren Querbalken, alle 150 mm entlang des Stoßes der beiden Stücke, mindestens 15 mm vom Plattenrand (E170, E54)",
+                "of": "0436179c",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-stoss-rechts",
+          "type": "screw",
+          "boardA": "0qob3wtc",
+          "boardB": "k170-unterlage-herd-rechts",
+          "position": {
+            "x": 1227.5,
+            "y": 885,
+            "z": 282.5
+          },
+          "fasteners": [
+            {
+              "id": "k170-stoss-rechts-f",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 4,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "fastenFrom": "b",
+          "note": "Fibre cement screws 3.9×35 (board maker's system screw) from above through the board into the middle cross beam, every 150 mm along the joint of the two pieces, at least 15 mm from the edge of the board (E170, E54)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben 3,9×35 (Systemschraube des Plattenherstellers) von oben durch die Platte in den mittleren Querbalken, alle 150 mm entlang des Stoßes der beiden Stücke, mindestens 15 mm vom Plattenrand (E170, E54)",
+                "of": "1b4d3d98",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
-      "lastPartNo": 101,
+      "lastPartNo": 102,
       "translations": {
         "de": {
           "name": {
@@ -16638,7 +16866,7 @@
           "id": "szlyco7w",
           "type": "bed",
           "boardA": "148ms04l",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1536,
             "y": 898.5,
@@ -16680,7 +16908,7 @@
           "id": "ylkasp67",
           "type": "bed",
           "boardA": "vad94uq4",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1536,
             "y": 898.5,
@@ -16701,7 +16929,7 @@
           "id": "07x0u7j9",
           "type": "bed",
           "boardA": "ftchrhj7",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1865.5,
             "y": 898.5,
@@ -16750,12 +16978,13 @@
             "z": 44.5
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16766,17 +16995,18 @@
           "boardA": "yfktu0j6",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 923,
+            "x": 905,
             "y": 897,
             "z": 44.5
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16785,19 +17015,20 @@
           "id": "w5pr17dl",
           "type": "glued",
           "boardA": "scfzotu7",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1536,
             "y": 897,
             "z": 21
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16806,19 +17037,20 @@
           "id": "yctjh3py",
           "type": "glued",
           "boardA": "8foslc34",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1853.5,
             "y": 897,
             "z": 44.5
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16834,12 +17066,13 @@
             "z": 605.5
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16855,12 +17088,13 @@
             "z": 2367.5
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16869,19 +17103,20 @@
           "id": "7bz23koh",
           "type": "glued",
           "boardA": "vng1567v",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1899.5,
             "y": 897,
-            "z": 297
+            "z": 298
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -16897,12 +17132,13 @@
             "z": 2734
           },
           "fasteners": [],
-          "note": "Foot glued onto the fibre cement, adhesive undecided (F1)",
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Fuß auf Zementfaser geklebt, Kleber offen (F1)",
-                "of": "050cba12"
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
               }
             }
           }
@@ -17086,12 +17322,13 @@
             "z": 2765
           },
           "fasteners": [],
-          "note": "Joint at the wall/end corner",
+          "note": "Joint at the wall/end corner, glued with MS-polymer adhesive (E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Stoß an der Ecke Wand/Ende",
-                "of": "024cf5b2"
+                "text": "Stoß an der Ecke Wand/Ende, mit MS-Polymer-Kleber geklebt (E169)",
+                "of": "0f2a094f",
+                "unread": "script"
               }
             }
           }
@@ -17107,12 +17344,13 @@
             "z": -6
           },
           "fasteners": [],
-          "note": "Joint at the wall/end corner",
+          "note": "Joint at the wall/end corner, glued with MS-polymer adhesive (E169)",
           "translations": {
             "de": {
               "note": {
-                "text": "Stoß an der Ecke Wand/Ende",
-                "of": "024cf5b2"
+                "text": "Stoß an der Ecke Wand/Ende, mit MS-Polymer-Kleber geklebt (E169)",
+                "of": "0f2a094f",
+                "unread": "script"
               }
             }
           }
@@ -17452,6 +17690,28 @@
               }
             }
           }
+        },
+        {
+          "id": "k170-unterlage-herd-rechts-j4",
+          "type": "glued",
+          "boardA": "yfktu0j6",
+          "boardB": "k170-unterlage-herd-rechts",
+          "position": {
+            "x": 1228,
+            "y": 897,
+            "z": 44.5
+          },
+          "fasteners": [],
+          "note": "Foot glued over its full area onto the fibre cement with MS-polymer adhesive, glue line about 1 mm (F1, E169)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Fuß vollflächig auf die Zementfaser geklebt, mit MS-Polymer-Kleber, Klebefuge etwa 1 mm (F1, E169)",
+                "of": "10bd8063",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
       "lastPartNo": 19,
@@ -17503,8 +17763,8 @@
         },
         {
           "id": "zvxs9dfu",
-          "name": "Substrate, cooktop zone",
-          "width": 1315,
+          "name": "Substrate, cooktop zone, left (E170)",
+          "width": 610,
           "height": 12,
           "depth": 605,
           "position": {
@@ -17519,28 +17779,63 @@
           },
           "materialId": "zementfaser",
           "color": "#B7B9B4",
-          "cutouts": [
-            {
-              "id": "pq6jg79c",
-              "x": 655,
-              "z": 50,
-              "width": 565,
-              "depth": 485,
-              "purpose": "Cut-out for the cooktop 565 × 485 in the fibre cement, 5 mm larger each way than the maker's cut-out 560 × 480, which the slate forms (installation manual fig. 1; E142); with it four pockets about 40 × 40 at the clamps, so that they grip the slate only (K-G5, E87); the pockets are marked from the cooktop itself, laid upside down on the board, before cutting: the manual shows the clamps without dimensions"
-            }
-          ],
           "role": "worktop",
           "partNo": 2,
           "origin": "survey",
           "translations": {
             "de": {
               "name": {
-                "text": "Unterlage Herdzone",
-                "of": "0ca850c0"
-              },
+                "text": "Unterlage Herdzone links (E170)",
+                "of": "1e1052d9",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "name": "Substrate, cooktop zone, right (E170)",
+          "width": 705,
+          "height": 12,
+          "depth": 605,
+          "position": {
+            "x": 1210,
+            "y": 885,
+            "z": -5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "zementfaser",
+          "color": "#B7B9B4",
+          "cutouts": [
+            {
+              "id": "pq6jg79c",
+              "x": 95,
+              "z": 50,
+              "width": 565,
+              "depth": 485,
+              "uFrom": "max",
+              "vFrom": "min",
+              "purpose": "Cut-out for the cooktop 565 × 485 in the fibre cement, 5 mm larger each way than the maker's cut-out 560 × 480, which the slate forms (installation manual fig. 1; E142); with it four pockets about 40 × 40 at the clamps, so that they grip the slate only (K-G5, E87); the pockets are marked from the cooktop itself, laid upside down on the board, before cutting: the manual shows the clamps without dimensions"
+            }
+          ],
+          "role": "worktop",
+          "origin": "survey",
+          "id": "k170-unterlage-herd-rechts",
+          "partNo": 9,
+          "translations": {
+            "de": {
               "cutouts[id:pq6jg79c].purpose": {
                 "text": "Ausschnitt für das Kochfeld 565 × 485 in der Zementfaser, in jeder Richtung 5 mm größer als der Herstellerausschnitt 560 × 480, den der Schiefer bildet (Montageanleitung Abb. 1; E142); dazu vier Taschen etwa 40 × 40 an den Spannpratzen, damit sie nur den Schiefer greifen (K-G5, E87); die Taschen werden vor dem Zuschnitt vom Kochfeld selbst angerissen, kopfüber auf die Platte gelegt: die Anleitung zeigt die Spannpratzen ohne Maße",
-                "of": "10a1cec2"
+                "of": "10a1cec2",
+                "unread": "script"
+              },
+              "name": {
+                "text": "Unterlage Herdzone rechts (E170)",
+                "of": "0103720a",
+                "unread": "script"
               }
             }
           }
@@ -17773,7 +18068,7 @@
           "boardA": "xre76ch9",
           "boardB": "zvxs9dfu",
           "position": {
-            "x": 922.5,
+            "x": 905,
             "y": 897,
             "z": 342.5
           },
@@ -17792,7 +18087,7 @@
           "id": "znielzwe",
           "type": "bed",
           "boardA": "5h3gp1dj",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1537.5,
             "y": 897,
@@ -17813,7 +18108,7 @@
           "id": "aag7k9j4",
           "type": "bed",
           "boardA": "t4uvm349",
-          "boardB": "zvxs9dfu",
+          "boardB": "k170-unterlage-herd-rechts",
           "position": {
             "x": 1855,
             "y": 897,
@@ -17997,9 +18292,31 @@
               }
             }
           }
+        },
+        {
+          "id": "k170-unterlage-herd-rechts-j5",
+          "type": "bed",
+          "boardA": "xre76ch9",
+          "boardB": "k170-unterlage-herd-rechts",
+          "position": {
+            "x": 1227.5,
+            "y": 897,
+            "z": 342.5
+          },
+          "fasteners": [],
+          "note": "Cork underlay loose, under the slate (E21)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Presskork lose, unter Schiefer (E21)",
+                "of": "012b4481",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
-      "lastPartNo": 8,
+      "lastPartNo": 9,
       "translations": {
         "de": {
           "name": {
@@ -18018,7 +18335,7 @@
         {
           "id": "qj0u3290",
           "name": "Plinth carrier strip, hob side",
-          "width": 1365,
+          "width": 1250,
           "height": 100,
           "depth": 12,
           "position": {
@@ -18047,11 +18364,43 @@
           }
         },
         {
+          "name": "Plinth carrier strip, hob side, rest piece at the end (E170)",
+          "width": 115,
+          "height": 100,
+          "depth": 12,
+          "position": {
+            "x": 1800,
+            "y": 0,
+            "z": 550
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "zementfaser",
+          "color": "#B7B9B4",
+          "role": "plinth",
+          "deflectionLimit": "tile",
+          "carriesNothing": true,
+          "id": "k170-sockelleiste-herd-rest",
+          "partNo": 5,
+          "translations": {
+            "de": {
+              "name": {
+                "text": "Sockel-Trägerstreifen OS, Reststück am Ende (E170)",
+                "of": "094960d5",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
           "id": "0jfzg4ei",
           "name": "Plinth carrier strip, sink side",
           "width": 12,
           "height": 100,
-          "depth": 1525,
+          "depth": 1250,
           "position": {
             "x": 550,
             "y": 0,
@@ -18074,6 +18423,39 @@
               "name": {
                 "text": "Sockel-Trägerstreifen LS",
                 "of": "0beeb59d"
+              }
+            }
+          }
+        },
+        {
+          "name": "Plinth carrier strip, sink side, rest piece at the end (E170)",
+          "width": 12,
+          "height": 100,
+          "depth": 275,
+          "position": {
+            "x": 550,
+            "y": 0,
+            "z": 1815
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "materialId": "zementfaser",
+          "color": "#B7B9B4",
+          "role": "plinth",
+          "front": "+x",
+          "deflectionLimit": "tile",
+          "carriesNothing": true,
+          "id": "k170-sockelleiste-spuele-rest",
+          "partNo": 6,
+          "translations": {
+            "de": {
+              "name": {
+                "text": "Sockel-Trägerstreifen LS, Reststück am Ende (E170)",
+                "of": "15677df7",
+                "unread": "script"
               }
             }
           }
@@ -18149,7 +18531,7 @@
           "boardA": "miqbwgjt",
           "boardB": "qj0u3290",
           "position": {
-            "x": 1304.5,
+            "x": 1175,
             "y": 37.5,
             "z": 550
           },
@@ -18157,20 +18539,21 @@
             {
               "id": "d8ctijv0",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 5,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
-          "note": "Fibre cement screws 4.2×35 from the front, every 25 cm, pre-drilled",
+          "note": "Fibre cement screws 3.9×35 from the front, every 25 cm, pre-drilled",
           "fastenFrom": "b",
           "translations": {
             "de": {
               "note": {
-                "text": "Zementfaserschrauben 4,2×35 von vorne, alle 25 cm, vorgebohrt",
-                "of": "09a170c0"
+                "text": "Zementfaserschrauben 3,9×35 von vorne, alle 25 cm, vorgebohrt",
+                "of": "008e35a6",
+                "unread": "script"
               }
             }
           }
@@ -18181,7 +18564,7 @@
           "boardA": "l8p2dsbj",
           "boardB": "qj0u3290",
           "position": {
-            "x": 1304.5,
+            "x": 1175,
             "y": 82.5,
             "z": 550
           },
@@ -18189,19 +18572,20 @@
             {
               "id": "vehjtaqx",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
               "quantity": 5,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
-          "note": "Fibre cement screws 4.2×35 from the front, every 25 cm, pre-drilled",
+          "note": "Fibre cement screws 3.9×35 from the front, every 25 cm, pre-drilled",
           "translations": {
             "de": {
               "note": {
-                "text": "Zementfaserschrauben 4,2×35 von vorne, alle 25 cm, vorgebohrt",
-                "of": "09a170c0"
+                "text": "Zementfaserschrauben 3,9×35 von vorne, alle 25 cm, vorgebohrt",
+                "of": "008e35a6",
+                "unread": "script"
               }
             }
           }
@@ -18214,26 +18598,27 @@
           "position": {
             "x": 550,
             "y": 37.5,
-            "z": 1327.5
+            "z": 1190
           },
           "fasteners": [
             {
               "id": "ueia5cjw",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
-              "quantity": 6,
+              "quantity": 5,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
-          "note": "Fibre cement screws 4.2×35 from the front, every 25 cm, pre-drilled",
+          "note": "Fibre cement screws 3.9×35 from the front, every 25 cm, pre-drilled",
           "fastenFrom": "b",
           "translations": {
             "de": {
               "note": {
-                "text": "Zementfaserschrauben 4,2×35 von vorne, alle 25 cm, vorgebohrt",
-                "of": "09a170c0"
+                "text": "Zementfaserschrauben 3,9×35 von vorne, alle 25 cm, vorgebohrt",
+                "of": "008e35a6",
+                "unread": "script"
               }
             }
           }
@@ -18246,25 +18631,26 @@
           "position": {
             "x": 550,
             "y": 82.5,
-            "z": 1327.5
+            "z": 1190
           },
           "fasteners": [
             {
               "id": "dftisve5",
               "type": "wood_screw",
-              "diameter": 4.2,
+              "diameter": 3.9,
               "length": 35,
-              "quantity": 6,
+              "quantity": 5,
               "headType": "countersunk",
               "material": "steel"
             }
           ],
-          "note": "Fibre cement screws 4.2×35 from the front, every 25 cm, pre-drilled",
+          "note": "Fibre cement screws 3.9×35 from the front, every 25 cm, pre-drilled",
           "translations": {
             "de": {
               "note": {
-                "text": "Zementfaserschrauben 4,2×35 von vorne, alle 25 cm, vorgebohrt",
-                "of": "09a170c0"
+                "text": "Zementfaserschrauben 3,9×35 von vorne, alle 25 cm, vorgebohrt",
+                "of": "008e35a6",
+                "unread": "script"
               }
             }
           }
@@ -18275,7 +18661,7 @@
           "boardA": "qj0u3290",
           "boardB": "m3j6ieme",
           "position": {
-            "x": 1312,
+            "x": 1182.5,
             "y": 50,
             "z": 562
           },
@@ -18298,7 +18684,7 @@
           "position": {
             "x": 562,
             "y": 50,
-            "z": 1332.5
+            "z": 1195
           },
           "fasteners": [],
           "note": "deformable flexible tile adhesive (S1) over the full area, floor joint silicone",
@@ -18310,9 +18696,183 @@
               }
             }
           }
+        },
+        {
+          "id": "k170-sockelleiste-herd-rest-j1",
+          "type": "screw",
+          "boardA": "miqbwgjt",
+          "boardB": "k170-sockelleiste-herd-rest",
+          "position": {
+            "x": 1857.5,
+            "y": 37.5,
+            "z": 550
+          },
+          "fasteners": [
+            {
+              "id": "d8ctijv0-2",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws 3.9×35 from the front, two on the rest piece, one at each end, at least 15 mm from its edges, pre-drilled (E170)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben 3,9×35 von vorne, zwei im Reststück, je eine an jedem Ende, mindestens 15 mm von seinen Kanten, vorgebohrt (E170)",
+                "of": "18bf3660",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-sockelleiste-herd-rest-j2",
+          "type": "screw",
+          "boardA": "l8p2dsbj",
+          "boardB": "k170-sockelleiste-herd-rest",
+          "position": {
+            "x": 1857.5,
+            "y": 82.5,
+            "z": 550
+          },
+          "fasteners": [
+            {
+              "id": "vehjtaqx-2",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws 3.9×35 from the front, two on the rest piece, one at each end, at least 15 mm from its edges, pre-drilled (E170)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben 3,9×35 von vorne, zwei im Reststück, je eine an jedem Ende, mindestens 15 mm von seinen Kanten, vorgebohrt (E170)",
+                "of": "18bf3660",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-sockelleiste-herd-rest-j3",
+          "type": "glued",
+          "boardA": "k170-sockelleiste-herd-rest",
+          "boardB": "m3j6ieme",
+          "position": {
+            "x": 1857.5,
+            "y": 50,
+            "z": 562
+          },
+          "fasteners": [],
+          "note": "deformable flexible tile adhesive (S1) over the full area, floor joint silicone",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "verformbarer Flexkleber (S1) vollflächig, Bodenfuge Silikon",
+                "of": "07e300b3",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-sockelleiste-spuele-rest-j1",
+          "type": "screw",
+          "boardA": "ezxl41wy",
+          "boardB": "k170-sockelleiste-spuele-rest",
+          "position": {
+            "x": 550,
+            "y": 37.5,
+            "z": 1952.5
+          },
+          "fasteners": [
+            {
+              "id": "ueia5cjw-2",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws 3.9×35 from the front, two on the rest piece, one at each end, at least 15 mm from its edges, pre-drilled (E170)",
+          "fastenFrom": "b",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben 3,9×35 von vorne, zwei im Reststück, je eine an jedem Ende, mindestens 15 mm von seinen Kanten, vorgebohrt (E170)",
+                "of": "18bf3660",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-sockelleiste-spuele-rest-j2",
+          "type": "screw",
+          "boardA": "jexbse7k",
+          "boardB": "k170-sockelleiste-spuele-rest",
+          "position": {
+            "x": 550,
+            "y": 82.5,
+            "z": 1952.5
+          },
+          "fasteners": [
+            {
+              "id": "dftisve5-2",
+              "type": "wood_screw",
+              "diameter": 3.9,
+              "length": 35,
+              "quantity": 2,
+              "headType": "countersunk",
+              "material": "steel"
+            }
+          ],
+          "note": "Fibre cement screws 3.9×35 from the front, two on the rest piece, one at each end, at least 15 mm from its edges, pre-drilled (E170)",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "Zementfaserschrauben 3,9×35 von vorne, zwei im Reststück, je eine an jedem Ende, mindestens 15 mm von seinen Kanten, vorgebohrt (E170)",
+                "of": "18bf3660",
+                "unread": "script"
+              }
+            }
+          }
+        },
+        {
+          "id": "k170-sockelleiste-spuele-rest-j3",
+          "type": "glued",
+          "boardA": "k170-sockelleiste-spuele-rest",
+          "boardB": "zn6m1yje",
+          "position": {
+            "x": 562,
+            "y": 50,
+            "z": 1952.5
+          },
+          "fasteners": [],
+          "note": "deformable flexible tile adhesive (S1) over the full area, floor joint silicone",
+          "translations": {
+            "de": {
+              "note": {
+                "text": "verformbarer Flexkleber (S1) vollflächig, Bodenfuge Silikon",
+                "of": "07e300b3",
+                "unread": "script"
+              }
+            }
+          }
         }
       ],
-      "lastPartNo": 4,
+      "lastPartNo": 6,
       "translations": {
         "de": {
           "name": {
@@ -20334,7 +20894,9 @@
       "title": "Plinth: Plinth carrier strip – screw",
       "boardIds": [
         "qj0u3290",
-        "0jfzg4ei"
+        "k170-sockelleiste-herd-rest",
+        "0jfzg4ei",
+        "k170-sockelleiste-spuele-rest"
       ],
       "translations": {
         "de": {
@@ -20960,7 +21522,8 @@
         "vitoiitu",
         "6tvfhec4",
         "0qob3wtc",
-        "k61-frontbalken-innen-unten"
+        "k61-frontbalken-innen-unten",
+        "k170-querbalken-mitte-zweite"
       ],
       "translations": {
         "de": {
@@ -21070,7 +21633,8 @@
         "sya68jxy",
         "ps8gnkts",
         "pjt1od01",
-        "zvxs9dfu"
+        "zvxs9dfu",
+        "k170-unterlage-herd-rechts"
       ],
       "translations": {
         "de": {
@@ -21207,40 +21771,6 @@
     }
   ],
   "assemblyOrderState": "suggested",
-  "materialStock": {
-    "aluminium": [
-      {
-        "kind": "bar"
-      }
-    ],
-    "presskork": [
-      {
-        "kind": "area"
-      }
-    ],
-    "keramik": [
-      {
-        "kind": "piece"
-      }
-    ],
-    "fichte": [
-      {
-        "kind": "bar",
-        "lengthMm": 4000,
-        "allowanceMm": 5,
-        "lengthAllowanceMm": 50,
-        "supplier": "Stock: battens from the barn, about 400 m, rough 40 × 60, planed to 35 × 55, 4 m long (E125): 100 bars = 400 m at 4000; the longest part is 2035"
-      }
-    ],
-    "schiefer": [
-      {
-        "kind": "sheet",
-        "lengthMm": 800,
-        "widthMm": 800,
-        "supplier": "own stock: 13 plates 800 × 800 (E63), thickness 35 mm assumed – to be confirmed on the stock; the stonemason cuts to drawing, after measuring on the frame"
-      }
-    ]
-  },
   "acceptedByWord": [
     {
       "via": "script",
@@ -24485,6 +25015,47 @@
       }
     }
   ],
+  "materialStock": {
+    "aluminium": [
+      {
+        "kind": "bar"
+      }
+    ],
+    "presskork": [
+      {
+        "kind": "area"
+      }
+    ],
+    "keramik": [
+      {
+        "kind": "piece"
+      }
+    ],
+    "fichte": [
+      {
+        "kind": "bar",
+        "lengthMm": 4000,
+        "allowanceMm": 5,
+        "lengthAllowanceMm": 50,
+        "supplier": "Stock: battens from the barn, about 400 m, rough 40 × 60, planed to 35 × 55, 4 m long (E125): 100 bars = 400 m at 4000; the longest part is 2035"
+      }
+    ],
+    "schiefer": [
+      {
+        "kind": "sheet",
+        "lengthMm": 800,
+        "widthMm": 800,
+        "supplier": "own stock: 13 plates 800 × 800 (E63), thickness 35 mm assumed – to be confirmed on the stock; the stonemason cuts to drawing, after measuring on the frame"
+      }
+    ],
+    "zementfaser": [
+      {
+        "kind": "sheet",
+        "lengthMm": 1250,
+        "widthMm": 1000
+      }
+    ]
+  },
   "translations": {
     "de": {
       "name": {
