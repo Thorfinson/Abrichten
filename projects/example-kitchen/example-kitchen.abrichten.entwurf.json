@@ -36399,9 +36399,876 @@
           }
         }
       }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "The pieces that are glued together are glued before, not while they are screwed on: every doubled batten, the second layers of the four sills, the second and third battens of the beams, cross beams and corner-bay supports, 16 pieces in all. They are glued over the full face on the bench and pressed with clamps until the glue has set, and go into the frame finished. There are no screws in these glue joints any more. Changed against E78, E79, E80, E108, E155, E157, E161 and E170 and against S08-a: the press screws named there are dropped; the battens, their lengths and the glue over the full face stay.",
+      "reason": "Decided by the owner, who saw the press screws of the doubled sills in the assembly and asked who puts 30 screws into two boards that are glued. The glue joint carries alone once it has set; clamps press it better and more evenly than screws, and no screw has to be reached inside the frame. The statics counts the glue joint, not the screws: no part changed its rating.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "k100-schwelle-herd-mitte-zweite",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "021500618d1808",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "000e688797c3dd",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k100-schwelle-herd-ende-zweite",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "08689f186a864e",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "03acc42cc2350d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k100-schwelle-b-zweite",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "109eb68a85e2d2",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1b73b721600773",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k100-schwelle-c-zweite",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "049e240336968a",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "16f94b6fadcd93",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k61-frontbalken-innen-unten",
+          "seen": {
+            "size": "02d6212daf127f",
+            "position": "084c449674442b",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1eed9270969e64",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k63-wandbalken-herd-unten",
+          "seen": {
+            "size": "17e929c0b004d3",
+            "position": "1908b07962c1b1",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "01c5fc92676ca3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "c04-wandbalken-a-unten",
+          "seen": {
+            "size": "10012f6997945a",
+            "position": "1717f0fbbd652a",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "09473288e198d8",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k63-querbalken-b-zweite",
+          "seen": {
+            "size": "1a921d1b5da310",
+            "position": "1a45bcf3c497b1",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1a642b84bdcac3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k170-querbalken-mitte-zweite",
+          "seen": {
+            "size": "0cbfda0a0ac394",
+            "position": "152cccc7063870",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0350574c7fc5f8",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k72-auflage-herdwand-250-zweite",
+          "seen": {
+            "size": "1a925ff7bc3ac8",
+            "position": "129a5e5da7f10f",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "1bdfab5e48b65f",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k63-auflage-herdwand-468-zweite",
+          "seen": {
+            "size": "1a925ff7bc3ac8",
+            "position": "06222c19dfd025",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "133194e3d6bfeb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k98-eckfach-auflage-250-zweite",
+          "seen": {
+            "size": "1506e853b59601",
+            "position": "1d3e97d1307959",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "19918e2add96bb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k98-eckfach-auflage-468-zweite",
+          "seen": {
+            "size": "1506e853b59601",
+            "position": "031b94736cea63",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "11778e4035aafc",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k98-wandbalken-b-zweite",
+          "seen": {
+            "size": "1412335aab37b5",
+            "position": "1e746f045e8578",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "125e231f2567a4",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k98-frontbalken-b-zweite",
+          "seen": {
+            "size": "1412335aab37b5",
+            "position": "1ddf86f7f5981b",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1d71666aad8ec3",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "id": "E175",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "05f5e1def4579b"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E78"
+        },
+        {
+          "kind": "concerns",
+          "to": "E79"
+        },
+        {
+          "kind": "concerns",
+          "to": "E80"
+        },
+        {
+          "kind": "concerns",
+          "to": "E108"
+        },
+        {
+          "kind": "concerns",
+          "to": "E155"
+        },
+        {
+          "kind": "concerns",
+          "to": "E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "E161"
+        },
+        {
+          "kind": "concerns",
+          "to": "E170"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-a"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "05f5e1def4579b"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die zusammengeleimten Stücke werden vorher verleimt, nicht beim Aufschrauben: jede Doppellatte, die zweiten Lagen der vier Schwellen, die zweiten und dritten Latten der Balken, Querbalken und Eckfach-Auflagen, zusammen 16 Stücke. Sie werden auf der Werkbank vollflächig verleimt, mit Zwingen gepresst, bis der Leim abgebunden hat, und kommen fertig ins Gestell. In diesen Leimfugen gibt es keine Schrauben mehr. Geändert gegenüber E78, E79, E80, E108, E155, E157, E161 und E170 und gegenüber S08-a: Die dort genannten Press-Schrauben entfallen; die Latten, ihre Längen und der vollflächige Leim bleiben.",
+            "of": "12bc9324",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden, der die Press-Schrauben der doppelten Schwellen in der Montage gesehen und gefragt hat, wer 30 Schrauben in zwei Bretter schraubt, die verleimt sind. Die Leimfuge trägt allein, sobald sie abgebunden hat; Zwingen pressen sie besser und gleichmäßiger als Schrauben, und im Gestell muss keine Schraube erreicht werden. Die Statik rechnet mit der Leimfuge, nicht mit den Schrauben: Kein Teil hat seine Bewertung geändert.",
+            "of": "102bcdf5",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "computed",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "Fastenings of the frame checked one by one; the model carries these changes. Posts on the glued sills: 2 × 5 × 120 mm from below through both layers into the end of the post, on the bench. Sills on the bottom frame: 5 × 100 mm from above, 2 into the front rail, 3 into the cross rail. Rails and beams into end grain: 2 × 5 × 100 mm instead of 5 × 80 mm (45 mm in the end grain). Cross beams at the glued front beams: the narrow angle only, no screws from the front, because the outer batten is glued on before and its face is visible. Beam A lies on its seat blocks without a screw. No screws at the foot of the posts and of the prop that are screwed sideways and only press. Oven floor: lies on the two aluminium angles with a bead of MS polymer instead of 2 × 4 × 16 mm from below (E138), because no screwdriver fits there. No staples from shear wall B into the end grain of the two top rails of the sink bay. The screws at the shear walls, the side walls of the oven bay, the sink posts and the plinth are placed where the tool reaches them. Rear panels: staples from behind. Mitres of the L profiles: bonded with MS polymer like the edge (E169). The sloping battens, through their sawn ends (not checked before, E149): both knee braces 2 × 5 × 80 mm per end instead of 5 × 100 mm, about 25 mm in the brace and 55 mm in the double beam at the top; the diagonal of the end frame 2 × 5 × 60 mm per end instead of 5 × 100 mm, 27 to 35 mm in the diagonal and 25 to 33 mm in the post. Screws in the frame now: 5 × 60 mm 8 (105), 5 × 70 mm 0 (22), 5 × 80 mm 64 (120), 5 × 90 mm 14, 5 × 100 mm 77 (72), 5 × 120 mm 26 (10); before in brackets.",
+      "reason": "The owner asked for the whole assembly to be checked by best practice. A screw needs about half its length in the second part, pre-drilling and distance to the edge; one in end grain holds little when pulled, so it is longer and an angle takes the pull; a joint that only presses needs no screw. Checked with the app: every screw of the steps is in reach (not checked: the two angles across the cable gap at the right side wall of the oven bay, which the app cannot place), every part keeps its rating in the statics. The sloping battens: straight through the cut end there are only about 60 to 70 mm of wood at the diagonal and 82 mm at one of the two screws of the lower brace, so a screw of 100 mm stood out or came through the far side; at the upper brace it left 2 mm at best. By hand the two screws at each end of the diagonal then use about 0.6 of their capacity (0.48 with 5 × 100 mm, E150), those of the knee braces about 0.3; checked by no competent person.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "ch173w8f",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "1d6afb09289f25",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "189a6e2f352b76",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "q9v4zr26",
+          "seen": {
+            "size": "11068daf8ed0d7",
+            "position": "066183407c6a45",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1f88023a9b0796",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "69g08ef8",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "02b7e9bc9be053",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "01f2d526cd4db1",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "y9fatvmt",
+          "seen": {
+            "size": "0cabc6cdba724a",
+            "position": "119cab2d3eac29",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "0dddc960462d42",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "5kk5806e",
+          "seen": {
+            "size": "04a56fc9f386e3",
+            "position": "0e957887158df9",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1d2c37496622b6",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ub0re15m",
+          "seen": {
+            "size": "108f6011cf7cd8",
+            "position": "0a3dedbde318ee",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "01724de35cfcb3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "4s45yzkc",
+          "seen": {
+            "size": "144d747086b3d1",
+            "position": "1144f3860d8d6a",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1b9fb95d6a8c18",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6uc53bod",
+          "seen": {
+            "size": "077d0df856ca3b",
+            "position": "0c466d5d4a0a81",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "03c2b4ca7ebb6d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "n02q4pgw",
+          "seen": {
+            "size": "077d0df856ca3b",
+            "position": "1e79b25f2b4360",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1f81e5d4b03f13",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ddn8ly9h",
+          "seen": {
+            "size": "13ee07375eabb8",
+            "position": "1b36bf2c28855a",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1a04ccf32aafa3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "x5encq3a",
+          "seen": {
+            "size": "13ee07375eabb8",
+            "position": "052df77bb897e1",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "10c52710496ba4",
+            "machining": "0bcbde8238661b"
+          }
+        }
+      ],
+      "id": "E176",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "15e636a1ea76f5"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E175"
+        },
+        {
+          "kind": "concerns",
+          "to": "E137"
+        },
+        {
+          "kind": "concerns",
+          "to": "E138"
+        },
+        {
+          "kind": "concerns",
+          "to": "E155"
+        },
+        {
+          "kind": "concerns",
+          "to": "E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "E161"
+        },
+        {
+          "kind": "concerns",
+          "to": "E166"
+        },
+        {
+          "kind": "concerns",
+          "to": "E169"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-a"
+        },
+        {
+          "kind": "concerns",
+          "to": "S01"
+        },
+        {
+          "kind": "concerns",
+          "to": "S08-b"
+        },
+        {
+          "kind": "concerns",
+          "to": "E136"
+        },
+        {
+          "kind": "concerns",
+          "to": "E148"
+        },
+        {
+          "kind": "concerns",
+          "to": "E149"
+        },
+        {
+          "kind": "concerns",
+          "to": "E150"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "15e636a1ea76f5",
+        "texts": {
+          "de": {
+            "statement": "0c7feaf7",
+            "reason": "0d068c47"
+          }
+        }
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die Befestigungen des Gestells einzeln geprüft; das Modell trägt diese Änderungen. Pfosten auf den verleimten Schwellen: 2 × 5 × 120 mm von unten durch beide Lagen ins Hirnholz des Pfostens, auf der Werkbank. Schwellen auf dem Bodenrahmen: 5 × 100 mm von oben, 2 in die Frontleiste, 3 in die Querleiste. Leisten und Balken ins Hirnholz: 2 × 5 × 100 mm statt 5 × 80 mm (45 mm im Hirnholz). Querbalken an den verleimten Frontbalken: nur der schmale Winkel, keine Schrauben von vorn, weil die äußere Latte vorher angeleimt ist und ihre Fläche sichtbar bleibt. Balken A liegt ohne Schraube auf seinen Sitzklötzen. Keine Schrauben am Fuß der Pfosten und der Stütze, die seitlich verschraubt sind und nur drücken. Herdfachboden: liegt mit einer Raupe MS-Polymer auf den zwei Alu-Winkeln statt mit 2 × 4 × 16 mm von unten (E138), weil dort kein Schrauber hinpasst. Keine Klammern aus Schubwand B ins Hirnholz der beiden oberen Leisten des Spülenfachs. Die Schrauben an den Schubwänden, den Seitenwänden des Herdfachs, den Spülstein-Pfosten und am Sockel sitzen dort, wo das Werkzeug hinkommt. Rückwände: Klammern von hinten. Gehrungen der L-Profile: mit MS-Polymer geklebt wie der Rand (E169). Die schrägen Latten, durch ihre gesägten Enden (vorher nicht geprüft, E149): beide Kopfbänder 2 × 5 × 80 mm je Ende statt 5 × 100 mm, oben etwa 25 mm im Kopfband und 55 mm im Doppelbalken; die Diagonale des Endrahmens 2 × 5 × 60 mm je Ende statt 5 × 100 mm, 27 bis 35 mm in der Diagonale und 25 bis 33 mm im Pfosten. Schrauben im Gestell jetzt: 5 × 60 mm 8 (105), 5 × 70 mm 0 (22), 5 × 80 mm 64 (120), 5 × 90 mm 14, 5 × 100 mm 77 (72), 5 × 120 mm 26 (10); in Klammern vorher.",
+            "of": "0c691a8e"
+          },
+          "reason": {
+            "text": "Der Eigentümer wollte die ganze Montage nach bester Praxis geprüft haben. Eine Schraube braucht etwa die Hälfte ihrer Länge im zweiten Teil, ein Vorbohrloch und Abstand zum Rand; im Hirnholz hält sie auf Zug wenig, deshalb ist sie dort länger, und den Zug nimmt ein Winkel auf; eine Verbindung, die nur drückt, braucht keine Schraube. Mit der App geprüft: Jede Schraube der Schritte ist erreichbar (nicht geprüft: die zwei Winkel über den Kabelspalt an der rechten Seitenwand des Herdfachs, die die App nicht platzieren kann), jedes Teil behält seine Bewertung in der Statik. Die schrägen Latten: Gerade durch das geschnittene Ende sind an der Diagonale nur etwa 60 bis 70 mm Holz und an einer der zwei Schrauben des unteren Kopfbands 82 mm, eine 100er Schraube stand also heraus oder kam auf der anderen Seite durch; am oberen Kopfband ließ sie höchstens 2 mm übrig. Von Hand gerechnet nutzen die zwei Schrauben je Ende der Diagonale dann etwa 0,6 ihrer Tragfähigkeit (0,48 mit 5 × 100 mm, E150), die der Kopfbänder etwa 0,3; von keiner fachkundigen Person geprüft.",
+            "of": "1d132b27"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry"
+      ],
+      "statement": "Order of assembly as an expert builds it: glued pieces first, then the frame, then what is built into it and the worktop; the plinth (carrier strips, then tiles) comes last, not while the frame is still being worked on. The single steps stay a suggestion until they are confirmed in the window.",
+      "reason": "Decided by the owner. Nobody kneels and works in front of the finished plinth any more, and the tiles stay whole.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "qj0u3290",
+          "seen": {
+            "size": "0dbbf7c9e6d882",
+            "position": "116e73a492a495",
+            "material": "12dd2f495faf05",
+            "role": "156249272c86eb",
+            "joints": "13a1b3edc95069",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "0jfzg4ei",
+          "seen": {
+            "size": "1bea2cd1394605",
+            "position": "1e6b22a53b5e6b",
+            "material": "12dd2f495faf05",
+            "role": "156249272c86eb",
+            "joints": "12218b191ca9cb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k170-sockelleiste-herd-rest",
+          "seen": {
+            "size": "15a28a9de21413",
+            "position": "06af14fddd5244",
+            "material": "12dd2f495faf05",
+            "role": "156249272c86eb",
+            "joints": "1071022574c3ef",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k170-sockelleiste-spuele-rest",
+          "seen": {
+            "size": "14d6f47cec6561",
+            "position": "0c6d5fa7f773dd",
+            "material": "12dd2f495faf05",
+            "role": "156249272c86eb",
+            "joints": "017b235e4581a9",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m3j6ieme",
+          "seen": {
+            "size": "138f572950c888",
+            "position": "1ce577484f7da6",
+            "material": "1df4c663e44b75",
+            "role": "156249272c86eb",
+            "joints": "1cb5195ed9bd69",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zn6m1yje",
+          "seen": {
+            "size": "042aec2da51021",
+            "position": "035d324248f299",
+            "material": "1df4c663e44b75",
+            "role": "156249272c86eb",
+            "joints": "167e9f9c039bda",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "id": "E177",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "109ec7dc9d9d31"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E175"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "109ec7dc9d9d31"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Reihenfolge der Montage so, wie es ein Experte baut: zuerst die verleimten Stücke, dann das Gestell, dann die Einbauten und die Arbeitsplatte; der Sockel (Trägerstreifen, dann Fliesen) kommt zuletzt, nicht solange noch am Gestell gebaut wird. Die einzelnen Schritte bleiben ein Vorschlag, bis sie im Fenster bestätigt sind.",
+            "of": "1d3a9cf7",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden. Vor dem fertigen Sockel kniet und arbeitet dann niemand mehr, und die Fliesen bleiben heil.",
+            "of": "0e08af62",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "carpentry",
+        "ordering"
+      ],
+      "statement": "The two shear walls B and C of the sink bay are black birch film-faced plywood 9 mm instead of 6.5 mm, 785 × 600 mm as before. They grow into the sink bay; the frame posts and the neighbouring bays stay where they are. The sink bay is therefore 902 mm clear between the walls instead of 907 mm. What follows from it: the floor of the bay 900 mm instead of 905 mm, the two battens along it (top wall rail and top front rail) 900 mm instead of 905 mm, the pull-out front 895 mm instead of 900 mm; the waste box 714 mm instead of 719 mm inside, between partitions 756 mm apart instead of 761 mm; the synchronisation linkage of its runners 489 mm instead of 494 mm, the shaft of its side stabiliser 441 mm instead of 446 mm. The four sink posts, the lower partitions and the sink supports keep their sizes and stand 2.5 mm further in. All screws stay as they are. Changed against E13, E26, E143, E145, E149 and E159 only in these numbers; otherwise they hold as before.",
+      "reason": "Decided by the owner: film-faced plywood can only be bought from 9 mm upwards. Checked with the app on a copy before it was entered: the same statics ratings as with 6.5 mm and no new finding; no structural engineer has looked at it. The screws still suit: the 5 × 90 mm reaches 26 mm into the tie block, the 4 × 30 mm 21 mm into the post, the 5 × 100 mm through wall C stays inside the wood. The price of it: the sink of 895 mm nominal now has 3.5 mm of air on each side between the walls instead of 6 mm. The maker gives no tolerance (E84), so the real sink is measured before the walls are screwed on.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "6uc53bod",
+          "seen": {
+            "size": "1225197f9edb34",
+            "position": "0c466d5d4a0a81",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "03c2b4ca7ebb6d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "n02q4pgw",
+          "seen": {
+            "size": "1225197f9edb34",
+            "position": "18355901f2f831",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1f81e5d4b03f13",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "nxe4ylu0",
+          "seen": {
+            "size": "189e26f46060ec",
+            "position": "18179339eb4db7",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "07e8469f3f7046",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "h5uxdnpi",
+          "seen": {
+            "size": "189e26f46060ec",
+            "position": "19c4255f25515d",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0f736b66daa85d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "d5hofsfm",
+          "seen": {
+            "size": "15d559d721ff2b",
+            "position": "0fe7e6a4a3453b",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "04ca6e0e40a41b",
+            "machining": "080dad6bc9e2ce"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "kgddtbg8",
+          "seen": {
+            "size": "0582c608ddbd69",
+            "position": "001e76ead96228",
+            "material": "0ae9cc839f5088",
+            "role": "0dd9f0b1d73fc6",
+            "joints": "05827f0bc60583",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6hs0zpnf",
+          "seen": {
+            "size": "14dc59c4e35405",
+            "position": "0993f4f2335324",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "12188a8776a74c",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m85dow8j",
+          "seen": {
+            "size": "08c960353321ca",
+            "position": "16f1b9cb0aa18f",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "1ade411fba2534",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m3u4gj3v",
+          "seen": {
+            "size": "01dafff9fad4ea",
+            "position": "198e26c0c292c6",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "14079b2be57ecd",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "id": "E178",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0ae0b564a6cc63"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E13"
+        },
+        {
+          "kind": "concerns",
+          "to": "E26"
+        },
+        {
+          "kind": "concerns",
+          "to": "E42"
+        },
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "E84"
+        },
+        {
+          "kind": "concerns",
+          "to": "E105"
+        },
+        {
+          "kind": "concerns",
+          "to": "E142"
+        },
+        {
+          "kind": "concerns",
+          "to": "E143"
+        },
+        {
+          "kind": "concerns",
+          "to": "E145"
+        },
+        {
+          "kind": "concerns",
+          "to": "E149"
+        },
+        {
+          "kind": "concerns",
+          "to": "E153"
+        },
+        {
+          "kind": "concerns",
+          "to": "E159"
+        },
+        {
+          "kind": "concerns",
+          "to": "E173"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "0ae0b564a6cc63"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die beiden Schubwände B und C des Spülenfachs sind Siebdruckplatte Birke schwarz 9 mm statt 6,5 mm, 785 × 600 mm wie bisher. Sie wachsen in das Spülenfach hinein; die Pfosten des Gestells und die Nachbarfächer bleiben, wo sie sind. Das Spülenfach ist dadurch zwischen den Wänden 902 mm statt 907 mm licht. Was daraus folgt: der Boden des Fachs 900 mm statt 905 mm, die beiden Latten daran entlang (Wandleiste und Frontleiste oben) 900 mm statt 905 mm, die Auszugsfront 895 mm statt 900 mm; der Müll-Kasten innen 714 mm statt 719 mm, zwischen Trennwänden mit 756 mm statt 761 mm Abstand; das Synchronisationsgestänge seiner Auszüge 489 mm statt 494 mm, die Welle seiner Seitenstabilisierung 441 mm statt 446 mm. Die vier Spülstein-Pfosten, die unteren Trennwände und die Auflagen des Spülsteins behalten ihre Maße und stehen 2,5 mm weiter innen. Alle Schrauben bleiben, wie sie sind. Geändert gegenüber E13, E26, E143, E145, E149 und E159 nur in diesen Zahlen; im Übrigen gelten sie wie bisher.",
+            "of": "1c5de364",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden: Siebdruckplatte gibt es erst ab 9 mm zu kaufen. Vor dem Eintragen an einer Kopie mit der App geprüft: dieselben Statik-Bewertungen wie mit 6,5 mm und kein neuer Befund; ein Statiker hat es nicht angesehen. Die Schrauben passen weiter: Die 5 × 90 mm greift 26 mm in den Verbindungsklotz, die 4 × 30 mm 21 mm in den Pfosten, die 5 × 100 mm durch Wand C bleibt im Holz. Der Preis dafür: Der Spülstein mit 895 mm Nennmaß hat zwischen den Wänden jetzt 3,5 mm Luft je Seite statt 6 mm. Der Hersteller nennt keine Toleranz (E84), deshalb wird der echte Spülstein gemessen, bevor die Wände angeschraubt werden.",
+            "of": "077bf809",
+            "unread": "script"
+          }
+        }
+      }
     }
   ],
-  "lastEntryNo": 174,
+  "lastEntryNo": 178,
   "freeEntryNos": [
     [
       2,
