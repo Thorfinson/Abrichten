@@ -21,6 +21,7 @@ import { currentRowSettings } from '../../utils/drillingRows'
 import { drillingNoteText } from '../../utils/drillingText'
 import { wayIn, type PartInsertion } from '../../utils/insertionPaths'
 import { handMoveSvg } from '../../utils/assemblyLinePictures'
+import { drawsFixing, stepFixings } from '../../utils/stepFixings'
 import { PartRef } from '../ui/PartRef'
 import { ShownText } from '../ui/ShownText'
 import { useTexts } from '../../hooks/useTexts'
@@ -269,8 +270,18 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
   }, [project, joints])
   const board = step && focus.kind === 'part' ? step.boards.find((p) => p.board.id === focus.id)?.board : undefined
   const ids = useMemo(() => (!step ? [] : board ? [board.id] : line ? partsOfLine(step, step.joints, line) : []), [step, board, line])
+  // the screws and nails of the hand move where the drilling list places them (decision 0454): of a line of fasteners
+  // that line's, of a part those of the step's joints at it
+  const fixings = useMemo(() => {
+    if (!step || (!line && !board)) return []
+    const all = stepFixings(project, plan, index)
+    if (line) return all.filter((f) => f.line === (focus as { index: number }).index)
+    const at = new Set(step.joints.filter((j) => j.boardA === board!.id || j.boardB === board!.id).map((j) => j.id))
+    return all.filter((f) => at.has(f.jointId))
+  }, [project.assemblies, plan, index, step, line, board, focus]) // eslint-disable-line react-hooks/exhaustive-deps
+  const animate = useUIStore((s) => s.showStepMotion)
   // the picture of the hand move, drawn with it (no WebGL): once per hand move and version of the plan
-  const map = useMemo(() => (ids.length ? handMoveSvg(project, plan, index, ids) : undefined), [project.assemblies, plan, index, ids]) // eslint-disable-line react-hooks/exhaustive-deps
+  const map = useMemo(() => (ids.length ? handMoveSvg(project, plan, index, ids, fixings, animate) : undefined), [project.assemblies, plan, index, ids, fixings, animate]) // eslint-disable-line react-hooks/exhaustive-deps
   const key = step && ids.length ? `${index}|${ids.join(',')}|${project.updatedAt}|${JSON.stringify(step.step.view ?? null)}` : ''
   // the picture as the print draws it, drawn when the window is idle after the hand move is shown: never in the way of
   // the click that opened it; again when the plan or the model changed
@@ -336,6 +347,13 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
         {map && (
           <img src={`data:image/svg+xml;utf8,${encodeURIComponent(map)}`} alt={t('montage.grip.mapAlt')} title={t('montage.grip.mapAlt')}
             className="w-full rounded border border-chrome-border bg-canvas" data-testid="assembly-handgrip-map" />
+        )}
+        {/* how many of the line's pieces the picture shows where they go; the rest have no place in the drilling list, and
+            the check below says why */}
+        {line?.kind === 'fastener' && drawsFixing(line.type) && (
+          <p className="mt-1 text-meta text-chrome-secondary" data-testid="assembly-handgrip-fixings" data-shown={fixings.length} data-total={line.qty}>
+            {fixings.length >= line.qty ? t('montage.grip.fixingsAll', { count: fixings.length }) : t('montage.grip.fixingsSome', { shown: fixings.length, total: line.qty })}
+          </p>
         )}
         {/* the picture as the print draws it (WebGL), drawn by itself; its room is kept, so nothing jumps when it comes */}
         {picture?.key === key && !picture.src

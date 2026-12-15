@@ -652,6 +652,9 @@
       "nothing": "The checks find nothing at this hand move (no proof).",
       "weight": "{{kg}} kg",
       "weightUnknown": "weight not known",
+      "fixingsAll_one": "In the picture: the piece where it goes, from the drilling plan",
+      "fixingsAll_other": "In the picture: all {{count}} pieces where they go, from the drilling plan",
+      "fixingsSome": "In the picture: {{shown}} of {{total}} pieces where they go, from the drilling plan. The drilling plan has no place for the others (see Check).",
       "notDrilled": "Not drilled: {{line}}"
     },
     "view": {

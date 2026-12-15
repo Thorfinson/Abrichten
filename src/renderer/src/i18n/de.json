@@ -652,6 +652,9 @@
       "nothing": "Die Prüfungen finden bei diesem Handgriff nichts (kein Nachweis).",
       "weight": "{{kg}} kg",
       "weightUnknown": "Gewicht nicht bekannt",
+      "fixingsAll_one": "Im Bild: das Stück an seiner Stelle, aus dem Bohrplan",
+      "fixingsAll_other": "Im Bild: alle {{count}} Stück an ihrer Stelle, aus dem Bohrplan",
+      "fixingsSome": "Im Bild: {{shown}} von {{total}} Stück an ihrer Stelle, aus dem Bohrplan. Für die übrigen hat der Bohrplan keine Stelle (siehe Prüfung).",
       "notDrilled": "Nicht gebohrt: {{line}}"
     },
     "view": {

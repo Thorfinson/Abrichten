@@ -21,7 +21,7 @@ const AXES: RoomAxis[] = ['x', 'y', 'z']
 
 /** Where the tool is put on and which way it points: the room axis, the coordinate on it where the fastener goes in,
  *  the direction outward, and the place across it. Null where that is not known (see toolPath). */
-function toolLine(place: FastenerPlace, boards: Map<string, Board>): { axis: RoomAxis; from: number; dir: 1 | -1; p: Record<RoomAxis, number> } | null {
+export function toolLine(place: FastenerPlace, boards: Map<string, Board>): { axis: RoomAxis; from: number; dir: 1 | -1; p: Record<RoomAxis, number> } | null {
   const first = boards.get(place.firstId), second = boards.get(place.secondId)
   if (!first || !second) return null
   let axis: RoomAxis = place.normal, from: number, dir: 1 | -1

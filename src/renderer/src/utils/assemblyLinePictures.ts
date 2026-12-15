@@ -9,6 +9,8 @@ import type { InstructionImages } from './assemblyInstructions'
 import { stepViewDirection } from './stepView'
 import { insertionArrows, type InsertArrow } from './insertionArrows'
 import { DASHED_PARTS_MAX, markColor, stepPictureMarks, type PictureMark } from './stepPictureMarks'
+import { driveMs, fixingPlay, type Fixing } from './stepFixings'
+import { CANVAS } from '../components/canvasTheme'
 
 /**
  * Pictures for the assembly instruction without WebGL: simple line pictures drawn from the model's geometry, for a
@@ -173,8 +175,9 @@ function arrowSvg(a: InsertArrow, axes: Axes, px: (p: [number, number]) => strin
 }
 
 /** One picture: the parts in the states given, framed on `frame` (the whole model), with the label at its foot;
- *  `arrows`: how the step's parts come in, seen with `axes`; `look`: on paper (the default) or on the chrome */
-function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0: number; y0: number; scale: number }, label: string, arrows: InsertArrow[] = [], axes?: Axes, marks: PictureMark[] = [], look: Look = PAPER): string {
+ *  `arrows`: how the step's parts come in, seen with `axes`; `look`: on paper (the default) or on the chrome; `over`:
+ *  drawn over everything but the arrows and marks (a hand move's fixings) */
+function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0: number; y0: number; scale: number }, label: string, arrows: InsertArrow[] = [], axes?: Axes, marks: PictureMark[] = [], look: Look = PAPER, over?: (px: (p: [number, number]) => string) => string): string {
   const shown = faces.filter((f) => stateOf(f.board.id) !== 'hidden').sort((a, b) => a.depth - b.depth)
   const px = ([x, y]: [number, number]): string => `${r1(MARGIN + (x - frame.x0) * frame.scale)},${r1(HEIGHT - MARGIN - LABEL_PX - (y - frame.y0) * frame.scale)}`
   const tag = (state: string): string => (look.tagged ? ` data-state="${state}"` : '')
@@ -197,7 +200,7 @@ function picture(faces: Face[], stateOf: (id: string) => StepState, frame: { x0:
   const ground = look.ground ? `<rect width="${WIDTH}" height="${HEIGHT}" fill="${look.ground}"/>\n` : ''
   const caption = look === PAPER || label ? `\n<text x="${MARGIN}" y="${HEIGHT - 10}" font-family="Arial,sans-serif" font-size="12" fill="#6b7280" data-picture="lines">${escapeHtml(label)}</text>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
-${ground}${polys}${hidden}${axes ? arrows.map((a) => `\n${arrowSvg(a, axes, px)}`).join('') : ''}${axes ? marks.map((m) => `\n${markSvg(m, axes, px)}`).join('') : ''}${caption}
+${ground}${polys}${hidden}${over ? `\n${over(px)}` : ''}${axes ? arrows.map((a) => `\n${arrowSvg(a, axes, px)}`).join('') : ''}${axes ? marks.map((m) => `\n${markSvg(m, axes, px)}`).join('') : ''}${caption}
 </svg>`
 }
 
@@ -261,13 +264,14 @@ const HAND_MOVE_ROOM = 3
 /**
  * The picture of a hand move in the step panel (decision 0325): what stands after step `index`, the parts of the hand
  * move (`focus`) in their colour with a light outline, everything else that stands grey, the rest of the piece as a
- * faint outline, and the arrow of the way each of them comes in (utils/insertionArrows). Drawn like the step's own
+ * faint outline, the arrow of the way each of them comes in (utils/insertionArrows), and `fixings`, the screws and nails
+ * of the hand move where they go, going in one after the other where `animate` (decision 0454). Drawn like the step's own
  * picture (stepMapSvg, decision 0290): on the chrome, from the fixed direction, from the model's geometry — no WebGL
  * and no run, so the panel draws it the moment the hand move is shown. Framed on the parts of the hand move with what
  * is around them, never wider than the whole piece. Undefined without the step or without a part of `focus` in the
  * model.
  */
-export function handMoveSvg(project: Project, plan: AssemblyPlan, index: number, focus: readonly string[]): string | undefined {
+export function handMoveSvg(project: Project, plan: AssemblyPlan, index: number, focus: readonly string[], fixings: readonly Fixing[] = [], animate = false): string | undefined {
   const step = plan.steps[index]
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
   const only = new Set(focus)
@@ -284,7 +288,40 @@ export function handMoveSvg(project: Project, plan: AssemblyPlan, index: number,
   const scale = Math.max(whole.scale, near.scale / HAND_MOVE_ROOM)
   const w = WIDTH - 2 * MARGIN, h = HEIGHT - 2 * MARGIN - LABEL_PX
   const frame = scale === whole.scale ? whole : { x0: near.x0 + w / near.scale / 2 - w / scale / 2, y0: near.y0 + h / near.scale / 2 - h / scale / 2, scale }
-  return picture(faces, stateOf, frame, '', insertionArrows(project, plan, index, focus), axes, [], CHROME)
+  return picture(faces, stateOf, frame, '', insertionArrows(project, plan, index, focus), axes, [], CHROME, fixings.length ? (px) => fixingsSvg(fixings, axes, px, animate) : undefined)
+}
+
+/** The hue of a hand move's fixings: the assembly workspace's, never a state's; on a dark halo, as the panel is dark */
+const FIXING_HUE = CANVAS.wsAssembly
+const FIXING_HALO = '#18181b'
+
+/**
+ * The fixings of a hand move in its picture (decision 0454): each screw or nail as a line from where it goes in to where
+ * its point ends, with a dot for its head, over the parts, so it shows how deep it goes and into which part. Seen along
+ * its own axis it is the dot alone. With `animate` each goes in once, one after the other as the step view drives them
+ * (utils/stepFixings fixingPlay): it starts out along its axis by its length and slides in — a CSS animation of the
+ * picture itself, none where the system asks for less motion.
+ */
+function fixingsSvg(fixings: readonly Fixing[], axes: Axes, px: (p: [number, number]) => string, animate = false): string {
+  const flat = (p: readonly number[]): [number, number] => [dot(p as V, axes.x), dot(p as V, axes.y)]
+  const xy = (p: readonly number[]): [number, number] => px(flat(p)).split(',').map(Number) as [number, number]
+  const play = animate ? fixingPlay(fixings, 0) : null
+  const style = play
+    ? `<style>.fx{animation:fx-in var(--t) cubic-bezier(.25,.6,.4,1) both}@keyframes fx-in{from{transform:translate(var(--dx),var(--dy));opacity:0}20%{opacity:1}to{transform:translate(0,0);opacity:1}}@media (prefers-reduced-motion: reduce){.fx{animation:none}}</style>`
+    : ''
+  const one = (f: Fixing, i: number): string => {
+    const [hx, hy] = xy(f.head), [tx, ty] = xy(f.tip)
+    const line = Math.hypot(tx - hx, ty - hy) > 0.5 ? `M${r1(hx)},${r1(hy)} L${r1(tx)},${r1(ty)}` : ''
+    let anim = ''
+    if (play) {
+      // out along its axis by its length: where its point touches the face it goes in through
+      const [ox, oy] = xy([f.head[0] - f.into[0] * f.length, f.head[1] - f.into[1] * f.length, f.head[2] - f.into[2] * f.length])
+      anim = ` class="fx" style="animation-delay:${Math.round(play.delay[i] ?? 0)}ms;--t:${driveMs(f.type)}ms;--dx:${r1(ox - hx)}px;--dy:${r1(oy - hy)}px"`
+    }
+    return `<g data-fixing="${f.type}"${anim}>${line ? `<path d="${line}" stroke="${FIXING_HALO}" stroke-width="5" stroke-linecap="round" fill="none"/><path d="${line}" stroke="${FIXING_HUE}" stroke-width="2.4" stroke-linecap="round" fill="none"/>` : ''}`
+      + `<circle cx="${r1(hx)}" cy="${r1(hy)}" r="4.2" fill="${FIXING_HUE}" stroke="${FIXING_HALO}" stroke-width="1.6"/></g>`
+  }
+  return `<g data-fixings="${fixings.length}">${style}${fixings.map(one).join('')}</g>`
 }
 
 /** The line pictures as the instruction takes its pictures: SVG data URLs (utils/assemblyInstructions InstructionImages) */
