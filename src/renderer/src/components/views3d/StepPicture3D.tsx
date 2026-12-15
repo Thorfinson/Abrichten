@@ -12,6 +12,7 @@ import { useTexts } from '../../hooks/useTexts'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
 import { fastenersByKind, fastenerTags } from '../../utils/stepFasteners'
 import { orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
+import { stepFixings } from '../../utils/stepFixings'
 import { markRadius } from '../../utils/stepPictureMarks'
 import { partWays, stepArrows, stepMarks, type StepArrow } from '../../utils/stepWays'
 import { formatPlain } from '../../utils/units'
@@ -19,6 +20,7 @@ import { CANVAS } from '../canvasTheme'
 import { StepArrows3D } from './StepArrows3D'
 import { StepLabels3D, type StepLabel } from './StepLabels3D'
 import { StepMotion3D } from './StepMotion3D'
+import { StepFixings3D } from './StepFixings3D'
 
 const NO_PARTS: PlacedBoard[] = []
 const NO_LABELS: StepLabel[] = []
@@ -216,6 +218,11 @@ function ShownStep({ index }: { index: number }) {
     [ids, checks, ways, allArrows]
   )
 
+  // the screws and nails of the step where the drilling list places them, driven in after the parts (decision 0454);
+  // the hand move of a line of fasteners lights that line
+  const fixings = useMemo(() => stepFixings({ assemblies }, plan, index), [assemblies, plan, index])
+  const focus = useUIStore((s) => (s.assemblyLevel === 3 && s.assemblyFocus?.kind === 'fastener' ? s.assemblyFocus.index : null))
+
   // what fails has the right of way, then the counts, then the numbers
   const labels = useMemo(() => (marks.length || tags.length ? [...marks, ...tags, ...callouts] : callouts), [marks, tags, callouts])
   return (
@@ -226,6 +233,7 @@ function ShownStep({ index }: { index: number }) {
       ))}
       <StepLabels3D labels={labels} />
       <StepMotion3D index={index} motion={motion} />
+      <StepFixings3D index={index} fixings={fixings} after={motion.total} focusLine={focus} />
     </>
   )
 }

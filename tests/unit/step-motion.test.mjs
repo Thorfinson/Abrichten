@@ -151,10 +151,13 @@ test('the motion is the view\'s alone: visual, ended by a press or a key, read b
   const files = (await readdir(root, { recursive: true })).filter((f) => /\.(ts|tsx)$/.test(f)).map((f) => relative(root, `${root}/${f}`))
   const sources = Object.fromEntries(await Promise.all(files.map(async (f) => [f, (await readFile(`${root}/${f}`, 'utf8')).replace(/\r\n/g, '\n')])))
   const readers = files.filter((f) => /showStepMotion|stepReplay|replayStep|from '[^']*\/(StepMotion3D|stepMotion)'/.test(sources[f])).sort()
-  // the band's switch, the timeline's replay button, the store, the view — and nothing that prints, draws a picture,
+  // the band's switch, the timeline's replay button, the store, the view and its fixings (decision 0454), the hand
+  // move's picture on the screen (whether its fixings slide in; it is never printed) — and nothing that prints,
   // selects or frames
   assert.deepEqual(readers, [
+    'components/panels/AssemblyLevels.tsx',
     'components/panels/AssemblyWorkspace.tsx',
+    'components/views3d/StepFixings3D.tsx',
     'components/views3d/StepMotion3D.tsx',
     'components/views3d/StepPicture3D.tsx',
     'store/useUIStore.ts'

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **A step shows where its screws and nails go, and drives them in**: in the assembly workspace every screw and nail of a step stands where the drilling list places it, the head on the face it goes in through, as deep as it is long, and after the step's parts have moved in they are driven in one after the other (a screw turning, a nail hammered in), with the same switch, replay and end by a click as the parts. The hand move of a line of fasteners dims the rest and drives its own pieces in; its picture draws them, sliding in, and says how many of the line it shows ([decision 0454](docs/decisions-log/0454-a-steps-screws-and-nails-are-drawn-where-the-drilling-list-places-them-and-driven-in-after-its-parts.md)).
+
 ### Fixed
 - **A saved project loads and saves again byte for byte after every edit**: a field an edit added after an object's translations (a material's sheet size, the workshop settings, the tolerances, a part's weight …) made the next save change the file without a change; the save now writes the translations last, where loading puts them ([decision 0453](docs/decisions-log/0453-a-saved-project-file-writes-every-objects-translations-last.md)).
 
