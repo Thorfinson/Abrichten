@@ -340,6 +340,10 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0459](0459-a-long-bit-reaches-past-a-low-edge-beside-the-screw.md) | The tool's path begins with a long bit, 70 mm long and 8 mm wide: a low edge beside a screw no longer blocks it, a wall along the whole path does; a nail has no such part | rule, 2026-12-15 |
 | [0460](0460-a-part-is-followed-along-its-way-by-its-own-length-and-a-metre-more.md) | The insertion check follows a part outward by its own length and a metre more: what stands across the room is not in its way | rule, 2026-12-15 |
 | [0461](0461-nothing-waits-for-a-part-that-carries-nothing.md) | Nothing rests on a part that says it carries nothing: a plinth strip under the floors can go in last | rule, 2026-12-15 |
+| [0462](0462-a-screw-through-a-cut-end-is-drawn-where-it-fits.md) | The screws through a cut end stand side by side where there is room, and as near to its middle as they fit in both parts; one that fits nowhere shows its head standing out | rule, 2026-12-15 |
+| [0463](0463-a-part-turned-at-an-angle-is-asked-for-its-way-in-by-its-real-body.md) | The insertion check asks a part turned at an angle by its real body, its cut ends too: a way it clears is free, one where it meets a part stays not known | rule, 2026-12-15 |
+| [0464](0464-a-bench-piece-is-shown-being-put-together.md) | The step view shows a bench piece being put together part by part, then screwed, then going in as one | feature, 2026-12-15 |
+| [0465](0465-the-ways-of-the-parts-are-a-run-of-their-own-and-an-early-replay-is-kept.md) | The insertion and reach check run by themselves ahead of the build states, so a step's motion is there at once; a step or replay asked for too early plays once the ways are known | fix, 2026-12-15 |
 
 ## When to write one
 

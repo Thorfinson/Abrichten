@@ -29,7 +29,7 @@ async function load(page: Page): Promise<void> {
   await setView(page, '3d')
   await fitView(page)
   await expect.poll(() => page.evaluate(() => {
-    const run = (window as any).__checkRuns.getState().steps
+    const run = (window as any).__checkRuns.getState().ways
     return !!run.done && !run.computing && run.done.input.assemblySteps === window.__projectStore.getState().project.assemblySteps
   }), { timeout: 30_000 }).toBe(true)
 }

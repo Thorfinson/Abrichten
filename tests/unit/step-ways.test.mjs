@@ -133,9 +133,10 @@ test('the step view asks no check: it draws what the background run gives, and n
     assert.doesNotMatch(src, /\b(insertionPaths|reachProblems|insertionArrows|stepPictureMarks|buildStates?|insertionOf|simulateStatics)\(/, `${rel} asks a check`)
   }
   const picture = await read('components/views3d/StepPicture3D.tsx')
-  // from the one run of the checks of every step, and only when it is of the model as it is
-  assert.match(picture, /const run = useSteps\(true\)/)
-  assert.match(picture, /const checks = run\.fresh \? run\.result\?\.steps \?\? null : null/)
+  // from the run of the ways alone, not the long one of every step (decision 0465), and only when it is of the model as it is
+  assert.match(picture, /const checks = useWays\(\)/)
+  assert.doesNotMatch(picture, /useSteps\(/)
+  assert.match(await read('store/useCheckRuns.ts'), /return run\.done && sameStepsInput\(run\.done\.input, input\) \? run\.done\.result : null/)
   assert.match(picture, /checks \? partWays\(checks\.insertion, index\) : null/)
   // no result, no arrow and no mark
   assert.match(picture, /ways \? stepArrows\(plan, index, ways\) : NO_ARROWS/)

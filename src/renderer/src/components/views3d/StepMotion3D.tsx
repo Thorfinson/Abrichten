@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useUIStore } from '../../store/useUIStore'
-import { motionProgress, startsMotion, type MotionPart, type StepMotion } from '../../utils/stepMotion'
+import { buildOffset, motionProgress, startsMotion, type MotionPart, type StepMotion } from '../../utils/stepMotion'
 
 /** A material faded for a part that appears in its place, with what it was before */
 interface Faded { material: THREE.Material; transparent: boolean; opacity: number }
@@ -31,7 +31,8 @@ function fadeOut(mesh: THREE.Mesh): Faded[] {
 function settle(p: Moving): void {
   p.done = true
   if (!p.mesh) return
-  if (p.from) {
+  p.mesh.visible = true
+  if (p.from || p.build) {
     p.mesh.position.copy(p.home)
     // what picks a part reads its place in the room: it is right before the next frame draws it
     p.mesh.updateMatrixWorld(true)
@@ -48,7 +49,8 @@ function settle(p: Moving): void {
  * The motion of the shown step's parts (decision 0351): when a step is shown after an earlier one, its parts start a
  * little way out along the way they come in by and move into place, in the order the insertion check gives, the whole
  * within MOTION_CAP_MS (utils/stepMotion). A part without a way the check found does not move: it fades in where it
- * stands. A motion without parts — the check has not arrived — plays nothing. Stepping back plays nothing; the replay
+ * stands. The parts of a piece built on the bench come onto each other first, out where the piece then comes in from
+ * (decision 0464): each is not there until its turn. While the ways are not `known` nothing plays; what was asked for meanwhile plays once they are (decision 0465). Stepping back plays nothing; the replay
  * button of the timeline plays the shown step again, whatever the switch says.
  *
  * Visual only. It moves the meshes the 3D view already has (found by their name, the part's id) and nothing else:
@@ -61,7 +63,7 @@ function settle(p: Moving): void {
  *   the model), so none can catch a part on its way.
  * Per frame it sets positions and opacities through refs; no state, no geometry, no check.
  */
-export function StepMotion3D({ index, motion }: { index: number; motion: StepMotion }) {
+export function StepMotion3D({ index, motion, known }: { index: number; motion: StepMotion; known: boolean }) {
   const scene = useThree((s) => s.scene)
   const gl = useThree((s) => s.gl)
   const on = useUIStore((s) => s.showStepMotion)
@@ -69,7 +71,7 @@ export function StepMotion3D({ index, motion }: { index: number; motion: StepMot
   const running = useRef<Running | null>(null)
   const live = useRef({ motion, on })
   live.current = { motion, on }
-  const before = useRef<{ index: number; replay: number } | null>(null)
+  const before = useRef<{ index: number; replay: number; asked: boolean } | null>(null)
 
   const finish = useCallback((): void => {
     const r = running.current
@@ -91,11 +93,12 @@ export function StepMotion3D({ index, motion }: { index: number; motion: StepMot
   // a step shown after an earlier one plays, if the switch says so; the replay button plays the shown step in any case
   useLayoutEffect(() => {
     const was = before.current
-    before.current = { index, replay }
     finish()
-    if (!was) return
-    if (replay !== was.replay || (live.current.on && startsMotion(was.index, index))) start()
-  }, [index, replay, finish, start])
+    // asked for while the ways are not known: kept as long as this step is shown, and played once they are (decision 0465)
+    const asked = was !== null && (replay !== was.replay || (live.current.on && startsMotion(was.index, index)) || (was.asked && was.index === index))
+    before.current = { index, replay, asked: asked && !known }
+    if (asked && known) start()
+  }, [index, replay, known, finish, start])
   // a pointer press or a key ends it at once — asked on the window before anything else hears of the press
   useEffect(() => {
     const end = (): void => finish()
@@ -119,7 +122,7 @@ export function StepMotion3D({ index, motion }: { index: number; motion: StepMot
         if (!p || p.mesh || !(o as THREE.Mesh).isMesh) return
         p.mesh = o as THREE.Mesh
         p.home.copy(o.position)
-        if (!p.from) p.faded = fadeOut(p.mesh)
+        if (!p.from || p.build) p.faded = fadeOut(p.mesh)
       })
     }
     let open = false
@@ -127,10 +130,15 @@ export function StepMotion3D({ index, motion }: { index: number; motion: StepMot
       if (p.done) continue
       if (!p.mesh) { open = true; continue }
       const k = motionProgress(p.delay, elapsed)
-      if (k >= 1) { settle(p); continue }
+      const built = p.build ? buildOffset(p.build, elapsed) : null
+      if (k >= 1 && (!built || built.seen >= 1)) { settle(p); continue }
       open = true
-      if (p.from) p.mesh.position.set(p.home.x + p.from[0] * (1 - k), p.home.y + p.from[1] * (1 - k), p.home.z + p.from[2] * (1 - k))
-      else for (const f of p.faded) f.material.opacity = f.opacity * k
+      const [bx, by, bz] = built?.out ?? [0, 0, 0]
+      const [fx, fy, fz] = p.from ?? [0, 0, 0]
+      if (p.from || built) p.mesh.position.set(p.home.x + fx * (1 - k) + bx, p.home.y + fy * (1 - k) + by, p.home.z + fz * (1 - k) + bz)
+      // a part of a bench piece is not there before its turn: hidden, or it would cover what stands behind it
+      if (built) p.mesh.visible = built.seen > 0
+      for (const f of p.faded) f.material.opacity = f.opacity * (built ? built.seen : k)
     }
     if (!open || elapsed >= r.total) finish()
   })

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useUIStore } from '../../store/useUIStore'
-import { motionProgress, startsMotion, type MotionPart, type StepMotion } from '../../utils/stepMotion'
+import { buildOffset, motionProgress, startsMotion, type MotionPart, type StepMotion } from '../../utils/stepMotion'
 import { BODY_SLIDE_MM, bodyProgress, driveProgress, fixingPlay, headAt, SCREW_TURNS, type Fixing, type FixingBody, type FixingPlay } from '../../utils/stepFixings'
 import { CANVAS } from '../canvasTheme'
 
@@ -39,10 +39,13 @@ interface Running { t0: number; play: FixingPlay; bench: FixingPlay | null; part
 /** Where what was put on on the bench stands at `elapsed`: out by what its part is still out */
 function rideAt(parts: ReadonlyMap<string, MotionPart> | null, id: string, elapsed: number): [number, number, number] {
   const p = parts?.get(id)
-  if (!p?.from) return [0, 0, 0]
+  const [bx, by, bz] = p?.build ? buildOffset(p.build, elapsed).out : [0, 0, 0]
+  if (!p?.from) return [bx, by, bz]
   const out = 1 - motionProgress(p.delay, elapsed)
-  return [p.from[0] * out, p.from[1] * out, p.from[2] * out]
+  return [p.from[0] * out + bx, p.from[1] * out + by, p.from[2] * out + bz]
 }
+/** Whether the part it sits on is there yet: a part of a bench piece comes at its turn (decision 0464) */
+const partThere = (parts: ReadonlyMap<string, MotionPart> | null, id: string, elapsed: number): boolean => elapsed > (parts?.get(id)?.build?.delay ?? -1)
 
 /** One fixing in its place: its head on the face it goes in through, its shank along `into`; the inner group turns */
 function FixingBody({ f, dim, outer, inner }: { f: Fixing; dim: boolean; outer: (g: THREE.Group | null) => void; inner: (g: THREE.Group | null) => void }) {
@@ -85,10 +88,12 @@ interface StepFixingsProps {
   bench: FixingPlay | null
   /** how the step's parts move in: the fixings in place start when they are in */
   motion: StepMotion
+  /** whether the ways of the model as it is are worked out: until then nothing plays */
+  known: boolean
   focusLine: number | null
 }
 
-export function StepFixings3D({ index, fixings, bodies, bench, motion, focusLine }: StepFixingsProps) {
+export function StepFixings3D({ index, fixings, bodies, bench, motion, known, focusLine }: StepFixingsProps) {
   const gl = useThree((s) => s.gl)
   const on = useUIStore((s) => s.showStepMotion)
   const replay = useUIStore((s) => s.stepReplay)
@@ -98,7 +103,7 @@ export function StepFixings3D({ index, fixings, bodies, bench, motion, focusLine
   const running = useRef<Running | null>(null)
   const live = useRef({ fixings, bodies, bench, motion, on })
   live.current = { fixings, bodies, bench, motion, on }
-  const before = useRef<{ index: number; replay: number } | null>(null)
+  const before = useRef<{ index: number; replay: number; asked: boolean } | null>(null)
 
   /** Every fixing in its place, as the model has it */
   const settle = useCallback((): void => {
@@ -132,11 +137,12 @@ export function StepFixings3D({ index, fixings, bodies, bench, motion, focusLine
   // the step's play: after its parts, as their motion plays (forward from a step shown before, or the replay button)
   useLayoutEffect(() => {
     const was = before.current
-    before.current = { index, replay }
     finish()
-    if (!was) return
-    if (replay !== was.replay || (live.current.on && startsMotion(was.index, index))) start(null)
-  }, [index, replay, finish, start])
+    // asked for while the ways are not known: kept as long as this step is shown, and played once they are (decision 0465)
+    const asked = was !== null && (replay !== was.replay || (live.current.on && startsMotion(was.index, index)) || (was.asked && was.index === index))
+    before.current = { index, replay, asked: asked && !known }
+    if (asked && known) start(null)
+  }, [index, replay, known, finish, start])
   // the hand move of a line: that line goes in once more, where the motion is on (leaving it stops nothing: another
   // step shown at the same time plays its own)
   useLayoutEffect(() => {
@@ -167,7 +173,7 @@ export function StepFixings3D({ index, fixings, bodies, bench, motion, focusLine
       const delay = riding ? r.bench?.delay[i] ?? null : r.play.delay[i] ?? null
       if (delay === null && !riding) return
       // waiting for its turn: not there yet; one driven before the step (a glued piece) comes in with its part, already in
-      o.visible = delay === null || elapsed >= delay
+      o.visible = delay === null ? partThere(r.parts, f.bench!, elapsed) : elapsed >= delay
       const k = delay === null ? 1 : driveProgress(f.type, delay, elapsed)
       const [x, y, z] = headAt(f, k)
       const [dx, dy, dz] = riding ? rideAt(r.parts, f.bench!, elapsed) : [0, 0, 0]
@@ -182,7 +188,7 @@ export function StepFixings3D({ index, fixings, bodies, bench, motion, focusLine
       if (start === null && !riding) return
       const out = start === null ? 0 : BODY_SLIDE_MM * (1 - bodyProgress(start, elapsed))
       const [dx, dy, dz] = riding ? rideAt(r.parts, b.bench!, elapsed) : [0, 0, 0]
-      g.visible = start === null || elapsed >= start
+      g.visible = start === null ? partThere(r.parts, b.bench!, elapsed) : elapsed >= start
       g.position.set(dx - b.into[0] * out, dy - b.into[1] * out, dz - b.into[2] * out)
     })
   })

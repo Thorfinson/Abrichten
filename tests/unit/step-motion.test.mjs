@@ -180,12 +180,14 @@ test('the motion is the view\'s alone: visual, ended by a press or a key, read b
   // every change of what it was made from, and leaving the view, ends it
   assert.match(motion, /useLayoutEffect\(\(\) => finish, \[motion, finish\]\)/)
   // the replay button plays whatever the switch says; a step forward only with the switch
-  assert.match(motion, /if \(replay !== was\.replay \|\| \(live\.current\.on && startsMotion\(was\.index, index\)\)\) start\(\)/)
+  // — once the ways are known, and what was asked for before is kept for the step it was asked for (decision 0465)
+  assert.match(motion, /const asked = was !== null && \(replay !== was\.replay \|\| \(live\.current\.on && startsMotion\(was\.index, index\)\) \|\| \(was\.asked && was\.index === index\)\)/)
+  assert.match(motion, /if \(asked && known\) start\(\)/)
   // while the check's result for the model as it is has not arrived, nothing is known and nothing plays: the view hands
   // the motion no part, and a motion without parts does not start
   const picture = sources['components/views3d/StepPicture3D.tsx']
   assert.match(picture, /const NO_MOTION: StepMotion = \{ parts: \[\], total: 0 \}/)
-  assert.match(picture, /ways && checks \? stepMotion\(orderInStep\(ids, checks\.insertion, ways\), allArrows\.filter\(\(a\) => a\.known\), piecesOf\(stepPieces\(\{ assemblies \}, plan\)\)\.map\(\(p\) => p\.ids\), bench\?\.total \?\? 0\) : NO_MOTION/)
+  assert.match(picture, /ways && checks \? stepMotion\(orderInStep\(ids, checks\.insertion, ways\), allArrows\.filter\(\(a\) => a\.known\), piecesOf\(stepPieces\(\{ assemblies \}, plan\)\)\.map\(\(p\) => p\.ids\), Math\.max\(bench\?\.total \?\? 0, build\?\.total \?\? 0\), build\) : NO_MOTION/)
   assert.match(motion, /if \(parts\.length === 0\) return/)
 
   // the pictures draw scenes of their own from the model: nothing that prints or draws a picture reads the view's scene

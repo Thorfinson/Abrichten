@@ -3,15 +3,16 @@ import { runCheckJob, type CheckJob, type ResultOf } from './checkJobs'
 /*
  * The window's side of the checks that cost a run (decision 0260): a job of services/checkJobs goes to a worker, and
  * the window's thread stays free for the person — a click, a drag, a key answers while the statics or the checks of
- * the assembly steps are worked out. Two workers, so a statics run of a second never waits behind the checks of
- * every step: the lane of the statics, and the lane of the steps and the suggested order. Each runs one job at a time;
+ * the assembly steps are worked out. Three workers, so a statics run of a second never waits behind the checks of
+ * every step, and a step's picture behind neither: the lane of the statics, the lane of the steps and the suggested
+ * order, and the lane of the ways the parts come in by (decision 0465). Each runs one job at a time;
  * a job asked while another of its kind still waits takes that one's place (only the latest is worth working out),
  * and the one replaced is answered `superseded`. Where no worker can be started (no Worker, or its script refused),
  * the same job runs on this thread, a moment later: the same result, only not in the background.
  */
 
-export type Lane = 'statics' | 'steps'
-const LANE: Record<CheckJob['kind'], Lane> = { statics: 'statics', finished: 'statics', proposal: 'statics', steps: 'steps', suggest: 'steps' }
+export type Lane = 'statics' | 'steps' | 'ways'
+const LANE: Record<CheckJob['kind'], Lane> = { statics: 'statics', finished: 'statics', proposal: 'statics', steps: 'steps', suggest: 'steps', ways: 'ways' }
 
 export type Outcome<R> = { result: R } | { error: string } | { superseded: true }
 
@@ -26,7 +27,8 @@ interface LaneState {
 
 const lanes: Record<Lane, LaneState> = {
   statics: { worker: undefined, running: null, waiting: [], nextId: 0 },
-  steps: { worker: undefined, running: null, waiting: [], nextId: 0 }
+  steps: { worker: undefined, running: null, waiting: [], nextId: 0 },
+  ways: { worker: undefined, running: null, waiting: [], nextId: 0 }
 }
 
 /** The worker of a lane: one module script, bundled by Vite from this URL and served from the window's own origin */
@@ -103,4 +105,4 @@ export function laneInWorker(lane: Lane): boolean | null {
 
 declare global { interface Window { __checkLanes?: () => Record<Lane, boolean | null> } }
 // test access, like __projectStore: whether each lane runs in its worker
-if (typeof window !== 'undefined') window.__checkLanes = () => ({ statics: laneInWorker('statics'), steps: laneInWorker('steps') })
+if (typeof window !== 'undefined') window.__checkLanes = () => ({ statics: laneInWorker('statics'), steps: laneInWorker('steps'), ways: laneInWorker('ways') })

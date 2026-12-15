@@ -122,3 +122,21 @@ test('a part turned at an angle in the way is not known, never free; parts in no
   assert.equal(of(none, 'fb').ways.front.state, 'free', 'the door is in no step: not installed')
   assert.equal(of(none, 'tuer'), undefined)
 })
+
+test('a part turned at an angle is asked by its real body, cut ends and all: the way it clears is free, any other is not known (decision 0463)', () => {
+  // two rails that meet in a corner, and a brace at 45° across it between them, its ends cut to their faces
+  const rails = [board('leiste1', 1000, 60, 40, [0, 0, 0]), board('leiste2', 40, 60, 900, [0, 0, 40])]
+  const cut = (end) => ({ end, across: 'thickness', cuts: [{ angle: 45, long: 'max' }] })
+  const w = 340, d = 35, half = ((w - d) / 2) * Math.SQRT1_2
+  const brace = board('kopfband', w, 60, d, [40 + half - w / 2, 0, 40 + half - d / 2], { rotation: { x: 0, y: 45, z: 0 }, grainDirection: 'width', endCuts: [cut('min'), cut('max')] })
+  const p = project([...rails, brace], [['leiste1', 'leiste2'], ['kopfband']])
+  const way = of(p, 'kopfband').ways
+  // lowered in from above, along both rails' faces, and from the front or the right past the other rail's end: not through a rail
+  assert.equal(way.top.state, 'free')
+  assert.equal(way.back.state, 'unknown', 'through the rail behind it: never free, and never called blocked')
+  assert.equal(way.left.state, 'unknown')
+  assert.equal(of(p, 'kopfband').state, 'free')
+  // a lid over the corner: from above it is not free any more
+  const lid = project([...rails, board('platte', 1000, 20, 940, [0, 60, 0]), brace], [['leiste1', 'leiste2', 'platte'], ['kopfband']])
+  assert.equal(of(lid, 'kopfband').ways.top.state, 'unknown')
+})

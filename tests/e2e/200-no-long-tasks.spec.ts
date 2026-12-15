@@ -82,6 +82,7 @@ test('the assembly workspace works the checks of every step out in the backgroun
   await staticsFresh(page)
   // in the design workspace with the list of findings closed the checks of the steps are not worked out
   expect(await page.evaluate(() => window.__checkRuns!.getState().steps.asked)).toBe(null)
+  expect(await page.evaluate(() => window.__checkRuns!.getState().ways.asked)).toBe(null)
 
   let t0 = await now(page)
   await page.evaluate(() => window.__uiStore.getState().setWorkspace('assembly'))
@@ -91,6 +92,7 @@ test('the assembly workspace works the checks of every step out in the backgroun
   await expect(page.getByTestId('assembly-step-state')).not.toHaveAttribute('data-computing', 'true', { timeout: 30_000 })
   await expect(page.getByTestId('assembly-marks-computing')).toHaveCount(0, { timeout: 30_000 })
   expect(await page.evaluate(() => window.__checkLanes!().steps)).toBe(true)
+  expect(await page.evaluate(() => window.__checkLanes!().ways)).toBe(true)
   expect(await longestSince(page, t0, 'while the assembly workspace opens'), 'the longest task while the workspace opens and its checks are worked out, ms').toBeLessThan(LONG_TASK_MS)
 
   // stepping through: each step shows at once, nothing is worked out again

@@ -217,3 +217,53 @@ test('a part turned at an angle: its screws go through its cut end straight into
   const both = project([braced], [{ ...side, rotation: { x: 0, y: 0, z: 10 } }, { ...brace, position: { x: -20, y: 300, z: 100 } }], [['seite'], ['strebe']])
   assert.deepEqual(stepFixings(both, planAssembly(both), 1), [])
 })
+
+/** A brace at 45° whose end, cut to it, lies on a rail's front face (z = `rail`), screwed to it with `quantity` screws.
+ *  Its box is the stock piece: the corner the cut takes off reaches into the rail */
+const cornerBrace = (length, [w, h, d], rail, quantity = 2) => {
+  const wall = board('leiste1', 0, 0, 0, 1000, 60, rail)
+  const strut = { ...board('kopfband', 400 - w / 2, 0, rail + ((w - d) / 2) * Math.SQRT1_2 - d / 2, w, h, d), rotation: { x: 0, y: -45, z: 0 } }
+  const j = { id: 'jb', type: 'screw', boardA: 'kopfband', boardB: 'leiste1', position: { x: 0, y: 0, z: 0 }, fastenFrom: 'a', fasteners: [screw(quantity, { id: 'kb', diameter: 5, length })] }
+  return project([j], [wall, strut], [['leiste1'], ['kopfband']])
+}
+/** How far a point stands outside a part turned about the upright axis, mm (0: on it or in it) */
+const outside = (b, [x, , z]) => {
+  const a = (b.rotation.y * Math.PI) / 180, dx = x - (b.position.x + b.width / 2), dz = z - (b.position.z + b.depth / 2)
+  const u = dx * Math.cos(a) - dz * Math.sin(a), v = dx * Math.sin(a) + dz * Math.cos(a)
+  return Math.max(0, Math.abs(u) - b.width / 2, Math.abs(v) - b.depth / 2)
+}
+
+test('a screw through a cut end sits where it is long enough for both parts and its head lies on the turned part (decision 0462)', () => {
+  // 25 to 35 mm of brace before the rail of 55: a screw of 70 fits near the middle, its head on the brace
+  const p = cornerBrace(70, [300, 60, 35], 55)
+  const fx = stepFixings(p, planAssembly(p), 1)
+  const brace = p.assemblies[0].boards.find((b) => b.id === 'kopfband')
+  assert.equal(fx.length, 2)
+  for (const f of fx) {
+    assert.ok(outside(brace, f.head) < 0.5, `the head lies on the brace: ${outside(brace, f.head)}`)
+    assert.ok(f.tip[2] >= 2 - 1e-6 && f.tip[2] < 55, `the point stays in the rail: ${f.tip[2]}`)
+  }
+  // side by side along the axis the brace is turned about, so both go equally deep, five diameters apart
+  assert.equal(round(fx[0].head)[0], round(fx[1].head)[0])
+  assert.ok(Math.abs(fx[0].head[1] - fx[1].head[1]) >= 25 - 1e-6)
+  // a brace too low for two side by side: one behind the other along the cut
+  const low = cornerBrace(70, [300, 35, 55], 55)
+  const lx = stepFixings(low, planAssembly(low), 1)
+  assert.equal(round(lx[0].head)[1], round(lx[1].head)[1])
+  assert.ok(Math.abs(lx[0].head[0] - lx[1].head[0]) >= 25 - 1e-6)
+})
+
+test('a screw too long for the place shows so: its point stops in the last part behind, its head stands out', () => {
+  const p = cornerBrace(120, [300, 60, 35], 55)
+  const brace = p.assemblies[0].boards.find((b) => b.id === 'kopfband')
+  const alone = stepFixings(p, planAssembly(p), 1)
+  assert.ok(alone.every((f) => f.tip[2] >= 1 && f.tip[2] <= 3 && outside(brace, f.head) > 5), JSON.stringify(alone.map((f) => f.tip)))
+  // a second batten behind the rail takes the point in: the same screw fits
+  const p2 = { ...p, assemblies: [{ ...p.assemblies[0], boards: [...p.assemblies[0].boards, board('dahinter', 0, 0, -60, 1000, 60, 60)] }] }
+  const steps = [...p.assemblySteps]; steps[0] = { ...steps[0], boardIds: [...steps[0].boardIds, 'dahinter'] }
+  const both = stepFixings({ ...p2, assemblySteps: steps }, planAssembly({ ...p2, assemblySteps: steps }), 1)
+  assert.ok(both.every((f) => f.tip[2] < 0 && outside(brace, f.head) < 0.5), JSON.stringify(both.map((f) => f.tip)))
+  // put in later, it is not there to take the point
+  const later = { ...p2, assemblySteps: [...p.assemblySteps, { id: 's9', title: 'Musterschritt 3', boardIds: ['dahinter'] }] }
+  assert.ok(stepFixings(later, planAssembly(later), 1).every((f) => f.tip[2] >= 1), 'a part of a later step takes no screw')
+})

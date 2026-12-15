@@ -16,8 +16,9 @@ export * from './insertionWays'
  * rabbet, or a collision, which the collision check reports) does not block it; a groove stopped short of the edge
  * does, by the part's material beyond it. An opening counts: a notch or hole of the part in the way that the moving
  * part passes through, and a notch of the moving part that lets the other part through along its whole length; a
- * notch of the moving part around a part in its place lets it go only towards the notch's open side. Parts turned at
- * an angle are not judged (their boxes are too generous): a way they would block is "not known", never free.
+ * notch of the moving part around a part in its place lets it go only towards the notch's open side. A part turned at
+ * an angle is asked by its real body, its cut ends too (decision 0463): a way it clears is free; a way where it meets
+ * another is "not known", never blocked, because it may be tilted past.
  * Parts that go in together — glued along their length, or put together on the bench (utils/stepPieces, decision 0457)
  * — are asked as one piece: a way is free where it is free for all of them.
  * Not checked: turning or tilting a part on its way, a path that is not straight, the room's walls and floor, and the

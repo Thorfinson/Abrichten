@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useProjectStore } from '../../store/useProjectStore'
-import { useSteps } from '../../store/useCheckRuns'
+import { useWays } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
 import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
 import { computeJointPosition } from '../../utils/geometry'
@@ -11,7 +11,7 @@ import { partRefs } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
 import { fastenersByKind, fastenerTags } from '../../utils/stepFasteners'
-import { orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
+import { benchBuild, orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
 import { fixingPlay, stepBodies, stepFixings } from '../../utils/stepFixings'
 import { piecesOf, stepPieces } from '../../utils/stepPieces'
 import { markRadius } from '../../utils/stepPictureMarks'
@@ -90,8 +90,7 @@ function usePointedPart(ids: readonly string[], on: boolean): string | null {
  * live model — the numbers of the step's parts, an arrow for the way each comes in, a mark where a part has no free
  * way or a fastener is out of the tool's reach, and the count of each kind of fastener the step drives. Only for the
  * shown step: the parts of earlier steps carry nothing.
- * The ways and the reach are the results the checks of the steps give from the background (store/useCheckRuns,
- * decision 0260): until those of the model as it is are there, no arrow and no mark is drawn — a way is never shown
+ * The ways and the reach are worked out in the background (store/useCheckRuns useWays, decisions 0260, 0465): until those of the model as it is are there, no arrow and no mark is drawn — a way is never shown
  * that the check did not find. A view only, like the outline of the finished piece (decision 0327): it changes nothing
  * of what is selected, hidden or framed, and no printed or drawn picture reads it.
  *
@@ -153,10 +152,9 @@ function ShownStep({ index }: { index: number }) {
     })
   }, [numbers, labelsHere, parts, ids, selected, pointed, assemblies, tx])
 
-  // how the parts come in and what is out of reach: from the one run of the checks of every step, when it is of the
-  // model as it is (never asked here, never worked out on the window's thread)
-  const run = useSteps(true)
-  const checks = run.fresh ? run.result?.steps ?? null : null
+  // how the parts come in and what is out of reach, worked out in the background for the model as it is, ahead of the
+  // build states of every step (decision 0465)
+  const checks = useWays()
   const ways = useMemo(() => (checks ? partWays(checks.insertion, index) : null), [checks, index])
   // every arrow of the step, drawn or not: the motion starts where the free ones start
   const allArrows = useMemo(() => (ways ? stepArrows(plan, index, ways) : NO_ARROWS), [ways, plan, index])
@@ -217,14 +215,16 @@ function ShownStep({ index }: { index: number }) {
   const fixings = useMemo(() => stepFixings({ assemblies }, plan, index), [assemblies, plan, index])
   const bodies = useMemo(() => stepBodies({ assemblies }, plan, index), [assemblies, plan, index])
   const onBench = plan.steps[index]?.step.bench === true
-  const bench = useMemo(() => (onBench ? fixingPlay(fixings, 0, null, bodies.filter((b) => b.bench !== null).length, true) : null), [onBench, fixings, bodies])
+  // a piece built on the bench is put together part by part, then its own fixings are driven (decision 0464)
+  const build = useMemo(() => benchBuild({ assemblies }, plan, index), [assemblies, plan, index])
+  const bench = useMemo(() => (onBench ? fixingPlay(fixings, build?.total ?? 0, null, bodies.filter((b) => b.bench !== null).length, true) : null), [onBench, build, fixings, bodies])
 
   // the step's parts on their way in: along the free ways the check found, in the order it gives; a part the check
   // found no free way for fades in where it stands. While the check has not arrived nothing is known and nothing
-  // plays: the step shows as it stands (decision 0351)
+  // plays: the step shows as it stands (decision 0351), and plays once it has (decision 0465)
   const motion = useMemo(
-    () => (ways && checks ? stepMotion(orderInStep(ids, checks.insertion, ways), allArrows.filter((a) => a.known), piecesOf(stepPieces({ assemblies }, plan)).map((p) => p.ids), bench?.total ?? 0) : NO_MOTION),
-    [ids, checks, ways, allArrows, assemblies, plan, bench]
+    () => (ways && checks ? stepMotion(orderInStep(ids, checks.insertion, ways), allArrows.filter((a) => a.known), piecesOf(stepPieces({ assemblies }, plan)).map((p) => p.ids), Math.max(bench?.total ?? 0, build?.total ?? 0), build) : NO_MOTION),
+    [ids, checks, ways, allArrows, assemblies, plan, bench, build]
   )
 
   const focus = useUIStore((s) => (s.assemblyLevel === 3 && s.assemblyFocus?.kind === 'fastener' ? s.assemblyFocus.index : null))
@@ -238,8 +238,8 @@ function ShownStep({ index }: { index: number }) {
         <mesh key={j.id} name="step-joint-light" userData={{ jointId: j.id }} position={j.at} scale={lightRadius} geometry={LIGHT_SHAPE} material={LIGHT} renderOrder={1002} raycast={NO_RAY} />
       ))}
       <StepLabels3D labels={labels} />
-      <StepMotion3D index={index} motion={motion} />
-      <StepFixings3D index={index} fixings={fixings} bodies={bodies} bench={bench} motion={motion} focusLine={focus} />
+      <StepMotion3D index={index} motion={motion} known={checks !== null} />
+      <StepFixings3D index={index} fixings={fixings} bodies={bodies} bench={bench} motion={motion} known={checks !== null} focusLine={focus} />
     </>
   )
 }

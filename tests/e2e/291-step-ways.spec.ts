@@ -37,8 +37,8 @@ async function load(page: Page, boards: ReturnType<typeof board>[], steps: strin
 }
 /** The checks of the steps as they are now have arrived from the background */
 const checked = (page: Page) => expect.poll(() => page.evaluate(() => {
-  const run = (window as any).__checkRuns.getState().steps
-  return !!run.done && !run.computing && run.done.input.assemblySteps === window.__projectStore.getState().project.assemblySteps
+  const now = (window as any).__checkRuns.getState(), steps = window.__projectStore.getState().project.assemblySteps
+  return [now.ways, now.steps].every((run) => !!run.done && !run.computing && run.done.input.assemblySteps === steps)
 }), { timeout: 30_000 }).toBe(true)
 const show = (page: Page, index: number) => page.evaluate((i) => window.__uiStore.getState().setAssemblyStep(i), index)
 
@@ -95,7 +95,7 @@ test('an arrow from outside to each part along its way; more than three parts wi
   expect(top.picked).toBe(0)
 
   // nothing is drawn that the checks have not found: without a result for the steps as they are, no arrow
-  await page.evaluate(() => (window as any).__checkRuns.setState({ steps: { asked: null, done: null, failed: null, computing: false } }))
+  await page.evaluate(() => (window as any).__checkRuns.setState({ ways: { asked: null, done: null, failed: null, computing: false } }))
   await expect.poll(async () => (await arrows(page)).length).toBe(0)
   // the checks asked again (the steps changed): the arrows are back
   await page.evaluate(() => {
