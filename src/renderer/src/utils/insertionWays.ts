@@ -43,6 +43,10 @@ export interface PartInsertion {
   closedBy?: string[]
   /** free of the parts of earlier steps, but every such way passes a part of its own step: the order within the step decides */
   orderInStep?: boolean
+  /** the parts it goes in with, as one piece, itself among them (utils/stepPieces): its ways are the piece's */
+  piece?: string[]
+  /** the piece is put together on the bench at this step (AssemblyStep.bench); missing with `piece`: glued before */
+  bench?: boolean
 }
 
 type Box = AABB3D
@@ -62,11 +66,17 @@ function common(a: Box, b: Box): Box | null {
   return box(r)
 }
 
-/** The box a part sweeps from its place outward along a way, to `far` (beyond every part) */
-function swept(p: Box, way: InsertWay, far: Box): Box {
+/** How far beyond its own length a part is followed along its way (decision 0460): where a person has this much room
+ *  with the part out of its place, it is turned and carried on; what stands farther off (the other run of a kitchen
+ *  around a corner) is not in its way. A guide value */
+export const WAY_ROOM_MM = 1000
+
+/** The box a part sweeps from its place outward along a way: its own length along the way, and WAY_ROOM_MM more */
+function swept(p: Box, way: InsertWay): Box {
   const { axis, sign } = WAY[way]
   const r = range(p)
-  r[axis] = sign > 0 ? [lo(p, axis), hi(far, axis) + 10] : [lo(far, axis) - 10, hi(p, axis)]
+  const [l, h] = r[axis], out = h - l + WAY_ROOM_MM
+  r[axis] = sign > 0 ? [l, h + out] : [l - out, h]
   return box(r)
 }
 
@@ -74,11 +84,11 @@ function swept(p: Box, way: InsertWay, far: Box): Box {
  * Does `other` block `part` on its way out along `way` (the way in, backwards)? Both turned in 90° steps only (the
  * caller asks); see the head of this file for what counts.
  */
-function blocks(part: Board, pBox: Box, other: Board, oBox: Box, way: InsertWay, far: Box): boolean {
+function blocks(part: Board, pBox: Box, other: Board, oBox: Box, way: InsertWay): boolean {
   const { axis, sign } = WAY[way]
   // beyond the part's place along the way: the other part's material there blocks, unless it is an opening of the other
   // part, or a notch of the moving part through its whole length lets it pass
-  const beyond = range(swept(pBox, way, far))
+  const beyond = range(swept(pBox, way))
   beyond[axis] = sign > 0 ? [hi(pBox, axis), beyond[axis][1]] : [beyond[axis][0], lo(pBox, axis)]
   const b = common(box(beyond), oBox)
   if (b) {
@@ -97,30 +107,38 @@ function blocks(part: Board, pBox: Box, other: Board, oBox: Box, way: InsertWay,
   return false
 }
 
+/** The way of a piece: free where it is free for each of its parts (`checks`, one per part), and its own parts are not
+ *  in its way */
+function wayOfPiece(checks: readonly WayCheck[], own: ReadonlySet<string>): WayCheck {
+  const by = new Map(checks.flatMap((c) => c.by).map((b) => [b.id, b]))
+  return {
+    state: checks.some((c) => c.state === 'blocked') ? 'blocked' : checks.some((c) => c.state === 'unknown') ? 'unknown' : 'free',
+    by: [...by.values()],
+    sameStep: [...new Set(checks.flatMap((c) => c.sameStep))].filter((id) => !own.has(id))
+  }
+}
+
 /**
  * Every part of `placed` (a part and the step, 0-based, that installs it), how it can be put in at its step: per way
- * free, blocked (by which parts of which earlier steps) or not known, and the parts of its own step in the way.
+ * free, blocked (by which parts of which earlier steps) or not known, and the parts of its own step in the way. Parts
+ * that go in together (`pieces`, utils/stepPieces) are asked as one: a way is free where it is free for all of them.
  */
-export function insertionOf(parts: readonly { board: Board; step: number }[]): PartInsertion[] {
+export function insertionOf(parts: readonly { board: Board; step: number }[], pieces?: ReadonlyMap<string, { ids: string[]; bench: boolean }>): PartInsertion[] {
   const placed = parts.map((p) => ({ board: p.board, step: p.step, box: board3DAABB(p.board), square: squareToRoom(p.board) }))
   const out: PartInsertion[] = []
   if (placed.length) {
-    const far: Box = {
-      minX: Math.min(...placed.map((p) => p.box.minX)), maxX: Math.max(...placed.map((p) => p.box.maxX)),
-      minY: Math.min(...placed.map((p) => p.box.minY)), maxY: Math.max(...placed.map((p) => p.box.maxY)),
-      minZ: Math.min(...placed.map((p) => p.box.minZ)), maxZ: Math.max(...placed.map((p) => p.box.maxZ))
-    }
+    const alone = new Map<string, Record<InsertWay, WayCheck>>()
     for (const me of placed) {
       const ways = {} as Record<InsertWay, WayCheck>
       for (const way of INSERT_WAYS) {
-        const path = swept(me.box, way, far)
+        const path = swept(me.box, way)
         const check: WayCheck = { state: 'free', by: [], sameStep: [] }
         for (const other of placed) {
           if (other === me || other.step > me.step || !common(path, other.box)) continue
           // the exact test for a part turned at an angle: its own box, not the box around it
           if (!other.square && !boardHitsBox(other.board, path)) continue
           const certain = me.square && other.square
-          if (certain && !blocks(me.board, me.box, other.board, other.box, way, far)) continue
+          if (certain && !blocks(me.board, me.box, other.board, other.box, way)) continue
           if (other.step === me.step) { check.sameStep.push(other.board.id); continue }
           check.by.push({ id: other.board.id, step: other.step })
           if (certain) check.state = 'blocked'
@@ -128,9 +146,17 @@ export function insertionOf(parts: readonly { board: Board; step: number }[]): P
         }
         ways[way] = check
       }
+      alone.set(me.board.id, ways)
+    }
+    for (const me of placed) {
+      const piece = pieces?.get(me.board.id)
+      const own = piece && new Set(piece.ids)
+      const ways = own
+        ? Object.fromEntries(INSERT_WAYS.map((w) => [w, wayOfPiece(piece.ids.map((id) => alone.get(id)![w]), own)])) as Record<InsertWay, WayCheck>
+        : alone.get(me.board.id)!
       const states = INSERT_WAYS.map((w) => ways[w].state)
       const state: PartInsertion['state'] = states.includes('free') ? 'free' : states.every((s) => s === 'blocked') ? 'blocked' : 'unknown'
-      const result: PartInsertion = { id: me.board.id, step: me.step, ways, state }
+      const result: PartInsertion = { id: me.board.id, step: me.step, ways, state, ...(piece ? { piece: piece.ids, ...(piece.bench ? { bench: true } : {}) } : {}) }
       if (state === 'blocked') {
         // each way closes with the first part in it; the part must go in before the last way closes
         const closes = INSERT_WAYS.map((w) => Math.min(...ways[w].by.map((b) => b.step)))

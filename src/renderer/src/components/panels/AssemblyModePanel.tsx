@@ -8,7 +8,7 @@ import { appWords } from '../../services/appWords'
 import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, reachLines, stepLine, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
 import { releaseMarkOf } from '../../utils/releaseText'
-import { insertionPaths, wayIn } from '../../utils/insertionPaths'
+import { insertionPaths, WAY_ROOM_MM, wayIn } from '../../utils/insertionPaths'
 import { DesignStepSection } from '../../design/DesignMarks'
 import { designStepLines } from '../../design/designOutputs'
 import { useDesignReport, useDesignWords } from '../../design/designUi'
@@ -31,7 +31,7 @@ import { outputT, useOutputLang } from '../manufacturing/outputWords'
 import { formatPlain } from '../../utils/units'
 import { printHtml } from '../../utils/printHtml'
 import { keyCombo } from '../../utils/shortcutKeys'
-import { reachProblems, TOOL_DIAMETER_MM, TOOL_REACH_MM } from '../../utils/drillingReach'
+import { reachProblems, REACH_LIMITS } from '../../utils/drillingReach'
 import { cannotBeUndone, stepTraits } from '../../utils/assemblyLevels'
 import { tipsFor } from '../../utils/workshopTips'
 import { useStepMarks } from './AssemblyWorkspace'
@@ -367,6 +367,12 @@ export function AssemblyModePanel() {
                     label={t('montage.stepNote')} disabled={isTextLocked('step', 'note')}
                     className={`${FIELD_SM_CLASS} w-full resize-y placeholder:text-white/30`} testId="assembly-step-note-field"
                   />
+                  {/* built on the bench: the step's joined parts go in as one piece (utils/stepPieces, decision 0457) */}
+                  <label className="flex items-start gap-1.5 text-[11px] text-chrome-secondary" title={t('montage.bench.hint')}>
+                    <input type="checkbox" className="mt-0.5" checked={current.step.bench === true} data-testid="assembly-step-bench"
+                      onChange={(e) => store().setAssemblyStepBench(current.step.id, e.target.checked)} />
+                    {t('montage.bench.label')}
+                  </label>
                   {/* two rows that never wrap, also in German at 1280 × 720: the step's place and shape, then what
                       reaches further */}
                   <div className="flex items-center gap-1 whitespace-nowrap">
@@ -433,7 +439,7 @@ export function AssemblyModePanel() {
             {/* Can the parts of this step be put in, past what is installed before (utils/insertionPaths, decision 0141) */}
             {current.boards.length > 0 && (
               <section className="space-y-1" data-testid="assembly-step-insert">
-                <HeadWithMethod method={t('montage.insert.limits')}><h4 className={LABEL}>{t('montage.insert.title')}</h4></HeadWithMethod>
+                <HeadWithMethod method={t('montage.insert.limits', { room: WAY_ROOM_MM })}><h4 className={LABEL}>{t('montage.insert.title')}</h4></HeadWithMethod>
                 {insertLines.length === 0 && <p className="text-meta text-chrome-secondary pl-4">{t('montage.insert.free')}</p>}
                 <StepLineList lines={insertLines} />
                 <StepLineList lines={wayLines} lineTestId="assembly-step-way" />
@@ -442,7 +448,7 @@ export function AssemblyModePanel() {
 
             {/* Fixings of this step, from its joints */}
             <section className="space-y-1">
-              <HeadWithMethod method={fasteners.length > 0 && t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM })}><h4 className={LABEL}>{t('montage.fasteners')}</h4></HeadWithMethod>
+              <HeadWithMethod method={fasteners.length > 0 && t('montage.reachLimits', REACH_LIMITS)}><h4 className={LABEL}>{t('montage.fasteners')}</h4></HeadWithMethod>
               {fasteners.length === 0
                 ? <p className="text-meta italic text-chrome-hint">{t('montage.noFasteners')}</p>
                 : <StepFasteners lines={fasteners} onOpen={(i) => open({ kind: 'fastener', index: i })} />}

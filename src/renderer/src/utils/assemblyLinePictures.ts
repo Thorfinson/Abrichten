@@ -313,10 +313,10 @@ function fixingsSvg(fixings: readonly Fixing[], axes: Axes, px: (p: [number, num
     const [hx, hy] = xy(f.head), [tx, ty] = xy(f.tip)
     const line = Math.hypot(tx - hx, ty - hy) > 0.5 ? `M${r1(hx)},${r1(hy)} L${r1(tx)},${r1(ty)}` : ''
     let anim = ''
-    if (play) {
+    if (play && play.delay[i] !== null) {
       // out along its axis by its length: where its point touches the face it goes in through
       const [ox, oy] = xy([f.head[0] - f.into[0] * f.length, f.head[1] - f.into[1] * f.length, f.head[2] - f.into[2] * f.length])
-      anim = ` class="fx" style="animation-delay:${Math.round(play.delay[i] ?? 0)}ms;--t:${driveMs(f.type)}ms;--dx:${r1(ox - hx)}px;--dy:${r1(oy - hy)}px"`
+      anim = ` class="fx" style="animation-delay:${Math.round(play.delay[i]!)}ms;--t:${driveMs(f.type)}ms;--dx:${r1(ox - hx)}px;--dy:${r1(oy - hy)}px"`
     }
     return `<g data-fixing="${f.type}"${anim}>${line ? `<path d="${line}" stroke="${FIXING_HALO}" stroke-width="5" stroke-linecap="round" fill="none"/><path d="${line}" stroke="${FIXING_HUE}" stroke-width="2.4" stroke-linecap="round" fill="none"/>` : ''}`
       + `<circle cx="${r1(hx)}" cy="${r1(hy)}" r="4.2" fill="${FIXING_HUE}" stroke="${FIXING_HALO}" stroke-width="1.6"/></g>`

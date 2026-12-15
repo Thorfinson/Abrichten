@@ -35,6 +35,10 @@ test('where two parts touch: the plane, the line along it, which part touches wi
   assert.equal(jointContact(bottom, { ...side, rotation: { x: 0, y: 20, z: 0 } }), 'turned')
   assert.deepEqual(spreadAlong(300, 3, 50), { at: [50, 150, 250], endShort: false })
   assert.deepEqual(spreadAlong(60, 2, 50), { at: [15, 45], endShort: true })
+  // just as long as both end distances, or a little longer: never two pieces on one spot (decision 0458)
+  assert.deepEqual(spreadAlong(100, 2, 50), { at: [25, 75], endShort: true })
+  assert.deepEqual(spreadAlong(119, 2, 50).endShort, true)
+  assert.deepEqual(spreadAlong(120, 2, 50), { at: [50, 70], endShort: false })
 })
 
 test('a screw joint and a hinge give their holes on every part, each with its source; deleting the joint removes them', () => {
@@ -79,7 +83,7 @@ test('what cannot be drilled is said, never skipped', () => {
   assert.deepEqual(named.byBoard.get('panel').map((h) => [h.kind, h.depth]), Array(4).fill(['pilot', 15]))
   // a 40 mm screw through the 20 mm batten would come out of the 18 mm panel: said, not placed
   assert.deepEqual(reasons([{ ...face, fastenFrom: 'a', fasteners: [screw(4)] }], [panel, batten]), ['comesThrough'])
-  // the joint names the edge part as the one the screw goes through: not drilled
+  // the joint names the edge part as the one the screw goes through, and it is shorter than that part: not drilled
   assert.deepEqual(reasons([{ ...joint, fastenFrom: 'a' }]), ['driveThroughEdge'])
   // nails and brackets need no drilling: said for the record
   assert.deepEqual(reasons([{ ...joint, fasteners: [screw(3, { type: 'nail' })] }]), ['noDrilling'])
@@ -88,6 +92,34 @@ test('what cannot be drilled is said, never skipped', () => {
   const r = collectDrillings(project([joint], [holed, bottom]), rows)
   assert.deepEqual(r.notes.map((n) => n.reason), ['overCutout'])
   assert.equal(r.byBoard.get('side').length, 2)
+})
+
+test('through a batten\'s narrow side, where the joint says so and the screw is long enough (decision 0458)', () => {
+  // a block 55 wide and 35 thick beside a post: its narrow side on the post's face, screwed on from the block
+  const post = board('post', 55, 0, 0, 35, 700, 55), block = board('block', 0, 100, 0, 55, 200, 35)
+  const on = (length) => collectDrillings(project([{ ...joint, boardA: 'block', boardB: 'post', fastenFrom: 'a', fasteners: [screw(2, { diameter: 5, length })] }], [post, block]), rows)
+  const plan = on(80)
+  assert.deepEqual(plan.notes, [])
+  // clearance from the far edge through all 55 mm, the pilot for the rest into the post's face
+  assert.deepEqual(plan.byBoard.get('block').map((h) => [h.kind, h.depth, h.through, h.into.edge]), Array(2).fill(['clearance', 55, true, 'e3']))
+  assert.deepEqual(plan.byBoard.get('post').map((h) => [h.kind, h.depth]), Array(2).fill(['pilot', 25]))
+  // too short to come out of the block: said, as before
+  assert.deepEqual(on(50).notes.map((n) => n.reason), ['driveThroughEdge'])
+  // too long for the post: it would come out
+  assert.deepEqual(on(100).notes.map((n) => n.reason), ['comesThrough'])
+})
+
+test('an angle\'s screws through a thin wall into the post behind it (decision 0458)', () => {
+  const wall = board('wall', 0, 0, 0, 300, 700, 6), post = board('post', 0, 0, -50, 40, 700, 50), rail = board('rail', 0, 300, 6, 40, 40, 400)
+  const angle = { id: 'w', type: 'angle_bracket', diameter: 35, length: 50, quantity: 1, headType: 'pan', material: 'steel', seat: '-y' }
+  const own = (extra) => screw(2, { id: 's', diameter: 4, length: 40, fastenFrom: 'each', intoA: 2, headType: 'pan', ...extra })
+  const of = (boards, f = own()) => collectDrillings(project([{ ...joint, type: 'butt', boardA: 'wall', boardB: 'rail', fasteners: [angle, f] }], boards), rows)
+  const plan = of([wall, post, rail])
+  assert.deepEqual(plan.byBoard.get('wall').map((h) => [h.kind, h.depth, h.through]), Array(2).fill(['pilot', 6, true]))
+  assert.deepEqual(plan.byBoard.get('post').map((h) => [h.kind, h.depth, h.through]), Array(2).fill(['pilot', 34, false]))
+  // nothing behind, or not enough of it: it would come out, said as before
+  assert.ok(of([wall, rail]).notes.some((n) => n.reason === 'eachComesThrough'))
+  assert.ok(of([wall, post, rail], own({ length: 60 })).notes.some((n) => n.reason === 'eachComesThrough'))
 })
 
 test('dowels go into both parts: at most 2/3 into the face, the rest into the edge', () => {

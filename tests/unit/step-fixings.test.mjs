@@ -11,7 +11,11 @@ import { srcPath } from './src-paths.mjs'
 
 globalThis.performance ??= { now: () => Date.now() }
 const { planAssembly } = await app('renderer/src/utils/assemblySteps.ts')
-const { stepFixings, drawsFixing, fixingPlay, driveProgress, headAt, driveMs, SCREW_MS, NAIL_MS, FIXING_CAP_MS, FIXING_PAUSE_MS, FIXING_STAGGER_MS } = await app('renderer/src/utils/stepFixings.ts')
+const { stepFixings, stepBodies, drawsFixing, fixingPlay, driveProgress, bodyProgress, headAt, driveMs, SCREW_MS, NAIL_MS, BODY_MS, FIXING_CAP_MS, FIXING_PAUSE_MS, FIXING_STAGGER_MS } = await app('renderer/src/utils/stepFixings.ts')
+const { reachProblems } = await app('renderer/src/utils/drillingReach.ts')
+const { stepChecks } = await app('renderer/src/utils/buildStates.ts')
+const { madeOnBench } = await app('renderer/src/utils/restingOn.ts')
+const { stepMotion } = await app('renderer/src/utils/stepMotion.ts')
 const { handMoveSvg } = await app('renderer/src/utils/assemblyLinePictures.ts')
 const { collectDrillings, DEFAULT_ROWS } = await app('renderer/src/utils/drillings.ts')
 
@@ -57,9 +61,6 @@ test('a fixing is drawn only where the drilling list places it; dowels, cams, po
   // the parts apart: the drilling list places nothing, so nothing is drawn (the step panel says why)
   const apart = project([screwed], [side, board('boden', 40, 0, 0, 564, 18, 300), back])
   assert.deepEqual(stepFixings(apart, planAssembly(apart), 1), [])
-  // a part turned at an angle: nothing placed
-  const turned = project([screwed], [side, { ...bottom, rotation: { x: 0, y: 20, z: 0 } }, back])
-  assert.deepEqual(stepFixings(turned, planAssembly(turned), 1), [])
   // nails are fixings too: through the back panel into the side, driven from the back
   const nailed = project([{ id: 'j2', type: 'butt', boardA: 'seite', boardB: 'rueckwand', fastenFrom: 'b', position: { x: 0, y: 0, z: 0 }, fasteners: [nail(4)] }])
   const nails = stepFixings(nailed, planAssembly(nailed), 2)
@@ -96,7 +97,7 @@ test('driving them in: after the parts, one after the other, within the cap; a l
   // one line: only its pieces play, the others stand in their place
   const line = fixingPlay(many, 0, 1)
   assert.ok(line.delay.every((d, i) => (i % 2 === 1 ? typeof d === 'number' : d === null)))
-  assert.deepEqual(fixingPlay(many, 0, 7), { delay: many.map(() => null), total: 0 })
+  assert.deepEqual(fixingPlay(many, 0, 7), { delay: many.map(() => null), bodies: null, total: 0 })
   // a screw evenly, a nail quick at first; both 0 while waiting and 1 when in
   assert.equal(driveMs('wood_screw'), SCREW_MS)
   assert.equal(driveMs('nail'), NAIL_MS)
@@ -135,4 +136,84 @@ test('the fixings in the view are the view\'s alone: drawn over the model, never
   // the canvas says while they go in, with an attribute of its own (the parts' motion has its own)
   assert.match(src, /dataset\.stepFixing = 'running'/)
   assert.doesNotMatch(src, /useProjectStore|setState\(|useState\(/)
+})
+
+test('a step\'s angles come onto their parts out of their corner first, then their screws go in (decision 0456)', () => {
+  // the bottom held to the side by an angle in the inner corner under it, its two screws into each part
+  const angled = { id: 'j3', type: 'butt', boardA: 'boden', boardB: 'seite', position: { x: 0, y: 0, z: 0 }, fasteners: [
+    { id: 'w', type: 'angle_bracket', diameter: 35, length: 50, quantity: 2, headType: 'pan', material: 'steel' },
+    { id: 's', type: 'wood_screw', diameter: 4, length: 15, quantity: 4, headType: 'pan', material: 'steel', fastenFrom: 'each' }] }
+  const p = project([angled])
+  const plan = planAssembly(p)
+  assert.deepEqual(stepBodies(p, plan, 0), [])
+  const bodies = stepBodies(p, plan, 1)
+  assert.equal(bodies.length, 2)
+  // each an L of two legs, coming in from the open side of its corner: away from the side (+x) and away from the bottom
+  for (const b of bodies) {
+    assert.equal(b.boxes.length, 2)
+    assert.ok(b.into[0] < 0, `${b.into}`)
+    assert.ok(Math.abs(Math.hypot(...b.into) - 1) < 1e-9)
+  }
+  const fx = stepFixings(p, plan, 1)
+  assert.ok(fx.length > 0)
+  const play = fixingPlay(fx, 1000, null, bodies.length)
+  assert.equal(play.bodies, 1000 + FIXING_PAUSE_MS)
+  assert.ok(play.delay.every((d) => d >= 1000 + FIXING_PAUSE_MS + BODY_MS), `${play.delay}`)
+  // a line alone: the angles stand in their place
+  assert.equal(fixingPlay(fx, 0, 0, bodies.length).bodies, null)
+  // no screws, only angles: they come on all the same
+  assert.deepEqual(fixingPlay([], 500, null, 2), { delay: [], bodies: 500 + FIXING_PAUSE_MS, total: 500 + FIXING_PAUSE_MS + BODY_MS })
+  assert.equal(bodyProgress(0, 0), 0)
+  assert.equal(bodyProgress(0, BODY_MS), 1)
+  assert.ok(bodyProgress(0, BODY_MS / 2) > 0.5)
+})
+
+test('two battens glued along their length are made on the bench: their screws are not driven in the step, nor asked for the reach (decision 0455)', () => {
+  // a rail on the side, a second batten glued under it along its whole length and pressed with screws from below
+  const rail = board('leiste', 18, 400, 0, 564, 35, 55)
+  const batten = board('latte', 18, 365, 0, 564, 35, 55)
+  const lid = board('deckel', 18, 300, 0, 564, 18, 300)
+  const glued = { id: 'j4', type: 'glued', boardA: 'latte', boardB: 'leiste', fastenFrom: 'a', position: { x: 0, y: 0, z: 0 }, fasteners: [screw(4, { diameter: 5, length: 60 })] }
+  const held = { id: 'j5', type: 'screw', boardA: 'leiste', boardB: 'seite', position: { x: 0, y: 0, z: 0 }, fasteners: [screw(2, { id: 'h', diameter: 5, length: 80 })] }
+  // a lid below closes the way from below before the battens go in
+  const p = project([glued, held], [side, rail, batten, lid], [['seite'], ['deckel'], ['leiste', 'latte']])
+  assert.equal(madeOnBench(p, glued), true)
+  // the piece comes glued: the step that puts it in is no hold point for that glue
+  assert.equal(stepChecks(p, planAssembly(p), 2).items.some((i) => i.kind === 'glue'), false)
+  assert.equal(madeOnBench(p, held), false)
+  const fx = stepFixings(p, planAssembly(p), 2)
+  const bench = fx.filter((f) => f.jointId === 'j4')
+  assert.ok(bench.length > 0 && bench.every((f) => f.bench))
+  assert.ok(fx.filter((f) => f.jointId === 'j5').every((f) => !f.bench))
+  // not driven in the step: they come in with their piece, already in
+  const play = fixingPlay(fx, 1000)
+  fx.forEach((f, i) => assert.equal(play.delay[i] === null, f.bench !== null))
+  // the lid in their tool's way is no problem of the step: they were driven on the bench
+  assert.deepEqual(reachProblems(p).filter((r) => r.jointId === 'j4'), [])
+  // one piece goes in as one: at one time, along one way
+  const motion = stepMotion(['leiste', 'deckel', 'latte'], [{ ids: ['latte'], known: true, from: [0, -100, 0], to: [0, 0, 0] }], [['latte', 'leiste']])
+  const at = Object.fromEntries(motion.parts.map((m) => [m.id, m]))
+  assert.equal(at.leiste.delay, at.latte.delay)
+  assert.deepEqual(at.leiste.from, [0, -100, 0])
+  assert.deepEqual(at.latte.from, [0, -100, 0])
+  assert.ok(at.deckel.delay > at.leiste.delay)
+})
+
+test('a part turned at an angle: its screws go through its cut end straight into the part it meets, their points inside (decision 0456)', () => {
+  // a brace at 45° in front of the side, its end against the side's face (x 18), screwed with 2 × 5 × 100
+  const brace = { ...board('strebe', 18, 300, 100, 300, 55, 35), rotation: { x: 0, y: 0, z: 45 } }
+  // put its lower left end against the side's face: its middle beyond it, its box reaching into the side
+  const braced = { id: 'j6', type: 'screw', boardA: 'strebe', boardB: 'seite', position: { x: 0, y: 0, z: 0 }, fasteners: [screw(2, { id: 'b', diameter: 5, length: 100 })] }
+  const p = project([braced], [side, { ...brace, position: { x: -20, y: 300, z: 100 } }], [['seite'], ['strebe']])
+  const fx = stepFixings(p, planAssembly(p), 1)
+  assert.equal(fx.length, 2)
+  // along the normal of the side's inner face, into the side
+  assert.ok(fx.every((f) => f.into[0] === -1 && f.into[1] === 0 && f.into[2] === 0), JSON.stringify(fx.map((f) => f.into)))
+  // each point inside the side (x 0–18), never out of its far face
+  assert.ok(fx.every((f) => f.tip[0] >= 0 && f.tip[0] <= 18), JSON.stringify(fx.map((f) => f.tip)))
+  // spread across the cut end, not one on the other
+  assert.notDeepEqual(round(fx[0].head), round(fx[1].head))
+  // two parts turned at an angle: none
+  const both = project([braced], [{ ...side, rotation: { x: 0, y: 0, z: 10 } }, { ...brace, position: { x: -20, y: 300, z: 100 } }], [['seite'], ['strebe']])
+  assert.deepEqual(stepFixings(both, planAssembly(both), 1), [])
 })

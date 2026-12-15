@@ -15,7 +15,8 @@ import { worldAligned } from './projection'
  *    on a part itself, or is joined to a part that does not lie on it. A part below that has none of these hangs on what
  *    lies on it (a batten glued under a beam and held by nothing else): it cannot be there first, so the beam does not
  *    rest on it.
- * Not rested on: a sheet let into rabbets that stands on edge (the thinner part of a rabbet joint: a back panel). A
+ * Not rested on: a part that carries nothing (Board.carriesNothing, decision 0220: a plinth strip under the floors, put
+ * in last), as in the statics; and a sheet let into rabbets that stands on edge (the thinner part of a rabbet joint: a back panel). A
  * rabbet is open to one side, and the sheet is laid in from there once the parts around it stand. A part that only
  * touches its edge from above, without a joint down onto it, does not rest on it: the top of a carcass does not wait
  * for its back panel. A sheet in a groove (a dado joint) is no such case: it must be in before the groove is closed.
@@ -93,7 +94,7 @@ function read(project: Model): Read {
       const gap = upper.y0 - lower.y1
       if (gap > CONTACT_LIMITS.explainedMm) continue
       if (gap < -CONTACT_LIMITS.explainedMm) break
-      if (lower === upper || lower.y0 >= upper.y0) continue
+      if (lower === upper || lower.y0 >= upper.y0 || boards.get(lower.id)!.carriesNothing) continue
       if (shared(upper, lower, 'x') <= MIN_OVERLAP_MM || shared(upper, lower, 'z') <= MIN_OVERLAP_MM) continue
       // with contact, or fastened down onto it across what a joint may bridge
       if (gap > CONTACT_LIMITS.touchMm && !joined.get(upper.id)?.has(lower.id)) continue
@@ -166,6 +167,25 @@ export const restingOn = (project: Model): Map<string, Set<string>> => read(proj
  * fastener of the other to be driven.
  */
 export const builtAsOne = (project: Model): string[][] => read(project).one
+
+const pieceIndex = new WeakMap<string[][], Map<string, number>>()
+
+/**
+ * Whether a joint is made on the bench (decision 0455): its two parts are built as one piece (builtAsOne), so they are
+ * glued, pressed and screwed together before the piece goes in. Its fasteners are driven there, with the piece free all
+ * round: the reach of the tool is not asked of them where the piece is installed, and the step that installs the piece
+ * does not drive them.
+ */
+export function madeOnBench(project: Model, joint: { boardA: string; boardB: string }): boolean {
+  const one = builtAsOne(project)
+  let at = pieceIndex.get(one)
+  if (!at) {
+    at = new Map(one.flatMap((ids, i) => ids.map((id): [string, number] => [id, i])))
+    pieceIndex.set(one, at)
+  }
+  const a = at.get(joint.boardA)
+  return a !== undefined && a === at.get(joint.boardB)
+}
 
 /**
  * The parts of a plan that are installed after a part resting on them, each once, in the order of the parts: the

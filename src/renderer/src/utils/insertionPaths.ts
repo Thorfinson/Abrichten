@@ -1,6 +1,7 @@
 import type { Project } from '../types/furniture'
 import { planAssembly } from './assemblySteps'
 import { insertionOf, type PartInsertion } from './insertionWays'
+import { stepPieces } from './stepPieces'
 
 export * from './insertionWays'
 
@@ -10,15 +11,17 @@ export * from './insertionWays'
  * installed in earlier steps. The drawer check (utils/drawerTravel insertionCheck) asks it along a drawer's travel;
  * this asks it for every part of every step and every one of the five ways.
  *
- * A way is free when the part's box, swept from its place outward along the way, meets no part installed before
- * beyond touching (utils/collision TOUCH_MM). What the part already overlaps in its place (the groove of a dado or
+ * A way is free when the part's box, swept from its place outward along the way by its own length and a metre more
+ * (WAY_ROOM_MM), meets no part installed before beyond touching (utils/collision TOUCH_MM). What the part already overlaps in its place (the groove of a dado or
  * rabbet, or a collision, which the collision check reports) does not block it; a groove stopped short of the edge
  * does, by the part's material beyond it. An opening counts: a notch or hole of the part in the way that the moving
  * part passes through, and a notch of the moving part that lets the other part through along its whole length; a
  * notch of the moving part around a part in its place lets it go only towards the notch's open side. Parts turned at
  * an angle are not judged (their boxes are too generous): a way they would block is "not known", never free.
- * Not checked: turning or tilting a part on its way, a path that is not straight, the room's walls and floor, the
- * room a hand or a tool needs, and parts that go in together as one unit (each part of a step is asked alone).
+ * Parts that go in together — glued along their length, or put together on the bench (utils/stepPieces, decision 0457)
+ * — are asked as one piece: a way is free where it is free for all of them.
+ * Not checked: turning or tilting a part on its way, a path that is not straight, the room's walls and floor, and the
+ * room a hand or a tool needs.
  */
 
 const cache = new WeakMap<object, WeakMap<object, PartInsertion[]>>()
@@ -35,7 +38,7 @@ export function insertionPaths(project: Project): PartInsertion[] {
   const hit = cache.get(project.assemblies)?.get(steps)
   if (hit) return hit
   const plan = planAssembly(project)
-  const out = insertionOf(plan.steps.flatMap((s) => s.boards.map((p) => ({ board: p.board, step: s.index }))))
+  const out = insertionOf(plan.steps.flatMap((s) => s.boards.map((p) => ({ board: p.board, step: s.index }))), stepPieces(project, plan))
   let inner = cache.get(project.assemblies)
   if (!inner) { inner = new WeakMap(); cache.set(project.assemblies, inner) }
   inner.set(steps, out)

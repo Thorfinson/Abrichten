@@ -658,6 +658,9 @@ export interface AssemblyStep {
   /** The step's own picture view in the instruction and the binder (utils/stepView, decision 0184); missing: the fixed
    *  view (from the front right, a little from above, the whole model) */
   view?: StepView
+  /** Built on the bench (decision 0457): the parts of the step that are joined to each other in it are put together
+   *  before they go in, and go in as one piece (utils/stepPieces). Missing: the parts go in one by one */
+  bench?: true
   /** Its title and note in the other language (Translations, decision 0418) */
   translations?: Translations
 }

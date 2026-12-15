@@ -377,7 +377,7 @@ const WORDS_DE: Record<string, string> = {
   wallFixings: 'Wandbefestigung', side: 'Seite zur Wand', wallId: 'Wand der Wandbefestigung', capacityKg: 'Tragkraft je Stück',
   heightMm: 'Höhe über der Unterkante', note: 'Notiz',
   // a step's own picture view (decision 0184)
-  assemblySteps: 'Montageschritt', view: 'Bildansicht', from: 'Blickrichtung', frame: 'Bildausschnitt',
+  assemblySteps: 'Montageschritt', bench: 'auf der Werkbank vorgebaut', view: 'Bildansicht', from: 'Blickrichtung', frame: 'Bildausschnitt',
   // every text in German and English (decision 0418); text: 'Wortlaut' above
   textLanguage: 'Sprache der Texte', translations: 'Übersetzung', base: 'Sprache der eigenen Texte', de: 'Deutsch', en: 'Englisch',
   of: 'Prüfwert des Texts, zu dem sie passt', ahead: 'danach geändert', same: 'in beiden Sprachen gleich', unread: 'von keiner Person gelesen',
@@ -450,7 +450,7 @@ const WORDS_EN: Record<string, string> = {
   wallFixings: 'wall fixing', side: 'side toward the wall', wallId: 'wall of the wall fixing', capacityKg: 'capacity per piece',
   heightMm: 'height above the bottom edge', note: 'note',
   // a step's own picture view (decision 0184)
-  assemblySteps: 'assembly step', view: 'picture view', from: 'direction of view', frame: 'framing',
+  assemblySteps: 'assembly step', bench: 'built on the bench', view: 'picture view', from: 'direction of view', frame: 'framing',
   // every text in German and English (decision 0418); text: 'wording' above
   textLanguage: 'language of the texts', translations: 'translation', base: 'language of its own texts', de: 'German', en: 'English',
   of: 'check value of the text it matches', ahead: 'changed after', same: 'the same in both languages', unread: 'read by no person',

@@ -19,12 +19,12 @@ export function assemblyOrderStateOf(project: Pick<Project, 'assemblySteps' | 'a
 }
 
 /**
- * Whether two lists of steps are the same order: the same steps in the same sequence, each with the same parts. A
- * step's title, note or picture view is no part of the order.
+ * Whether two lists of steps are the same order: the same steps in the same sequence, each with the same parts, built on
+ * the bench or not. A step's title, note or picture view is no part of the order.
  */
 export function sameAssemblyOrder(a: readonly AssemblyStep[] | undefined, b: readonly AssemblyStep[] | undefined): boolean {
   const x = a ?? [], y = b ?? []
-  return x.length === y.length && x.every((s, i) => s.id === y[i].id && s.boardIds.length === y[i].boardIds.length && s.boardIds.every((id, k) => id === y[i].boardIds[k]))
+  return x.length === y.length && x.every((s, i) => s.id === y[i].id && s.bench === y[i].bench && s.boardIds.length === y[i].boardIds.length && s.boardIds.every((id, k) => id === y[i].boardIds[k]))
 }
 
 /**

@@ -378,13 +378,14 @@
     "reachTitle": "Nicht erreichbar",
     "reachBlocked": "{{fastener}} durch {{part}}: {{blocker}} (Schritt {{step}}) ist im Weg ({{count}} Stück)",
     "reachSameStep": "{{fastener}} durch {{part}}: {{blocker}} aus demselben Schritt ist im Weg, wenn es zuerst eingebaut wird ({{count}} Stück)",
-    "reachLimits": "Geprüft: ein freier Werkzeugweg von {{reach}} mm Länge und {{diameter}} mm Breite entlang jeder Schraube, jedes Nagels und Exzenters. Nicht geprüft: Dübel, Lamellen, Winkel, schräg angesetztes Werkzeug.",
+    "reachLimits": "Geprüft: ein freier Werkzeugweg von {{reach}} mm Länge und {{diameter}} mm Breite entlang jeder Schraube, jedes Nagels und Exzenters; außer beim Nagel sind die ersten {{bitReach}} mm nur {{bitDiameter}} mm breit (langer Bit). Nicht geprüft: Dübel, Lamellen, Winkel, schräg angesetztes Werkzeug.",
     "insert": {
       "title": "Einsetzen",
       "blocked": "{{parts}} – von vorn, oben, links, rechts und hinten verstellt; vor Schritt {{step}} einbauen (dort verstellt den letzten Weg: {{by}})",
       "unknown": "{{parts}} – ein schräg gedrehtes Teil liegt vielleicht im Weg ({{by}})",
       "first": "{{parts}} – vor den anderen Teilen dieses Schritts, die sonst im Weg wären",
       "before": "{{parts}} aus demselben Schritt",
+      "piece": "{{parts}} – gehen als ein Stück hinein",
       "free": "Jedes Teil dieses Schritts lässt sich auf geradem Weg einsetzen.",
       "short": {
         "front": "vorn",
@@ -400,7 +401,7 @@
         "right": "Von rechts",
         "back": "Von hinten"
       },
-      "limits": "Geprüft: ein gerader Weg von vorn, oben, links, rechts oder hinten an den vorher eingebauten Teilen vorbei. Nicht geprüft: Drehen und Kippen, Wände und Boden des Raums, Platz für Hand und Werkzeug, Teile, die als eine Einheit eingesetzt werden."
+      "limits": "Geprüft: ein gerader Weg von vorn, oben, links, rechts oder hinten an den vorher eingebauten Teilen vorbei, {{room}} mm weiter, als das Teil lang ist. Nicht geprüft: Drehen und Kippen, Wände und Boden des Raums, Platz für Hand und Werkzeug. Vorab verleimte und auf der Werkbank vorgebaute Teile sind als ein Stück geprüft."
     },
     "noFasteners": "Keine Verbindungen in diesem Schritt.",
     "fastenerLines_one": "{{count}} Hinweis",
@@ -475,7 +476,13 @@
       "toMeasure": "{{parts}} – das Maß im Modell ist das geplante; erst am Bau messen, dann zuschneiden, ein Schnitt ist nicht rückgängig zu machen",
       "play": "{{parts}} – lose eingelegt oder im elastischen Bett, lässt sich noch verschieben; ausrichten, bevor ein späterer Schritt anschließt"
     },
+    "bench": {
+      "label": "Auf der Werkbank vorbauen",
+      "hint": "Die Teile, die in diesem Schritt miteinander verbunden werden, werden vorher zusammengebaut und gehen als ein Stück hinein."
+    },
     "lead": {
+      "bench": "Vorher auf der Werkbank zusammenbauen",
+      "glued": "Vorher verleimen",
       "needSupport": "Braucht eine Hilfsstütze",
       "restsOnMissing": "Liegt auf etwas, das noch fehlt",
       "afterLoad": "Kommt nach dem, was darauf liegt",

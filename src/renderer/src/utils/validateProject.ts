@@ -136,7 +136,7 @@ export const KNOWN_FIELDS = {
     'articleNo', 'nominalLengthMm', 'loadCapacityKg', 'basis', 'accessories', 'drawerBox', 'translations']),
   accessory: fieldsOf<HardwareAccessory>()(['name', 'articleNo', 'quantity', 'unitPrice']),
   drawerBox: fieldsOf<DrawerBoxRules>()(['sideDeductionMm', 'lengthDeductionMm', 'heightDeductionMm', 'bottomRaiseMm', 'sideThicknessMm', 'pushGapMm']),
-  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds', 'view', 'translations']),
+  step: fieldsOf<AssemblyStep>()(['id', 'title', 'note', 'boardIds', 'view', 'bench', 'translations']),
   // a step's own picture view (decision 0184, utils/stepView cleanStepView)
   stepView: fieldsOf<StepView>()(['from', 'frame']),
   // the room (spec 07, utils/roomModel validateRoom)
@@ -456,7 +456,9 @@ function validateSteps(raw: unknown[], boardIds: Set<string>): AssemblyStep[] {
       note: optStr(s.note) || undefined,
       boardIds: Array.isArray(s.boardIds) ? s.boardIds.filter((b): b is string => typeof b === 'string') : [],
       // a view that does not read is left out, and the load report says so
-      ...(s.view === undefined || s.view === null ? {} : { view: cleanStepView(s.view) })
+      ...(s.view === undefined || s.view === null ? {} : { view: cleanStepView(s.view) }),
+      // only true says something; anything else is left out, and the load report says so
+      ...(s.bench === undefined || s.bench === null ? {} : { bench: s.bench === true ? true : undefined })
     }]
   })
   return cleanSteps(steps, boardIds)

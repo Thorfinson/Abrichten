@@ -14,7 +14,7 @@ registerHooks({
     }
   }
 })
-const { insertionPaths, insertionProblems, freeWays } = await import('../../src/renderer/src/utils/insertionPaths.ts')
+const { insertionPaths, insertionProblems, freeWays, WAY_ROOM_MM } = await import('../../src/renderer/src/utils/insertionPaths.ts')
 const { planAssembly } = await import('../../src/renderer/src/utils/assemblySteps.ts')
 const { insertionLines, lineText, stepChecksHtml } = await import('../../src/renderer/src/utils/assemblyInstructions.ts')
 const { translateFrom } = await import('../../src/renderer/src/services/contactText.ts')
@@ -67,6 +67,15 @@ test('a shelf goes in from the front while the front is open; with the door and 
   // in black (decision 0323: a state colours a marker, never a paragraph — the label of the block is not coloured either)
   assert.match(page, /<h3 data-phase="do">Tun<\/h3><h4 style="[^"]*" data-block="insert">Einsetzen<\/h4><ul class="fx"><li data-state="critical"><b style="color:#b91c1c">Lässt sich nicht mehr einsetzen:<\/b> Regal fb – /)
   assert.doesNotMatch(page, /class="warn"/)
+})
+
+test('a part is followed along its way by its own length and a metre more: what stands farther off is not in its way', () => {
+  // a strip put in last, low under what lies over it; the other run of furniture stands across the aisle
+  const run = [board('rahmen', 900, 60, 300, [0, 0, 0]), board('platte', 900, 20, 340, [0, 60, 0])]
+  const strip = board('blende', 900, 55, 12, [0, 0, 300])
+  const plan = (gap) => of(project([...run, board('gegenueber', 900, 800, 300, [0, 0, 312 + 12 + gap]), strip], [['rahmen', 'platte', 'gegenueber'], ['blende']]), 'blende')
+  assert.deepEqual(freeWays(plan(WAY_ROOM_MM + 10)), ['front', 'left', 'right'])
+  assert.deepEqual(freeWays(plan(WAY_ROOM_MM - 10)), ['left', 'right'])
 })
 
 test('in one step with the door and the back, the order within the step decides', () => {

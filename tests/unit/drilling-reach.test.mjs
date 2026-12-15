@@ -13,7 +13,7 @@ registerHooks({
     }
   }
 })
-const { reachProblems, TOOL_REACH_MM } = await import('../../src/renderer/src/utils/drillingReach.ts')
+const { reachProblems, REACH_LIMITS, TOOL_REACH_MM } = await import('../../src/renderer/src/utils/drillingReach.ts')
 
 const board = (id, x, y, z, width, height, depth) => ({
   id, name: id, width, height, depth, position: { x, y, z }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'spanplatte', color: '#fff'
@@ -48,6 +48,21 @@ test('a part beyond the tool reach, or a part not yet planned, blocks nothing', 
   p.assemblies[0].boards = [side, bottom, far]
   assert.deepEqual(reachProblems(p), [])
   assert.deepEqual(reachProblems(project([['side', 'bottom']])), [], 'the neighbour is in no step')
+})
+
+test('a long bit passes a low edge beside the screw; a wall along the whole path and a hammer do not (decision 0459)', () => {
+  // beside the screws (their axis 9 mm above the floor of the shelf), outside: a ledge, its top 3 mm under the axis
+  const reach = (beside, type = 'wood_screw') => {
+    const p = project([['beside'], ['side', 'bottom']])
+    p.assemblies[0].boards = [side, bottom, { ...beside, id: 'beside' }]
+    p.assemblies[0].joints = [{ ...joint, fasteners: [{ ...joint.fasteners[0], type }] }]
+    return reachProblems(p).map((r) => r.blockerId)
+  }
+  const low = (depth) => board('ledge', -depth, -60, 0, depth, 63, 300)
+  assert.deepEqual(reach(low(REACH_LIMITS.bitReach - 10)), [], 'the bit reaches past it')
+  assert.deepEqual(reach(low(REACH_LIMITS.bitReach + 60)), ['beside'], 'the machine behind the bit meets it')
+  assert.deepEqual(reach(low(REACH_LIMITS.bitReach - 10), 'nail'), ['beside'], 'a hammer has no slim part')
+  assert.deepEqual(reach(board('ledge', -40, -60, 0, 40, 80, 300)), ['beside'], 'an edge in front of the screw itself stops the bit')
 })
 
 test('dowels are pushed in, not driven: not checked', () => {

@@ -32,7 +32,7 @@ export interface MotionPart {
 
 export interface StepMotion {
   parts: MotionPart[]
-  /** When the last part is in place, ms after the start: at most MOTION_CAP_MS */
+  /** When the last part is in place, ms after the start: at most MOTION_CAP_MS after the wait */
   total: number
 }
 
@@ -74,17 +74,35 @@ export function orderInStep(ids: readonly string[], insertion: readonly PartInse
 /**
  * The motion of a step: its parts in `order`, each starting where its arrow starts — the arrow of its free way
  * (utils/stepWays stepArrows, the print's arrow: the part's face travels from the arrow's tail to its tip) — and
- * staggered so the whole ends within MOTION_CAP_MS. A part no free arrow stands for does not move.
+ * staggered so the whole ends within MOTION_CAP_MS. A part no free arrow stands for does not move. The parts of one
+ * piece (`pieces`, utils/stepPieces: glued before, or put together on the bench; decisions 0455, 0457) go in as one, at
+ * the turn of the first of them, along the way of the first of them that has one. `wait`: how long what moves stands out
+ * at its start before it goes in, ms — while its fixings are driven on the bench; a part that fades in does so at once.
  */
-export function stepMotion(order: readonly string[], arrows: readonly StepArrow[]): StepMotion {
+export function stepMotion(order: readonly string[], arrows: readonly StepArrow[], pieces: readonly (readonly string[])[] = [], wait = 0): StepMotion {
   const from = new Map<string, Point>()
   for (const a of arrows) {
     if (!a.known) continue
     for (const id of a.ids) from.set(id, [a.from[0] - a.to[0], a.from[1] - a.to[1], a.from[2] - a.to[2]])
   }
-  const n = order.length
+  const pieceOf = new Map<string, readonly string[]>()
+  for (const p of pieces) for (const id of p) pieceOf.set(id, p)
+  const seen = new Set<string>()
+  const groups: string[][] = []
+  for (const id of order) {
+    if (seen.has(id)) continue
+    const piece = pieceOf.get(id)
+    const ids = piece ? order.filter((x) => piece.includes(x)) : [id]
+    for (const x of ids) seen.add(x)
+    groups.push(ids)
+  }
+  const n = groups.length
   const stagger = n > 1 ? Math.min(STAGGER_MS, (MOTION_CAP_MS - MOVE_MS) / (n - 1)) : 0
-  return { parts: order.map((id, i) => ({ id, from: from.get(id) ?? null, delay: i * stagger })), total: n ? MOVE_MS + (n - 1) * stagger : 0 }
+  const parts = groups.flatMap((ids, i) => {
+    const way = ids.map((id) => from.get(id)).find((p) => p !== undefined) ?? null
+    return ids.map((id) => ({ id, from: way, delay: (way ? wait : 0) + i * stagger }))
+  })
+  return { parts, total: n ? wait + MOVE_MS + (n - 1) * stagger : 0 }
 }
 
 /**

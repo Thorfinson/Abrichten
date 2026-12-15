@@ -84,6 +84,8 @@ export const PROJECT_ACTIONS = Object.freeze({
   updateAssemblyStep: ['id', 'obj'],
   // a step's own picture view (utils/stepView, decision 0184): { from: { x, y, z }, frame?: 'model' | 'step' }, null: the fixed view
   setAssemblyStepView: ['id', 'obj|null'],
+  // the step is built on the bench and goes in as one piece (utils/stepPieces, decision 0457)
+  setAssemblyStepBench: ['id', [true, false]],
   removeAssemblyStep: ['id'],
   moveAssemblyStep: ['id', 'num'],
   assignBoardsToStep: ['ids', 'id|null'],

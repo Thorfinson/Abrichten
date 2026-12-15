@@ -58,6 +58,8 @@ const NEW_IN_FORMAT_2 = [
   ['step', 'translations'], ['roomElement', 'translations'], ['keyDimension', 'translations'], ['customHardware', 'translations'],
   // translations accepted on a person's word outside the window (decision 0444)
   ['project', 'acceptedByWord'],
+  // a step built on the bench (decision 0457)
+  ['step', 'bench'],
   // a release keeps the translations apart from its fingerprint, and a plan set's change its part's id (decision 0428)
   ['release', 'texts'], ['planSetChange', 'id'],
   // the language a record's labels and names are written in (E89)
@@ -103,7 +105,7 @@ const musterregal = () => validateProject({
   ], joints: [{ id: 'j1', type: 'screw', boardA: 'boden', boardB: 'seite', position: { x: 19, y: 409, z: 200 },
     fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1 }],
     note: 'vorbohren', translations: en('note', 'pre-drill') }] }],
-  assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }, translations: en('title', 'Carcass') }],
+  assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], bench: true, view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }, translations: en('title', 'Carcass') }],
   assemblyOrderState: 'suggested',
   keyDimensions: [{ id: 'k1', name: 'Fuge am Boden', a: { boardId: 'boden', face: '+y' }, b: { boardId: 'seite', face: '+y' }, target: 401, minus: 1, limit: 'atLeast',
     translations: en('name', 'Gap at the shelf') }],
@@ -123,6 +125,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.equal(boden.deflectionLimit, 'shelf')
   assert.deepEqual(p.materialGrades, { fichte: { strengthClass: 'C24', source: 'visuell sortiert, Händler' } })
   assert.deepEqual(p.consumables, { glueKgPerSqm: 0.2, piecesPerBox: 100 })
+  assert.equal(p.assemblySteps[0].bench, true)
   assert.deepEqual(p.assemblySteps[0].view, { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' })
   const [, , , blende, , schenkel] = p.assemblies[0].boards
   assert.equal(blende.carriesNothing, true)
@@ -174,6 +177,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('materialReason' in seite, false)
   assert.equal('deflectionLimit' in boden, false)
   assert.equal('view' in file.assemblySteps[0], false)
+  assert.equal('bench' in file.assemblySteps[0], false)
   for (const field of ['stockOnHand', 'tolerances', 'measured', 'findingNotes', 'workshopSettings', 'assemblyOrderState']) assert.equal(field in file, false, field)
   assert.equal('carriesNothing' in file.assemblies[0].boards[3], false)
   assert.equal('pieceOf' in file.assemblies[0].boards[5], false)
@@ -215,6 +219,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Regal', 'assemblies[0].joints[0].translations'],
     ['Regal', 'assemblies[0].translations'],
     ['Projekt', 'assemblyOrderState'],
+    ['Projekt', 'assemblySteps[0].bench'],
     ['Projekt', 'assemblySteps[0].translations'],
     ['Projekt', 'assemblySteps[0].view'],
     ['Projekt', 'consumables'],
