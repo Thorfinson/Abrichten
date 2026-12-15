@@ -212,6 +212,15 @@ export function bodiesOverlap(a: PartBody, b: PartBody, touch: number): boolean 
   return true
 }
 
+/** A body moved along `by`, and all it passes on the way: again a convex body (the insertion check, utils/insertionWays) */
+export function sweptBody(body: PartBody, by: V3): PartBody {
+  const n = body.points.length
+  const points = [...body.points, ...body.points.map((p): V3 => [p[0] + by[0], p[1] + by[1], p[2] + by[2]])]
+  // its faces are among the body's own and the bands its edges pass along: enough for the directions that part two bodies
+  const bands = bodyEdges(body).map(([a, b]): BodyFace => ({ normal: unit(cross(sub(body.points[b], body.points[a]), by)), loop: [a, b, b + n, a + n] }))
+  return { points, faces: [...body.faces, ...bands], cut: body.cut }
+}
+
 /** A box of the room's axes as a body, for a check of a part's body against one (a room element, utils/roomChecks) */
 export function boxBody(min: V3, max: V3): PartBody {
   const c: V3 = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]

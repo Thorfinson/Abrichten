@@ -35,8 +35,8 @@ async function load(page: Page, boards: Board[], steps: string[][]): Promise<voi
 }
 /** The checks of the steps as they are now have arrived from the background */
 const checked = (page: Page) => expect.poll(() => page.evaluate(() => {
-  const run = (window as any).__checkRuns.getState().steps
-  return !!run.done && !run.computing && run.done.input.assemblySteps === window.__projectStore.getState().project.assemblySteps
+  const now = (window as any).__checkRuns.getState(), steps = window.__projectStore.getState().project.assemblySteps
+  return [now.ways, now.steps].every((run) => !!run.done && !run.computing && run.done.input.assemblySteps === steps)
 }), { timeout: 30_000 }).toBe(true)
 
 interface Seen { running: boolean; at: Record<string, Vec | null>; opacity: Record<string, number | null>; seeThrough: Record<string, boolean | null>; ms: number }
@@ -223,7 +223,7 @@ test('a part without a free way does not move: it fades in where it stands; whil
     window.__uiStore.getState().setAssemblyStep(0)
   }, { boards: [...SIDES, ...SHELVES], steps: [['links', 'rechts'], SHELF_IDS] })
   await checked(page)
-  await page.evaluate(() => (window as any).__checkRuns.setState({ steps: { asked: null, done: null, failed: null, computing: false } }))
+  await page.evaluate(() => { (window as any).__ways = (window as any).__checkRuns.getState().ways; (window as any).__checkRuns.setState({ ways: { asked: null, done: null, failed: null, computing: false } }) })
   const unknown = await firstFrameAfter(page, showStep(1), SHELF_IDS)
   expect(unknown.running).toBe(false)
   expect(unknown.at).toEqual(Object.fromEntries(SHELVES.map((s) => [s.id, home(s)])))
@@ -233,6 +233,29 @@ test('a part without a free way does not move: it fades in where it stands; whil
   await page.getByTestId('assembly-step-replay').click()
   await page.waitForTimeout(200)
   expect((await seen(page, SHELF_IDS)).running).toBe(false)
+  // but it was asked for: once the ways are there it plays, without another press, and once only (decision 0465)
+  await page.evaluate('window.__checkRuns.setState({ ways: window.__ways })')
+  await expect(page.locator('canvas').first()).toHaveAttribute('data-step-motion', 'running')
+  await ended(page)
+  await page.waitForTimeout(200)
+  expect((await seen(page, SHELF_IDS)).running).toBe(false)
+  // forward and back again before they are there: back plays nothing
+  await page.evaluate("window.__checkRuns.setState({ ways: { asked: null, done: null, failed: null, computing: false } }); window.__uiStore.getState().setAssemblyStep(0)")
+  await drawnWithout(page, SHELF_IDS)
+  await firstFrameAfter(page, showStep(1), SHELF_IDS)
+  await firstFrameAfter(page, showStep(0), ['links', 'rechts'], SHELF_IDS)
+  await page.evaluate('window.__checkRuns.setState({ ways: window.__ways })')
+  // the arrows are there: the ways have arrived in the view, and nothing plays
+  await expect.poll(() => page.evaluate(() => { let n = 0; (window.__r3f as any).scene.traverse((o: any) => { if (o.name === 'step-arrow') n++ }); return n })).toBeGreaterThan(0)
+  expect((await seen(page, ['links', 'rechts'])).running).toBe(false)
+})
+
+test('the motion waits for the ways only, not for the build states of every step', async ({ page }) => {
+  await load(page, [...SIDES, ...SHELVES], [['links', 'rechts'], SHELF_IDS])
+  // the long run is still going on: nothing of it is there (decision 0465)
+  await page.evaluate(() => { const runs = (window as any).__checkRuns; runs.setState({ steps: { ...runs.getState().steps, done: null, computing: true } }) })
+  expect((await firstFrameAfter(page, showStep(1), SHELF_IDS)).running).toBe(true)
+  await ended(page)
 })
 
 test('the band\'s switch turns the motion off and is remembered; the replay button plays the shown step in any case', async ({ page }) => {

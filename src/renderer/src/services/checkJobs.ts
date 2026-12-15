@@ -36,6 +36,11 @@ export type StepsProject = Pick<Project, 'assemblies' | 'customMaterials' | 'cus
  *  suggested order (utils/findingsDocument findingSources, the same calls) */
 export interface StepsJob { kind: 'steps'; project: StepsProject }
 
+/** How the parts of every planned step come in and what is out of the tool's reach: the part of the steps' checks the
+ *  step's picture and its motion read (components/views3d/StepPicture3D). A job of its own, because it takes a fraction
+ *  of a second where the build states of a long plan take many (decision 0465) */
+export interface WaysJob { kind: 'ways'; project: StepsProject }
+
 /** The suggested order after the first `keep` steps, with the numbers it was chosen by (utils/assemblySteps suggestChosen) */
 export interface SuggestJob { kind: 'suggest'; project: StepsProject; keep: number }
 
@@ -51,7 +56,7 @@ export interface FinishedJob { kind: 'finished'; project: StepsProject }
  */
 export interface ProposalJob extends Omit<StaticsJob, 'kind'> { kind: 'proposal' }
 
-export type CheckJob = StaticsJob | StepsJob | SuggestJob | FinishedJob | ProposalJob
+export type CheckJob = StaticsJob | StepsJob | WaysJob | SuggestJob | FinishedJob | ProposalJob
 
 export interface StepsResult {
   /** With planned steps: the checks of every step; null without */
@@ -60,7 +65,9 @@ export interface StepsResult {
   suggested: PartInsertion[] | null
 }
 
-export interface CheckResults { statics: StaticSimulation; steps: StepsResult; suggest: SuggestedVariant; finished: StaticSimulation; proposal: StaticSimulation }
+export type WaysResult = Pick<StepResults, 'insertion' | 'reach'>
+
+export interface CheckResults { statics: StaticSimulation; steps: StepsResult; ways: WaysResult; suggest: SuggestedVariant; finished: StaticSimulation; proposal: StaticSimulation }
 export type ResultOf<J extends CheckJob> = CheckResults[J['kind']]
 
 /** What the finished piece's statics read of a project (FinishedJob): as stepsProject, without the steps */
@@ -87,6 +94,8 @@ export function stepsProject(project: StepsProject): StepsProject {
 /** The checks read a whole project; the job holds the parts of it they read (stepsProject) */
 const asProject = (p: StepsProject): Project => p as Project
 
+const waysOf = (project: Project): WaysResult => ({ insertion: insertionPaths(project), reach: reachProblems(project) })
+
 function run(job: CheckJob): unknown {
   switch (job.kind) {
     case 'statics':
@@ -99,11 +108,13 @@ function run(job: CheckJob): unknown {
       const project = asProject(job.project)
       const hasSteps = (project.assemblySteps?.length ?? 0) > 0
       return {
-        steps: hasSteps ? { states: buildStates(project), insertion: insertionPaths(project), reach: reachProblems(project) } : null,
+        steps: hasSteps ? { states: buildStates(project), ...waysOf(project) } : null,
         // no steps planned: the suggested order is asked whether every part can be put in
         suggested: hasSteps ? null : insertionBySuggestedOrder(project)?.problems ?? null
       } satisfies StepsResult
     }
+    case 'ways':
+      return waysOf(asProject(job.project))
     case 'suggest':
       return suggestChosen(asProject(job.project), { keep: job.keep })
     case 'finished':

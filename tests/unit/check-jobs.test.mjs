@@ -51,6 +51,8 @@ test('the steps job gives what the findings document reads; a project without st
   const p = project()
   const r = runCheckJob(copied({ kind: 'steps', project: stepsProject(p) }))
   assert.equal(canonical(r), canonical({ steps: { states: buildStates(p), insertion: insertionPaths(p), reach: reachProblems(p) }, suggested: null }))
+  // the ways by themselves, for the step's picture: the same as in the long run (decision 0465)
+  assert.equal(canonical(runCheckJob(copied({ kind: 'ways', project: stepsProject(p) }))), canonical({ insertion: insertionPaths(p), reach: reachProblems(p) }))
   const bare = { ...p, assemblySteps: [] }
   const r0 = runCheckJob({ kind: 'steps', project: stepsProject(bare) })
   assert.equal(canonical(r0), canonical({ steps: null, suggested: insertionBySuggestedOrder(bare)?.problems ?? null }))

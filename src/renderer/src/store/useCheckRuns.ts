@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import type { Assembly, AssemblyStep, CustomHardwareItem, Material, Project } from '../types/furniture'
 import type { StaticSimulation } from '../services/static-sim'
 import { runInBackground } from '../services/checkWorker'
-import { finishedProject, stepsProject, type StepsProject, type StepsResult } from '../services/checkJobs'
+import { finishedProject, stepsProject, type StepsProject, type StepsResult, type WaysResult } from '../services/checkJobs'
 import { gradedMaterials } from '../utils/materialGrades'
 import { isDragActive } from '../utils/transformLock'
 import type { OutsideLoad } from '../utils/stability'
@@ -16,7 +16,8 @@ import { useUIStore } from './useUIStore'
  * last one stays where it is shown and the lights say they are computing. Two runs: the statics (always: the HUD's
  * light counts them), and the checks of the assembly steps — every step's build state, insertion and reach — only
  * while something looks at them: the assembly or the manufacturing workspace, the list of findings, the assistant
- * (stepsWanted). One run for everything that shows them: the HUD's lights, the statics view, the list of findings, the
+ * (stepsWanted). The ways the parts of the steps come in by are a run beside it, there long before the build states
+ * (useWays, decision 0465): the step's picture and its motion wait for nothing else. One run for everything that shows them: the HUD's lights, the statics view, the list of findings, the
  * step list and the step panel. And the finished piece's statics, empty, for the design module's criterion "stands"
  * (components/findings/designStatics), asked when an entry needs it.
  */
@@ -54,10 +55,11 @@ const NO_RUN = { asked: null, done: null, failed: null, computing: false }
 interface CheckRunsState {
   statics: Run<StaticsInput, StaticSimulation>
   steps: Run<StepsInput, StepsResult>
+  ways: Run<StepsInput, WaysResult>
   finished: Run<StepsInput, StaticSimulation>
 }
 
-export const useCheckRuns = create<CheckRunsState>(() => ({ statics: NO_RUN, steps: NO_RUN, finished: NO_RUN }))
+export const useCheckRuns = create<CheckRunsState>(() => ({ statics: NO_RUN, steps: NO_RUN, ways: NO_RUN, finished: NO_RUN }))
 
 const STATICS_KEYS = ['assemblies', 'customMaterials', 'customHardware', 'hardwareBridges', 'payloadKg', 'outsideLoad'] as const
 export const sameStatics = (a: StaticsInput | null | undefined, b: StaticsInput | null | undefined): boolean =>
@@ -98,7 +100,7 @@ function ask<K extends keyof CheckRunsState>(
   if (same(run.asked, input)) return
   useCheckRuns.setState({ [key]: { ...run, asked: input, computing: true } } as Partial<CheckRunsState>)
   const job = key === 'statics' ? { kind: 'statics' as const, ...(input as StaticsInput) }
-    : key === 'steps' ? { kind: 'steps' as const, project: stepsProject(input as StepsInput) }
+    : key === 'steps' || key === 'ways' ? { kind: key as 'steps' | 'ways', project: stepsProject(input as StepsInput) }
     : { kind: 'finished' as const, project: finishedProject(input as StepsInput) }
   void runInBackground(job).then((o) => {
     if ('superseded' in o) return
@@ -199,6 +201,14 @@ export function useSteps(wanted: boolean): RunView<StepsResult> & { wanted: bool
     const v = view(run, input, sameStepsInput)
     return { ...v, computing: wanted && v.computing, wanted }
   }, [run, input, wanted])
+}
+
+/** How the parts of every planned step come in and what is out of reach, for the model as it is now; null until worked out */
+export function useWays(): WaysResult | null {
+  const input = useStepsInput()
+  useEffect(() => askSoon('ways', input, sameStepsInput), [input])
+  const run = useCheckRuns((s) => s.ways)
+  return run.done && sameStepsInput(run.done.input, input) ? run.done.result : null
 }
 
 declare global { interface Window { __checkRuns?: typeof useCheckRuns } }

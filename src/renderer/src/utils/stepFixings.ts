@@ -81,7 +81,8 @@ export function stepFixings(project: Pick<Project, 'assemblies'>, plan: Assembly
     const bench = onBench(joint)
     const line = (f: Fastener): number => lines.findIndex((l) => inLine(l, joint, f))
     if (turnedAtAngle(a) || turnedAtAngle(b)) {
-      out.push(...turnedFixings(joint, a, b, counting, line, bench))
+      // what its point may go into: what stands by then, not a panel that comes later
+      out.push(...turnedFixings(joint, a, b, plan.steps.slice(0, index + 1).flatMap((s) => s.boards.map((p) => p.board)), line, bench))
       continue
     }
     for (const place of jointDrillings(joint, a, b, counting).places) {
@@ -119,10 +120,14 @@ function benchOf(project: Pick<Project, 'assemblies'>, plan: AssemblyPlan, index
   }
 }
 
-/** How far a part turned at an angle may stand off the face it is fixed to and still meet it, mm */
+/** How far a part turned at an angle may stand off the face it is fixed to and still meet it, mm; and what stays of the
+ *  wood under the point of a screw that would come out of it */
 const TURNED_TOUCH_MM = 2
 /** The share of the cut end across which its screws are spread, from its middle */
 const TURNED_SPREAD = 0.6
+/** The least distance of pre-drilled screws from each other along a row and from the edge, in diameters (EN 1995-1-1,
+ *  table 8.2) */
+const SPACING_D = 5, EDGE_D = 3
 const AXES = ['x', 'y', 'z'] as const
 
 /** Whether a point lies in one of the parts (as their boxes in the room have it), other than `not` */
@@ -147,14 +152,18 @@ function exitAlong(o: OrientedBox, p: P3, d: P3): number {
 
 /**
  * The screws and nails of a joint between a part turned at an angle (a brace, a diagonal, its ends cut to the faces it
- * meets) and a straight part, which the drilling list does not place (decision 0456): through the turned part's cut
- * end straight into the straight part, along the normal of the face it meets there — the face of the straight part
- * its middle lies furthest beyond —, spread across the middle of the region the two meet in; each head where the line
- * comes out of the turned part. Where the straight line is longer than the way through both and its point would come
- * out into the open, its point stops TURNED_TOUCH_MM short of the far face and its head stands out: such a screw is
- * driven at a slant, which is not drawn. Two parts turned at an angle, or parts that do not meet: none.
+ * meets) and a straight part, which the drilling list does not place (decisions 0456, 0462): through the turned part's
+ * cut end straight into the straight part, along the normal of the face it meets there — the face of the straight part
+ * its middle lies furthest beyond —, each head where the line comes out of the turned part.
+ *
+ * Where on the cut end: side by side along the axis the part is turned about, where all go equally deep, if the end is
+ * wide enough for them; else one behind the other along the slope of the cut. The row stands in the middle of the end,
+ * or as near to it as it must for every screw to fit: its point in the straight part or in what lies behind it, its head
+ * on the turned part. Where no place on the end fits, the screw is too long (or too short for the joint): it is drawn
+ * in the middle, its point TURNED_TOUCH_MM short of where it would come out into the open, its head standing out by
+ * the rest. Two parts turned at an angle, or parts that do not meet: none.
  */
-function turnedFixings(joint: Joint, a: Board, b: Board, counting: readonly Board[], line: (f: Fastener) => number, bench: string | null): Fixing[] {
+function turnedFixings(joint: Joint, a: Board, b: Board, there: readonly Board[], line: (f: Fastener) => number, bench: string | null): Fixing[] {
   const tA = turnedAtAngle(a)
   if (tA === turnedAtAngle(b)) return []
   const turned = tA ? a : b, straight = tA ? b : a
@@ -173,26 +182,47 @@ function turnedFixings(joint: Joint, a: Board, b: Board, counting: readonly Boar
   const into: P3 = [0, 0, 0]
   into[k] = -side
   const range = (i: number): [number, number] => [met[`${AXES[i]}0` as 'x0'], met[`${AXES[i]}1` as 'x1']]
-  const across = [0, 1, 2].filter((i) => i !== k)
-  const [u, v] = across
   const spanOf = (i: number): number => range(i)[1] - range(i)[0]
-  const [long, short] = spanOf(u) >= spanOf(v) ? [u, v] : [v, u]
   const mid = (i: number): number => (range(i)[0] + range(i)[1]) / 2
+  const across = [0, 1, 2].filter((i) => i !== k)
+  // the room axis the part is turned about, where it is turned about one
+  const about = across.find((i) => o.axes.some((v) => Math.abs(v[AXES[i]]) > 1 - 1e-9))
+  const faceAt = side > 0 ? sb.max[AXES[k]] : sb.min[AXES[k]]
+  const thick = sb.max[AXES[k]] - sb.min[AXES[k]]
   const out: Fixing[] = []
   for (const f of joint.fasteners) {
     if (!(f.quantity > 0) || !DRAWN.has(f.type) || !FASTENER_RULES[f.type]?.driven || !(f.length > 0) || !(f.diameter > 0)) continue
-    for (let n = 0; n < f.quantity; n++) {
-      const p: P3 = [0, 0, 0]
-      p[k] = side > 0 ? sb.max[AXES[k]] : sb.min[AXES[k]]
-      p[short] = mid(short)
-      p[long] = mid(long) + spanOf(long) * TURNED_SPREAD * ((n + 0.5) / f.quantity - 0.5)
-      const out_ = exitAlong(o, p, [-into[0], -into[1], -into[2]])
-      // how deep its point goes into the straight part: as long as it is, unless that comes out into the open
-      const far = sb.max[AXES[k]] - sb.min[AXES[k]]
-      let depth = f.length - out_
-      const at = (d: number): P3 => [p[0] + into[0] * d, p[1] + into[1] * d, p[2] + into[2] * d]
-      if (depth > far && !inSome(counting, at(depth), turned.id)) depth = Math.max(0, far - TURNED_TOUCH_MM)
-      const tip = at(depth)
+    const row = (f.quantity - 1) * SPACING_D * f.diameter, edge = EDGE_D * f.diameter
+    const fitsIn = (i: number): boolean => spanOf(i) + 1e-6 >= row + 2 * edge
+    const longer = spanOf(across[0]) >= spanOf(across[1]) ? across[0] : across[1]
+    const along = about !== undefined && fitsIn(about) ? about : across.find((i) => i !== about && fitsIn(i)) ?? longer
+    const slope = about === undefined ? along : across.find((i) => i !== about)!
+    const step = Math.max(SPACING_D * f.diameter, (spanOf(along) * TURNED_SPREAD) / f.quantity)
+    const spacing = f.quantity > 1 ? Math.min(step, Math.max(spanOf(along) - 2 * edge, spanOf(along) * TURNED_SPREAD) / (f.quantity - 1)) : 0
+    /** The row moved by `shift` along the slope: per screw where it meets the face, what of it is in the turned part, and
+     *  how deep its point may go */
+    const placed = (shift: number): { p: P3; through: number; depth: number; fits: boolean; inEnd: boolean }[] =>
+      Array.from({ length: f.quantity }, (_, n) => {
+        const p: P3 = [0, 0, 0]
+        p[k] = faceAt
+        for (const i of across) p[i] = mid(i) + (i === along ? (n - (f.quantity - 1) / 2) * spacing : 0) + (i === slope ? shift : 0)
+        const through = exitAlong(o, p, [-into[0], -into[1], -into[2]])
+        const wanted = f.length - through
+        const inWood = (d: number): boolean => d <= thick - TURNED_TOUCH_MM || inSome(there, [p[0] + into[0] * d, p[1] + into[1] * d, p[2] + into[2] * d], turned.id)
+        // the point and what stays under it lie in wood; else as deep as that holds
+        const ok = (d: number): boolean => inWood(d) && inWood(d + TURNED_TOUCH_MM)
+        let depth = Math.max(0, wanted)
+        while (depth > thick - TURNED_TOUCH_MM && !ok(depth)) depth = Math.max(thick - TURNED_TOUCH_MM, depth - 1)
+        const [lo, hi] = range(slope)
+        return { p, through, depth, fits: wanted > 0 && depth === wanted, inEnd: p[slope] - lo >= edge - 1e-6 && hi - p[slope] >= edge - 1e-6 }
+      })
+    let chosen = placed(0)
+    for (let s = 1; s <= spanOf(slope) / 2 && !chosen.every((x) => x.fits); s++) {
+      const better = [placed(s), placed(-s)].find((r) => r.every((x) => x.fits && x.inEnd))
+      if (better) chosen = better
+    }
+    for (const { p, depth } of chosen) {
+      const tip: P3 = [p[0] + into[0] * depth, p[1] + into[1] * depth, p[2] + into[2] * depth]
       const head: P3 = [tip[0] - into[0] * f.length, tip[1] - into[1] * f.length, tip[2] - into[2] * f.length]
       out.push({ jointId: joint.id, fastenerId: f.id, type: f.type, head, tip, into, diameter: f.diameter, length: f.length, line: line(f), bench })
     }

@@ -1,7 +1,8 @@
 import type { Board } from '../types/furniture'
-import { board3DAABB, boardHitsBox, TOUCH_MM, type AABB3D } from './collision'
+import { board3DAABB, TOUCH_MM, type AABB3D } from './collision'
 import { insideCutout } from './cutoutPlace'
 import { squareToRoom } from './machiningFace'
+import { bodiesOverlap, partBody, sweptBody, type PartBody, type V3 } from './partBody'
 
 /**
  * The ways a part can come in past the parts installed before it: the geometry of the insertion check, without the
@@ -107,6 +108,18 @@ function blocks(part: Board, pBox: Box, other: Board, oBox: Box, way: InsertWay)
   return false
 }
 
+/** How far a part turned at an angle may reach into another and still only touch it, mm: whole degrees and sizes on a
+ *  5 mm raster never close exactly (decision 0463) */
+const TURNED_TOUCH_MM = 0.5
+
+/** The part's real body (utils/partBody: turned, its ends cut) and all it passes on its way out along `way` */
+function sweptPart(part: Board, p: Box, way: InsertWay): PartBody {
+  const { axis, sign } = WAY[way]
+  const by: V3 = [0, 0, 0]
+  by['xyz'.indexOf(axis)] = sign * (hi(p, axis) - lo(p, axis) + WAY_ROOM_MM)
+  return sweptBody(partBody(part), by)
+}
+
 /** The way of a piece: free where it is free for each of its parts (`checks`, one per part), and its own parts are not
  *  in its way */
 function wayOfPiece(checks: readonly WayCheck[], own: ReadonlySet<string>): WayCheck {
@@ -132,13 +145,15 @@ export function insertionOf(parts: readonly { board: Board; step: number }[], pi
       const ways = {} as Record<InsertWay, WayCheck>
       for (const way of INSERT_WAYS) {
         const path = swept(me.box, way)
+        let body: PartBody | null = null
         const check: WayCheck = { state: 'free', by: [], sameStep: [] }
         for (const other of placed) {
           if (other === me || other.step > me.step || !common(path, other.box)) continue
-          // the exact test for a part turned at an angle: its own box, not the box around it
-          if (!other.square && !boardHitsBox(other.board, path)) continue
           const certain = me.square && other.square
           if (certain && !blocks(me.board, me.box, other.board, other.box, way)) continue
+          // with a part turned at an angle: their real bodies, not the boxes around them (decision 0463). Where they
+          // meet the way is not known: a slope may be tilted past, and openings are not read here
+          if (!certain && !bodiesOverlap(body ??= sweptPart(me.board, me.box, way), partBody(other.board), TURNED_TOUCH_MM)) continue
           if (other.step === me.step) { check.sameStep.push(other.board.id); continue }
           check.by.push({ id: other.board.id, step: other.step })
           if (certain) check.state = 'blocked'

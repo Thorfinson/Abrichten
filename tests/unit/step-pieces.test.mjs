@@ -12,7 +12,7 @@ const { stepPieces, piecesOf } = await app('renderer/src/utils/stepPieces.ts')
 const { insertionPaths } = await app('renderer/src/utils/insertionPaths.ts')
 const { reachProblems } = await app('renderer/src/utils/drillingReach.ts')
 const { stepFixings, stepBodies, fixingPlay } = await app('renderer/src/utils/stepFixings.ts')
-const { stepMotion, MOVE_MS } = await app('renderer/src/utils/stepMotion.ts')
+const { stepMotion, benchBuild, buildOffset, BUILD_MS, BUILD_CAP_MS, BUILD_SLIDE_MM, MOVE_MS } = await app('renderer/src/utils/stepMotion.ts')
 const { insertionLines, lineText } = await app('renderer/src/utils/assemblyInstructions.ts')
 const { sameAssemblyOrder } = await app('renderer/src/utils/assemblyOrderState.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
@@ -148,3 +148,42 @@ test('the file keeps the flag; anything but true is dropped and reported; split,
   assert.equal(mergeWithNext(split, 's1')[1].bench, true)
   assert.equal('bench' in mergeWithNext(steps, 's1')[1], false)
 })
+
+test('the step view shows a bench piece being put together: part by part, each along its way onto what is there, then its screws, then in as one (decision 0464)', () => {
+  const p = project([1])
+  const plan = planAssembly(p)
+  const build = benchBuild(p, plan, 1)
+  // in the order of the step: the first part lies there, every other comes onto it from a side that is free
+  assert.deepEqual([...build.parts.keys()], FRAME)
+  const of = (id) => build.parts.get(id)
+  assert.equal(of('schwelle').from, null)
+  assert.deepEqual(of('pfosten1').from, [0, BUILD_SLIDE_MM, 0])
+  for (const id of FRAME.slice(1)) assert.equal(Math.hypot(...of(id).from), BUILD_SLIDE_MM, id)
+  const starts = FRAME.map((id) => of(id).delay)
+  assert.ok(starts.every((d, i) => i === 0 ? d === 0 : d > starts[i - 1]), starts.join())
+  assert.equal(build.total, starts.at(-1) + BUILD_MS)
+  assert.ok(build.total <= BUILD_CAP_MS)
+  // its screws wait for the last part, and the piece for its screws
+  const fixings = stepFixings(p, plan, 1)
+  const bench = fixingPlay(fixings, build.total, null, 1, true)
+  assert.ok(bench.bodies >= build.total)
+  const motion = stepMotion(FRAME, [{ ids: FRAME, from: [0, 300, 0], to: [0, 0, 0], known: true }], [FRAME], bench.total, build)
+  assert.ok(motion.parts.every((x) => x.delay === bench.total && x.build === build.parts.get(x.id)))
+  assert.equal(motion.total, bench.total + MOVE_MS)
+  // how far out of the piece a part is: all the way before its turn, in its place after
+  assert.deepEqual(buildOffset(of('pfosten1'), 0), { seen: 0, out: [0, BUILD_SLIDE_MM, 0] })
+  assert.deepEqual(buildOffset(of('pfosten1'), build.total), { seen: 1, out: [0, 0, 0] })
+  // a step not built on the bench has none
+  assert.equal(benchBuild(project([]), planAssembly(project([])), 1), null)
+})
+
+test('parts glued before come onto a bench piece together', () => {
+  const twin = { ...board('riegel2', 60, 340, 0, 480, 40, 60) }
+  const glue = { id: 'leim', type: 'glued', boardA: 'riegel', boardB: 'riegel2', position: at, fasteners: [] }
+  const base = project([1], [['schiene'], ['schwelle', 'pfosten1', 'riegel', 'pfosten2', 'riegel2'], ['leiste']])
+  const p = { ...base, assemblies: [{ ...base.assemblies[0], boards: [...boards, twin], joints: [...joints, glue] }] }
+  const build = benchBuild(p, planAssembly(p), 1)
+  assert.deepEqual(build.parts.get('riegel'), build.parts.get('riegel2'))
+  assert.equal(new Set([...build.parts.values()].map((x) => x.delay)).size, 4)
+})
+
