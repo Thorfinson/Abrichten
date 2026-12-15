@@ -66,13 +66,17 @@ const PINNED = {
   // the order changed with decision 0339: a part waits for everything it rests on, so a back panel that stands on the
   // bottom goes in after it and a top that lies on a back panel's edge after that panel (57 steps where there were 54)
   'suggested order large': 'a11b829b5c2f311f',
-  'insertion large': 'd09f80f94b98ab23',
-  'reach large': 'c49b6f9391e42f81',
+  // a part is followed along its way by its own length and a metre more (decision 0460): no part's state changed, the
+  // ways along the row name fewer parts in the way (was d09f80f94b98ab23)
+  'insertion large': '4062cdb075d05718',
+  // two screws on a joint 100 mm long no longer lie on one spot (decision 0458): the same reports, each screw's place
+  // 25 mm further out (were c49b6f9391e42f81 and, below, fec90911f5c201b3, 57587a44c1d78a88)
+  'reach large': '7e516e2455fde1fa',
   // the same findings with the same words; the list's order no longer reads a finding's words but its parts' stored
   // names and its key (decision 0434: the same order in both languages), so findings whose sentences are equal (the
   // reach of two screws through one side) stand in the order of their keys (were 43569fe6919c0b01, 7210c5c8af796446)
-  'findings large': 'fec90911f5c201b3',
-  'findings nudged': '57587a44c1d78a88'
+  'findings large': '78cf240f273a3a9c',
+  'findings nudged': 'b97c9b55e897c01a'
 }
 
 test('the checks that cost a run give the results pinned before the work on their speed', () => {

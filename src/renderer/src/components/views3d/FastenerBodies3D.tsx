@@ -1,6 +1,8 @@
 import { useEffect, useMemo, type JSX } from 'react'
 import * as THREE from 'three'
 import { useProjectStore } from '../../store/useProjectStore'
+import { shownStep, useUIStore } from '../../store/useUIStore'
+import { boardStepState } from '../../utils/assemblySteps'
 import { useViewHidden } from '../../hooks/useViewHidden'
 import { bodyState, fastenerBodyCheck } from '../../utils/fastenerBodyCheck'
 import type { BodyBox } from '../../utils/drillingBodies'
@@ -34,15 +36,21 @@ function MarkedBox({ box, color, data }: { box: BodyBox; color: string; data: Re
  * app chooses, a plate across the seam, at the places along the joint the drilling list gives them — so they follow
  * the parts. A body the check found something of (utils/fastenerBodyCheck, decision 0377) is drawn in the colour of
  * that state, with its edges: the warning's for one that does not fit, passes through a part or lies on another, the
- * colour of "not known" where only that is said. A fastener of a part the step view or the eye hides is not drawn.
+ * colour of "not known" where only that is said. A fastener of a part the step view or the eye hides is not drawn, nor
+ * one of a joint the shown step makes: the step's picture brings that one in (components/views3d/StepFixings3D).
  */
 export function FastenerBodies3D() {
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const hidden = useViewHidden()
+  const current = useUIStore(shownStep)
+  const steps = useProjectStore((s) => s.project.assemblySteps)
   const check = useMemo(() => fastenerBodyCheck({ assemblies }), [assemblies])
   const out: JSX.Element[] = []
+  // made in the shown step: one of its parts goes in now
+  const madeNow = (id: string): boolean => current >= 0 && boardStepState(steps, current, id) === 'current'
   for (const body of check.bodies) {
     if (hidden.has(body.boardA) || hidden.has(body.boardB)) continue
+    if (madeNow(body.boardA) || madeNow(body.boardB)) continue
     const state = bodyState(body.problems)
     const data = { jointId: body.jointId, fastenerId: body.fastener.id, state: state ?? 'none', side: body.seat?.taken?.seat.side ?? null }
     body.pieces.flat().forEach((box, i) => {

@@ -13,6 +13,7 @@ import { srcPath } from './src-paths.mjs'
 const { largeKitchen } = await import('../e2e/large-fixture.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { runCheckJob, stepsProject, clearCheckJobs } = await app('renderer/src/services/checkJobs.ts')
+const { sameStepsInput, stepsInputOf } = await app('renderer/src/store/useCheckRuns.ts')
 const { staticInputs } = await app('renderer/src/utils/activeParts.ts')
 const { simulateStatics } = await app('renderer/src/services/static-sim.ts')
 const { gradedMaterials } = await app('renderer/src/utils/materialGrades.ts')
@@ -61,6 +62,10 @@ test('a step\'s title, note or view is no part of the job of the step checks', (
   assert.equal(JSON.stringify(stepsProject(renamed)), JSON.stringify(stepsProject(p)))
   const moved = { ...p, assemblySteps: p.assemblySteps.map((s, i) => (i === 2 ? { ...s, boardIds: s.boardIds.slice(1) } : s)) }
   assert.notEqual(JSON.stringify(stepsProject(moved)), JSON.stringify(stepsProject(p)), 'the parts of a step are')
+  // built on the bench (decision 0457): the checks in the worker judge its parts as one piece, so the job must say so
+  const bench = { ...p, assemblySteps: p.assemblySteps.map((s, i) => (i === 2 ? { ...s, bench: true } : s)) }
+  assert.deepEqual(stepsProject(bench).assemblySteps.map((s) => s.bench === true), p.assemblySteps.map((_, i) => i === 2))
+  assert.equal(sameStepsInput(stepsInputOf(p), stepsInputOf(bench)), false, 'ticking it asks the checks again')
 })
 
 test('the suggested order from the job, named in the window, is the order suggestSteps gives', () => {

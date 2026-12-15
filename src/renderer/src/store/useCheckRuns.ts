@@ -63,9 +63,9 @@ const STATICS_KEYS = ['assemblies', 'customMaterials', 'customHardware', 'hardwa
 export const sameStatics = (a: StaticsInput | null | undefined, b: StaticsInput | null | undefined): boolean =>
   !!a && !!b && STATICS_KEYS.every((k) => a[k] === b[k])
 
-/** The steps as the checks read them: the same parts in the same steps (a title, a note, a view changes none of them) */
+/** The steps as the checks read them: the same parts in the same steps, built on the bench or not (a title, a note, a view changes none of them) */
 const sameSteps = (a: AssemblyStep[] | undefined, b: AssemblyStep[] | undefined): boolean =>
-  a === b || (!!a && !!b && a.length === b.length && a.every((s, i) => s.id === b[i].id && s.boardIds === b[i].boardIds))
+  a === b || (!!a && !!b && a.length === b.length && a.every((s, i) => s.id === b[i].id && s.boardIds === b[i].boardIds && (s.bench === true) === (b[i].bench === true)))
 const STEPS_KEYS = ['assemblies', 'customMaterials', 'customHardware', 'hardwareBridges', 'materialGrades'] as const
 export const sameStepsInput = (a: StepsInput | null | undefined, b: StepsInput | null | undefined): boolean =>
   !!a && !!b && STEPS_KEYS.every((k) => a[k] === b[k]) && sameSteps(a.assemblySteps, b.assemblySteps)

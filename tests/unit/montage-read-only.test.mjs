@@ -158,6 +158,8 @@ const PLAN_ACTIONS = {
   updateAssemblyStep: ['s1', { title: 'Erster' }],
   // a step's own picture view is part of the plan (decision 0184)
   setAssemblyStepView: ['s1', { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }],
+  // a step built on the bench is part of the order (decision 0457)
+  setAssemblyStepBench: ['s1', true],
   removeAssemblyStep: ['s1'],
   moveAssemblyStep: ['s2', 0],
   assignBoardsToStep: [['a2'], 's1'],

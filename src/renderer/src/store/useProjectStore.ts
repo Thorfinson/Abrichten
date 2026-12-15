@@ -379,6 +379,8 @@ interface ProjectState {
    *  again. A view that does not read (no direction, a zero one) changes nothing. Part of the plan: allowed in the assembly
    *  workspace. */
   setAssemblyStepView: (id: string, view: unknown) => void
+  /** Whether the step is built on the bench: its joined parts go in as one piece (utils/stepPieces, decision 0457) */
+  setAssemblyStepBench: (id: string, bench: boolean) => void
   /** Its boards become unplanned. */
   removeAssemblyStep: (id: string) => void
   moveAssemblyStep: (id: string, toIndex: number) => void
@@ -1155,6 +1157,13 @@ const makeProjectStore = () => create<ProjectState>()(
           }
           const clean = cleanStepView(view)
           return !clean || sameJson(clean, st.view) ? st : { ...st, view: clean }
+        }))),
+
+      setAssemblyStepBench: (id, bench) =>
+        set((s) => withSteps(s, mapStep(s.project.assemblySteps ?? EMPTY_STEPS, id, (st) => {
+          if ((st.bench === true) === bench) return st
+          const { bench: _was, ...rest } = st
+          return bench ? { ...rest, bench: true } : rest
         }))),
 
       removeAssemblyStep: (id) =>

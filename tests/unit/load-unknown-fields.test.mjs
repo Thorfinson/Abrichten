@@ -51,7 +51,7 @@ const full = () => ({
     drawerBox: { sideDeductionMm: 5, lengthDeductionMm: 10, heightDeductionMm: 30, bottomRaiseMm: 13, sideThicknessMm: 16, pushGapMm: 3 },
     translations: { en: { 'accessories[0].name': { text: 'Coupling', of: '93a4b5c6' } } } }],
   // a step with its own picture view (decision 0184)
-  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' },
+  assemblySteps: [{ id: 's1', title: 'Seiten', note: 'zuerst', boardIds: ['b1'], bench: true, view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' },
     translations: { en: { title: { text: 'Sides', of: '5f607182' } } } }],
   // where the order of the steps comes from (decision 0338, utils/assemblyOrderState)
   assemblyOrderState: 'suggested',

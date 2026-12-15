@@ -4,6 +4,7 @@ import { boardFace } from './boardFace'
 import { boardBox, type SnapBox } from './snap'
 import { jointDrillings, type FastenerPlace } from './drillings'
 import { activeAssemblies, activeJoints } from './activeParts'
+import { madeOnBench } from './restingOn'
 import { roomAxisOfDim } from './machiningFace'
 import type { RoomAxis } from './cutoutPlace'
 
@@ -11,11 +12,18 @@ import type { RoomAxis } from './cutoutPlace'
  * The path a tool needs to drive a fastener, and the parts that lie in it: the geometry of the reach check, without
  * the steps (utils/drillingReach asks it per step; utils/assemblySteps suggestSteps reads it for the order it
  * suggests, decision 0210). A screw, nail or cam connector needs a free path along its axis: from where it goes in,
- * outward, TOOL_REACH_MM long and TOOL_DIAMETER_MM wide (a cordless screwdriver with its bit, a hammer, a
- * screwdriver for the cam). Guide values, no rule of a maker; what is not checked is said in utils/drillingReach.
+ * outward, TOOL_REACH_MM long and TOOL_DIAMETER_MM wide (a cordless screwdriver, a hammer, the handle of a
+ * screwdriver for the cam). Its first BIT_REACH_MM are only BIT_DIAMETER_MM wide where a bit or a blade reaches in
+ * (decision 0459): a low edge beside the screw is passed, a wall along the whole path is not. A nail has no such part:
+ * the hammer comes down to it. Guide values, no rule of a maker; what is not checked is said in utils/drillingReach.
  */
 export const TOOL_REACH_MM = 250
 export const TOOL_DIAMETER_MM = 40
+/** A long bit (E 6.3, 89 mm, of which about 20 sit in the chuck) */
+export const BIT_REACH_MM = 70
+export const BIT_DIAMETER_MM = 8
+/** The same values for the words that say what was checked (montage.reachLimits) */
+export const REACH_LIMITS = { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM, bitReach: BIT_REACH_MM, bitDiameter: BIT_DIAMETER_MM }
 
 const AXES: RoomAxis[] = ['x', 'y', 'z']
 
@@ -58,22 +66,23 @@ export function toolEntry(place: FastenerPlace, boards: Map<string, Board>): { x
   return line ? { ...line.p, [line.axis]: line.from } as { x: number; y: number; z: number } : null
 }
 
-/** The tool's path for a fastener: a box from where it goes in, outward along its axis. */
-export function toolPath(place: FastenerPlace, boards: Map<string, Board>): SnapBox | null {
+/** The tool's path for a fastener, as boxes from where it goes in, outward along its axis: the bit, then the machine
+ *  behind it; for a nail the hammer alone. Empty where the place or the side it goes in from is not known. */
+export function toolPath(place: FastenerPlace, boards: Map<string, Board>): SnapBox[] {
   const line = toolLine(place, boards)
-  if (!line) return null
+  if (!line) return []
   const { axis, from, dir, p } = line
-  const half = TOOL_DIAMETER_MM / 2
-  const min = { x: 0, y: 0, z: 0 }, max = { x: 0, y: 0, z: 0 }
-  for (const k of AXES) {
-    if (k === axis) {
-      const a = from + dir * 0.5, b = from + dir * TOOL_REACH_MM
+  const part = (near: number, far: number, diameter: number): SnapBox => {
+    const min = { x: 0, y: 0, z: 0 }, max = { x: 0, y: 0, z: 0 }
+    for (const k of AXES) {
+      const [a, b] = k === axis ? [from + dir * near, from + dir * far] : [p[k] - diameter / 2, p[k] + diameter / 2]
       min[k] = Math.min(a, b); max[k] = Math.max(a, b)
-    } else {
-      min[k] = p[k] - half; max[k] = p[k] + half
     }
+    return { min, max }
   }
-  return { min, max }
+  return place.type === 'nail'
+    ? [part(0.5, TOOL_REACH_MM, TOOL_DIAMETER_MM)]
+    : [part(0.5, BIT_REACH_MM, BIT_DIAMETER_MM), part(BIT_REACH_MM, TOOL_REACH_MM, TOOL_DIAMETER_MM)]
 }
 
 const overlaps = (a: SnapBox, b: SnapBox): boolean => AXES.every((k) => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k]) > 0.5)
@@ -100,19 +109,22 @@ export interface ToolBlock {
  * The driven fasteners of one joint (between `a` and `b`) whose tool path one of `others` crosses: one entry per
  * fastener and part in the way, in the order of the fastener's places and of `others`. `boards`: the parts a place may
  * name (a screw through a third part goes in through that one); `counting`: the parts a screw may go through on its
- * way (utils/fastenerPath), as for the drilling list. The joint's own two parts never block it.
+ * way (utils/fastenerPath), as for the drilling list. The joint's own two parts never block it. `around`: the only parts
+ * that lie around a place when its fastener is driven (on the bench, utils/stepPieces); null: all of `others`.
  */
-export function toolBlocks(joint: Joint, a: Board, b: Board, boards: Map<string, Board>, counting: Board[], others: Iterable<Board>): ToolBlock[] {
+export function toolBlocks(joint: Joint, a: Board, b: Board, boards: Map<string, Board>, counting: Board[], others: Iterable<Board>, around?: (place: FastenerPlace) => ReadonlySet<string> | null): ToolBlock[] {
   const out = new Map<string, ToolBlock>()
   const list = [...others]
   for (const place of jointDrillings(joint, a, b, counting).places) {
     const rule = FASTENER_RULES[place.type]
     if (!rule?.driven || !place.placed) continue
     const path = toolPath(place, boards)
-    if (!path) continue
+    if (!path.length) continue
     const entry = toolEntry(place, boards)
+    const only = around?.(place) ?? null
     for (const other of list) {
-      if (other.id === a.id || other.id === b.id || !overlaps(path, boardBox(other))) continue
+      if (only && !only.has(other.id)) continue
+      if (other.id === a.id || other.id === b.id || !path.some((box) => overlaps(box, boardBox(other)))) continue
       const key = `${place.fastenerId}|${other.id}`
       const prev = out.get(key)
       if (prev) prev.count++
@@ -132,6 +144,7 @@ export function reachBlocks(project: Pick<Project, 'assemblies'>): ToolBlock[] {
   const boards = new Map(counting.map((b) => [b.id, b]))
   return activeJoints(project).flatMap(({ joint }) => {
     const a = boards.get(joint.boardA), b = boards.get(joint.boardB)
-    return a && b ? toolBlocks(joint, a, b, boards, counting, counting) : []
+    // a joint made on the bench is driven there, before its piece goes in (utils/restingOn madeOnBench)
+    return a && b && !madeOnBench(project, joint) ? toolBlocks(joint, a, b, boards, counting, counting) : []
   })
 }

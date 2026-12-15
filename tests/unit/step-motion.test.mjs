@@ -185,7 +185,7 @@ test('the motion is the view\'s alone: visual, ended by a press or a key, read b
   // the motion no part, and a motion without parts does not start
   const picture = sources['components/views3d/StepPicture3D.tsx']
   assert.match(picture, /const NO_MOTION: StepMotion = \{ parts: \[\], total: 0 \}/)
-  assert.match(picture, /ways && checks \? stepMotion\(orderInStep\(ids, checks\.insertion, ways\), allArrows\.filter\(\(a\) => a\.known\)\) : NO_MOTION/)
+  assert.match(picture, /ways && checks \? stepMotion\(orderInStep\(ids, checks\.insertion, ways\), allArrows\.filter\(\(a\) => a\.known\), piecesOf\(stepPieces\(\{ assemblies \}, plan\)\)\.map\(\(p\) => p\.ids\), bench\?\.total \?\? 0\) : NO_MOTION/)
   assert.match(motion, /if \(parts\.length === 0\) return/)
 
   // the pictures draw scenes of their own from the model: nothing that prints or draws a picture reads the view's scene

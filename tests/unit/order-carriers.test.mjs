@@ -58,6 +58,12 @@ test('a part rests on what it lies on from above with contact, or is fastened do
   assert.deepEqual(pairs(restingOn(turned)), [])
 })
 
+test('nothing rests on a part that carries nothing: a plinth strip under a floor can go in last', () => {
+  const strip = (extra) => model([...blocks, board('blende', [520, 100, 12], [40, 0, 388], extra), board('brett', [600, 18, 400], [0, 100, 0])])
+  assert.deepEqual(pairs(restingOn(strip({}))), [['brett', ['blende', 'bockL', 'bockR']]])
+  assert.deepEqual(pairs(restingOn(strip({ carriesNothing: true }))), [['brett', ['bockL', 'bockR']]])
+})
+
 test('a part below that nothing else holds hangs on the part above: that one does not rest on it', () => {
   // a beam on two blocks, and under it a batten glued to it, between the blocks, held by nothing else
   const beam = board('balken', [600, 60, 40], [0, 100, 0]), under = board('darunter', [400, 40, 40], [100, 60, 0])

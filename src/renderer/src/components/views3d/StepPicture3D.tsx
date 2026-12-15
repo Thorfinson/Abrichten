@@ -12,7 +12,8 @@ import { useTexts } from '../../hooks/useTexts'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
 import { fastenersByKind, fastenerTags } from '../../utils/stepFasteners'
 import { orderInStep, stepMotion, type StepMotion } from '../../utils/stepMotion'
-import { stepFixings } from '../../utils/stepFixings'
+import { fixingPlay, stepBodies, stepFixings } from '../../utils/stepFixings'
+import { piecesOf, stepPieces } from '../../utils/stepPieces'
 import { markRadius } from '../../utils/stepPictureMarks'
 import { partWays, stepArrows, stepMarks, type StepArrow } from '../../utils/stepWays'
 import { formatPlain } from '../../utils/units'
@@ -210,17 +211,22 @@ function ShownStep({ index }: { index: number }) {
   }, [hovered, joints, assemblies])
   const lightRadius = useMemo(() => (lit.length ? markRadius(plan) : 0), [lit, plan])
 
+  // the screws and nails of the step where the drilling list places them, driven in after the parts and after its
+  // angles and plates have come on (decisions 0454, 0456); what is done on the bench is done before the piece goes in
+  // (decision 0457). The hand move of a line of fasteners lights that line
+  const fixings = useMemo(() => stepFixings({ assemblies }, plan, index), [assemblies, plan, index])
+  const bodies = useMemo(() => stepBodies({ assemblies }, plan, index), [assemblies, plan, index])
+  const onBench = plan.steps[index]?.step.bench === true
+  const bench = useMemo(() => (onBench ? fixingPlay(fixings, 0, null, bodies.filter((b) => b.bench !== null).length, true) : null), [onBench, fixings, bodies])
+
   // the step's parts on their way in: along the free ways the check found, in the order it gives; a part the check
   // found no free way for fades in where it stands. While the check has not arrived nothing is known and nothing
   // plays: the step shows as it stands (decision 0351)
   const motion = useMemo(
-    () => (ways && checks ? stepMotion(orderInStep(ids, checks.insertion, ways), allArrows.filter((a) => a.known)) : NO_MOTION),
-    [ids, checks, ways, allArrows]
+    () => (ways && checks ? stepMotion(orderInStep(ids, checks.insertion, ways), allArrows.filter((a) => a.known), piecesOf(stepPieces({ assemblies }, plan)).map((p) => p.ids), bench?.total ?? 0) : NO_MOTION),
+    [ids, checks, ways, allArrows, assemblies, plan, bench]
   )
 
-  // the screws and nails of the step where the drilling list places them, driven in after the parts (decision 0454);
-  // the hand move of a line of fasteners lights that line
-  const fixings = useMemo(() => stepFixings({ assemblies }, plan, index), [assemblies, plan, index])
   const focus = useUIStore((s) => (s.assemblyLevel === 3 && s.assemblyFocus?.kind === 'fastener' ? s.assemblyFocus.index : null))
 
   // what fails has the right of way, then the counts, then the numbers
@@ -233,7 +239,7 @@ function ShownStep({ index }: { index: number }) {
       ))}
       <StepLabels3D labels={labels} />
       <StepMotion3D index={index} motion={motion} />
-      <StepFixings3D index={index} fixings={fixings} after={motion.total} focusLine={focus} />
+      <StepFixings3D index={index} fixings={fixings} bodies={bodies} bench={bench} motion={motion} focusLine={focus} />
     </>
   )
 }

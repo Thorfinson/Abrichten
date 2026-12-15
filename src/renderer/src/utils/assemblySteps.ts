@@ -115,7 +115,7 @@ export function cleanSteps(steps: AssemblyStep[], boardIds: ReadonlySet<string>)
 /**
  * The step `stepId` split in two: `boardIds` (those of them in the step) go into a new step `added` right after it,
  * the rest stays, each in its order. Unchanged (the same array) when none or all of the step's parts would move. The
- * step that stays keeps its title, note and their translations; the new one takes `added`'s title and translations
+ * step that stays keeps its title, note and their translations; both are built on the bench where the step was; the new one takes `added`'s title and translations
  * (splitTitle: in both languages where the step's title is).
  */
 export function splitStep(steps: AssemblyStep[], stepId: string, boardIds: string[], added: { id: string; title: string; translations?: Translations }): AssemblyStep[] {
@@ -124,7 +124,7 @@ export function splitStep(steps: AssemblyStep[], stepId: string, boardIds: strin
   const move = new Set(boardIds.filter((id) => steps[i].boardIds.includes(id)))
   if (move.size === 0 || move.size === steps[i].boardIds.length) return steps
   const stay: AssemblyStep = { ...steps[i], boardIds: steps[i].boardIds.filter((id) => !move.has(id)) }
-  const next: AssemblyStep = { id: added.id, title: added.title, boardIds: steps[i].boardIds.filter((id) => move.has(id)), ...(added.translations ? { translations: added.translations } : {}) }
+  const next: AssemblyStep = { id: added.id, title: added.title, boardIds: steps[i].boardIds.filter((id) => move.has(id)), ...(steps[i].bench ? { bench: true as const } : {}), ...(added.translations ? { translations: added.translations } : {}) }
   return [...steps.slice(0, i), stay, next, ...steps.slice(i + 1)]
 }
 
@@ -197,7 +197,7 @@ function mergedNote(a: AssemblyStep, b: AssemblyStep, textLanguage: Lang | undef
  * The step `stepId` and the one after it as one step: the parts of both in order, the first one's title, both notes —
  * in both languages (mergedNote), the first one's title with its translation. It keeps the first one's id, or the
  * second one's when only that is named elsewhere (`named`: the step ids a key dimension checks at, utils/keyDims), so
- * the dimension stays at the step. Unchanged when there is no next step. `textLanguage`: the project's.
+ * the dimension stays at the step. Built on the bench only where both are. Unchanged when there is no next step. `textLanguage`: the project's.
  */
 export function mergeWithNext(steps: AssemblyStep[], stepId: string, named: ReadonlySet<string> = new Set(), textLanguage?: Lang): AssemblyStep[] {
   const i = steps.findIndex((s) => s.id === stepId)
@@ -205,11 +205,12 @@ export function mergeWithNext(steps: AssemblyStep[], stepId: string, named: Read
   const [a, b] = [steps[i], steps[i + 1]]
   const { note, translations } = mergedNote(a, b, textLanguage)
   // text-ok: the fields left out of the copy (mergedNote gives the merged note in both languages)
-  const { note: _note, translations: _t, ...rest } = a
+  const { note: _note, translations: _t, bench: _bench, ...rest } = a
   const merged: AssemblyStep = {
     ...rest,
     id: named.has(b.id) && !named.has(a.id) ? b.id : a.id,
     boardIds: [...a.boardIds, ...b.boardIds.filter((id) => !a.boardIds.includes(id))],
+    ...(a.bench && b.bench ? { bench: true as const } : {}),
     ...(note ? { note } : {}),
     ...(translations ? { translations } : {})
   }

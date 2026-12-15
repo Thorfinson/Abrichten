@@ -60,7 +60,7 @@ export type JointNoteReason =
   | 'throughPart'       // through a third part (utils/fastenerPath): this fastener kind cannot go through it
   | 'turned'            // a part turned at an angle (not in 90° steps)
   | 'directionMissing'  // face to face: which part the screw goes through first is not given
-  | 'driveThroughEdge'  // the joint says the screw goes in through the edge part
+  | 'driveThroughEdge'  // the joint says the screw goes in through the edge part, and it is too short for that
   | 'endDistance'       // the contact is too short for the end distances: spread over its length
   | 'pitchLarge'        // fasteners further apart than the guide value
   | 'overCutout'        // a fastener over a cutout: into air, not placed
@@ -185,7 +185,8 @@ export function jointContact(a: Board, b: Board): Contact | 'noContact' | 'turne
  * Which of a joint's two touching parts a driven fastener goes in through (decision 0130): the part that touches with its
  * face into the other's edge; where both touch face to face (or edge to edge), the part the fastener names
  * (Fastener.fastenFrom), else the one the joint names (Joint.fastenFrom). 'edge': the part named touches with an edge
- * where the other touches with its face (not drilled so); null: not given.
+ * where the other touches with its face (drilled so only where the fastener is longer than that part is wide there,
+ * jointDrillings); null: not given.
  */
 export function firstOf(f: Partial<Pick<Fastener, 'fastenFrom'>>, jointFrom: Joint['fastenFrom'], contact: Pick<Contact, 'faceA' | 'faceB'>): 'a' | 'b' | 'edge' | null {
   const from = f.fastenFrom === 'a' || f.fastenFrom === 'b' ? f.fastenFrom : jointFrom
@@ -245,12 +246,16 @@ export function bridgedGap(joint: Pick<Joint, 'fasteners'>, a: Board, b: Board):
   return { contact, gap, leg, onPart, bridges: onPart >= EACH_MIN_ON_PART_MM - 1e-6 }
 }
 
+/** The least distance between two pieces spread along a joint (mm): four times the diameter of a 5 mm screw */
+export const MIN_SPREAD_MM = 20
+
 /** Positions along a joint of length `len` for `count` fasteners: evenly spread between the end distances
- *  (one in the middle). Too short for the end distances: spread over the length, and said. */
+ *  (one in the middle). Too short for the end distances, or the pieces closer than MIN_SPREAD_MM between them (two on a
+ *  joint just as long as both end distances would lie on one spot, decision 0458): spread over the length, and said. */
 export function spreadAlong(len: number, count: number, endMm: number): { at: number[]; endShort: boolean } {
   const n = Math.max(1, Math.min(100, Math.round(count)))
   if (n === 1) return { at: [len / 2], endShort: len < 2 * Math.min(endMm, len / 2) }
-  const endShort = len - 2 * endMm < 0
+  const endShort = len - 2 * endMm < (n - 1) * MIN_SPREAD_MM
   const e = endShort ? len / (2 * n) : endMm
   const step = (len - 2 * e) / (n - 1)
   return { at: Array.from({ length: n }, (_, i) => e + i * step), endShort }
@@ -337,6 +342,22 @@ function overCutout(board: Board, p: Vec3, radius: number): boolean {
   })
 }
 
+/**
+ * The part right behind one a screw fixed from outside goes into (`tool`: where it is put on and the way out), `thick`
+ * mm further: it touches there, its surface covers the screw, and the screw ends inside it. Null: none, or the parts
+ * that may lie there are not known.
+ */
+function partBehind(p: Vec3, tool: { axis: RoomAxis; from: number; dir: 1 | -1 }, thick: number, length: number, others: Board[] | undefined, not: readonly string[]): Board | null {
+  const far = tool.from - tool.dir * thick, tip = tool.from - tool.dir * length
+  return others?.find((o) => {
+    if (not.includes(o.id) || !squareToRoom(o)) return false
+    const x = boardBox(o)
+    const near = tool.dir > 0 ? x.max[tool.axis] : x.min[tool.axis]
+    return Math.abs(near - far) <= TOUCH_MM && tip > x.min[tool.axis] + TOUCH_MM && tip < x.max[tool.axis] - TOUCH_MM &&
+      AXES.every((k) => k === tool.axis || (p[k] > x.min[k] && p[k] < x.max[k]))
+  }) ?? null
+}
+
 /** What a joint's fasteners need: the drillings, what is not drilled and why, where each piece sits, and where each
  *  bracket or plate of the joint sits, by its fastener's id (utils/fastenerSeat; none where the parts do not meet) */
 export interface JointDrillings {
@@ -353,7 +374,8 @@ export interface JointDrillings {
  * part the fastener or the joint names, Fastener.fastenFrom before Joint.fastenFrom, where both touch face to face).
  * A screw fixed into each part (Fastener.fastenFrom 'each': an angle bracket's or a plate's own screws) goes into one
  * part only, on the bracket's leg, half of the pieces into each part: a pilot hole as long as the
- * screw, which must not come out of the part's other face; it is never a through-screw, so never "too short".
+ * screw, which must not come out of the part's other face — unless a part right behind holds the rest of it; it is never
+ * a through-screw, so never "too short".
  * Where the bracket or plate sits — in which inner corner, on which face — is the one rule of utils/fastenerSeat
  * (decision 0376): the side the joint states (Fastener.seat), else the corner the app chooses among those that
  * `others` leave free and the angle fits; `seats` hands it on, per fastener with a body.
@@ -554,7 +576,10 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       if (rule.drilling === 'none') { places.push(place(true)); continue }
       if (!sized || !rule.intoEach) { places.push(place(false)); continue }
       const hole = rule.intoEach(f, { edge: !!intoEdge, along: thick, sheet })
-      if (hole.problem) {
+      // longer than the part is thick, with a part right behind it that holds the rest: through it into that one
+      // (an angle screwed through a thin wall into the post behind it, decision 0458)
+      const behind = hole.problem === 'comesThrough' && tool ? partBehind(p, tool, thick, f.length, others, [a.id, b.id]) : null
+      if (hole.problem && !behind) {
         // once per part, not per piece
         const reason: JointNoteReason = hole.problem === 'comesThrough' ? 'eachComesThrough' : hole.problem
         if (!told.has(bd.id)) { told.add(bd.id); notes.push({ boardId: bd.id, partnerId: other.id, source: 'joint', reason, jointId: joint.id, jointType: joint.type, ...fx, mm: thick }) }
@@ -569,8 +594,14 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       places.push(place(true))
       for (const h of hole.holes) {
         drillings.push({
-          boardId: bd.id, diameter: h.diameter, depth: r1(h.depth === 'through' ? thick : h.depth), through: false, kind: h.kind as DrillingKind,
-          source: { ...source, partnerId: other.id }, ...drawnAt(bd, p), into: intoEdge ?? { face: faceName }, shown: intoEdge || faceName === null ? null : faceName === shownFace(bd)
+          boardId: bd.id, diameter: h.diameter, depth: r1(h.depth === 'through' || behind ? thick : h.depth), through: !!behind, kind: h.kind as DrillingKind,
+          source: { ...source, partnerId: behind?.id ?? other.id }, ...drawnAt(bd, p), into: intoEdge ?? { face: faceName }, shown: intoEdge || faceName === null ? null : faceName === shownFace(bd)
+        })
+        if (!behind) continue
+        const into = surfaceOf(behind, tool!.axis, -tool!.dir as 1 | -1)
+        drillings.push({
+          boardId: behind.id, diameter: h.diameter, depth: r1(f.length - thick), through: false, kind: h.kind as DrillingKind,
+          source: { ...source, partnerId: bd.id }, ...drawnAt(behind, p), into, shown: 'face' in into && into.face ? into.face === shownFace(behind) : null
         })
       }
     }
@@ -594,9 +625,12 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     let first = a, second = b
     if (rule.driven) {
       const pick = firstOf(f, joint.fastenFrom, contact)
-      if (pick === 'edge') { note('driveThroughEdge', fx); continue }
+      // through the part that touches with its edge, where it is named and the screw is longer than the part is wide
+      // there: a batten screwed on through its narrow side (decision 0458)
+      const edgePart = contact.faceA ? b : a
+      if (pick === 'edge' && !(fastenerSized(f) && reachRest(f.length, along(edgePart)) > 0)) { note('driveThroughEdge', fx); continue }
       if (!pick) { note('directionMissing', fx); continue }
-      first = pick === 'a' ? a : b; second = pick === 'a' ? b : a
+      first = pick === 'edge' ? edgePart : pick === 'a' ? a : b; second = first === a ? b : a
     }
     // stated positions (from a named end of the contact), or the count spread evenly. A bracket or plate is placed
     // along the seam of its own seat: an angle on the short side of the contact runs across the contact's line
@@ -681,7 +715,8 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
           const faceName = faceAt(bd, side, !(isFirst && h.kind === 'clearance'))
           drillings.push({ ...base, ...drawnAt(bd, p), into: { face: faceName }, shown: faceName === shownFace(bd) })
         } else {
-          const edge = edgeAt(bd, contact.normal, side)
+          // the same on an edge: a clearance hole from the far edge through, everything else from the edge at the contact
+          const edge = edgeAt(bd, contact.normal, isFirst && h.kind === 'clearance' ? -side as 1 | -1 : side)
           drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, shown: null })
         }
       }

@@ -4,6 +4,7 @@ import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
 import { builtStatics, finishedStatics, needsSupport, standingNeeds, stepIndexOf, type AssemblyPlan } from './assemblySteps'
+import { madeOnBench } from './restingOn'
 import { worldAligned } from './projection'
 import type { TipDirection } from './stability'
 
@@ -200,7 +201,8 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   const boards = step.boards.map((p) => p.board)
   const fasteners = step.joints.reduce((s, j) => s + j.fasteners.reduce((n, f) => n + Math.max(0, f.quantity), 0), 0)
   if (step.joints.length) items.push({ kind: 'joints', joints: step.joints.length, fasteners })
-  const glued = step.joints.filter((j) => j.type === 'glued').length
+  // a piece glued on the bench was glued before this step (decision 0455): it goes in finished, and comes out again
+  const glued = step.joints.filter((j) => j.type === 'glued' && !madeOnBench(project, j)).length
   if (glued) items.push({ kind: 'glue', joints: glued })
   // more that cannot be undone (decision 0215): a slab of stone or glass set here, a part cut to measure on site
   // set, not just laid: in a bed or glued in this step, or too heavy for one person to lift off again (unknown weight counts)

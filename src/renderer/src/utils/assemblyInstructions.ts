@@ -12,11 +12,11 @@ import { STATE_COLORS } from './stateColors'
 import { assemblyOrderLine, assemblyOrderStateOf } from './assemblyOrderState'
 import { formatNumber } from './units'
 import { fastenerPieces, fastenerRowText, fastenerSummary, roundedText } from './usage'
-import { TOOL_DIAMETER_MM, TOOL_REACH_MM, type ReachProblem } from './drillingReach'
+import { REACH_LIMITS, type ReachProblem } from './drillingReach'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
 import { compensationText } from './compensation'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, keyDimName, type KeyDimCheck, type KeyDimWords } from './keyDims'
-import { INSERT_WAYS, insertionPaths, wayIn, type InsertWay, type PartInsertion } from './insertionPaths'
+import { INSERT_WAYS, insertionPaths, WAY_ROOM_MM, wayIn, type InsertWay, type PartInsertion } from './insertionPaths'
 
 /**
  * The printable assembly instruction (IKEA style): a cover page with the whole
@@ -84,7 +84,7 @@ export type LineSeg = string | { parts: string[] }
  *  line of the optional design module */
 export type StepLineKind = CheckItem['kind'] | 'crew' | 'weightUnknown'
   | 'needSupport' | 'pathBroken' | 'tips' | 'restsOnMissing' | 'held' | 'notChecked' | 'stands'
-  | 'blocked' | 'unknownWay' | 'order' | 'way' | 'reach' | 'keyDim' | 'wallFixing' | 'hold' | 'design'
+  | 'blocked' | 'unknownWay' | 'bench' | 'order' | 'way' | 'reach' | 'keyDim' | 'wallFixing' | 'hold' | 'design'
 
 /**
  * One line of a step, as structure: what it is about, the state it asks attention with, a short lead ("Two people",
@@ -213,7 +213,7 @@ export function orderStateHtml(project: Pick<Project, 'assemblySteps' | 'assembl
 export function checksCoverHtml(t: Translate, pictures = false): string {
   const e = escapeHtml
   const items = [
-    t('montage.insert.limits'), t('montage.reachLimits', { reach: TOOL_REACH_MM, diameter: TOOL_DIAMETER_MM }), t('montage.state.limits'),
+    t('montage.insert.limits', { room: WAY_ROOM_MM }), t('montage.reachLimits', REACH_LIMITS), t('montage.state.limits'),
     ...(pictures ? [t('montage.pictureLegend')] : [])
   ]
   return `<h3 data-checks-cover>${e(t('montage.methodTitle'))}</h3><ul class="fx">${items.map((x) => `<li>${e(x)}</li>`).join('')}</ul>`
@@ -557,11 +557,22 @@ export function goesInBeforeLine(p: PartInsertion, t: Translate): StepLine | nul
 }
 
 /**
+ * What of step `step` is one piece before it goes in (utils/stepPieces, decisions 0455, 0457), one line per piece: put
+ * together on the bench, or glued before.
+ */
+export function pieceLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
+  // the parts of a piece share one list of it
+  const pieces = new Map(list.filter((p) => p.step === step && p.piece).map((p) => [p.piece!, p.bench === true]))
+  return [...pieces].map(([ids, bench]) => stepLine('bench', undefined, t(bench ? 'montage.lead.bench' : 'montage.lead.glued'), t('montage.insert.piece', { parts: partsMark(ids) })))
+}
+
+/**
  * How the parts of step `step` can be put in (utils/insertionPaths), as lines, the same in the window and the print:
- * what is wrong first (insertionProblemLines), then the order within the step (insertionOrderLines).
+ * what is wrong first (insertionProblemLines), then what is put together before (pieceLines) and the order within the
+ * step (insertionOrderLines).
  */
 export function insertionLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
-  return [...insertionProblemLines(list, step, t), ...insertionOrderLines(list, step, t)]
+  return [...insertionProblemLines(list, step, t), ...pieceLines(list, step, t), ...insertionOrderLines(list, step, t)]
 }
 
 /**

@@ -73,6 +73,14 @@ function edgeMaterial(color: string, dimmed: boolean): THREE.LineBasicMaterial {
   return m
 }
 
+/** The depth of a ghosted board, written before any see-through colour is drawn: so a ghost shows only its front
+ *  face, and a small part behind a larger one never shows through it, whatever order the two are sorted in. Drawn
+ *  after the boards that are not ghosted (renderOrder), so a part of the shown step behind a ghost stays seen through
+ *  it. The same polygon offset as the board's own material, or its colour would not pass the depth it wrote. */
+const GHOST_DEPTH = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })
+const GHOST_DEPTH_ORDER = 1
+const NO_RAY = (): void => {}
+
 /** The other visible boards a drag can snap to (not the ones being moved; store snapTargets). */
 function snapCandidates(moving: string[]): Board[] {
   return snapTargets(useProjectStore.getState().project, useUIStore.getState(), moving)
@@ -570,6 +578,7 @@ const Board3DBody = memo(function Board3DBody({ board, assemblyId, orbitRef, hig
         emissive={isSelected ? '#2563eb' : highlight ? CANVAS.wsAssembly : '#000000'}
         emissiveIntensity={isSelected ? 0.15 : highlight ? 0.25 : 0}
       />
+      {dimmed && !staticGhost && <mesh name="ghost-depth" geometry={boardGeometry} material={GHOST_DEPTH} renderOrder={GHOST_DEPTH_ORDER} raycast={NO_RAY} />}
       {!isSelected && !highlight && (
         <lineSegments geometry={edgesGeometry} material={edgeMaterial(shownColor, dimmed || staticGhost)} raycast={() => null} />
       )}
