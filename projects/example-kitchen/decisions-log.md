@@ -1,6 +1,6 @@
 # Decisions log: Kitchen 5 – draft – not released
 
-Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 252, superseded: 80. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said. The texts are in English. 172 entries and 0 translations accepted on the owner's word, not read in the window.
+Generated from the design entries (example-kitchen.abrichten.entwurf.json), in the order written. This page is not edited by hand: an entry is changed, and a decision is superseded, never deleted. Parts are named by their part number in the model. Entries: 253, superseded: 81. Without provenance: names, times, sources and wording are left out; whether a person, an AI or a tool decided is said. The texts are in English. 171 entries and 0 translations accepted on the owner's word, not read in the window.
 
 ## E1 · Decision · in the model
 
@@ -3226,14 +3226,15 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - View of: statics, carpentry, material, assembly, ordering
 - Not OK yet: outdated: Frame 102 Hob side cross beam, middle, top, second batten beside it (E170) changed since the entry: joints; outdated: Glued Frame 102 Hob side cross beam, middle, top, second batten beside it (E170) – Frame 22 Hob side cross beam, middle, top changed since the entry: its data; outdated: Butt Frame 15 Hob side front beam, top, inner – Frame 22 Hob side cross beam, middle, top changed since the entry: its data; unchecked: never checked against the model
 
-## E171 · Decision · decided
+## E171 · Decision · superseded – no longer valid
 
-**The post feet are judged by the push test on the finished frame, 0.5 kN with at most 1 mm (E54, S09), not by the design push of Q-E157 (1.8 to 3.5 kN uplift at the feet): that larger calculation is not needed. The hold-down straps stay (E160). Where each strap goes at its foot and which screws it takes, the owner settles at the frame (Q-E160).**
+~~The post feet are judged by the push test on the finished frame, 0.5 kN with at most 1 mm (E54, S09), not by the design push of Q-E157 (1.8 to 3.5 kN uplift at the feet): that larger calculation is not needed. The hold-down straps stay (E160). Where each strap goes at its foot and which screws it takes, the owner settles at the frame (Q-E160).~~
 
+- Superseded by E179 (Reason: Replaced by E179: the straps are a reserve now; the test on the finished frame stays) – no longer valid
+- Superseded: person, by a script
 - Reason: Decided by the owner, who answered the question whether the larger calculation is needed with his own words and then with "Ja" to the sentence "Die Schubprobe reicht, die große Rechnung brauchen wir nicht". The kitchen stands in the corner against two walls and carries the slate; the source of the design push is not documented. Note from the model for the detail work: the middle and the end front post of the hob side are 35 mm deep, so a CSA 5 × 40 mm screw through the 2 mm strap from behind would come out 3 mm at the front; there the strap takes shorter screws, for instance 4 × 30 mm.
 - Decided: person, by a script
 - Entered: AI, by a script
-- Accepted on the owner's word, not read in the window
 - How known: decided
 - Supersedes: Q-E157
 - Relations to entries: concerns Q-E160; concerns E54; concerns S09; concerns E160; concerns E122
@@ -3335,3 +3336,18 @@ Generated from the design entries (example-kitchen.abrichten.entwurf.json), in t
 - Relations to entries: concerns E13; concerns E26; concerns E42; concerns E54; concerns E84; concerns E105; concerns E142; concerns E143; concerns E145; concerns E149; concerns E153; concerns E159; concerns E173
 - View of: carpentry, material, assembly, ordering
 - Not OK yet: unchecked: never checked against the model
+
+## E179 · Decision · decided
+
+**The ten hold-down straps at the post feet are not fitted from the start: they are a reserve. The finished frame is tested first, after the floor of the oven bay and before the rear panels: a level pull of 0.5 kN (50 kg) at the top, on the hob side and on the sink side, each along and across the run; it may give by 1 mm at most, and no post may lift off its sill. Where it gives more or a foot lifts, a strap is fitted there and the test is repeated. The perforated strap (E160) is kept until then. The test decides, the larger calculation stays unnecessary, as in E171. The seven narrow angles at the post heads stay. Changed against E54, E122, E157, E160 and E161 only in this; otherwise they hold as before. Where a strap goes and which screws it takes is settled at the frame, if one is needed (Q-E160).**
+
+- Reason: Decided by the owner, who asked whether the straps are needed at all. A rough estimate by hand, no verification, and no structural engineer has looked at it: the six of these posts that stand on a sill have 2 screws 5 × 120 mm from below (into end grain, so they count for nothing in S07), and the bolted-on walls are screwed to posts and sills; a pull of 0.5 kN at about 0.9 m lifts one foot by about 0.85 kN at most, if a single frame of about 0.55 m depth took all of it, less what the weight holds down. A straight strap with three screws below fits no foot anyway (Q-E160). Note for the detail work, from E171: the middle and the end front post of the hob side are 35 mm deep, a 5 × 40 mm screw through the strap from behind would come out 3 mm at the front; there about 4 × 30 mm.
+- Decided: person, by a script
+- Entered: AI, by a script
+- Entered by a script, not confirmed in the window
+- How known: decided
+- Points in the model at: Frame 24 Hob side post, middle, front; Frame 29 Hob side post, end, front; Frame 30 Sink side post B, wall; Frame 31 Sink side post B, front; Frame 35 Sink side post C, wall; Frame 36 Sink side post C, front; Frame 40 Sink side post, end, wall; Frame 41 Sink side post, end, front
+- Supersedes: E171
+- Relations to entries: concerns Q-E160; concerns E54; concerns S09; concerns E122; concerns E157; concerns E160; concerns E161
+- View of: statics, carpentry, material, assembly
+- Not OK yet: unchecked: never checked against the model; uncertain: entered by a script, not confirmed in the window

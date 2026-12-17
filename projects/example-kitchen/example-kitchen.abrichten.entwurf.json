@@ -36093,7 +36093,7 @@
       },
       "links": [],
       "id": "E171",
-      "status": "decided",
+      "status": "superseded",
       "history": [
         {
           "status": "proposed",
@@ -36104,12 +36104,18 @@
           "status": "decided",
           "agent": "person",
           "via": "script"
+        },
+        {
+          "status": "superseded",
+          "agent": "person",
+          "via": "script",
+          "reason": "Replaced by E179: the straps are a reserve now; the test on the finished frame stays"
         }
       ],
       "entered": {
         "agent": "person",
         "via": "script",
-        "seen": "0ae0c0c426482f"
+        "seen": "1ed3e95b5b3d5d"
       },
       "relations": [
         {
@@ -36139,7 +36145,7 @@
       ],
       "acceptedByWord": {
         "via": "script",
-        "seen": "0ae0c0c426482f"
+        "seen": "19755fdadde6c3"
       },
       "translations": {
         "de": {
@@ -37266,9 +37272,192 @@
           }
         }
       }
+    },
+    {
+      "kind": "decision",
+      "known": "decided",
+      "groups": [
+        "statics",
+        "carpentry"
+      ],
+      "statement": "The ten hold-down straps at the post feet are not fitted from the start: they are a reserve. The finished frame is tested first, after the floor of the oven bay and before the rear panels: a level pull of 0.5 kN (50 kg) at the top, on the hob side and on the sink side, each along and across the run; it may give by 1 mm at most, and no post may lift off its sill. Where it gives more or a foot lifts, a strap is fitted there and the test is repeated. The perforated strap (E160) is kept until then. The test decides, the larger calculation stays unnecessary, as in E171. The seven narrow angles at the post heads stay. Changed against E54, E122, E157, E160 and E161 only in this; otherwise they hold as before. Where a strap goes and which screws it takes is settled at the frame, if one is needed (Q-E160).",
+      "reason": "Decided by the owner, who asked whether the straps are needed at all. A rough estimate by hand, no verification, and no structural engineer has looked at it: the six of these posts that stand on a sill have 2 screws 5 × 120 mm from below (into end grain, so they count for nothing in S07), and the bolted-on walls are screwed to posts and sills; a pull of 0.5 kN at about 0.9 m lifts one foot by about 0.85 kN at most, if a single frame of about 0.55 m depth took all of it, less what the weight holds down. A straight strap with three screws below fits no foot anyway (Q-E160). Note for the detail work, from E171: the middle and the end front post of the hob side are 35 mm deep, a 5 × 40 mm screw through the strap from behind would come out 3 mm at the front; there about 4 × 30 mm.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "cjffi6jz",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "07742ce6e7b24f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0a6a3aa1ea4be2",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lq7tfayx",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1bc9b8c75f1769",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1479ed5f608dcf",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "yxfogw5a",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "19f90a6be1751e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "wc025r3u",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "0a9bbb42deef0f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0b396095448000",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "12399dd48ff524",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6uufwgym",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "0fd96ccf865336",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "08f014b2aa5fa9",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "1uijbhui",
+          "seen": {
+            "size": "08c43880b2d4b2",
+            "position": "1e45007b84ca3c",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "132035bbce0eee",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vxtj5c13",
+          "seen": {
+            "size": "08c43880b2d4b2",
+            "position": "1a9a721a26d668",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "083b7e7fb6b553",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "id": "E179",
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "0276cdbea1ff46"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "Q-E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E54"
+        },
+        {
+          "kind": "concerns",
+          "to": "S09"
+        },
+        {
+          "kind": "concerns",
+          "to": "E122"
+        },
+        {
+          "kind": "concerns",
+          "to": "E157"
+        },
+        {
+          "kind": "concerns",
+          "to": "E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E161"
+        },
+        {
+          "kind": "supersedes",
+          "to": "E171"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "0b70725b355643"
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die zehn Zuganker an den Pfostenfüßen werden nicht von vornherein eingebaut: Sie sind eine Reserve. Zuerst wird das fertige Gestell geprüft, nach dem Boden des Herdfachs und vor den Rückwänden: ein waagerechter Zug von 0,5 kN (50 kg) oben, an der Herdseite und an der Spülenseite, jeweils längs und quer; es darf höchstens 1 mm nachgeben, und kein Pfosten darf von seiner Schwelle abheben. Wo es mehr nachgibt oder ein Fuß abhebt, kommt dort ein Zuganker hin, und die Probe wird wiederholt. Das Lochband (E160) wird so lange aufgehoben. Die Probe entscheidet, die größere Rechnung bleibt unnötig, wie in E171. Die sieben schmalen Winkel an den Pfostenköpfen bleiben. Geändert gegenüber E54, E122, E157, E160 und E161 nur darin; im Übrigen gelten sie wie bisher. Wo ein Zuganker sitzt und welche Schrauben er bekommt, wird am Gestell festgelegt, falls einer gebraucht wird (Q-E160).",
+            "of": "1fd90fbf",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Vom Eigentümer entschieden, der gefragt hat, ob die Zuganker überhaupt gebraucht werden. Eine grobe Überschlagsrechnung von Hand, kein Nachweis, und ein Statiker hat es nicht angesehen: Die sechs dieser Pfosten, die auf einer Schwelle stehen, haben 2 Schrauben 5 × 120 mm von unten (ins Hirnholz, deshalb zählen sie nach S07 nicht), und die verschraubten Wände sind an Pfosten und Schwellen geschraubt; ein Zug von 0,5 kN in etwa 0,9 m Höhe hebt einen Fuß mit höchstens etwa 0,85 kN an, wenn ein einziger Rahmen von etwa 0,55 m Tiefe alles aufnähme, abzüglich dessen, was das Gewicht hält. Ein gerader Zuganker mit drei Schrauben unten passt ohnehin an keinen Fuß (Q-E160). Hinweis für die Feinarbeit, aus E171: Der mittlere und der Endpfosten vorn auf der Herdseite sind 35 mm tief, eine Schraube 5 × 40 mm von hinten durch das Band käme vorn 3 mm heraus; dort etwa 4 × 30 mm.",
+            "of": "09cf7d3b",
+            "unread": "script"
+          }
+        }
+      }
     }
   ],
-  "lastEntryNo": 178,
+  "lastEntryNo": 179,
   "freeEntryNos": [
     [
       2,
