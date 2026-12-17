@@ -3,7 +3,7 @@ import { CloseButton, FIELD_SM_CLASS } from '../ui/Dialog'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore, topModal } from '../../store/useUIStore'
-import { planAssembly, fastenerLines, stepsOfOrderIn, hardwareLines, splitStep, splitTitle, mergeWithNext, carryStepIds, type Joining } from '../../utils/assemblySteps'
+import { partsAtStep, planAssembly, fastenerLines, stepsOfOrderIn, hardwareLines, splitStep, splitTitle, mergeWithNext, carryStepIds, type Joining } from '../../utils/assemblySteps'
 import { appWords } from '../../services/appWords'
 import { buildStateLines, checkLines, fastenerLabel, hardwareLabel, insertionLines, insertionWayLines, keyDimensionStepLines, phaseLines, reachLines, stepLine, wallFixingLines, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { assemblyInstructionDocument } from '../../utils/instructionDocument'
@@ -123,7 +123,7 @@ export function AssemblyModePanel() {
   const marks = useStepMarks(on)
 
   const shownId = plan.steps[index]?.step.id ?? null
-  const shownEmpty = !!plan.steps[index] && plan.steps[index].boards.length === 0
+  const shownEmpty = !!plan.steps[index] && partsAtStep(plan.steps[index]).length === 0
   useEffect(() => { setOpenedEmpty((was) => (shownEmpty ? shownId : was === shownId ? was : null)) }, [shownId, shownEmpty])
 
   // keep the shown step inside the list (after deleting the last one, loading another project …)
@@ -237,7 +237,8 @@ export function AssemblyModePanel() {
     printHtml(assemblyInstructionDocument(project, { t: pt, lang: printLang, release: releaseMarkOf(project, pt, printLang), images, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
   }
 
-  const toAdd = current ? selectedBoardIds.filter((id) => !current.step.boardIds.includes(id)) : []
+  // a piece glued here goes in at its later step (decision 0466): picked, it is not offered to be moved into this one
+  const toAdd = current ? selectedBoardIds.filter((id) => !current.step.boardIds.includes(id) && !current.glued.some((piece) => piece.some((p) => p.board.id === id))) : []
   const fasteners = current ? fastenerLines(current.joints) : []
   // the hardware the step fits: what is on its parts (a drawer's runner), with its accessories
   const hardware = current ? hardwareLines(current.boards.map((p) => p.board), project.customHardware) : []
@@ -285,7 +286,7 @@ export function AssemblyModePanel() {
     ? focus.kind === 'part' ? refs.get(focus.id)?.label ?? focus.id : (fasteners[focus.index] ? fastenerLabel(fasteners[focus.index], tr, lang) : undefined)
     : undefined
   const open = (f: { kind: 'part'; id: string } | { kind: 'fastener'; index: number }): void => setLevel(3, f)
-  const editing = !!current && (edit || ((current.boards.length === 0 || openedEmpty === current.step.id) && closedEmpty !== current.step.id))
+  const editing = !!current && (edit || ((shownEmpty || openedEmpty === current.step.id) && closedEmpty !== current.step.id))
   const toggleEdit = (): void => {
     if (!current) return
     if (editing) { setEdit(false); setClosedEmpty(current.step.id) } else { setEdit(true); setClosedEmpty(null) }
@@ -415,7 +416,7 @@ export function AssemblyModePanel() {
 
             {/* What stands after the step (decision 0290): its parts in colour, those before grey, the rest of the piece as an
                 outline, on the canvas's colour; no picture for a step without parts */}
-            {stepMap && current.boards.length > 0 && (
+            {stepMap && (
               <img src={`data:image/svg+xml;utf8,${encodeURIComponent(stepMap)}`} alt={t('montage.stepMap', { n: index + 1 })} title={t('montage.stepMap', { n: index + 1 })}
                 className="w-full h-28 object-contain rounded border border-chrome-border bg-canvas" data-testid="assembly-step-map" data-step={index} />
             )}

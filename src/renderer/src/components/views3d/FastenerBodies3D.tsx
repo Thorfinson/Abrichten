@@ -47,7 +47,7 @@ export function FastenerBodies3D() {
   const check = useMemo(() => fastenerBodyCheck({ assemblies }), [assemblies])
   const out: JSX.Element[] = []
   // made in the shown step: one of its parts goes in now
-  const madeNow = (id: string): boolean => current >= 0 && boardStepState(steps, current, id) === 'current'
+  const madeNow = (id: string): boolean => current >= 0 && boardStepState({ assemblies, assemblySteps: steps }, current, id) === 'current'
   for (const body of check.bodies) {
     if (hidden.has(body.boardA) || hidden.has(body.boardB)) continue
     if (madeNow(body.boardA) || madeNow(body.boardB)) continue

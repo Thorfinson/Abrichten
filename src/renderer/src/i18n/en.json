@@ -478,7 +478,13 @@
     },
     "bench": {
       "label": "Build on the bench",
-      "hint": "The parts joined to each other in this step are put together before and go in as one piece."
+      "hint": "The parts joined to each other in this step are put together before and go in as one piece. A step without parts shows the glued pieces of the later steps: they are glued there."
+    },
+    "glue": {
+      "title": "Glue together",
+      "about_one": "Glue {{count}} piece. The view shows it where it goes later.",
+      "about_other": "Glue {{count}} pieces. The view shows them where they go later.",
+      "piece": "{{parts}} – goes in as one piece in step {{step}}"
     },
     "lead": {
       "bench": "Put together on the bench first",

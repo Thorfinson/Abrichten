@@ -4,7 +4,7 @@ import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useProjectStore } from '../../store/useProjectStore'
 import { assemblyOrderStateOf } from '../../utils/assemblyOrderState'
 import { useUIStore } from '../../store/useUIStore'
-import { planAssembly } from '../../utils/assemblySteps'
+import { partsAtStep, planAssembly } from '../../utils/assemblySteps'
 import { stepChecks } from '../../utils/buildStates'
 import { stepMarksOf, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { stepNameParts, timelineNumbered } from '../../utils/assemblyFrame'
@@ -134,7 +134,7 @@ export function AssemblyBand() {
   if (!on) return null
   const total = plan.steps.length
   const index = Math.min(stepIndex, Math.max(0, total - 1))
-  const parts = plan.steps[index]?.boards.length ?? 0
+  const parts = plan.steps[index] ? partsAtStep(plan.steps[index]).length : 0
   return (
     <div
       className="h-8 shrink-0 flex items-center gap-3 px-3 bg-ws-assembly text-ws-assembly-text text-xs select-none"
@@ -549,7 +549,7 @@ export function AssemblyTimeline() {
         type="button"
         className={`${nav} grid place-items-center`}
         onClick={(e) => { replayStep(); if (e.detail > 0) e.currentTarget.blur() }}
-        disabled={(plan.steps[index]?.boards.length ?? 0) === 0}
+        disabled={!plan.steps[index] || partsAtStep(plan.steps[index]).length === 0}
         aria-label={t('montage.stepReplay')}
         title={t('montage.stepReplay')}
         data-testid="assembly-step-replay"

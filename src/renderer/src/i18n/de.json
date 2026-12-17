@@ -478,7 +478,13 @@
     },
     "bench": {
       "label": "Auf der Werkbank vorbauen",
-      "hint": "Die Teile, die in diesem Schritt miteinander verbunden werden, werden vorher zusammengebaut und gehen als ein Stück hinein."
+      "hint": "Die Teile, die in diesem Schritt miteinander verbunden werden, werden vorher zusammengebaut und gehen als ein Stück hinein. Ein Schritt ohne Teile zeigt die verleimten Stücke der späteren Schritte: Dort werden sie verleimt."
+    },
+    "glue": {
+      "title": "Verleimen",
+      "about_one": "{{count}} Stück verleimen. Die Ansicht zeigt es an seinem späteren Platz.",
+      "about_other": "{{count}} Stücke verleimen. Die Ansicht zeigt sie an ihrem späteren Platz.",
+      "piece": "{{parts}} – als ein Stück eingebaut in Schritt {{step}}"
     },
     "lead": {
       "bench": "Vorher auf der Werkbank zusammenbauen",

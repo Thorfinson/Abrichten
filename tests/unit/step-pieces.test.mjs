@@ -1,19 +1,20 @@
 // Guards a step built on the bench (AssemblyStep.bench, utils/stepPieces, decision 0457): its joined parts are one piece
 // for the insertion check, the reach of the tool and the motion; an angle between the piece and what stands is screwed to
 // the piece first; the flag is kept by the file, part of the order, and kept or dropped by split and merge.
-// Invented data: a frame "Musterrahmen" that stands on a rail.
+// And a step built on the bench that holds no part, where the glued pieces of the later steps are made (decision 0466).
+// Invented data: a frame "Musterrahmen" that stands on a rail; battens glued in pairs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { app } from '../../scripts/lib/app.mjs'
 
 globalThis.performance ??= { now: () => Date.now() }
-const { planAssembly, splitStep, mergeWithNext } = await app('renderer/src/utils/assemblySteps.ts')
+const { planAssembly, splitStep, mergeWithNext, boardStepState, stepHiddenIds } = await app('renderer/src/utils/assemblySteps.ts')
 const { stepPieces, piecesOf } = await app('renderer/src/utils/stepPieces.ts')
 const { insertionPaths } = await app('renderer/src/utils/insertionPaths.ts')
 const { reachProblems } = await app('renderer/src/utils/drillingReach.ts')
 const { stepFixings, stepBodies, fixingPlay } = await app('renderer/src/utils/stepFixings.ts')
 const { stepMotion, benchBuild, buildOffset, BUILD_MS, BUILD_CAP_MS, BUILD_SLIDE_MM, MOVE_MS } = await app('renderer/src/utils/stepMotion.ts')
-const { insertionLines, lineText } = await app('renderer/src/utils/assemblyInstructions.ts')
+const { insertionLines, lineText, glueLines, lineParts, stepChecksHtml } = await app('renderer/src/utils/assemblyInstructions.ts')
 const { sameAssemblyOrder } = await app('renderer/src/utils/assemblyOrderState.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const { describeLoadChanges } = await app('renderer/src/utils/loadChanges.ts')
@@ -187,3 +188,66 @@ test('parts glued before come onto a bench piece together', () => {
   assert.equal(new Set([...build.parts.values()].map((x) => x.delay)).size, 4)
 })
 
+// two battens glued along their length, twice, and an angle profile drawn as two plates, which is bought as one
+const glue = (id, boardA, boardB) => ({ id, type: 'glued', boardA, boardB, position: at, fasteners: [] })
+const battens = [
+  board('doppel1b', 0, 0, 60, 800, 60, 60), board('doppel1a', 0, 0, 0, 1000, 60, 60),
+  board('doppel2a', 0, 600, 0, 1000, 60, 60), board('doppel2b', 0, 540, 0, 900, 60, 60),
+  board('profil1', 0, 1000, 0, 500, 2, 20), { ...board('profil2', 0, 1002, 0, 500, 20, 2), pieceOf: 'profil1' },
+  board('einzel', 0, 1200, 0, 500, 60, 60)
+]
+const gluedProject = (steps) => ({
+  ...project([]),
+  assemblies: [{ id: 'a', name: 'Musterrahmen', visible: true, boards: battens, joints: [glue('g1', 'doppel1a', 'doppel1b'), glue('g2', 'doppel2a', 'doppel2b'), glue('g3', 'profil1', 'profil2')] }],
+  assemblySteps: steps.map(([bench, ...ids], i) => ({ id: `s${i}`, title: `Musterschritt ${i + 1}`, boardIds: ids, ...(bench ? { bench: true } : {}) }))
+})
+const gluedIn = (p) => planAssembly(p).steps.map((s) => s.glued.map((piece) => piece.map((x) => x.board.id)))
+const LATER = [[false, 'einzel'], [false, 'doppel2a', 'doppel2b'], [false, 'doppel1a', 'doppel1b', 'profil1', 'profil2']]
+
+test('a bench step without a part is where the glued pieces of the later steps are made (decision 0466)', () => {
+  // in the order they are needed, the longest batten of each first; a bought profile is not glued
+  const p = gluedProject([[true], ...LATER])
+  assert.deepEqual(gluedIn(p), [[['doppel2a', 'doppel2b'], ['doppel1a', 'doppel1b']], [], [], []])
+  // not without the flag, not once the step holds a part, not for pieces that are in already or are in no step
+  assert.deepEqual(gluedIn(gluedProject([[false], ...LATER]))[0], [])
+  assert.deepEqual(gluedIn(gluedProject([[true, 'einzel'], ...LATER.slice(1)]))[0], [])
+  assert.deepEqual(gluedIn(gluedProject([LATER[1], [true], LATER[2]])), [[], [['doppel1a', 'doppel1b']], []])
+  assert.deepEqual(gluedIn(gluedProject([[true], LATER[1]]))[0], [['doppel2a', 'doppel2b']])
+  // two such steps: each piece is made in the last one before it goes in
+  assert.deepEqual(gluedIn(gluedProject([[true], LATER[1], [true], LATER[2]])), [[['doppel2a', 'doppel2b']], [], [['doppel1a', 'doppel1b']], []])
+  // battens that go in at different steps are glued in place, not before
+  assert.deepEqual(gluedIn(gluedProject([[true], [false, 'doppel1a'], [false, 'doppel1b']]))[0], [])
+})
+
+test('the step shows those pieces as its own, and the steps after it hide them until they go in', () => {
+  const p = gluedProject([[true], ...LATER])
+  const glued = ['doppel1a', 'doppel1b', 'doppel2a', 'doppel2b']
+  assert.deepEqual(battens.map((b) => b.id).filter((id) => boardStepState(p, 0, id, true) === 'current').sort(), glued)
+  assert.deepEqual([...stepHiddenIds(p, 0)].sort(), ['einzel', 'profil1', 'profil2'])
+  assert.deepEqual([...stepHiddenIds(p, 1)].sort(), [...glued, 'profil1', 'profil2'].sort())
+  assert.equal(boardStepState(p, 1, 'doppel1a', true), 'hidden')
+  // what is installed, joined and checked stays where it was
+  const plan = planAssembly(p)
+  assert.deepEqual(plan.steps.map((s) => [s.boards.length, s.joints.length]), [[0, 0], [1, 0], [2, 1], [4, 2]])
+})
+
+test('the battens come onto each other, one piece after the other, and stay', () => {
+  const p = gluedProject([[true], ...LATER])
+  const plan = planAssembly(p)
+  const build = benchBuild(p, plan, 0)
+  assert.deepEqual([...build.parts.keys()], ['doppel2a', 'doppel2b', 'doppel1a', 'doppel1b'])
+  assert.equal(build.parts.get('doppel2a').from, null, 'the first batten of a piece only fades in')
+  assert.ok(build.parts.get('doppel2b').from && build.parts.get('doppel1b').from)
+  const motion = stepMotion([...build.parts.keys()], [], [], build.total, build)
+  assert.ok(motion.parts.every((m) => m.from === null && m.build), 'nothing goes in at this step')
+})
+
+test('the step says which parts are one piece and where each goes in, in the panel and in the print', () => {
+  const p = gluedProject([[true], ...LATER])
+  const plan = planAssembly(p)
+  const t = (key, v = {}) => `${key}|${v.parts ?? ''}|${v.step ?? ''}|`
+  assert.deepEqual(glueLines(plan, 0, t).map(lineParts), [['doppel2a', 'doppel2b'], ['doppel1a', 'doppel1b']])
+  assert.deepEqual(glueLines(plan, 0, t).map((l) => lineText(l, (id) => id).match(/\|(\d+)\|/)?.[1]), ['3', '4'])
+  assert.deepEqual(glueLines(plan, 2, t), [])
+  assert.match(stepChecksHtml(p, plan, 0, {}, t, 'de', (id) => `[${id}]`), /\[doppel1a\]/)
+})

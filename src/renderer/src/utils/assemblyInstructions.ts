@@ -1,6 +1,6 @@
 import type { Board, Compensation, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
-import { accessoryName, fastenerLines, hardwareLines, lineNote, partLines, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
+import { accessoryName, fastenerLines, hardwareLines, lineNote, partLines, partsAtStep, type AssemblyPlan, type FastenerLine, type HardwareLine, type PartLine } from './assemblySteps'
 import { roleKey } from './boardRole'
 import { joinLabels, partLabelsIn, partTitle } from './partLabel'
 import { plainShown, printTextsFoot, printTextsLine, printTextsOf, type PrintTexts } from './textMarks'
@@ -421,7 +421,7 @@ export function holdPoint(c: StepChecks, t: Translate): HoldPointText | null {
 
 /** One block of a step's form: lines under a label of their own, or the phase's plain lines (no label) */
 export interface StepBlock {
-  id: 'lines' | 'hold' | 'insert' | 'wall' | 'keyDims' | 'state'
+  id: 'lines' | 'hold' | 'glue' | 'insert' | 'wall' | 'keyDims' | 'state'
   label?: string
   lines: StepLine[]
   /** lines to tick off (a box before each) */
@@ -445,7 +445,7 @@ export interface StepBlock {
  * what the optional design module says at the step is its own block below it.
  */
 export function stepForm(
-  input: { state?: BuildState; list?: StepChecks; insertion?: PartInsertion[]; step: number; keys?: StepLine[]; fixings?: StepLine[]; say?: PartTexts },
+  input: { state?: BuildState; list?: StepChecks; insertion?: PartInsertion[]; step: number; glued?: StepLine[]; keys?: StepLine[]; fixings?: StepLine[]; say?: PartTexts },
   t: Translate, lang: 'de' | 'en'
 ): Record<StepPhase, StepBlock[]> {
   const lines = input.list ? checkLines(input.list, t, lang, input.say) : []
@@ -455,7 +455,7 @@ export function stepForm(
   const block = (id: StepBlock['id'], label: string, list: StepLine[], box = false): StepBlock[] => (list.length ? [{ id, label, lines: list, ...(box ? { box } : {}) }] : [])
   return {
     before: [...plain('before'), ...(hold ? [{ id: 'hold' as const, label: hold.title, intro: hold.intro, lines: [...hold.items, ...hold.ifNot], box: true }] : [])],
-    do: [...block('insert', t('montage.insert.title'), insert), ...plain('do'), ...block('wall', t('montage.wallFixings'), input.fixings ?? [])],
+    do: [...block('glue', t('montage.glue.title'), input.glued ?? []), ...block('insert', t('montage.insert.title'), insert), ...plain('do'), ...block('wall', t('montage.wallFixings'), input.fixings ?? [])],
     check: [...plain('check'), ...block('keyDims', t('keyDims.stepChecks'), input.keys ?? [], true)],
     after: [...(input.state ? [{ id: 'state' as const, lines: buildStateLines(input.state, t) }] : []), ...plain('after')]
   }
@@ -567,6 +567,16 @@ export function pieceLines(list: PartInsertion[], step: number, t: Translate): S
 }
 
 /**
+ * The pieces step `step` glues for later ones (utils/assemblySteps gluedAt, decision 0466), one line per piece: its
+ * parts and the step it goes in at.
+ */
+export function glueLines(plan: AssemblyPlan, step: number, t: Translate): StepLine[] {
+  return (plan.steps[step]?.glued ?? []).map((piece) => stepLine('bench', undefined, undefined, t('montage.glue.piece', {
+    parts: partsMark(piece.map((p) => p.board.id)), step: plan.steps.findIndex((s) => s.boards.some((p) => p.board.id === piece[0].board.id)) + 1
+  })))
+}
+
+/**
  * How the parts of step `step` can be put in (utils/insertionPaths), as lines, the same in the window and the print:
  * what is wrong first (insertionProblemLines), then what is put together before (pieceLines) and the order within the
  * step (insertionOrderLines).
@@ -638,6 +648,7 @@ export function stepChecksHtml(
     list: checks.lists?.[i],
     insertion: checks.insertion,
     step: i,
+    glued: glueLines(plan, i, t),
     keys: checks.keyDims ? keyDimensionStepLines(checks.keyDims, step.step.id, t, tx) : [],
     fixings: wallFixingLines(step.boards.map((p) => p.board), t, lang, tx),
     say: { tx, board: boardIn(project) }
@@ -757,7 +768,7 @@ ${plan.steps.length ? checksCoverHtml(t, images.steps.some(Boolean)) : ''}`
 ${note ? `<p class="note">${e(note)}</p>` : ''}
 ${picture(images.steps[i], title)}
 <div class="cols">
-<div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(boardsOf(s.boards), tx), false) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
+<div><h3>${e(t('montage.parts'))}</h3>${partsAtStep(s).length ? partsTable(partLines(boardsOf(partsAtStep(s)), tx), false) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
 <div><h3>${e(t('montage.fasteners'))}</h3>${fastenerList(fastenerLines(s.joints), t('montage.noFasteners'))}${reachList(i)}
 <h3>${e(t('montage.hardware'))}</h3>${hardwareList(hardwareLines(boardsOf(s.boards), project.customHardware), t('montage.noHardware'))}</div>
 </div>

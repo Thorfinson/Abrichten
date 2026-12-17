@@ -18,7 +18,7 @@ import { orderFieldsOf, orderListBodyHtml, orderListBodyStyle } from './orderLis
 import type { PartNotesInput } from './partNotes'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, pairSayOf } from './drillingText'
 import { reachProblems } from './drillingReach'
-import { fastenerLines, hardwareLines, lineNote, partLines, planAssembly, type PartLine } from './assemblySteps'
+import { fastenerLines, hardwareLines, lineNote, partLines, partsAtStep, planAssembly, type PartLine } from './assemblySteps'
 import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, materialName as printedMaterial, partDrawingsSection, printTextsHtml, type WorkshopOutput } from './binderDrawings'
@@ -288,6 +288,7 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
       if (plan.steps.length === 0) return `<p class="muted">${e(t('binder.noSteps'))}</p>${picture(opts.images?.overview, projectName)}`
       const steps = plan.steps.map(({ step, boards, joints: made }, i) => {
         const s = { step, boards }
+        const own = partsAtStep(plan.steps[i])
         // a fastener line is grouped by the joint's note as the file holds it (the same lines in both languages) and
         // says the note of its first joint in the print's language (utils/assemblySteps lineNote)
         const fx = fastenerLines(made)
@@ -298,7 +299,7 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
 <h2>${e(t('montage.stepOf', { n: i + 1, total: plan.steps.length }))} · ${e(title)}</h2>
 ${note ? `<p>${e(note)}</p>` : ''}
 ${picture(opts.images?.steps[i], title)}
-<div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${s.boards.length ? partsTable(partLines(s.boards.map((p) => p.board), tx)) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
+<div class="cols"><div><h3>${e(t('montage.parts'))}</h3>${own.length ? partsTable(partLines(own.map((p) => p.board), tx)) : `<p class="muted">${e(t('montage.noParts'))}</p>`}</div>
 <div><h3>${e(t('montage.fasteners'))}</h3>${fx.length ? `<ul class="fx">${fx.map((l) => { const note = lineNote(l, tx); return `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${note ? `, ${e(note)}` : ''}</li>` }).join('')}</ul>` : `<p class="muted">${e(t('montage.noFasteners'))}</p>`}
 ${blocked.length ? `<p class="warn">${e(t('montage.reachTitle'))}</p><ul class="fx">${reachLines(reach, i, t).map((l) => linePrintHtml(l, lineNames, t)).join('')}</ul>` : ''}
 ${hw.length ? `<h3>${e(t('montage.hardware'))}</h3><ul class="fx">${hw.map((l) => `<li><b>${l.qty} ×</b> ${e(hardwareLabel(l, t, lang, pair))}</li>`).join('')}</ul>` : ''}

@@ -96,9 +96,8 @@ function snapCandidates(moving: string[]): Board[] {
  */
 export const Board3D = memo(function Board3D(props: Board3DProps) {
   const current = useUIStore(shownStep)
-  const steps = useProjectStore((s) => s.project.assemblySteps)
   // in the view a part not planned yet shows faint while the shown step is still empty, to be picked into it (E30)
-  const state = boardStepState(steps, current, props.board.id, true)
+  const state = useProjectStore((s) => boardStepState(s.project, current, props.board.id, true))
   // the eye hides parts in the design workspace only (store/useUIStore viewHiddenIds)
   const eyeHidden = useUIStore((s) => s.workspace !== 'assembly' && s.hiddenParts.includes(props.board.id))
   if (state === 'hidden' || eyeHidden) return null

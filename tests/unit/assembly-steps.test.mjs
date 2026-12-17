@@ -147,12 +147,12 @@ test('parts add up by name, material, role and cut size', () => {
 
 test('step view: earlier ghosted, current highlighted, later and unplanned hidden', () => {
   const steps = kitchen().assemblySteps
-  assert.equal(boardStepState(steps, 1, 'back'), 'earlier')
-  assert.equal(boardStepState(steps, 1, 'side'), 'current')
-  assert.equal(boardStepState(steps, 1, 'front'), 'hidden')
-  assert.equal(boardStepState(steps, 1, 'nowhere'), 'hidden')
-  assert.equal(boardStepState(steps, -1, 'front'), 'normal', 'no step view')
-  assert.equal(boardStepState([], 0, 'front'), 'normal', 'no steps: everything as usual')
+  assert.equal(boardStepState({ assemblies: [], assemblySteps: steps }, 1, 'back'), 'earlier')
+  assert.equal(boardStepState({ assemblies: [], assemblySteps: steps }, 1, 'side'), 'current')
+  assert.equal(boardStepState({ assemblies: [], assemblySteps: steps }, 1, 'front'), 'hidden')
+  assert.equal(boardStepState({ assemblies: [], assemblySteps: steps }, 1, 'nowhere'), 'hidden')
+  assert.equal(boardStepState({ assemblies: [], assemblySteps: steps }, -1, 'front'), 'normal', 'no step view')
+  assert.equal(boardStepState({ assemblies: [], assemblySteps: [] }, 0, 'front'), 'normal', 'no steps: everything as usual')
   assert.equal(stepIndexOf(steps), stepIndexOf(steps), 'cached per steps array')
 })
 
