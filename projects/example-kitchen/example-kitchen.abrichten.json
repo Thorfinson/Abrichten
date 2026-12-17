@@ -6,7 +6,7 @@
   "language": "en",
   "textLanguage": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-12-15T16:26:12.540Z",
+  "updatedAt": "2026-12-17T13:10:30.856Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -106,8 +106,8 @@
     },
     {
       "id": "hw-zuganker",
-      "name": "Zuganker am Fuß eines Pfostens: ein Stück Lochband Simpson Strong-Tie BAN202510, 25 × 2,0 mm, Löcher Ø 5, verzinkt (S250GD + Z275), CE nach EN 14545 (Leistungserklärung DE-DoP-h10/0001): Stahl 11,9 kN, je Verbindungsmittel 1,83 kN, charakteristisch. Am Gestell abgelängt und entgratet, 3 + 3 Schrauben CSA5.0×40; an den vier Frontpfosten und den zwei Wandpfosten der Spülenseite, die auf der zweiten Lage ihrer Schwelle stehen, reicht er über die Lage in die Schwelle (E157, E161). Wo er an jedem Fuß sitzt, ist offen (Q-E160). Innen oder hinten, wo sichtbar schwarz oder RAL 7016 (E43; E54, E82, E122, E160, E161)",
-      "nameEn": "Hold-down strap at the foot of a post: a piece of the perforated steel band Simpson Strong-Tie BAN202510, 25 × 2.0 mm, holes Ø 5, galvanised (S250GD + Z275), CE by EN 14545 (declaration of performance DE-DoP-h10/0001): steel 11.9 kN, each fastener 1.83 kN, characteristic. Cut to length at the frame and deburred, 3 + 3 screws CSA5.0×40; at the four front posts and the two wall posts of the sink side, which stand on the second layer of their sill, it reaches over the layer into the sill (E157, E161). Where it goes at each foot is open (Q-E160). Inside or at the back, where visible black or RAL 7016 (E43; E54, E82, E122, E160, E161)",
+      "name": "Reserve, nur wenn die Zugprobe es verlangt (E179): Zuganker am Fuß eines Pfostens: ein Stück Lochband Simpson Strong-Tie BAN202510, 25 × 2,0 mm, Löcher Ø 5, verzinkt (S250GD + Z275), CE nach EN 14545 (Leistungserklärung DE-DoP-h10/0001): Stahl 11,9 kN, je Verbindungsmittel 1,83 kN, charakteristisch. Am Gestell abgelängt und entgratet, 3 + 3 Schrauben CSA5.0×40; an den vier Frontpfosten und den zwei Wandpfosten der Spülenseite, die auf der zweiten Lage ihrer Schwelle stehen, reicht er über die Lage in die Schwelle (E157, E161). Wo er an jedem Fuß sitzt, ist offen (Q-E160). Innen oder hinten, wo sichtbar schwarz oder RAL 7016 (E43; E54, E82, E122, E160, E161)",
+      "nameEn": "Reserve, only if the pull test asks for it (E179): Hold-down strap at the foot of a post: a piece of the perforated steel band Simpson Strong-Tie BAN202510, 25 × 2.0 mm, holes Ø 5, galvanised (S250GD + Z275), CE by EN 14545 (declaration of performance DE-DoP-h10/0001): steel 11.9 kN, each fastener 1.83 kN, characteristic. Cut to length at the frame and deburred, 3 + 3 screws CSA5.0×40; at the four front posts and the two wall posts of the sink side, which stand on the second layer of their sill, it reaches over the layer into the sill (E157, E161). Where it goes at each foot is open (Q-E160). Inside or at the back, where visible black or RAL 7016 (E43; E54, E82, E122, E160, E161)",
       "category": "other",
       "unitPrice": 0,
       "manufacturer": "Simpson Strong-Tie",
@@ -20356,6 +20356,7 @@
       "title": "Bench, the day before: glue all double battens",
       "note": "Everything that is glued is glued first, so that only finished pieces go into the frame. Water-resistant wood glue on both faces, the full area, pressed with clamps every 150 to 200 mm over scrap strips, the excess wiped off, set by the maker's time, load only the next day. No screws in the glue line. Plane or sand the faces clean, keep paint and oil off them.\n16 pieces. Where the second batten is shorter, mark its place first:\n• 4 sills, 600 mm: two layers, flush at both ends\n• Front beam hob side: outer 1880 mm, inner 1880 mm beside it, third batten 1225 mm under the inner one, flush at the corner end\n• Front beam A sink side: outer and inner, 510 mm, flush\n• Wall beam hob wall 1915 mm: second batten 1170 mm under it, 35 mm from the corner end\n• Wall beam A sink wall 1075 mm: second batten 1000 mm under it, 20 mm from the corner end\n• Cross beam middle and cross beam B, 495 mm: one batten beside each, flush\n• Corner-bay supports hob wall, 2 × 1170 mm: second batten 1150 mm beside it, 20 mm from the corner end\n• Corner-bay supports sink wall, 2 × 1000 mm: second batten 945 mm beside it, 55 mm from the corner end\n• Wall beam and front beam over the dishwasher, 720 mm: second batten 610 mm beside it, 55 mm from each end",
       "boardIds": [],
+      "bench": true,
       "translations": {
         "de": {
           "title": {
@@ -20513,7 +20514,7 @@
     {
       "id": "n07",
       "title": "Frame: two post frames of the hob side, screwed lying down and stood up",
-      "note": "Each on the bench: the glued sill and its two posts, 2 × 5×120 mm from below through the sill into the end of each post, pre-drilled, checked with the square. Put the hold-down straps on now, while the frame lies (E171; their place is still open). Then stand each frame on the bottom frame and screw it down from above: 2 × 5×100 mm into the front rail, 3 × 5×100 mm into the cross rail. Clamp a batten across the tops of the two frames so that they stay plumb.",
+      "note": "Each on the bench: the glued sill and its two posts, 2 × 5×120 mm from below through the sill into the end of each post, pre-drilled, checked with the square. No hold-down straps at the feet: they are a reserve, in case the pull test asks for them (E179). Then stand each frame on the bottom frame and screw it down from above: 2 × 5×100 mm into the front rail, 3 × 5×100 mm into the cross rail. Clamp a batten across the tops of the two frames so that they stay plumb.",
       "boardIds": [
         "ch173w8f",
         "k100-schwelle-herd-mitte-zweite",
@@ -20533,8 +20534,8 @@
             "unread": "script"
           },
           "note": {
-            "text": "Je auf der Werkbank: die verleimte Schwelle und ihre zwei Pfosten, je 2 × 5×120 mm von unten durch die Schwelle ins Hirnholz des Pfostens, vorgebohrt, mit dem Winkel geprüft. Die Zuganker jetzt anbringen, solange der Rahmen liegt (E171; ihre Lage ist noch offen). Dann jeden Rahmen auf den Bodenrahmen stellen und von oben verschrauben: 2 × 5×100 mm in die Frontleiste, 3 × 5×100 mm in die Querleiste. Oben eine Latte quer über beide Rahmen zwingen, damit sie lotrecht bleiben.",
-            "of": "188803e7",
+            "text": "Je auf der Werkbank: die verleimte Schwelle und ihre zwei Pfosten, je 2 × 5×120 mm von unten durch die Schwelle ins Hirnholz des Pfostens, vorgebohrt, mit dem Winkel geprüft. Keine Zuganker an den Füßen: Sie sind Reserve, falls die Zugprobe sie verlangt (E179). Dann jeden Rahmen auf den Bodenrahmen stellen und von oben verschrauben: 2 × 5×100 mm in die Frontleiste, 3 × 5×100 mm in die Querleiste. Oben eine Latte quer über beide Rahmen zwingen, damit sie lotrecht bleiben.",
+            "of": "01da2646",
             "unread": "script"
           }
         }
@@ -20543,7 +20544,7 @@
     {
       "id": "n08",
       "title": "Frame: two post frames of the sink side",
-      "note": "As on the hob side: sill and two posts, 2 × 5×120 mm from below into each post, hold-down straps. Stand up and screw down from above: 2 × 5×100 mm into the front rail, 3 × 5×100 mm into the cross rail. Clamp a batten across the tops; the shear walls come once the cross pieces are in.",
+      "note": "As on the hob side: sill and two posts, 2 × 5×120 mm from below into each post. Stand up and screw down from above: 2 × 5×100 mm into the front rail, 3 × 5×100 mm into the cross rail. Clamp a batten across the tops; the shear walls come once the cross pieces are in.",
       "boardIds": [
         "69g08ef8",
         "k100-schwelle-b-zweite",
@@ -20563,8 +20564,8 @@
             "unread": "script"
           },
           "note": {
-            "text": "Wie an der Herdseite: Schwelle und zwei Pfosten, je 2 × 5×120 mm von unten in jeden Pfosten, Zuganker. Aufstellen und von oben verschrauben: 2 × 5×100 mm in die Frontleiste, 3 × 5×100 mm in die Querleiste. Oben eine Latte quer darüber zwingen; die Schubwände kommen, sobald die Traversen sitzen.",
-            "of": "054fc467",
+            "text": "Wie an der Herdseite: Schwelle und zwei Pfosten, je 2 × 5×120 mm von unten in jeden Pfosten. Aufstellen und von oben verschrauben: 2 × 5×100 mm in die Frontleiste, 3 × 5×100 mm in die Querleiste. Oben eine Latte quer darüber zwingen; die Schubwände kommen, sobald die Traversen sitzen.",
+            "of": "0a2007f3",
             "unread": "script"
           }
         }
@@ -21079,6 +21080,26 @@
           "note": {
             "text": "Höhe mit der Lehre von der Unterkante der Frontbalken aus prüfen, so dass die Nische 593 bis 594 mm hoch ist (E90). Auf jeden Winkel eine Raupe MS-Polymer (die Unterseite des Bodens dort nicht ölen), dann den Boden von vorn einschieben und auflegen; Schrauben braucht er nicht. Der Schlitz hinter dem Boden bleibt offen: Der Backofen zieht dort seine Luft (E111).",
             "of": "1ba7ffa0",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "n29-zugprobe",
+      "title": "Frame: pull test before the rear panels",
+      "boardIds": [],
+      "note": "The frame is finished, stands free, and every post foot can still be seen (E179). Keep it from sliding at the bottom and weigh the bottom rails down, so that it does not lift off its blocks as a whole. Hook a spring scale to the top front beam and pull level with 50 kg (0.5 kN), slowly: on the hob side and on the sink side, each along and across the run. Measure the distance from the top of the beam to the wall before and under the pull.\n• It may give by 1 mm at most, and no post may lift off its sill.\n• If it gives more or a foot lifts: fit a piece of the perforated strap there, then test again.\nUse weights or the scale, never a person hanging on it.",
+      "translations": {
+        "de": {
+          "note": {
+            "text": "Das Gestell ist fertig, steht frei, und jeder Pfostenfuß ist noch zu sehen (E179). Unten gegen Rutschen sichern und die unteren Leisten beschweren, damit es nicht als Ganzes von den Klötzen abhebt. Eine Zugwaage oben am Frontbalken einhängen und langsam waagerecht mit 50 kg (0,5 kN) ziehen: an der Herdseite und an der Spülenseite, jeweils längs und quer. Den Abstand von der Balkenoberkante zur Wand vorher und unter Zug messen.\n• Es darf höchstens 1 mm nachgeben, und kein Pfosten darf von seiner Schwelle abheben.\n• Gibt es mehr nach oder hebt ein Fuß ab: dort ein Stück Lochband ansetzen, dann noch einmal prüfen.\nNur mit Zugwaage oder Gewichten, nie mit einem Menschen, der sich daran hängt.",
+            "of": "0deb2e85",
+            "unread": "script"
+          },
+          "title": {
+            "text": "Gestell: Zugprobe vor den Rückwänden",
+            "of": "02955545",
             "unread": "script"
           }
         }

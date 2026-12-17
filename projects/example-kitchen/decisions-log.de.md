@@ -1,6 +1,6 @@
 # Entscheidungsprotokoll: Küche 5 – Entwurf – nicht freigegeben
 
-Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt. Einträge: 252, davon abgelöst: 80. Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da. Die Texte stehen auf Deutsch. Nur in der anderen Sprache, so mit ihrem Kürzel ([DE], [EN]): 2 Texte. Per Skript oder vom Assistenten übersetzt und von keiner Person gelesen (†): 24 Texte. 172 Einträge und 272 Übersetzungen auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen.
+Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in der Reihenfolge, in der sie geschrieben wurden. Diese Seite wird nicht von Hand geändert: geändert wird ein Eintrag, und eine Entscheidung wird abgelöst, nie gelöscht. Teile sind mit ihrer Teilenummer aus dem Modell genannt. Einträge: 253, davon abgelöst: 81. Ohne Herkunft: Namen, Zeitpunkte, Quellen und Wortlaut sind ausgelassen; ob eine Person, eine KI oder ein Werkzeug entschieden hat, steht da. Die Texte stehen auf Deutsch. Nur in der anderen Sprache, so mit ihrem Kürzel ([DE], [EN]): 3 Texte. Per Skript oder vom Assistenten übersetzt und von keiner Person gelesen (†): 26 Texte. 171 Einträge und 272 Übersetzungen auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen.
 
 ## E1 · Entscheidung · im Modell
 
@@ -3226,14 +3226,15 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Sicht von: Statik, Tischlerei, Material, Montage, Bestellung
 - Noch nicht OK: veraltet: Unterkonstruktion 102 OS Querbalken Mitte oben, zweite Latte daneben (E170)† geändert seit dem Eintrag: Verbindungen; veraltet: Verleimt Unterkonstruktion 102 OS Querbalken Mitte oben, zweite Latte daneben (E170)† – Unterkonstruktion 22 OS Querbalken Mitte oben geändert seit dem Eintrag: Angaben; veraltet: Stumpf Unterkonstruktion 15 OS Frontbalken oben innen – Unterkonstruktion 22 OS Querbalken Mitte oben geändert seit dem Eintrag: Angaben; ungeprüft: noch nie gegen das Modell geprüft
 
-## E171 · Entscheidung · entschieden
+## E171 · Entscheidung · abgelöst – gilt nicht mehr
 
-**Die Pfostenfüße werden nach der Schubprobe am fertigen Gestell beurteilt, 0,5 kN mit höchstens 1 mm (E54, S09), nicht nach dem Bemessungsschub aus Q-E157 (1,8 bis 3,5 kN abhebend an den Füßen): Diese größere Rechnung ist nicht nötig. Die Zuganker bleiben (E160). Wo jeder Zuganker an seinem Fuß sitzt und welche Schrauben er bekommt, legt der Eigentümer am Gestell fest (Q-E160).†**
+~~Die Pfostenfüße werden nach der Schubprobe am fertigen Gestell beurteilt, 0,5 kN mit höchstens 1 mm (E54, S09), nicht nach dem Bemessungsschub aus Q-E157 (1,8 bis 3,5 kN abhebend an den Füßen): Diese größere Rechnung ist nicht nötig. Die Zuganker bleiben (E160). Wo jeder Zuganker an seinem Fuß sitzt und welche Schrauben er bekommt, legt der Eigentümer am Gestell fest (Q-E160).†~~
 
+- Abgelöst durch E179 (Grund: Replaced by E179: the straps are a reserve now; the test on the finished frame stays \[EN\]) – gilt nicht mehr
+- Abgelöst: Person, per Skript
 - Grund: Vom Eigentümer entschieden, der die Frage, ob die größere Rechnung nötig ist, mit seinen eigenen Worten beantwortet hat und dann mit „Ja“ auf den Satz „Die Schubprobe reicht, die große Rechnung brauchen wir nicht“. Die Küche steht in der Ecke an zwei Wänden und trägt den Schiefer; woher der Bemessungsschub kommt, ist nicht belegt. Hinweis aus dem Modell für die Feinarbeit: Der mittlere und der Endpfosten vorn auf der Herdseite sind 35 mm tief; eine Schraube CSA 5 × 40 mm von hinten durch das 2 mm dicke Band käme vorn 3 mm heraus; dort bekommt das Band kürzere Schrauben, etwa 4 × 30 mm.†
 - Entschieden: Person, per Skript
 - Eingetragen: KI, per Skript
-- Auf das Wort des Eigentümers angenommen, nicht im Fenster gelesen; per Skript übersetzt, von keiner Person gelesen
 - Woher bekannt: festgelegt
 - Löst ab: Q-E157
 - Bezüge zu Einträgen: betrifft Q-E160; betrifft E54; betrifft S09; betrifft E160; betrifft E122
@@ -3335,3 +3336,18 @@ Erzeugt aus den Entwurfseinträgen (example-kitchen.abrichten.entwurf.json), in 
 - Bezüge zu Einträgen: betrifft E13; betrifft E26; betrifft E42; betrifft E54; betrifft E84; betrifft E105; betrifft E142; betrifft E143; betrifft E145; betrifft E149; betrifft E153; betrifft E159; betrifft E173
 - Sicht von: Tischlerei, Material, Montage, Bestellung
 - Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft
+
+## E179 · Entscheidung · entschieden
+
+**Die zehn Zuganker an den Pfostenfüßen werden nicht von vornherein eingebaut: Sie sind eine Reserve. Zuerst wird das fertige Gestell geprüft, nach dem Boden des Herdfachs und vor den Rückwänden: ein waagerechter Zug von 0,5 kN (50 kg) oben, an der Herdseite und an der Spülenseite, jeweils längs und quer; es darf höchstens 1 mm nachgeben, und kein Pfosten darf von seiner Schwelle abheben. Wo es mehr nachgibt oder ein Fuß abhebt, kommt dort ein Zuganker hin, und die Probe wird wiederholt. Das Lochband (E160) wird so lange aufgehoben. Die Probe entscheidet, die größere Rechnung bleibt unnötig, wie in E171. Die sieben schmalen Winkel an den Pfostenköpfen bleiben. Geändert gegenüber E54, E122, E157, E160 und E161 nur darin; im Übrigen gelten sie wie bisher. Wo ein Zuganker sitzt und welche Schrauben er bekommt, wird am Gestell festgelegt, falls einer gebraucht wird (Q-E160).†**
+
+- Grund: Vom Eigentümer entschieden, der gefragt hat, ob die Zuganker überhaupt gebraucht werden. Eine grobe Überschlagsrechnung von Hand, kein Nachweis, und ein Statiker hat es nicht angesehen: Die sechs dieser Pfosten, die auf einer Schwelle stehen, haben 2 Schrauben 5 × 120 mm von unten (ins Hirnholz, deshalb zählen sie nach S07 nicht), und die verschraubten Wände sind an Pfosten und Schwellen geschraubt; ein Zug von 0,5 kN in etwa 0,9 m Höhe hebt einen Fuß mit höchstens etwa 0,85 kN an, wenn ein einziger Rahmen von etwa 0,55 m Tiefe alles aufnähme, abzüglich dessen, was das Gewicht hält. Ein gerader Zuganker mit drei Schrauben unten passt ohnehin an keinen Fuß (Q-E160). Hinweis für die Feinarbeit, aus E171: Der mittlere und der Endpfosten vorn auf der Herdseite sind 35 mm tief, eine Schraube 5 × 40 mm von hinten durch das Band käme vorn 3 mm heraus; dort etwa 4 × 30 mm.†
+- Entschieden: Person, per Skript
+- Eingetragen: KI, per Skript
+- Per Skript eingetragen, im Fenster nicht bestätigt; per Skript übersetzt, von keiner Person gelesen
+- Woher bekannt: festgelegt
+- Zeigt im Modell auf: Unterkonstruktion 24 OS Pfosten Mitte Front; Unterkonstruktion 29 OS Pfosten Ende Front; Unterkonstruktion 30 LS Pfosten B Wand; Unterkonstruktion 31 LS Pfosten B Front; Unterkonstruktion 35 LS Pfosten C Wand; Unterkonstruktion 36 LS Pfosten C Front; Unterkonstruktion 40 LS Pfosten Ende Wand; Unterkonstruktion 41 LS Pfosten Ende Front
+- Löst ab: E171
+- Bezüge zu Einträgen: betrifft Q-E160; betrifft E54; betrifft S09; betrifft E122; betrifft E157; betrifft E160; betrifft E161
+- Sicht von: Statik, Tischlerei, Material, Montage
+- Noch nicht OK: ungeprüft: noch nie gegen das Modell geprüft; unsicher: per Skript eingetragen, im Fenster nicht bestätigt
