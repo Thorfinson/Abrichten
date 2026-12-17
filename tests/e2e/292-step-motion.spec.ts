@@ -316,3 +316,41 @@ test('with the system\'s reduced-motion setting the motion is off until the pers
   expect((await firstFrameAfter(page, showStep(1), SHELF_IDS)).running).toBe(true)
   await ended(page)
 })
+
+test('a bench step without a part shows the glued pieces of the later steps being put together and says where they go in', async ({ page }) => {
+  const at = { x: 0, y: 0, z: 0 }
+  const battens = [board('unten', [1000, 60, 60], [0, 0, 0]), board('oben', [900, 60, 60], [0, 60, 0]), board('allein', [60, 60, 400], [1100, 0, 0])]
+  await load(page, battens, [[], ['allein'], ['unten', 'oben']])
+  await page.evaluate(({ at }) => {
+    const store = window.__projectStore.getState(), p = JSON.parse(JSON.stringify(store.project))
+    p.assemblies[0].joints = [{ id: 'leim', type: 'glued', boardA: 'unten', boardB: 'oben', position: at, fasteners: [] }]
+    store.loadProject(p)
+    window.__projectStore.getState().setAssemblyStepBench('st-1', true)
+    window.__uiStore.getState().setWorkspace('assembly')
+    window.__uiStore.getState().setAssemblyLevel(2)
+    window.__uiStore.getState().setAssemblyStep(1)
+  }, { at })
+  await checked(page)
+  await expect(page.getByTestId('assembly-step-title-text')).toHaveText('Musterschritt 2')
+  await page.evaluate(showStep(0))
+  await drawnWithout(page, ['allein'])
+  expect((await seen(page, ['unten', 'oben'])).at).toEqual({ unten: home(battens[0]), oben: home(battens[1]) })
+  // the panel names the piece by its parts and the step it goes in at, and the planning tools do not open by themselves
+  const list = page.getByTestId('assembly-step-glued')
+  await expect(list.locator('li')).toHaveCount(1)
+  await expect(list.locator('li')).toContainText(/(Schritt|step) 3/)
+  await expect(page.getByTestId('assembly-edit-row')).toHaveCount(0)
+  await expect(page.getByTestId('assembly-step-map')).toBeVisible()
+  // a glued batten picked here is not offered to be moved into this step: it goes in at its later one
+  await page.evaluate(() => window.__uiStore.getState().selectBoard('a', 'oben'))
+  expect(await selected(page)).toEqual(['oben'])
+  await expect(page.getByTestId('assembly-step-parts-section').getByRole('button', { name: /hinzufügen|add/i })).toHaveCount(0)
+  // played: one batten comes onto the other, then both are in their place
+  await page.getByTestId('assembly-step-replay').click()
+  await expect.poll(async () => { const s = await seen(page, ['oben']); return s.running && s.at.oben !== null && s.at.oben.join() !== home(battens[1]).join() }).toBe(true)
+  await ended(page)
+  expect((await seen(page, ['unten', 'oben'])).at).toEqual({ unten: home(battens[0]), oben: home(battens[1]) })
+  // the step after it does not show the piece yet
+  await page.evaluate(showStep(1))
+  await drawnWithout(page, ['unten', 'oben'])
+})

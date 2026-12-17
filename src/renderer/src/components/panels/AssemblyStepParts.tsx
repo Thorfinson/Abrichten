@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { stepIsEmpty, type AssemblyPlan } from '../../utils/assemblySteps'
+import { glueLines, type Translate } from '../../utils/assemblyInstructions'
 import type { InsertWay } from '../../utils/insertionPaths'
 import { partRefs, shortPartName } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
@@ -10,7 +11,7 @@ import { CHECK_CLASS, FIELD_SM_CLASS } from '../ui/Dialog'
 import { PartRef } from '../ui/PartRef'
 import { ShownText } from '../ui/ShownText'
 import { BTN, LABEL } from './AssemblyLevels'
-import { StateDot, StateMark } from './StepLines'
+import { StateDot, StateMark, StepLineList } from './StepLines'
 import { saidText } from '../../utils/saidText'
 
 /** The value of "not planned" among the steps a part can be moved to */
@@ -119,7 +120,12 @@ export function AssemblyStepParts({ project, plan, index, checked, setChecked, t
 
       {current.boards.length === 0 ? (
         <>
-          <p className="text-meta italic text-chrome-muted">{t('montage.noParts')}</p>
+          {current.glued.length > 0 ? (
+            <>
+              <p className="mb-1 text-meta text-chrome-secondary">{t('montage.glue.about', { count: current.glued.length })}</p>
+              <StepLineList lines={glueLines(plan, index, t as unknown as Translate)} testId="assembly-step-glued" />
+            </>
+          ) : <p className="text-meta italic text-chrome-muted">{t('montage.noParts')}</p>}
           {/* E30: an empty step shows the parts not planned yet faint in the view, to be picked and added */}
           {plan.unplanned.length > 0 && stepIsEmpty(project.assemblySteps, index) && (
             <p className="mt-1 text-meta text-chrome-muted" data-testid="assembly-unplanned-shown">{t('montage.unplannedShown')}</p>

@@ -1,6 +1,6 @@
 import type { Board, Project, StepView } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
-import { boardStepState, type AssemblyPlan, type StepState } from './assemblySteps'
+import { boardStepState, partsAtStep, type AssemblyPlan, type StepState } from './assemblySteps'
 import { boardCorners3D } from './projection'
 import { hasEndCuts } from './endCuts'
 import { bodyEdges, partBody } from './partBody'
@@ -220,7 +220,6 @@ export function assemblyLinePictureSvgs(project: Project, plan: AssemblyPlan, la
   const faces = boards.flatMap((b) => facesOf(b, fixed))
   if (faces.length === 0) return { steps: plan.steps.map(() => undefined) }
   const frame = frameOf(faces)
-  const steps = project.assemblySteps
   // a step with a view of its own (decision 0184): seen from there, framed on the model or on what it shows
   const own = (view: StepView, stateOf: (id: string) => StepState, arrows: InsertArrow[], marks: PictureMark[]): string => {
     const axes = axesOf(view)
@@ -231,7 +230,7 @@ export function assemblyLinePictureSvgs(project: Project, plan: AssemblyPlan, la
   return {
     overview: picture(faces, () => 'normal', frame, label),
     steps: plan.steps.map((s) => {
-      const stateOf = (id: string): StepState => boardStepState(steps, s.index, id)
+      const stateOf = (id: string): StepState => boardStepState(project, s.index, id)
       const arrows = insertionArrows(project, plan, s.index)
       const marks = stepPictureMarks(project, plan, s.index)
       return s.step.view ? own(s.step.view, stateOf, arrows, marks) : picture(faces, stateOf, frame, label, arrows, fixed, marks)
@@ -251,11 +250,10 @@ export function assemblyLinePictureSvgs(project: Project, plan: AssemblyPlan, la
 export function stepMapSvg(project: Project, plan: AssemblyPlan, index: number, label: string): string | undefined {
   const step = plan.steps[index]
   const boards = activeAssemblies(project).flatMap((a) => a.boards)
-  if (!step || !step.boards.length || !boards.length) return undefined
+  if (!step || !partsAtStep(step).length || !boards.length) return undefined
   const axes = axesOf(undefined)
   const faces = boards.flatMap((b) => facesOf(b, axes))
-  const steps = project.assemblySteps
-  return picture(faces, (id) => boardStepState(steps, step.index, id), frameOf(faces), label, [], undefined, [], CHROME)
+  return picture(faces, (id) => boardStepState(project, step.index, id), frameOf(faces), label, [], undefined, [], CHROME)
 }
 
 /** How much of the picture the parts of a hand move take: their own frame, this many times wider */
@@ -278,9 +276,8 @@ export function handMoveSvg(project: Project, plan: AssemblyPlan, index: number,
   if (!step || !boards.some((b) => only.has(b.id))) return undefined
   const axes = axesOf(undefined)
   const faces = boards.flatMap((b) => facesOf(b, axes))
-  const steps = project.assemblySteps
   const stateOf = (id: string): StepState => {
-    const s = boardStepState(steps, step.index, id)
+    const s = boardStepState(project, step.index, id)
     return s === 'hidden' || s === 'unplanned' ? 'hidden' : only.has(id) ? 'current' : 'earlier'
   }
   const whole = frameOf(faces)

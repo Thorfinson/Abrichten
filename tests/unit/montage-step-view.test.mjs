@@ -86,14 +86,14 @@ test('E30: an empty step shows the parts not planned yet in the view, to be pick
   assert.equal(stepIsEmpty(p.assemblySteps, 1), false)
   assert.equal(stepIsEmpty(p.assemblySteps, 5), false, 'no such step')
   // the view: the parts in no step can be seen and picked while the shown step is empty
-  assert.equal(boardStepState(p.assemblySteps, 0, 'boden', true), 'unplanned')
-  assert.equal(boardStepState(p.assemblySteps, 0, 'sl', true), 'hidden', 'a part of a later step stays hidden')
+  assert.equal(boardStepState(p, 0, 'boden', true), 'unplanned')
+  assert.equal(boardStepState(p, 0, 'sl', true), 'hidden', 'a part of a later step stays hidden')
   assert.deepEqual([...stepHiddenIds(p, 0)], ['sl'])
   // once the step holds a part, the view shows the build state again
-  assert.equal(boardStepState(p.assemblySteps, 1, 'boden', true), 'hidden')
+  assert.equal(boardStepState(p, 1, 'boden', true), 'hidden')
   assert.deepEqual([...stepHiddenIds(p, 1)].sort(), ['boden', 'deckel', 'sr'])
   // the pictures and the other readers never see a part not planned
-  assert.equal(boardStepState(p.assemblySteps, 0, 'boden'), 'hidden')
+  assert.equal(boardStepState(p, 0, 'boden'), 'hidden')
   const svgs = assemblyLinePictureSvgs(p, planAssembly(p), 'Linienbild')
   assert.equal(svgs.steps[0].includes('<polygon'), false, 'the picture of the empty step shows nothing')
 })

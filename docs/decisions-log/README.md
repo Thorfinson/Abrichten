@@ -344,6 +344,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0463](0463-a-part-turned-at-an-angle-is-asked-for-its-way-in-by-its-real-body.md) | The insertion check asks a part turned at an angle by its real body, its cut ends too: a way it clears is free, one where it meets a part stays not known | rule, 2026-12-15 |
 | [0464](0464-a-bench-piece-is-shown-being-put-together.md) | The step view shows a bench piece being put together part by part, then screwed, then going in as one | feature, 2026-12-15 |
 | [0465](0465-the-ways-of-the-parts-are-a-run-of-their-own-and-an-early-replay-is-kept.md) | The insertion and reach check run by themselves ahead of the build states, so a step's motion is there at once; a step or replay asked for too early plays once the ways are known | fix, 2026-12-15 |
+| [0466](0466-a-bench-step-without-a-part-is-where-the-glued-pieces-are-made.md) | A step built on the bench that installs no part shows the glued pieces of the later steps being made | feature, 2026-12-17 |
 
 ## When to write one
 

@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useWays } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
-import { planAssembly, type PlacedBoard } from '../../utils/assemblySteps'
+import { partsAtStep, planAssembly } from '../../utils/assemblySteps'
 import { computeJointPosition } from '../../utils/geometry'
 import { partRefs } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
@@ -23,7 +23,6 @@ import { StepLabels3D, type StepLabel } from './StepLabels3D'
 import { StepMotion3D } from './StepMotion3D'
 import { StepFixings3D } from './StepFixings3D'
 
-const NO_PARTS: PlacedBoard[] = []
 const NO_LABELS: StepLabel[] = []
 const NO_ARROWS: StepArrow[] = []
 const NO_MOTION: StepMotion = { parts: [], total: 0 }
@@ -124,9 +123,10 @@ function ShownStep({ index }: { index: number }) {
   const forcedView = useContext(CanvasViewContext)
   const labelsHere = forcedView === null || forcedView === '3d'
 
-  // the parts of the shown step as the plan has them: of the assemblies that count, each part in its first step
+  // the parts of the shown step as the plan has them: of the assemblies that count, each part in its first step, or the
+  // pieces it glues for later steps (decision 0466)
   const plan = useMemo(() => planAssembly(useProjectStore.getState().project), [assemblies, steps]) // eslint-disable-line react-hooks/exhaustive-deps
-  const parts = plan.steps[index]?.boards ?? NO_PARTS
+  const parts = useMemo(() => (plan.steps[index] ? partsAtStep(plan.steps[index]) : []), [plan, index])
   const ids = useMemo(() => parts.map((p) => p.board.id), [parts])
   const selected = useMemo(() => new Set(selectedIds), [selectedIds])
   // a step of many parts shows a number where it is asked for: under the pointer, and on what is selected

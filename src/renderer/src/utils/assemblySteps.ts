@@ -55,22 +55,48 @@ export function stepIsEmpty(steps: AssemblyStep[] | undefined, current: number):
 }
 
 /**
- * The state of a board while step `current` is shown (current < 0: no step view). Unplanned boards are hidden — except in
+ * The pieces made at step `current` (decision 0466): a step built on the bench that installs no part is where what is
+ * glued along its length (utils/restingOn builtAsOne) and goes in whole at a later step is glued before. With several
+ * such steps a piece is made in the last one before it goes in. In the order the pieces are needed, the largest part of
+ * each first; the plates of one bought profile (Board.pieceOf) are no glued piece. Empty for every other step.
+ */
+export function gluedAt(project: Pick<Project, 'assemblies' | 'assemblySteps'>, current: number): string[][] {
+  const steps = project.assemblySteps
+  const makes = (i: number): boolean => steps?.[i]?.bench === true && stepIsEmpty(steps, i)
+  if (!steps || !makes(current)) return []
+  const next = steps.findIndex((_, i) => i > current && makes(i))
+  const at = stepIndexOf(steps)
+  const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
+  const size = (id: string): number => { const b = boards.get(id)!; return b.width * b.height * b.depth }
+  return builtAsOne({ assemblies: project.assemblies })
+    .filter((ids) => {
+      const goesIn = at.get(ids[0])
+      return goesIn !== undefined && goesIn > current && (next < 0 || goesIn < next) && ids.every((id) => at.get(id) === goesIn)
+        && new Set(ids.map((id) => boards.get(id)!.pieceOf ?? id)).size > 1
+    })
+    .map((ids) => [...ids].sort((a, b) => size(b) - size(a)))
+    .sort((p, q) => at.get(p[0])! - at.get(q[0])!)
+}
+
+/**
+ * The state of a board while step `current` is shown (current < 0: no step view). A piece glued at the step (gluedAt) is
+ * its own, though it goes in later. Unplanned boards are hidden — except in
  * the view (`view`: the 3D boards and what picks them) while the shown step holds no part yet: then they show faint,
  * 'unplanned', so they can be picked and put into it (E30: an empty first step left nothing to pick). The pictures of the
  * instruction never show them.
  */
-export function boardStepState(steps: AssemblyStep[] | undefined, current: number, boardId: string, view = false): StepState {
+export function boardStepState(project: Pick<Project, 'assemblies' | 'assemblySteps'>, current: number, boardId: string, view = false): StepState {
+  const steps = project.assemblySteps
   if (!steps || steps.length === 0 || current < 0) return 'normal'
   const i = stepIndexOf(steps).get(boardId)
   if (i === undefined) return view && stepIsEmpty(steps, current) ? 'unplanned' : 'hidden'
-  if (i > current) return 'hidden'
+  if (i > current) return gluedAt(project, current).some((ids) => ids.includes(boardId)) ? 'current' : 'hidden'
   return i === current ? 'current' : 'earlier'
 }
 
 /**
  * The boards the step view hides while step `current` is shown (current < 0: no step
- * view, nothing hidden): parts of later steps and parts in no step. One rule for
+ * view, nothing hidden): parts of later steps, but not the pieces glued at this one (gluedAt), and parts in no step. One rule for
  * everything that shows or picks parts in the assembly workspace — the 3D boards
  * (boardStepState), the layers drawn over them, ⌘A and the marquee.
  */
@@ -81,10 +107,11 @@ export function stepHiddenIds(project: Pick<Project, 'assemblies' | 'assemblySte
   const at = stepIndexOf(steps)
   // while the shown step holds no part, the parts in no step can be seen and picked (E30, boardStepState)
   const pickUnplanned = stepIsEmpty(steps, current)
+  const glued = new Set(gluedAt(project, current).flat())
   for (const a of project.assemblies) {
     for (const b of a.boards) {
       const i = at.get(b.id)
-      if ((i === undefined && !pickUnplanned) || (i !== undefined && i > current)) hidden.add(b.id)
+      if ((i === undefined && !pickUnplanned) || (i !== undefined && i > current && !glued.has(b.id))) hidden.add(b.id)
     }
   }
   return hidden
@@ -279,6 +306,8 @@ export interface PlannedStep {
   index: number
   /** Boards of the step in visible assemblies, in the step's order */
   boards: PlacedBoard[]
+  /** The pieces glued at this step for later ones (gluedAt): none but at a bench step without boards */
+  glued: PlacedBoard[][]
   /** Joints made in this step: the later of their two boards is installed here */
   joints: Joint[]
 }
@@ -290,6 +319,9 @@ export interface AssemblyPlan {
   /** Joints with a board that is in no step */
   unplannedJoints: Joint[]
 }
+
+/** The parts a step is about: those it installs, or those it glues for later steps */
+export const partsAtStep = (s: PlannedStep): PlacedBoard[] => (s.boards.length ? s.boards : s.glued.flat())
 
 /** The steps with what each one installs and joins (visible assemblies only). */
 export function planAssembly(project: Project): AssemblyPlan {
@@ -304,6 +336,7 @@ export function planAssembly(project: Project): AssemblyPlan {
       const p = placed.get(id)
       return p && index.get(id) === i ? [p] : []
     }),
+    glued: gluedAt(project, i).map((ids) => ids.map((id) => placed.get(id)!)),
     joints: []
   }))
   const unplannedJoints: Joint[] = []

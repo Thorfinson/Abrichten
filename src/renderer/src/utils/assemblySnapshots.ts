@@ -151,11 +151,10 @@ function renderShots(project: Project, shots: Shot[], markRadiusMm = 12): (strin
  * are no pictures (the document still prints).
  */
 export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): InstructionImages {
-  const steps = project.assemblySteps
   const out = renderShots(project, [
     { stateOf: () => 'normal' },
     ...plan.steps.map((s) => ({
-      stateOf: (id: string) => boardStepState(steps, s.index, id), view: s.step.view,
+      stateOf: (id: string) => boardStepState(project, s.index, id), view: s.step.view,
       arrows: insertionArrows(project, plan, s.index), marks: stepPictureMarks(project, plan, s.index)
     }))
   ], markRadius(plan))
@@ -171,10 +170,9 @@ export function renderAssemblySnapshots(project: Project, plan: AssemblyPlan): I
 export function renderStepPicture(project: Project, plan: AssemblyPlan, index: number, focus?: readonly string[]): string | undefined {
   const step = plan.steps[index]
   if (!step) return undefined
-  const steps = project.assemblySteps
   const only = focus?.length ? new Set(focus) : null
   const stateOf = (id: string): StepState => {
-    const s = boardStepState(steps, index, id)
+    const s = boardStepState(project, index, id)
     if (!only || s === 'hidden') return s
     return only.has(id) ? 'current' : 'earlier'
   }

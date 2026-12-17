@@ -1,5 +1,5 @@
 import type { Project } from '../types/furniture'
-import type { AssemblyPlan } from './assemblySteps'
+import { partsAtStep, type AssemblyPlan } from './assemblySteps'
 import { insertionOf, wayDirection, wayIn, type InsertWay, type PartInsertion } from './insertionWays'
 import { builtAsOne } from './restingOn'
 import type { Point } from './stepCallouts'
@@ -102,18 +102,21 @@ export const BUILD_SLIDE_MM = 150
 /**
  * How the pieces of a step built on the bench are put together (decision 0464): their parts in the order of the step,
  * parts glued before as one, each from the side the insertion check finds free past the parts of the piece that are
- * there already. Null for a step that is not built on the bench, or whose parts are not joined to each other.
+ * there already. At a step that only glues pieces for later ones (PlannedStep.glued, decision 0466) batten by batten.
+ * Null for a step that is not built on the bench, or whose parts are not joined to each other.
  */
 export function benchBuild(project: Pick<Project, 'assemblies'>, plan: AssemblyPlan, index: number): BenchBuild | null {
   const step = plan.steps[index]
   if (!step?.step.bench) return null
-  const pieces = stepPieces(project, plan)
-  const boards = new Map(step.boards.map((p) => [p.board.id, p.board]))
-  const glued = builtAsOne(project).map((ids) => ids.filter((id) => boards.has(id))).filter((ids) => ids.length > 1)
+  const boards = new Map(partsAtStep(step).map((p) => [p.board.id, p.board]))
+  const ahead = step.glued.map((piece) => piece.map((p) => p.board.id))
+  const glued = ahead.length ? [] : builtAsOne(project).map((ids) => ids.filter((id) => boards.has(id))).filter((ids) => ids.length > 1)
   const gluedOf = new Map(glued.flatMap((ids) => ids.map((id) => [id, { ids, bench: false }])))
   const froms: [string[], Point | null][] = []
-  for (const piece of new Set([...boards.keys()].flatMap((id) => pieces.get(id) ?? []))) {
-    const groups = [...new Map(piece.ids.map((id) => { const ids = gluedOf.get(id)?.ids ?? [id]; return [ids[0], ids] })).values()]
+  const pieces = stepPieces(project, plan)
+  const made = ahead.length ? ahead : [...new Set([...boards.keys()].flatMap((id) => pieces.get(id) ?? []))].map((p) => p.ids)
+  for (const piece of made) {
+    const groups = [...new Map(piece.map((id) => { const ids = gluedOf.get(id)?.ids ?? [id]; return [ids[0], ids] })).values()]
     const found = new Map(insertionOf(groups.flatMap((ids, k) => ids.map((id) => ({ board: boards.get(id)!, step: k }))), gluedOf).map((p) => [p.id, p]))
     groups.forEach((ids, k) => {
       const way = k > 0 ? wayIn(found.get(ids[0])!) : undefined
