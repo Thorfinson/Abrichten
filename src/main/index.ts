@@ -134,7 +134,7 @@ function createWindow(): void {
   })
 
   // The renderer cancels beforeunload while the project has unsaved changes
-  // (hooks/useUnsavedChanges.ts). Ask here. On "discard" the renderer first resets
+  // (services/unsavedWork.ts). Ask here. On "discard" the renderer first resets
   // its auto-save to the last saved version (else the next start would restore the
   // discarded edits), then the window is destroyed — destroy() skips beforeunload.
   mainWindow.webContents.on('will-prevent-unload', () => {

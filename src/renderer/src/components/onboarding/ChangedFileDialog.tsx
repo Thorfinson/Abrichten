@@ -10,7 +10,8 @@ import { textsOf } from '../../utils/texts'
 
 /**
  * The held file differs from the version the app last read or wrote (services/projectFile.ts): asked
- * at startup (the start restores the auto-save) and while the app runs when there is unsaved work.
+ * at startup (the start restores the auto-save) and while the app runs when there is unsaved work. When the app
+ * itself had this version after the auto-save it shows, the question says that the file is newer (`newer`).
  * Load the file, keep the app's state, compare the two, or decide later. Every answer is bound to the
  * revision shown; when the file changed again meanwhile, the app asks again.
  * × / Esc / "Später entscheiden" leave it undecided: this version is not asked about again, a newer one is.
@@ -36,7 +37,7 @@ export function ChangedFileDialog() {
 
   return (
     <Dialog
-      title={t('fileChanged.title')}
+      title={t(file.newer ? 'fileChanged.newerTitle' : 'fileChanged.title')}
       role="alertdialog"
       closeOnBackdrop={false}
       onClose={postponeChangedFile}
@@ -49,9 +50,9 @@ export function ChangedFileDialog() {
       </>}
     >
       <div className="space-y-3 text-sm" data-testid="changed-file-dialog">
-        <p className="font-medium">{t('fileChanged.question')}</p>
+        <p className="font-medium">{t(file.newer ? 'fileChanged.newerQuestion' : 'fileChanged.question')}</p>
         <p className="text-chrome-secondary">
-          {t('fileChanged.changedAt', { name: fileNameOf(file.path), date, time })}
+          {t(file.newer ? 'fileChanged.newerAt' : 'fileChanged.changedAt', { name: fileNameOf(file.path), date, time })}
         </p>
         {folder && (
           <p className="break-all text-xs text-chrome-hint" title={file.path}>{folder}</p>
@@ -59,7 +60,8 @@ export function ChangedFileDialog() {
         {file.project.id !== project.id && (
           <p className="text-chrome-secondary">{t('fileChanged.otherProject', { name: plainShown(textsOf(file.project, lang).shown('project', file.project, 'name')) })}</p>
         )}
-        {unsaved && (
+        {/* at the start, the older auto-save holds nothing that was not saved to the file or given up for it */}
+        {unsaved && !(file.newer && file.startup) && (
           <p className="rounded border border-accent/40 bg-accent-dim/40 px-3 py-2 text-accent-text">
             {t('fileChanged.unsavedWarning')}
           </p>

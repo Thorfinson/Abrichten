@@ -7,6 +7,8 @@ import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 import i18n from './i18n'
+import { startAutoSave } from './services/autoSave'
+import { guardLeaving } from './services/unsavedWork'
 import { installWebFiles } from './services/webFiles'
 import { setWindowLanguageSource } from './store/textSource'
 import { useProjectStore } from './store/useProjectStore'
@@ -20,6 +22,10 @@ setWindowLanguageSource(() => uiLang(i18n.language))
 // the start project was named before the window's language was known: in another language it starts again named in it
 // (a new project's name is one text in the window's language, decision 0427)
 if (uiLang(i18n.language) !== 'de') useProjectStore.getState().resetProject()
+// outside the drawn window, so that a drawing fault ends neither: the auto-save, and the question before leaving with
+// unsaved work (decision 0470)
+startAutoSave()
+guardLeaving()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

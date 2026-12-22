@@ -8,16 +8,22 @@ import { refusesChange, tellDesignLocked } from '../store/designLock'
 // the design workspace. The same rule as the store's: in the manufacturing workspace a
 // change of the workshop settings goes back and forth (decision 0320).
 
+/** What the next step back is: none, one the workspace shown refuses, or one it may take */
+function stepBack(): 'none' | 'refused' | 'free' {
+  const before = useProjectStore.temporal.getState().pastStates.at(-1)
+  if (!before) return 'none'
+  return before.project && refusesChange(useProjectStore.getState().project, before.project) ? 'refused' : 'free'
+}
+
+/** There is a step back the workspace shown may take (the crash screen offers it only then) */
+export const canUndo = (): boolean => stepBack() === 'free'
+
 /** One step back; false when there is none or it belongs to the design. */
 export function undo(): boolean {
-  const temporal = useProjectStore.temporal.getState()
-  const before = temporal.pastStates.at(-1)
-  if (!before) return false
-  if (before.project && refusesChange(useProjectStore.getState().project, before.project)) {
-    tellDesignLocked('undo')
-    return false
-  }
-  temporal.undo()
+  const step = stepBack()
+  if (step === 'refused') tellDesignLocked('undo')
+  if (step !== 'free') return false
+  useProjectStore.temporal.getState().undo()
   return true
 }
 

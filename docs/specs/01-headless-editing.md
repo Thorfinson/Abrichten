@@ -109,7 +109,7 @@ Built since (wave 4, [decisions 0110](../decisions-log/0110-every-workshop-docum
 Answers to the open questions, as built:
 - The actions a script may call: the store's editing actions, listed in `ACTIONS`.
 - The design lock: a request is "design" unless it says `"workspace": "assembly"`; then the lock applies with the window's message.
-- The auto-save: no store action depends on it (it is a React hook outside the store); the script never touches it.
+- The auto-save: no store action depends on it (`services/autoSave.ts` listens to it from outside); the script never touches it.
 - `updatedAt`: set by the store's actions, as in the window, or to the request's `"at"`. A run that changes nothing, or nothing but the time, is refused, so it never rewrites the file.
 
 ## Out of scope

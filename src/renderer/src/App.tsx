@@ -50,7 +50,6 @@ import { ToolStrip } from './components/tools/ToolStrip'
 import { useUIStore } from './store/useUIStore'
 import { useProjectStore } from './store/useProjectStore'
 import { useKeyboard } from './hooks/useKeyboard'
-import { useAutoSave } from './hooks/useAutoSave'
 import { restoreAutoSave } from './services/projectFile'
 import { useUnsaved, useUnsavedChanges } from './hooks/useUnsavedChanges'
 import { WebPageNotice } from './components/web/WebPageNotice'
@@ -62,7 +61,6 @@ import i18n from './i18n'
 
 export default function App() {
   useKeyboard()
-  useAutoSave()
   useUnsavedChanges()
   const unsaved = useUnsaved()
   const viewLayout    = useUIStore((s) => s.viewLayout)
