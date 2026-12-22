@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
+import { autoSave, copyTime } from '../../services/autoSave'
 import { SNAP_SIZES } from './layoutRules'
 import { SwitchTrack } from './Switch'
 import { Icon, type IconName } from './Icon'
@@ -66,7 +67,7 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ unsaved }: StatusBarProps = {}) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   const displayUnit    = useProjectStore((s) => s.project.displayUnit)
   const setDisplayUnit = useProjectStore((s) => s.setDisplayUnit)
@@ -77,7 +78,10 @@ export function StatusBar({ unsaved }: StatusBarProps = {}) {
   const setSnapSize = useUIStore((s) => s.setSnapSize)
   const showGrid    = useUIStore((s) => s.showGrid)
   const toggleGrid  = useUIStore((s) => s.toggleGrid)
-  const saveStatus  = useUIStore((s) => s.saveStatus)
+  // of the copy in the app's own database only what is so: when it was written, or that the last try failed (decision 0470)
+  const copiedAt    = autoSave.state((s) => s.at)
+  const copyFailed  = autoSave.state((s) => s.failed !== null)
+  const copied      = copiedAt && copyTime(copiedAt, i18n.language)
 
   const hoveredWorldPos = useUIStore((s) => s.hoveredWorldPos)
   const activeView      = useUIStore((s) => s.activeView)
@@ -175,10 +179,10 @@ export function StatusBar({ unsaved }: StatusBarProps = {}) {
             {t('layout.status.unsaved')}
           </span>
         )}
-        {saveStatus === 'saved' && (
-          <span className="text-chrome-muted" title={t('layout.status.savedTitle')}>{t('layout.status.saved')}</span>
+        {copied && !copyFailed && (
+          <span className="whitespace-nowrap text-chrome-muted" data-testid="status-copied" title={t('layout.status.copiedTitle', { time: copied, shortcut: keyCombo('S', ['cmd']) })}>{t('layout.status.copied', { time: copied })}</span>
         )}
-        {saveStatus === 'error' && (
+        {copyFailed && (
           <span className="text-danger" title={t('layout.status.saveFailedTitle', { shortcut: keyCombo('S', ['cmd']) })}>{t('layout.status.saveFailed')}</span>
         )}
       </div>

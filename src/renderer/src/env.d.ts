@@ -21,6 +21,6 @@ interface ImportMeta {
  */
 interface Window {
   electronAPI?: Partial<import('../../shared/projectFile').ElectronAPI>
-  /** Set while there are unsaved changes; the main process calls it when the user discards them on close. */
+  /** The main process calls it when the user discards unsaved changes on close (services/unsavedWork.ts). */
   __abrichtenDiscard?: () => Promise<void>
 }

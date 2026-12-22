@@ -136,8 +136,10 @@ test('guard: the page loads the web page\'s rule first, and only services/storag
     if (f !== 'services/storage.ts' && /\bindexedDB\b|from 'dexie'|\bcaches\.open\(|document\.cookie/.test(await source(f))) reach.push(f)
   }
   assert.deepEqual(reach, [], 'no other file keeps anything in the browser')
-  // "auto-saved" is said only when something was stored
-  assert.match(await source('hooks/useAutoSave.ts'), /\.then\(\(stored\) => \{\s*if \(!stored\) return/)
+  // the auto-save is never started on the web page, and "auto-saved" is said only when something was stored (what it
+  // says and when: tests/unit/auto-save.test.mjs)
+  assert.match(await source('services/autoSave.ts'), /export function startAutoSave\(\): void \{\s*if \(IS_WEB_PAGE\) return/)
+  assert.match(await source('services/autoSave.ts'), /if \(at === null\) return false/)
   // the assistant is on the web page too, with a person's own key held for the open tab only (spec 11, decision
   // 0347, which supersedes 0279 here). Its panel is a pane of the right column (decision 0287), mounted once, and
   // its settings are a section of the settings dialog there as in the app

@@ -69,8 +69,6 @@ export interface UIState {
   showDrawerCalcPanel: boolean
   showHingeCalcPanel: boolean
   showCommandPalette: boolean
-  saveStatus: 'idle' | 'saved' | 'error'
-  setSaveStatus: (s: 'idle' | 'saved' | 'error') => void
   hoveredWorldPos: { x: number; y: number; z: number } | null
   setHoveredWorldPos: (pos: { x: number; y: number; z: number } | null) => void
   // New panel flags
@@ -526,8 +524,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   showDrawerCalcPanel: false,
   showHingeCalcPanel: false,
   showCommandPalette: false,
-  saveStatus: 'idle',
-  setSaveStatus: (s) => set({ saveStatus: s }),
   hoveredWorldPos: null,
   setHoveredWorldPos: (pos) => set({ hoveredWorldPos: pos }),
   showPanelHub: false,

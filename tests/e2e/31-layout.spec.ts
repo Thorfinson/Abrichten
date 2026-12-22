@@ -138,8 +138,8 @@ test.describe('Layout chrome', () => {
     expect(await page.evaluate(() => window.__projectStore.getState().project.displayUnit)).toBe('cm')
     await expect(bar.getByRole('radio', { name: 'cm' })).toHaveAttribute('aria-checked', 'true')
 
-    await page.evaluate(() => window.__uiStore.getState().setSaveStatus('saved'))
-    await expect(bar.getByText(/^(Automatisch gesichert ✓|Auto-saved ✓)$/)).toBeVisible()
+    // the copy of the change just made, with its time (decision 0470)
+    await expect(bar.getByText(/^(Automatisch gesichert|Auto-saved) \d{2}:\d{2}$/)).toBeVisible({ timeout: 10_000 })
   })
 
   test('HUD: joints layer off by default, folded until unfolded, fold state remembered, compact in quad', async ({ page }) => {

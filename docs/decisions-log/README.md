@@ -346,6 +346,7 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0465](0465-the-ways-of-the-parts-are-a-run-of-their-own-and-an-early-replay-is-kept.md) | The insertion and reach check run by themselves ahead of the build states, so a step's motion is there at once; a step or replay asked for too early plays once the ways are known | fix, 2026-12-15 |
 | [0466](0466-a-bench-step-without-a-part-is-where-the-glued-pieces-are-made.md) | A step built on the bench that installs no part shows the glued pieces of the later steps being made | feature, 2026-12-17 |
 | [0467](0467-what-is-written-on-a-cut-piece-is-kept-on-its-part.md) | What a person wrote on a cut piece ("3b") is a field of the part: it stands behind the part's number in the window, in place of it on the model, and in a column of the printed parts tables | feature, 2026-12-22 |
+| [0470](0470-work-is-stored-every-few-seconds-and-the-crash-screen-says-what-was-kept.md) | The auto-save is written every few seconds during steady work and at once when the window goes or breaks; the crash screen says what was kept, saves to a file, and lets a start leave out a project that breaks it | fix, 2026-12-22 |
 
 ## When to write one
 
