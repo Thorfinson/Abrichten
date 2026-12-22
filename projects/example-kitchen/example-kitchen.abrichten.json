@@ -6,7 +6,7 @@
   "language": "en",
   "textLanguage": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-12-17T13:10:30.856Z",
+  "updatedAt": "2026-12-22T05:02:36.606Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -359,6 +359,7 @@
           "role": "substructure",
           "partNo": 1,
           "origin": "stock",
+          "writtenMark": "3a",
           "translations": {
             "de": {
               "name": {
@@ -396,6 +397,7 @@
           "role": "substructure",
           "partNo": 2,
           "origin": "stock",
+          "writtenMark": "4b",
           "translations": {
             "de": {
               "name": {
@@ -433,6 +435,7 @@
           "role": "substructure",
           "partNo": 3,
           "origin": "stock",
+          "writtenMark": "18d",
           "translations": {
             "de": {
               "name": {
@@ -471,6 +474,7 @@
           "partNo": 4,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "8b",
           "translations": {
             "de": {
               "name": {
@@ -509,6 +513,7 @@
           "partNo": 5,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "1b",
           "translations": {
             "de": {
               "name": {
@@ -547,6 +552,7 @@
           "partNo": 6,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "16d",
           "translations": {
             "de": {
               "name": {
@@ -578,6 +584,7 @@
           "role": "substructure",
           "partNo": 7,
           "origin": "stock",
+          "writtenMark": "2b",
           "translations": {
             "de": {
               "name": {
@@ -609,6 +616,7 @@
           "role": "substructure",
           "partNo": 8,
           "origin": "stock",
+          "writtenMark": "5a",
           "translations": {
             "de": {
               "name": {
@@ -641,6 +649,7 @@
           "partNo": 9,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "1a",
           "translations": {
             "de": {
               "name": {
@@ -673,6 +682,7 @@
           "partNo": 10,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "5b",
           "translations": {
             "de": {
               "name": {
@@ -705,6 +715,7 @@
           "partNo": 11,
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "2a",
           "translations": {
             "de": {
               "name": {
@@ -738,6 +749,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "8a",
           "translations": {
             "de": {
               "name": {
@@ -771,6 +783,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "12a",
           "translations": {
             "de": {
               "name": {
@@ -803,6 +816,7 @@
           "partNo": 14,
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "4a",
           "translations": {
             "de": {
               "name": {
@@ -835,6 +849,7 @@
           "partNo": 15,
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "3b",
           "translations": {
             "de": {
               "name": {
@@ -868,6 +883,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "17a",
           "translations": {
             "de": {
               "name": {
@@ -901,6 +917,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "16f",
           "translations": {
             "de": {
               "name": {
@@ -934,6 +951,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "11d",
           "translations": {
             "de": {
               "name": {
@@ -966,6 +984,7 @@
           "partNo": 19,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "9d",
           "translations": {
             "de": {
               "name": {
@@ -997,6 +1016,7 @@
           "role": "substructure",
           "partNo": 20,
           "origin": "stock",
+          "writtenMark": "18e",
           "translations": {
             "de": {
               "name": {
@@ -1028,6 +1048,7 @@
           "role": "substructure",
           "partNo": 21,
           "origin": "stock",
+          "writtenMark": "14e",
           "translations": {
             "de": {
               "name": {
@@ -1060,6 +1081,7 @@
           "partNo": 22,
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "17c",
           "translations": {
             "de": {
               "name": {
@@ -1091,6 +1113,7 @@
           "role": "substructure",
           "partNo": 23,
           "origin": "stock",
+          "writtenMark": "13c",
           "translations": {
             "de": {
               "name": {
@@ -1132,6 +1155,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "13b",
           "translations": {
             "de": {
               "name": {
@@ -1163,6 +1187,7 @@
           "role": "substructure",
           "partNo": 25,
           "origin": "stock",
+          "writtenMark": "16g",
           "translations": {
             "de": {
               "name": {
@@ -1194,6 +1219,7 @@
           "role": "substructure",
           "partNo": 26,
           "origin": "stock",
+          "writtenMark": "14c",
           "translations": {
             "de": {
               "name": {
@@ -1226,6 +1252,7 @@
           "partNo": 27,
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "17b",
           "translations": {
             "de": {
               "name": {
@@ -1257,6 +1284,7 @@
           "role": "substructure",
           "partNo": 28,
           "origin": "stock",
+          "writtenMark": "13a",
           "translations": {
             "de": {
               "name": {
@@ -1298,6 +1326,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "12e",
           "translations": {
             "de": {
               "name": {
@@ -1340,6 +1369,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "13e",
           "translations": {
             "de": {
               "name": {
@@ -1382,6 +1412,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "13d",
           "translations": {
             "de": {
               "name": {
@@ -1415,6 +1446,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "17d",
           "translations": {
             "de": {
               "name": {
@@ -1447,6 +1479,7 @@
           "partNo": 33,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "18f",
           "translations": {
             "de": {
               "name": {
@@ -1479,6 +1512,7 @@
           "partNo": 34,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "15b",
           "translations": {
             "de": {
               "name": {
@@ -1521,6 +1555,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "12c",
           "translations": {
             "de": {
               "name": {
@@ -1563,6 +1598,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "12b",
           "translations": {
             "de": {
               "name": {
@@ -1596,6 +1632,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "18b",
           "translations": {
             "de": {
               "name": {
@@ -1628,6 +1665,7 @@
           "partNo": 38,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "18g",
           "translations": {
             "de": {
               "name": {
@@ -1660,6 +1698,7 @@
           "partNo": 39,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "15d",
           "translations": {
             "de": {
               "name": {
@@ -1702,6 +1741,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "11c",
           "translations": {
             "de": {
               "name": {
@@ -1740,6 +1780,7 @@
               "quantity": 1
             }
           ],
+          "writtenMark": "11b",
           "translations": {
             "de": {
               "name": {
@@ -1773,6 +1814,7 @@
           "front": "+x",
           "origin": "stock",
           "deflectionLimit": "stone",
+          "writtenMark": "18c",
           "translations": {
             "de": {
               "name": {
@@ -1804,6 +1846,7 @@
           "role": "substructure",
           "partNo": 43,
           "origin": "stock",
+          "writtenMark": "15a",
           "translations": {
             "de": {
               "name": {
@@ -1835,6 +1878,7 @@
           "role": "substructure",
           "partNo": 44,
           "origin": "stock",
+          "writtenMark": "6b",
           "translations": {
             "de": {
               "name": {
@@ -1867,6 +1911,7 @@
           "partNo": 45,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "9a",
           "translations": {
             "de": {
               "name": {
@@ -1898,6 +1943,7 @@
           "role": "substructure",
           "partNo": 46,
           "origin": "stock",
+          "writtenMark": "16b",
           "translations": {
             "de": {
               "name": {
@@ -1930,6 +1976,7 @@
           "partNo": 47,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "15f",
           "translations": {
             "de": {
               "name": {
@@ -1961,6 +2008,7 @@
           "role": "substructure",
           "partNo": 48,
           "origin": "stock",
+          "writtenMark": "6c",
           "translations": {
             "de": {
               "name": {
@@ -1993,6 +2041,7 @@
           "partNo": 49,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "9b",
           "translations": {
             "de": {
               "name": {
@@ -2024,6 +2073,7 @@
           "role": "substructure",
           "partNo": 50,
           "origin": "stock",
+          "writtenMark": "16c",
           "translations": {
             "de": {
               "name": {
@@ -2056,6 +2106,7 @@
           "partNo": 51,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "16a",
           "translations": {
             "de": {
               "name": {
@@ -2088,6 +2139,7 @@
           "partNo": 52,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "10d",
           "translations": {
             "de": {
               "name": {
@@ -2120,6 +2172,7 @@
           "partNo": 53,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "10c",
           "translations": {
             "de": {
               "name": {
@@ -2152,6 +2205,7 @@
           "partNo": 54,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "16e",
           "translations": {
             "de": {
               "name": {
@@ -2184,6 +2238,7 @@
           "partNo": 55,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "17f",
           "translations": {
             "de": {
               "name": {
@@ -2216,6 +2271,7 @@
           "partNo": 56,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "18a",
           "translations": {
             "de": {
               "name": {
@@ -2248,6 +2304,7 @@
           "partNo": 57,
           "front": "+x",
           "origin": "stock",
+          "writtenMark": "17g",
           "translations": {
             "de": {
               "name": {
@@ -2945,6 +3002,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 75,
+          "writtenMark": "7d",
           "translations": {
             "de": {
               "name": {
@@ -2977,6 +3035,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 76,
+          "writtenMark": "12f",
           "translations": {
             "de": {
               "name": {
@@ -3010,6 +3069,7 @@
           "front": "+x",
           "partNo": 77,
           "deflectionLimit": "stone",
+          "writtenMark": "9c",
           "translations": {
             "de": {
               "name": {
@@ -3042,6 +3102,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 78,
+          "writtenMark": "13g",
           "translations": {
             "de": {
               "name": {
@@ -3074,6 +3135,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 79,
+          "writtenMark": "13f",
           "translations": {
             "de": {
               "name": {
@@ -3128,6 +3190,7 @@
               ]
             }
           ],
+          "writtenMark": "11e",
           "translations": {
             "de": {
               "name": {
@@ -3182,6 +3245,7 @@
               ]
             }
           ],
+          "writtenMark": "5c",
           "translations": {
             "de": {
               "name": {
@@ -3241,6 +3305,7 @@
               ]
             }
           ],
+          "writtenMark": "11a",
           "translations": {
             "de": {
               "name": {
@@ -3274,6 +3339,7 @@
           "front": "+z",
           "deflectionLimit": "stone",
           "partNo": 84,
+          "writtenMark": "6a",
           "translations": {
             "de": {
               "name": {
@@ -3307,6 +3373,7 @@
           "front": "+z",
           "deflectionLimit": "stone",
           "partNo": 85,
+          "writtenMark": "7a",
           "translations": {
             "de": {
               "name": {
@@ -3339,6 +3406,7 @@
           "origin": "stock",
           "front": "+z",
           "partNo": 86,
+          "writtenMark": "7c",
           "translations": {
             "de": {
               "name": {
@@ -3372,6 +3440,7 @@
           "front": "+x",
           "deflectionLimit": "stone",
           "partNo": 87,
+          "writtenMark": "17e",
           "translations": {
             "de": {
               "name": {
@@ -3410,6 +3479,7 @@
           "id": "k64-sockelring-links-zweites",
           "name": "Plinth frame, left, second piece (E81)",
           "partNo": 88,
+          "writtenMark": "8c",
           "translations": {
             "de": {
               "name": {
@@ -3442,6 +3512,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 89,
+          "writtenMark": "1c",
           "translations": {
             "de": {
               "name": {
@@ -3474,6 +3545,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 90,
+          "writtenMark": "6d",
           "translations": {
             "de": {
               "name": {
@@ -3506,6 +3578,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 91,
+          "writtenMark": "12d",
           "translations": {
             "de": {
               "name": {
@@ -3565,6 +3638,7 @@
               ]
             }
           ],
+          "writtenMark": "8d",
           "translations": {
             "de": {
               "name": {
@@ -3597,6 +3671,7 @@
           "origin": "stock",
           "front": "+z",
           "partNo": 93,
+          "writtenMark": "7b",
           "translations": {
             "de": {
               "name": {
@@ -3629,6 +3704,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 94,
+          "writtenMark": "14b",
           "translations": {
             "de": {
               "name": {
@@ -3661,6 +3737,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 95,
+          "writtenMark": "14a",
           "translations": {
             "de": {
               "name": {
@@ -3693,6 +3770,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 96,
+          "writtenMark": "10a",
           "translations": {
             "de": {
               "name": {
@@ -3725,6 +3803,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 97,
+          "writtenMark": "10b",
           "translations": {
             "de": {
               "name": {
@@ -3757,6 +3836,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 98,
+          "writtenMark": "14f",
           "translations": {
             "de": {
               "name": {
@@ -3789,6 +3869,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 99,
+          "writtenMark": "14d",
           "translations": {
             "de": {
               "name": {
@@ -3821,6 +3902,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 100,
+          "writtenMark": "15c",
           "translations": {
             "de": {
               "name": {
@@ -3853,6 +3935,7 @@
           "origin": "stock",
           "front": "+x",
           "partNo": 101,
+          "writtenMark": "15e",
           "translations": {
             "de": {
               "name": {
@@ -3885,6 +3968,7 @@
           "origin": "stock",
           "deflectionLimit": "stone",
           "partNo": 102,
+          "writtenMark": "19a",
           "translations": {
             "de": {
               "name": {
