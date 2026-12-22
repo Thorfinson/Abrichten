@@ -6,7 +6,7 @@
   "language": "en",
   "textLanguage": "en",
   "createdAt": "2026-11-02T19:08:12.795Z",
-  "updatedAt": "2026-12-22T12:30:00.000Z",
+  "updatedAt": "2026-12-22T11:30:38.036Z",
   "customHardware": [
     {
       "id": "kugelauszug-500",
@@ -3973,6 +3973,7 @@
               "quantity": 2
             }
           ],
+          "writtenMark": "19b",
           "translations": {
             "de": {
               "name": {
