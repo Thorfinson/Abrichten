@@ -71,6 +71,7 @@ export type JointNoteReason =
   | 'positionOutside'   // a stated position past the end of the contact: not placed
   | 'positionNearEnd'   // a stated position closer to an end of the contact than the guide end distance
   | 'acrossOutside'     // a stated place across the joint past the contact (or the bracket's leg): not placed
+  | 'legPastPart'       // on a bracket's or plate's leg, but beside the part: it does not reach that far there: not placed
   | 'fastenersMeet'     // two fasteners would lie in the same place of the wood (utils/fastenerCrossing): neither goes in as entered
   | 'fastenersClose'    // two fasteners pass each other with less wood between than the guide value
   | 'jig'               // pocket holes: drilled with a jig; positions only
@@ -558,12 +559,21 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     else if (!sized) note('noSize', fx)
     const told = new Set<string>()
     const source: DrillingSource = { kind: 'joint', jointId: joint.id, jointType: joint.type, fastenerId: f.id, fastenerType: f.type, partnerId: b.id }
+    // pieces on the leg that would stand beside the part instead of in it: past its end, in a gap, or half over an edge
+    const beside = new Map<string, { reach: number; at: number[] }>()
     const pastLeg = into.filter((x) => acrossAt(f, eachLegMm, x.piece) === null)
     if (pastLeg.length) note('acrossOutside', { ...fx, mm: r1(eachLegMm), positions: pastLeg.map((x) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : x.piece])) })
     for (const { bd, s, piece } of into) {
       // how far from the corner or the seam along the leg: stated, else its middle
       const eachOffset = acrossAt(f, eachLegMm, piece)
       if (eachOffset === null) continue
+      const stated = f.positionsAcross?.length === 1 || f.positionsAcross?.[piece] !== undefined
+      // over a gap a leg starts at the face part, a plate in the middle of the seam: a stated place counts from there;
+      // the middle, where none is stated, from the middle of the gap
+      const legFrom = contact.plane - sideOfPart(bd) * (stated ? apartMm / 2 : 0)
+      const plateAt = contact.plane + sideOfPart(bd) * (eachOffset + (stated ? 0 : apartMm / 4))
+      // the leg it sits on: the axis it runs along, and where it starts
+      let leg: { axis: RoomAxis; from: number }
       const other = bd.id === a.id ? b : a
       const p = pointAt(s)
       let faceName: 'min' | 'max' | null = null
@@ -579,11 +589,13 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
         if (bd.id === eachSeat.wallId) {
           // the wall: into its face at the joint, on the leg that lies flat on it beside the stem
           p[eachSeat.axis] = eachSeat.face + eachSeat.dir * eachOffset
+          leg = { axis: eachSeat.axis, from: eachSeat.face }
           intoSurface(contact.normal, sideOfPart(bd))
           tool = { axis: contact.normal, from: eachSeat.plane, dir: eachSeat.stemSide }
         } else {
           // the stem: into its face looking toward the corner's side, on the other leg
-          p[contact.normal] = contact.plane + sideOfPart(bd) * eachOffset
+          p[contact.normal] = legFrom + sideOfPart(bd) * eachOffset
+          leg = { axis: contact.normal, from: legFrom }
           p[eachSeat.axis] = eachSeat.face
           intoSurface(eachSeat.axis, -eachSeat.dir as 1 | -1)
           tool = { axis: eachSeat.axis, from: eachSeat.face, dir: eachSeat.dir }
@@ -591,25 +603,29 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       } else if (eachSeat) {
         // a plate on the side the joint states: into each part's face looking that way, beside the seam
         const own = eachSeat.on.find((x) => x.partId === bd.id)?.face ?? eachSeat.face
-        p[contact.normal] = contact.plane + sideOfPart(bd) * (eachOffset + apartMm / 4)
+        p[contact.normal] = plateAt
+        leg = { axis: contact.normal, from: contact.plane }
         p[eachSeat.axis] = own
         intoSurface(eachSeat.axis, -eachSeat.dir as 1 | -1)
         tool = { axis: eachSeat.axis, from: own, dir: eachSeat.dir }
       } else if (seam) {
         // both touch with an edge (a plate across the seam): into each part's face beside the seam; which face the
         // plate is on is not known
-        p[contact.normal] = contact.plane + sideOfPart(bd) * (eachOffset + apartMm / 4)
+        p[contact.normal] = plateAt
+        leg = { axis: contact.normal, from: contact.plane }
         faceName = null
       } else if (isFace(bd)) {
         // the face part: into its face at the seam, on the bracket's leg beside the edge part
         const c = bracketCorner(other, bd)
         p[c.tE] = c.faceE + c.up * eachOffset
+        leg = { axis: c.tE, from: c.faceE }
         faceName = faceAt(bd, sideOfPart(bd), true)
         tool = { axis: contact.normal, from: contact.plane + sideOfPart(bd) * apartMm / 2, dir: sideOfPart(other) }
       } else {
         // the edge part: into its face toward the face part, on the bracket's other leg
         const c = bracketCorner(bd, other)
-        p[contact.normal] = contact.plane + sideOfPart(bd) * eachOffset
+        p[contact.normal] = legFrom + sideOfPart(bd) * eachOffset
+        leg = { axis: contact.normal, from: legFrom }
         p[c.tE] = c.faceE
         const t = roomAxisOfDim(bd, boardFace(bd).thicknessAxis)
         faceName = (c.up > 0) === (t.sign > 0) ? 'max' : 'min'
@@ -624,6 +640,16 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
         line: contact.line, length: f.length, placed, tool,
         ...(placed && tool && fastenerSized(f) ? { span: { axis: tool.axis, from: tool.from, to: tool.from - tool.dir * f.length, diameter: f.diameter } } : {})
       })
+      // on the part, with the whole of its thickness: a leg can be longer than the part reaches there
+      const { min, max } = boxes[bd.id], r = sized ? f.diameter / 2 : 0
+      if (p[leg.axis] < min[leg.axis] + r - 1e-6 || p[leg.axis] > max[leg.axis] - r + 1e-6) {
+        const far = p[leg.axis] > leg.from ? max[leg.axis] - leg.from : leg.from - min[leg.axis]
+        const said = beside.get(bd.id) ?? { reach: Math.max(0, far), at: [] }
+        said.at.push(r1(eachOffset))
+        beside.set(bd.id, said)
+        places.push(place(false))
+        continue
+      }
       if (rule.drilling === 'none') { places.push(place(true)); continue }
       if (!sized || !rule.intoEach) { places.push(place(false)); continue }
       const hole = rule.intoEach(f, { edge: !!intoEdge, along: thick, sheet })
@@ -655,6 +681,9 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
           source: { ...source, partnerId: bd.id }, ...drawnAt(behind, p), into, ...('edge' in into ? { across: acrossThickness(behind, p) } : {}), shown: 'face' in into && into.face ? into.face === shownFace(behind) : null
         })
       }
+    }
+    for (const [id, said] of beside) {
+      notes.push({ boardId: id, partnerId: id === a.id ? b.id : a.id, source: 'joint', reason: 'legPastPart', jointId: joint.id, jointType: joint.type, ...fx, mm: r1(said.reach), positions: said.at })
     }
   }
 

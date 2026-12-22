@@ -1225,6 +1225,9 @@
       "overCutout": "ein Verbindungsmittel bei {{mm}} mm träfe einen Ausschnitt – nicht gesetzt",
       "positionOutside": "angegeben bei {{positions}} mm, hinter dem Ende der Berührung ({{mm}} mm lang) – nicht gesetzt",
       "acrossOutside": "quer angegeben bei {{positions}} mm, neben der Berührung oder dem Schenkel ({{mm}} mm breit) – nicht gesetzt",
+      "legPastPart": "auf dem Schenkel bei {{positions}} mm, aber das Teil reicht dort nur {{mm}} mm weit – nicht gesetzt",
+      "fastenersMeetOwn": "trifft im Holz auf ein anderes Verbindungsmittel derselben Verbindung ({{count}} ×): {{other}} – so nicht einzudrehen, eines von beiden braucht eine andere Lage",
+      "fastenersCloseOwn": "nur {{mm}} mm Holz bis zu einem anderen Verbindungsmittel derselben Verbindung ({{count}} ×): {{other}} – eines von beiden besser versetzen",
       "fastenersMeet": "trifft im Holz auf ein anderes Verbindungsmittel ({{count}} ×): {{other}} der Verbindung {{parts}} – so nicht einzudrehen, eine der beiden Verbindungen braucht eine andere Lage",
       "fastenersClose": "nur {{mm}} mm Holz bis zu einem anderen Verbindungsmittel ({{count}} ×): {{other}} der Verbindung {{parts}} – eine der beiden Verbindungen besser versetzen",
       "positionNearEnd": "bei {{positions}} mm näher am Ende der Berührung als der Randabstand {{mm}} mm",
@@ -4592,7 +4595,7 @@
         "both": "Verbindung mit {{part}}: an beiden Stücken, Verbindungsmittel nach Berührlänge geteilt",
         "neither": "Verbindung mit {{part}}: kein Stück berührt das Teil – bleibt beim ersten"
       },
-      "stated": "angegebene Lagen bleiben beim ersten Stück, das zweite bekommt seine gleichmäßig verteilt – prüfen",
+      "stated": "angegebene Lagen entlang der Verbindung bleiben beim ersten Stück, das zweite bekommt seine gleichmäßig verteilt; eine Lage quer dazu geht mit dem Stück, in dem sie liegt – prüfen",
       "keeps": {
         "hardware": "Beschläge ohne Kante (oder an einer Kante längs des Schnitts) bleiben beim ersten Stück",
         "wallFixings": "Wandbefestigungen bleiben beim ersten Stück"

@@ -106,7 +106,7 @@ export interface PartHoleNote {
 
 /** What two notes of a part must share to be one line: everything but the other part */
 const noteKey = (n: DrillingNote): string =>
-  [n.source, n.reason, n.hardwareId ?? n.name ?? '', n.spacingMm ?? '', n.jointType ?? '', n.fastenerType ?? '', n.count ?? '', n.mm ?? '', (n.positions ?? []).join(','), n.other?.jointId ?? ''].join('|')
+  [n.source, n.reason, n.hardwareId ?? n.name ?? '', n.spacingMm ?? '', n.jointType ?? '', n.fastenerType ?? '', n.count ?? '', n.mm ?? '', (n.positions ?? []).join(','), n.other?.jointId ?? '', n.other?.fastenerType ?? ''].join('|')
 
 /** The notes of a part (what is not drilled, or not fully, and why), each with its state, the worst first; notes
  *  that differ only in the other part of their joint are one line that names those parts */

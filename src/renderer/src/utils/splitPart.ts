@@ -6,7 +6,7 @@ import { resizeFromFace, type BoardDim } from './projection'
 import { boardFace } from './boardFace'
 import { computeJointPosition, faceCutout } from './geometry'
 import { storedFromFace, type RoomAxis } from './cutoutPlace'
-import { jointContact } from './drillings'
+import { fixedIntoEach, jointContact, type Contact } from './drillings'
 import { edgeFrame } from './machining'
 import { partFrame } from './endCuts'
 import { FORMULA_FIELDS } from './boardFormulas'
@@ -188,7 +188,7 @@ export function splitPlan(project: Pick<Project, 'assemblies' | 'keyDimensions'>
     if (!partner) continue
     const t1 = jointContact(first, partner) !== 'noContact', t2 = jointContact(probe, partner) !== 'noContact'
     const to = t1 && t2 ? 'both' : t1 ? 'first' : t2 ? 'second' : counting.has(j.id) ? 'neither' : 'first'
-    joints.push({ jointId: j.id, ownerId: a.id, to, ...(j.fasteners.some((f) => f.positions?.length) ? { stated: true } : {}) })
+    joints.push({ jointId: j.id, ownerId: a.id, to, ...(j.fasteners.some((f) => f.positions?.length || f.positionsAcross?.length) ? { stated: true } : {}) })
   }
   // key dimensions: the part's face across the cut's axis that the second piece keeps (the far end of the part's own
   // dimension: '+' when it runs along the room axis, '-' when against it) now lies on the second piece
@@ -225,6 +225,25 @@ function shareFasteners(fasteners: Fastener[], share: number, second: boolean): 
   })
 }
 
+/** A cut across the joint's width: a fastener with a stated place across goes to the piece that place lies in, measured
+ *  from that piece's own start (the other piece gets none of it); the rest are shared as along the joint. */
+function shareAcross(fasteners: Fastener[], was: Contact, own: Contact, other: Contact, share: number, second: boolean): Fastener[] {
+  const start = was.crossRange[0]
+  const off = (v: number, [lo, hi]: [number, number]): number => Math.max(lo - (start + v), start + v - hi, 0)
+  // on the cut itself or in its gap: the nearer piece, the first where both are as near
+  const mine = (v: number): boolean => { const a = off(v, own.crossRange), b = off(v, other.crossRange); return second ? a < b : a <= b }
+  const moved = (v: number): number => round(Math.max(0, Math.min(own.crossRange[1] - own.crossRange[0], start + v - own.crossRange[0])))
+  return fasteners.flatMap((f): Fastener[] => {
+    const list = f.positionsAcross
+    if (!list?.length || fixedIntoEach(f)) return shareFasteners([f], share, second)
+    const id = second ? `${f.id}-2` : f.id
+    if (list.length === 1) return mine(list[0]) ? [{ ...f, id, positionsAcross: [moved(list[0])] }] : []
+    const keep = list.flatMap((v, i) => (mine(v) ? [i] : []))
+    if (!keep.length) return []
+    return [{ ...f, id, quantity: keep.length, positionsAcross: keep.map((i) => moved(list[i])), ...(f.positions?.length ? { positions: keep.map((i) => f.positions![i]) } : {}) }]
+  })
+}
+
 /**
  * The project's assemblies with the plan applied: the first piece in the part's place, the second right after it with
  * `secondId`, the joints re-pointed or shared, a joint between the pieces (`jointId`) when asked for and they touch,
@@ -251,8 +270,12 @@ export function applySplit(project: Pick<Project, 'assemblies' | 'assemblySteps'
       const o1 = overlap(plan.first, partner), o2 = overlap(second, partner)
       const share = o1 + o2 > 0 ? o2 / (o1 + o2) : 0.5
       const copy = repoint(secondId)
-      const kept: Joint = { ...j, fasteners: shareFasteners(j.fasteners, share, false), position: computeJointPosition(plan.first, partner) }
-      copies.set(a.id, [...(copies.get(a.id) ?? []), { ...copy, id: newId(), fasteners: shareFasteners(j.fasteners, share, true), position: computeJointPosition(second, partner) }])
+      const was = jointContact(all.get(plan.boardId)!, partner), c1 = jointContact(plan.first, partner), c2 = jointContact(second, partner)
+      const wide = typeof was !== 'string' && typeof c1 !== 'string' && typeof c2 !== 'string' && was.cross === o.axis && c1.cross === o.axis && c2.cross === o.axis
+      const shared = (isSecond: boolean): Fastener[] =>
+        wide ? shareAcross(j.fasteners, was, isSecond ? c2 : c1, isSecond ? c1 : c2, share, isSecond) : shareFasteners(j.fasteners, share, isSecond)
+      const kept: Joint = { ...j, fasteners: shared(false), position: computeJointPosition(plan.first, partner) }
+      copies.set(a.id, [...(copies.get(a.id) ?? []), { ...copy, id: newId(), fasteners: shared(true), position: computeJointPosition(second, partner) }])
       return [kept]
     })
     const i = a.boards.findIndex((b) => b.id === plan.boardId)

@@ -194,7 +194,7 @@ function jointEdits(project: Pick<Project, 'assemblies'>, after: Assembly[], cha
       const to = computeJointPosition(A, B)
       const wasTouching = jointContact(A0, B0) !== 'noContact'
       const lost = wasTouching && jointContact(A, B) === 'noContact'
-      const stated = j.fasteners.filter((f) => f.positions?.length).map((f) => f.positionsFrom ?? 'min')
+      const stated = j.fasteners.filter((f) => f.positions?.length || f.positionsAcross?.length).map((f) => (f.positions?.length && f.positionsFrom) || 'min')
       out.push({ jointId: j.id, ownerId: a.id, from: j.position, to, ...(lost ? { lost } : {}), ...(stated.length ? { stated } : {}) })
     }
   }

@@ -67,8 +67,8 @@ const KIND: Readonly<Record<FindingKind, { looks: string; clears: string }>> = {
     clears: 'The part is moved or changed so it keeps off the element; or the open value is measured — the person enters it in the room list, the check then answers.'
   },
   drilling: {
-    looks: 'The drilling list\'s notes: a fastener that does not reach, comes out of the part or does not fit as entered, and what is not drilled and why.',
-    clears: 'Another length, kind or place of the fastener in its joint, or another joint.'
+    looks: 'The drilling list\'s notes: a fastener that does not reach, comes out of the part or does not fit as entered, two fasteners that lie in the same place of the wood or pass each other with less than 3 mm of it between, and what is not drilled and why.',
+    clears: 'Another length, kind or place of the fastener in its joint, or another joint. The place is the fastener\'s own: "positions" along the joint, "positionsAcross" across it (mm from the left, bottom or back of the contact, or from the bend along a bracket\'s leg; one number for every piece or one per piece; without it the middle).'
   },
   fastenerBody: {
     looks: 'The bodies of angle brackets, joist hangers and flat connectors, as the app places them at their joints: a bracket wider than a face it sits on or with a leg longer than the face reaches, one that passes through another part, two that take the same place, and a place the rule cannot read (a part turned at an angle, parts that do not meet, a stated side that names no inner corner).',

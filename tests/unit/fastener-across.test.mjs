@@ -114,3 +114,50 @@ test('a part cut in two: one number for all stays with both pieces, a list per p
   assert.deepEqual(run(screw({ quantity: 4, positionsAcross: [15] })), [[15], [15]])
   assert.deepEqual(run(screw({ quantity: 2, positions: [100, 900], positionsAcross: [15, 25] })), [[15, 25], undefined])
 })
+
+// an angle 30 wide with legs of 60 between the post's face at x 40 and a block or rail that starts at `from`
+const angled = (other, f) => ({
+  id: 'w', type: 'bracket', boardA: 'post', boardB: other, position: { x: 40, y: 300, z: 0 }, fasteners: [
+    { id: 'b', type: 'angle_bracket', diameter: 30, length: 60, quantity: 1, headType: 'pan', material: 'steel' },
+    screw({ id: 's', diameter: 4, length: 25, quantity: 2, fastenFrom: 'each', intoA: 1, positions: [30, 30], ...f })
+  ]
+})
+const inOther = (plan, id) => plan.places.filter((p) => p.fastenerId === 's' && p.firstId === id)
+
+test('a leg longer than the part reaches: the screw beside the part is not placed and not drilled, and said', () => {
+  const block = board('block', 40, 300, 0, 30, 40, 60)
+  const at = (across) => collectDrillings(project(angled('block', { positionsAcross: [across] }), [post, block]), rows)
+  const past = at(45)
+  assert.deepEqual(inOther(past, 'block').map((p) => p.placed), [false], '45 from the corner, the block ends at 30')
+  assert.equal((past.byBoard.get('block') ?? []).length, 0)
+  const n = past.notes.find((x) => x.reason === 'legPastPart')
+  assert.deepEqual([n.boardId, n.partnerId, n.positions, n.mm], ['block', 'post', [45], 30])
+  assert.match(drillingNoteText(n, de, 'de', (id) => id), /auf dem Schenkel bei 45 mm, aber das Teil reicht dort nur 30 mm weit – nicht gesetzt/)
+  assert.deepEqual(inOther(at(29), 'block').map((p) => p.placed), [false], 'half over the edge')
+  assert.deepEqual(inOther(at(15), 'block').map((p) => [p.placed, p.point.x]), [[true, 55]])
+})
+
+test('over a gap a stated place counts from the start of the leg, the middle from the middle of the gap as before', () => {
+  const rail = board('rail', 70, 300, 0, 500, 40, 60)
+  const at = (f) => inOther(collectDrillings(project(angled('rail', f), [post, rail]), rows), 'rail').map((p) => [p.placed, p.point.x])
+  assert.deepEqual(at({ positionsAcross: [45] }), [[true, 85]], '45 from the post at x 40')
+  assert.deepEqual(at({ positionsAcross: [20] }), [[false, 60]], 'in the gap of 30')
+  assert.deepEqual(at({}), [[true, 85]], 'not stated: half a leg from the middle of the gap')
+})
+
+test('a part cut in two along the joint: a stated place goes with the piece it lies in, from that piece\'s start', () => {
+  const run = (f) => {
+    const p = { assemblies: [{ id: 'a', name: 'Rahmen', visible: true, boards: [board('top', 0, 100, 0, 1000, 20, 300), board('base', 0, 60, 0, 1000, 40, 300)],
+      joints: [{ id: 'j', type: 'screw', boardA: 'top', boardB: 'base', position: { x: 0, y: 100, z: 0 }, fastenFrom: 'a', fasteners: [f] }] }] }
+    const o = { axis: 'z', at: 150 }
+    const plan = splitPlan(p, 'top', o)
+    assert.equal(plan.joints[0].stated, true)
+    const after = applySplit(p, plan, o, () => 'j2', 'top2')
+    return collectDrillings(after, rows)
+  }
+  const one = run(screw({ quantity: 4, length: 50, positionsAcross: [200] }))
+  assert.deepEqual(one.places.map((p) => [p.firstId, p.point.z]), Array(4).fill(['top2', 200]), 'where they were, all in the second piece')
+  const each = run(screw({ quantity: 4, length: 50, positions: [100, 300, 500, 700], positionsAcross: [40, 200, 60, 260] }))
+  assert.deepEqual(each.places.map((p) => [p.firstId, p.point.x, p.point.z]), [['top', 100, 40], ['top', 500, 60], ['top2', 300, 200], ['top2', 700, 260]])
+  assert.equal([...one.notes, ...each.notes].filter((n) => n.reason === 'acrossOutside').length, 0)
+})

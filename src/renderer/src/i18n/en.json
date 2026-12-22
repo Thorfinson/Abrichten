@@ -1225,6 +1225,9 @@
       "overCutout": "a fastener at {{mm}} mm would hit a cut-out – not placed",
       "positionOutside": "given at {{positions}} mm, past the end of the contact ({{mm}} mm long) – not placed",
       "acrossOutside": "given at {{positions}} mm across, beside the contact or the leg ({{mm}} mm wide) – not placed",
+      "legPastPart": "on the leg at {{positions}} mm, but the part reaches only {{mm}} mm there – not placed",
+      "fastenersMeetOwn": "meets another fastener of the same joint in the wood ({{count}} ×): {{other}} – cannot be driven like this, one of the two needs another place",
+      "fastenersCloseOwn": "only {{mm}} mm of wood to another fastener of the same joint ({{count}} ×): {{other}} – better move one of the two",
       "fastenersMeet": "meets another fastener in the wood ({{count}} ×): {{other}} of the joint {{parts}} – cannot be driven like this, one of the two joints needs another place",
       "fastenersClose": "only {{mm}} mm of wood to another fastener ({{count}} ×): {{other}} of the joint {{parts}} – better move one of the two joints’ fasteners",
       "positionNearEnd": "at {{positions}} mm closer to the end of the contact than the end distance of {{mm}} mm",
@@ -4594,7 +4597,7 @@
         "both": "joint with {{part}}: on both pieces, fasteners shared by contact length",
         "neither": "joint with {{part}}: no piece touches it – stays on the first"
       },
-      "stated": "stated places stay on the first piece, the second gets its pieces spread evenly – check",
+      "stated": "stated places along the joint stay on the first piece, the second gets its pieces spread evenly; a stated place across it goes with the piece it lies in – check",
       "keeps": {
         "hardware": "hardware without an edge (or at an edge along the cut) stays on the first piece",
         "wallFixings": "wall fixings stay on the first piece"

@@ -34,8 +34,10 @@ const reach = (p: Placed, k: RoomAxis): [number, number] =>
   k === p.span.axis ? [Math.min(p.span.from, p.span.to), Math.max(p.span.from, p.span.to)]
     : [p.point[k] - p.span.diameter / 2, p.point[k] + p.span.diameter / 2]
 
-/** True when `b` lies wholly behind the end `a` is driven in from: `a` goes away from it, whatever stands between */
+/** True when `b` lies wholly behind the end `a` is driven in from: `a` goes away from it, whatever stands between. A
+ *  dowel and a cam connector's bolt are not driven in from a free face: both their ends lie in the wood. */
 const behindHead = (a: Placed, b: Placed): boolean => {
+  if (!a.tool && !fastenerRule(a)?.driven) return false
   const [lo, hi] = reach(b, a.span.axis)
   return a.span.to > a.span.from ? hi <= a.span.from + 1e-6 : lo >= a.span.from - 1e-6
 }
@@ -86,11 +88,13 @@ export function crossingNotes(places: readonly FastenerPlace[], joints: readonly
   const notes = new Map<string, DrillingNote>()
   for (const c of fastenerCrossings(places)) {
     // the pair in one order, whatever the places' order in the room
-    const [a, b] = c.a.jointId <= c.b.jointId ? [c.a, c.b] : [c.b, c.a]
+    const order = (p: FastenerPlace): string => `${p.jointId}|${p.fastenerId}`
+    const [a, b] = order(c.a) <= order(c.b) ? [c.a, c.b] : [c.b, c.a]
     const ofA = [a.firstId, a.secondId], ofB = [b.firstId, b.secondId]
     const here = [...ofA, ...ofB].filter((id) => inside(id, c.at))
-    const boardId = here.find((id) => ofA.includes(id) && ofB.includes(id)) ?? here[0] ?? a.firstId
-    const [own, other] = ofA.includes(boardId) ? [a, b] : [b, a]
+    // two that go through a third part can meet inside it: neither joint names it
+    const boardId = here.find((id) => ofA.includes(id) && ofB.includes(id)) ?? here[0] ?? [...boards.keys()].find((id) => inside(id, c.at)) ?? a.firstId
+    const [own, other] = ofA.includes(boardId) || !ofB.includes(boardId) ? [a, b] : [b, a]
     const reason = c.wood <= 0.05 ? 'fastenersMeet' : 'fastenersClose'
     const key = [boardId, own.jointId, own.type, other.jointId, other.type, reason].join('|')
     const mm = Math.round(Math.max(0, c.wood) * 10) / 10

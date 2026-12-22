@@ -72,7 +72,9 @@ export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label
   const joint = t('drilling.jointWith', { type: t(`joints.${n.jointType}`), part: label(n.partnerId ?? '') })
   const fastener = n.fastenerType ? `${t(`joints.f_${n.fastenerType}`)}: ` : ''
   const other = n.other && { other: t(`joints.f_${n.other.fastenerType}`), parts: `${label(n.other.boardA)} – ${label(n.other.boardB)}` }
-  return `${joint} · ${fastener}${t(`drilling.note.${n.reason}`, { mm: n.mm, count: n.count, positions: n.positions?.join(', '), ...other })}`
+  // two rows of one joint in each other's way: there is no other joint to name
+  const own = n.other && n.other.jointId === n.jointId ? 'Own' : ''
+  return `${joint} · ${fastener}${t(`drilling.note.${n.reason}${own}`, { mm: n.mm, count: n.count, positions: n.positions?.join(', '), ...other })}`
 }
 
 /** What is drilled, without its place: "Durchgangsloch Ø 4 × durch (18), Senkung Ø 8" — a line's middle, and the hole

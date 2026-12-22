@@ -72,3 +72,38 @@ test('what is not in each other\'s way is not said: heads back to back, one scre
   assert.equal(count({ type: 'nail', point: { x: -20, y: 0, z: 0 }, ...span('y', -20, 20) }), 0, 'a nail is not asked')
   assert.equal(count({ placed: false, point: { x: -20, y: 0, z: 0 }, ...span('y', -20, 20) }), 0, 'a piece that is not placed')
 })
+
+test('a dowel has no head: a screw just past either of its ends is close to it', () => {
+  const place = (extra) => ({ jointId: 'j', fastenerId: 'f', type: 'wood_screw', firstId: 'a', secondId: 'b', point: { x: 0, y: 0, z: 0 }, normal: 'x', firstSide: 1, firstAlong: 18, line: 'z', length: 40, placed: true, ...extra })
+  const span = (axis, from, to, diameter = 4) => ({ span: { axis, from, to, diameter } })
+  const dowel = place({ type: 'dowel_pin', ...span('x', 0, -40, 8) })
+  const count = (x) => fastenerCrossings([dowel, place({ jointId: 'k', point: { x, y: 0, z: 0 }, ...span('y', -20, 20) })]).length
+  assert.deepEqual([count(3), count(-43), count(6)], [1, 1, 0])
+})
+
+test('two rows of one joint are one note, in words that name no other joint', () => {
+  const sill = board('sill', 0, 0, 0, 600, 40, 60), rail = board('rail', 0, 40, 0, 600, 40, 60)
+  const j = { ...joint('own', 'sill', 'rail', screw({ quantity: 3, length: 70, positions: [97, 303, 506] })) }
+  j.fasteners = [...j.fasteners, { id: 'd', type: 'dowel_pin', diameter: 8, length: 40, quantity: 3, headType: 'none', material: 'wood', positions: [100, 300, 500] }]
+  const notes = collectDrillings({ assemblies: [{ id: 'a', name: 'Rahmen', visible: true, boards: [sill, rail], joints: [j] }] }, rows).notes.filter((n) => n.other)
+  assert.deepEqual(notes.map((n) => [n.reason, n.count, n.other.jointId]), [['fastenersMeet', 3, 'own']])
+  assert.match(drillingNoteText(notes[0], de, 'de', (id) => id), /derselben Verbindung \(3 ×\): .* eines von beiden braucht eine andere Lage/)
+})
+
+test('two joints through a third part that meet inside it are said under that part', () => {
+  const mid = board('mid', 0, 0, 0, 100, 100, 100)
+  const [left, right, back, front] = [board('left', -30, 0, 0, 30, 100, 100), board('right', 100, 0, 0, 30, 100, 100), board('back', 0, 0, -30, 100, 100, 30), board('front', 0, 0, 100, 100, 100, 30)]
+  const f = screw({ quantity: 1, length: 150 })
+  const boards = [left, right, back, front, mid]
+  const plan = collectDrillings({ assemblies: [{ id: 'a', name: 'Rahmen', visible: true, boards, joints: [joint('lr', 'left', 'right', f), joint('bf', 'back', 'front', f)] }] }, rows)
+  assert.deepEqual(plan.notes.filter((n) => n.other).map((n) => [n.reason, n.boardId]), [['fastenersMeet', 'mid']])
+})
+
+test('two kinds of fastener of one other joint are two lines under the part', () => {
+  const back = joint('back', 'beam', 'cross', screw({ quantity: 1, length: 100, positions: [20] }))
+  const down = joint('down', 'beam', 'post', screw({ quantity: 1, positions: [15] }))
+  down.fasteners = [...down.fasteners, { id: 'd', type: 'dowel_pin', diameter: 8, length: 60, quantity: 1, headType: 'none', material: 'wood', positions: [45] }]
+  const plan = collectDrillings({ assemblies: [{ id: 'a', name: 'Rahmen', visible: true, boards: [post, beam, cross], joints: [down, back] }] }, rows)
+  const lines = partHoleNotes(plan, 'beam', de, 'de').filter((n) => n.note.other)
+  assert.deepEqual(lines.map((n) => n.note.other.fastenerType).sort(), ['dowel_pin', 'wood_screw'])
+})
