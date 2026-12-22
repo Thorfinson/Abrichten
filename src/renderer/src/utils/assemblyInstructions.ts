@@ -665,6 +665,21 @@ export function stepChecksHtml(
 }
 
 /**
+ * The column of a printed parts table that says what is written on the cut pieces (Board.writtenMark, decision 0467), the
+ * same in the instruction and in the binder's pages of it: the head's cell and each row's, both empty where no part of
+ * the table has a mark. Parts of one size are one row, though a hole or an angled end may tell them apart: there each
+ * mark stands with its part's number, in the order of the numbers ("Regal 1: 3b, Regal 2: 1a").
+ */
+export function writtenMarksColumn(project: Pick<Project, 'assemblies'>, lines: readonly PartLine[], labels: ReadonlyMap<string, string>, t: Translate): { head: string; cell: (line: PartLine) => string } {
+  const written = new Map(project.assemblies.flatMap((a) => a.boards).flatMap((b) => (b.writtenMark ? [[b.id, b.writtenMark] as const] : [])))
+  if (!lines.some((p) => p.boardIds.some((id) => written.has(id)))) return { head: '', cell: () => '' }
+  const textOf = (p: PartLine): string => p.boardIds.flatMap((id) => (written.has(id) ? [{ label: labels.get(id) ?? '', mark: written.get(id)! }] : []))
+    .sort((x, y) => x.label.localeCompare(y.label, undefined, { numeric: true }))
+    .map(({ label, mark }) => (p.boardIds.length > 1 && label ? `${label}: ${mark}` : mark)).join(', ')
+  return { head: `<th>${escapeHtml(t('montage.writtenMark'))}</th>`, cell: (p) => `<td data-written-mark><b>${escapeHtml(textOf(p))}</b></td>` }
+}
+
+/**
  * Builds the whole HTML document for printHtml, in one language: `lang`, its words `t`, and every text of the project in
  * it by the print rule (spec 13; decisions 0420, 0431: utils/textMarks printTextsOf) — a text with no text in `lang`
  * the other language's with its tag (" [DE]"), the newer side of an older one with its tag, one no person read with
@@ -705,10 +720,13 @@ export function assemblyInstructionHtml(
   const projectName = tx('project', project, 'name')
 
   const dimHeader = `${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`
-  const partsTable = (lines: PartLine[], full: boolean): string => `<table><thead><tr>
-<th>${e(t('montage.nr'))}</th><th class="r">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(dimHeader)}</th>${full ? `<th>${e(t('board.material'))}</th><th>${e(t('role.label'))}</th>` : ''}
-</tr></thead><tbody>${lines.map((p) => `<tr><td class="nr">${e(labelOf(p))}</td><td class="r"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td>${
+  const partsTable = (lines: PartLine[], full: boolean): string => {
+    const written = writtenMarksColumn(project, lines, labels, t)
+    return `<table><thead><tr>
+<th>${e(t('montage.nr'))}</th>${written.head}<th class="r">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(dimHeader)}</th>${full ? `<th>${e(t('board.material'))}</th><th>${e(t('role.label'))}</th>` : ''}
+</tr></thead><tbody>${lines.map((p) => `<tr><td class="nr">${e(labelOf(p))}</td>${written.cell(p)}<td class="r"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td>${
     full ? `<td>${e(material(p.materialId))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td>` : ''}</tr>`).join('')}</tbody></table>`
+  }
   const fastenerList = (lines: FastenerLine[], empty: string): string => lines.length === 0
     ? `<p class="muted">${e(empty)}</p>`
     : `<ul class="fx">${lines.map((l) => { const note = lineNote(l, tx); return `<li><b>${l.qty} ×</b> ${e(fastenerLabel(l, t, lang))}${note ? `<span class="note">, ${e(note)}</span>` : ''}</li>` }).join('')}</ul>`

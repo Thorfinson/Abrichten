@@ -79,6 +79,7 @@ export const CARD_FIELDS = [
     asks: 'the statics asks whether this facing really carries' },
   { id: 'pieceOf', section: 'material', shows: 'whenSet', default: 'a part of its own',
     asks: 'it is the main plate of a piece: other plates name it' },
+  { id: 'writtenMark', section: 'material', shows: 'whenSet', default: 'nothing is written on the cut piece' },
   { id: 'measured', section: 'material', shows: 'whenSet', default: 'no size measured after machining',
     asks: 'one of its sizes lies in the tolerance chain of a key dimension' },
   { id: 'materialReason', section: 'material', shows: 'whenSet', default: 'no reason given',
@@ -111,6 +112,7 @@ const SET: Partial<Record<CardFieldId, (f: CardFieldFacts) => boolean>> = {
   compensation: (f) => f.board.compensation !== undefined || f.namedToCompensate || f.asked.has('compensation'),
   carries: (f) => f.board.carriesNothing !== undefined || f.asked.has('carries'),
   pieceOf: (f) => f.board.pieceOf !== undefined || f.pieceMain,
+  writtenMark: (f) => !!f.board.writtenMark,
   measured: (f) => f.measured || f.inChain,
   // text-ok: whether a reason is written, in either language (spec 13): the field or its translation
   materialReason: (f) => !!f.board.materialReason || TEXT_LANGS.some((l) => !!translationOf(f.board, 'materialReason', l)) || f.asked.has('materialReason'),

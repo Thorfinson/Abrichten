@@ -58,7 +58,7 @@ const facts = (board, extra = {}, asked = new Set(), assembly = {}) => cardField
 
 test('a plain batten shows what is set; the fields at their default wait under "+ N more"', () => {
   const f = facts({ ...batten, grainDirection: 'depth' })
-  assert.deepEqual(waitingFields('material', f), ['thicknessAxis', 'origin', 'finish', 'compensation', 'carries', 'pieceOf', 'measured', 'materialReason'])
+  assert.deepEqual(waitingFields('material', f), ['thicknessAxis', 'origin', 'finish', 'compensation', 'carries', 'pieceOf', 'writtenMark', 'measured', 'materialReason'])
   assert.deepEqual(waitingFields('transform', f), ['front', 'assemblyFront'])
   assert.deepEqual(waitingFields('edges', f), ['edgeThickness'])
   for (const id of ['name', 'sizes', 'position', 'rotation', 'material', 'role', 'grain', 'edgeBanding', 'cutouts', 'machining']) assert.equal(fieldWaits(id, f), false, id)
@@ -69,7 +69,7 @@ test('a plain batten shows what is set; the fields at their default wait under "
 test('a field that is set always shows', () => {
   const set = {
     ...batten, grainDirection: 'depth', thicknessAxis: 'height', origin: 'stock', finish: { kind: 'oiled' }, front: '+x',
-    compensation: { kind: 'shim', axis: 'y', plusMm: 2 }, carriesNothing: false, pieceOf: 'other', materialReason: 'Reste',
+    compensation: { kind: 'shim', axis: 'y', plusMm: 2 }, carriesNothing: false, pieceOf: 'other', writtenMark: '3b', materialReason: 'Reste',
     edgeBanding: { thickness: 1 }
   }
   const f = facts(set, { measured: { latte: { width: 44.2 } } }, new Set(), { front: '+z' })

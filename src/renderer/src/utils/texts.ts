@@ -137,6 +137,7 @@ export const NOT_TRANSLATED_REASONS = {
   fileName: 'a file name, as the file is named',
   address: 'an address on the web',
   colour: 'a colour or a look by its name in the app',
+  mark: 'what a person wrote on the piece: the same characters in every language',
   mediaType: 'a media type'
 } as const
 export type NotTranslatedReason = keyof typeof NOT_TRANSLATED_REASONS
@@ -169,7 +170,7 @@ export const NOT_TRANSLATED: Readonly<Record<RegistryKind, Readonly<Record<strin
   hardware: { id: 'id', category: 'formula', manufacturer: 'properName', articleNo: 'articleNo', 'accessories[i].articleNo': 'articleNo' },
   assembly: { id: 'id', parentId: 'id' },
   board: {
-    id: 'id', materialId: 'id', color: 'colour', pieceOf: 'id', widthFormula: 'formula', heightFormula: 'formula', depthFormula: 'formula',
+    id: 'id', materialId: 'id', color: 'colour', writtenMark: 'mark', pieceOf: 'id', widthFormula: 'formula', heightFormula: 'formula', depthFormula: 'formula',
     'cutouts[i].id': 'id', 'cutouts[i].roomElementId': 'id', 'machining[i].id': 'id', 'loads[i].id': 'id', 'hardware[i].hardwareId': 'id',
     'wallFixings[i].id': 'id', 'wallFixings[i].wallId': 'id'
   },

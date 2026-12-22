@@ -60,6 +60,8 @@ const NEW_IN_FORMAT_2 = [
   ['project', 'acceptedByWord'],
   // a step built on the bench (decision 0457)
   ['step', 'bench'],
+  // what is written on the cut piece (decision 0467)
+  ['board', 'writtenMark'],
   // a release keeps the translations apart from its fingerprint, and a plan set's change its part's id (decision 0428)
   ['release', 'texts'], ['planSetChange', 'id'],
   // the language a record's labels and names are written in (E89)
@@ -93,7 +95,7 @@ const musterregal = () => validateProject({
     board('fuss', 'Stellfuß', 40, 100, 40, [0, 0, 0], { compensation: { kind: 'foot', axis: 'y', minusMm: 10, plusMm: 15 },
       // its top sawn at an angle (decision 0379)
       endCuts: [{ end: 'max', across: 'width', cuts: [{ angle: 10, long: 'max' }] }] }),
-    board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } },
+    board('seite', 'Seite links', 19, 720, 400, [0, 100, 0], { role: 'carcass', writtenMark: '3b', materialReason: 'Sichtseite am Ende', finish: { kind: 'oiled', faces: { min: 'raw' } },
       translations: en('name', 'Side left') }),
     board('boden', 'Fachboden', 562, 19, 400, [19, 400, 0], { deflectionLimit: 'shelf' }),
     board('blende', 'Sockelblende', 562, 100, 19, [19, 0, 381], { carriesNothing: true }),
@@ -210,6 +212,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Seite links', 'assemblies[0].boards[1].finish.faces'],
     ['Seite links', 'assemblies[0].boards[1].materialReason'],
     ['Seite links', 'assemblies[0].boards[1].translations'],
+    ['Seite links', 'assemblies[0].boards[1].writtenMark'],
     ['Fachboden', 'assemblies[0].boards[2].deflectionLimit'],
     ['Sockelblende', 'assemblies[0].boards[3].carriesNothing'],
     ['Winkel Schenkel', 'assemblies[0].boards[5].pieceOf'],

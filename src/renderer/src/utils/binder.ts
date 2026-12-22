@@ -19,7 +19,7 @@ import type { PartNotesInput } from './partNotes'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, pairSayOf } from './drillingText'
 import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, lineNote, partLines, partsAtStep, planAssembly, type PartLine } from './assemblySteps'
-import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
+import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, writtenMarksColumn, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
 import { roleKey } from './boardRole'
 import { DRAWING_STYLE, materialName as printedMaterial, partDrawingsSection, printTextsHtml, type WorkshopOutput } from './binderDrawings'
 import { workshopFor } from './machiningOutput'
@@ -283,8 +283,11 @@ ${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-n
       // a line of parts is grouped by the names as the file holds them (utils/assemblySteps partLines: the same groups in
       // both languages) and says its first part's name in the print's language (partLines with the binder's texts)
       const dims = (p: PartLine): string => `${dim(p.length)} × ${dim(p.width)} × ${dim(p.thickness)}`
-      const partsTable = (lines: PartLine[]): string => `<table><thead><tr><th>${e(t('montage.nr'))}</th><th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
-        lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td><td class="n"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
+      const partsTable = (lines: PartLine[]): string => {
+        const written = writtenMarksColumn(project, lines, labels, t)
+        return `<table><thead><tr><th>${e(t('montage.nr'))}</th>${written.head}<th class="n">${e(t('cutting.qty'))}</th><th>${e(t('board.name'))}</th><th>${e(`${t('dlg.length')} × ${t('dlg.width')} × ${t('dlg.thickness')} (${unit})`)}</th><th>${e(t('role.label'))}</th></tr></thead><tbody>${
+        lines.map((p) => `<tr><td class="nr">${e(joinLabels(p.boardIds.map((id) => labels.get(id) ?? '')))}</td>${written.cell(p)}<td class="n"><b>${p.qty} ×</b></td><td>${e(p.name)}</td><td>${e(dims(p))}</td><td>${p.role ? e(t(roleKey(p.role))) : ''}</td></tr>`).join('')}</tbody></table>`
+      }
       if (plan.steps.length === 0) return `<p class="muted">${e(t('binder.noSteps'))}</p>${picture(opts.images?.overview, projectName)}`
       const steps = plan.steps.map(({ step, boards, joints: made }, i) => {
         const s = { step, boards }

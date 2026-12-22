@@ -19,7 +19,7 @@ import { isBoardRole } from '../utils/boardRole'
 import { cleanSteps } from '../utils/assemblySteps'
 import { cleanAssemblyOrderState, sameAssemblyOrder } from '../utils/assemblyOrderState'
 import { subtreeIds } from '../utils/assemblyTree'
-import { cleanShortName, defaultShortName, numberParts, renumberParts, shortNameOf } from '../utils/partLabel'
+import { cleanShortName, copiedPart, defaultShortName, numberParts, renumberParts, shortNameOf } from '../utils/partLabel'
 import { isParamName, formulaParams, renameFormulaParam } from '../utils/formulaEval'
 import { evaluateFormulas, mapFormulas, withSizeRule } from '../utils/boardFormulas'
 import { refusesChange, tellDesignLocked } from './designLock'
@@ -756,9 +756,8 @@ const makeProjectStore = () => create<ProjectState>()(
         // the copy's word in the language of the name; its translations come along, the word in the other language too
         const tl = statedLanguage(get().project)
         const duplicate: Board = copiedTexts('board', board, {
-          ...board,
+          ...copiedPart(board),
           id: newId,
-          partNo: undefined,
           name: copyName(board, tl),
           position: {
             x: board.position.x + 20,
@@ -803,9 +802,8 @@ const makeProjectStore = () => create<ProjectState>()(
 
         const tl = statedLanguage(get().project)
         const duplicates: Board[] = originals.map((b) => copiedTexts('board', b, {
-          ...b,
+          ...copiedPart(b),
           id: uid(),
-          partNo: undefined,
           name: copyName(b, tl),
           position: {
             x: b.position.x + 20,

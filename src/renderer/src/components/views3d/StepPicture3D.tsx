@@ -7,7 +7,7 @@ import { useWays } from '../../store/useCheckRuns'
 import { CanvasViewContext, shownStep, useUIStore } from '../../store/useUIStore'
 import { partsAtStep, planAssembly } from '../../utils/assemblySteps'
 import { computeJointPosition } from '../../utils/geometry'
-import { partRefs } from '../../utils/partRef'
+import { partOnModel, partRefs } from '../../utils/partRef'
 import { useTexts } from '../../hooks/useTexts'
 import { CALLOUTS_MAX, calloutIds, partMiddle } from '../../utils/stepCallouts'
 import { fastenersByKind, fastenerTags } from '../../utils/stepFasteners'
@@ -141,7 +141,9 @@ function ShownStep({ index }: { index: number }) {
       const ref = refs.get(id)
       if (!ref) return []
       return [{
-        id: `part:${id}`, kind: 'callout' as const, at: partMiddle(ref.board), text: ref.label, hint: ref.title, chosen: selected.has(id),
+        id: `part:${id}`, kind: 'callout' as const, at: partMiddle(ref.board), chosen: selected.has(id),
+        // what is written on the cut piece, where something is, else the number (decision 0467)
+        text: partOnModel(ref), hint: ref.mark ? `${ref.title} · ${t('partRef.mark', { mark: ref.mark })}` : ref.title,
         // a click selects the part, as a click on the part does (views3d/Board3D): the view stays where it is
         pick: (e: React.MouseEvent) => {
           const ui = useUIStore.getState()
@@ -150,7 +152,7 @@ function ShownStep({ index }: { index: number }) {
         }
       }]
     })
-  }, [numbers, labelsHere, parts, ids, selected, pointed, assemblies, tx])
+  }, [numbers, labelsHere, parts, ids, selected, pointed, assemblies, tx, t])
 
   // how the parts come in and what is out of reach, worked out in the background for the model as it is, ahead of the
   // build states of every step (decision 0465)

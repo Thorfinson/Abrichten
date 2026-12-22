@@ -361,6 +361,8 @@ const WORDS_DE: Record<string, string> = {
   min: 'mindestens', max: 'höchstens',
   // modelling tools (decisions 0152–0155)
   compensation: 'Ausgleich', axis: 'Achse', minusMm: 'Ausgleich nach unten', plusMm: 'Ausgleich nach oben', materialReason: 'Grund für den abweichenden Werkstoff',
+  // what was written on the cut piece (decision 0467)
+  writtenMark: 'Aufschrift am Teil',
   // a part that carries nothing but itself (decision 0220)
   carriesNothing: 'trägt nichts (Blende, Verkleidung)',
   // a leg of a piece of several plates (decision 0223)
@@ -436,6 +438,7 @@ const WORDS_EN: Record<string, string> = {
   min: 'at least', max: 'at most',
   // modelling tools (decisions 0152–0155)
   compensation: 'compensation', axis: 'axis', minusMm: 'compensation down', plusMm: 'compensation up', materialReason: 'reason for the other material',
+  writtenMark: 'what is written on the part',
   carriesNothing: 'carries nothing (facing, cladding)',
   pieceOf: 'one piece with (a profile of several plates)',
   materialGrades: 'grade of the material', strengthClass: 'strength class', consumables: 'consumables', glueKgPerSqm: 'glue per m²',

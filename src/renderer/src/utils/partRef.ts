@@ -25,6 +25,8 @@ export interface PartRefInfo {
   board: Board
   /** "Regal 2": the assembly's short word in the resolver's language and the part's number; "Regal –" for a part without a number yet */
   label: string
+  /** What is written on the cut piece ("3b", Board.writtenMark, decision 0467); missing: nothing */
+  mark?: string
   /** The part's own name, whole, as it stands in the resolver's language (without its marks) */
   name: string
   /** The name with its language and state, for its marks (components/ui/ShownText) */
@@ -49,7 +51,7 @@ export function partRefs(assemblies: Assembly[], tx: Texts): Map<string, PartRef
     for (const b of a.boards) {
       const label = partLabelIn(a, b, tx)
       const shown = tx.shown('board', b, 'name')
-      out.set(b.id, { id: b.id, assemblyId: a.id, board: b, label, name: shown.text, shown, title: partTitle(label, plainShown(shown)) })
+      out.set(b.id, { id: b.id, assemblyId: a.id, board: b, label, ...(b.writtenMark ? { mark: b.writtenMark } : {}), name: shown.text, shown, title: partTitle(label, plainShown(shown)) })
     }
   }
   byLang.set(key, out)
@@ -59,6 +61,10 @@ export function partRefs(assemblies: Assembly[], tx: Texts): Map<string, PartRef
 /** The short label a part is referred to by — "Regal 2" — or undefined for an id that is no part of these assemblies.
  *  The one function a chip, a list and a callout on the model take a part's number from. */
 export const partRefLabel = (assemblies: Assembly[], id: string, tx: Texts): string | undefined => partRefs(assemblies, tx).get(id)?.label
+
+/** What stands on a part on the model: what is written on the cut piece where something is ("3b"), so the picture says
+ *  what the wood says, else its label (decision 0467). A chip in a list shows both (components/ui/PartRef). */
+export const partOnModel = (info: Pick<PartRefInfo, 'label' | 'mark'>): string => info.mark ?? info.label
 
 /** A reference's tooltip: the part's full name and its cut size, "Regal 2 Seitenwand rechts · 720 × 300 × 18 mm" */
 export function partRefTooltip(info: PartRefInfo, unit: Unit, lang: string): string {

@@ -29,7 +29,7 @@ import { cleanFindingNotes } from './findingNotes'
 import { cleanWordAcceptances } from './byWord'
 import { cleanAssemblyOrderState } from './assemblyOrderState'
 import { cleanMaterialGrades } from './materialGrades'
-import { cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
+import { cleanMark, cleanShortName, MAX_STORED_SHORT_NAME, isPartNo, numberParts } from './partLabel'
 import { isParamName } from './formulaEval'
 import { assemblyCounts } from './activeParts'
 import { cleanBridgesMm } from '../data/hardware'
@@ -92,7 +92,7 @@ export const KNOWN_FIELDS = {
   findingNote: fieldsOf<FindingNote>()(['key', 'state', 'kind', 'severity', 'reason', 'basis', 'text', 'at']),
   assembly: fieldsOf<Assembly>()(['id', 'name', 'parentId', 'visible', 'shortName', 'lastPartNo', 'front', 'boards', 'joints', 'translations']),
   board: fieldsOf<Board>()(['id', 'name', 'width', 'height', 'depth', 'position', 'rotation', 'materialId', 'color', 'grainDirection', 'thicknessAxis',
-    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'edgeBanding', 'cutouts', 'machining', 'endCuts', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
+    'role', 'front', 'origin', 'finish', 'installation', 'partNo', 'writtenMark', 'edgeBanding', 'cutouts', 'machining', 'endCuts', 'hardware', 'loadKg', 'loads', 'weightKg', 'weightBasis', 'deflectionLimit', 'wallFixings', 'widthFormula', 'heightFormula', 'depthFormula',
     'compensation', 'materialReason', 'carriesNothing', 'pieceOf', 'translations']),
   // an end of a part sawn at an angle, and each of its cuts (decision 0379, utils/endCuts cleanEndCuts)
   endCut: fieldsOf<EndCut>()(['end', 'across', 'cuts', 'ridge']),
@@ -408,6 +408,8 @@ export function validateBoard(b: unknown, path: string): Board {
     finish: cleanFinish(b.finish, true),
     installation: cleanInstallation(b.installation),
     partNo: isPartNo(b.partNo) ? b.partNo : undefined,
+    // what was written on the cut piece (decision 0467): one short line; else dropped or cut (reported)
+    writtenMark: cleanMark(b.writtenMark) || undefined,
     edgeBanding: isRecord(b.edgeBanding) ? cleanEdgeBanding(b.edgeBanding as NonNullable<Board['edgeBanding']>) : undefined,
     cutouts: Array.isArray(b.cutouts) ? b.cutouts.flatMap(validateCutout) : undefined,
     machining: Array.isArray(b.machining) ? b.machining.flatMap(validateMachining) : undefined,

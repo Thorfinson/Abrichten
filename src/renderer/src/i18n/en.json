@@ -310,12 +310,12 @@
     "finishedOutline": "Outline of the finished piece",
     "finishedOutlineTitle": "Draws the parts this step does not show yet as a faint outline, so the step is seen where in the piece it works. A view only: nothing of the outline can be picked.",
     "stepNumbers": "Numbers",
-    "stepNumbersTitle": "Writes its part number on each part of the shown step, as the cutting list and the instruction call it. Up to {{max}} parts each carry their number; beyond that only the part under the pointer and the selected parts do. At the joints stands how many fasteners of each kind and size the step takes; with more than {{tags}} kinds none, the step on the right lists them. A view only.",
+    "stepNumbersTitle": "Writes its part number on each part of the shown step, as the cutting list and the instruction call it; where something is written on the part (e.g. \"3b\"), that stands in place of the number. Up to {{max}} parts each carry their number; beyond that only the part under the pointer and the selected parts do. At the joints stands how many fasteners of each kind and size the step takes; with more than {{tags}} kinds none, the step on the right lists them. A view only.",
     "stepFasteners_one": "{{qty}} × {{fastener}} {{size}} at {{count}} joint of this step",
     "stepFasteners_other": "{{qty}} × {{fastener}} {{size}} at {{count}} joints of this step",
     "stepNumbersMany_one": "{{count}} part: point at it for its number",
     "stepNumbersMany_other": "{{count}} parts: point at one for its number",
-    "stepNumbersManyTitle": "This step has {{parts}} parts, more than {{max}}: the number stands on the part under the pointer and on the selected parts; the step on the right lists the parts.",
+    "stepNumbersManyTitle": "This step has {{parts}} parts, more than {{max}}: the number, or what is written on the part, stands on the part under the pointer and on the selected parts; the step on the right lists the parts.",
     "stepWays": "Ways in",
     "stepWaysTitle": "Draws how each part of the shown step comes in: an arrow from outside to the part, as in the instruction's picture. Dashed: not known whether the way is free. A mark instead of an arrow where a part has no free way, and where the tool cannot reach a fastener. A view only.",
     "stepMarkReach": "The tool cannot get here: a part of an earlier step is in the way.",
@@ -433,6 +433,7 @@
     "addAllHere": "All here",
     "print": "Print instructions",
     "printTitle": "Print the assembly instructions with a picture per step (PDF)",
+    "writtenMark": "Written on it",
     "nr": "No.",
     "unplannedJoints_one": "{{count}} joint with parts not planned yet",
     "unplannedJoints_other": "{{count}} joints with parts not planned yet",
@@ -2282,6 +2283,7 @@
     "renumbered": "Parts renumbered. Undo with {{undo}}."
   },
   "partRef": {
+    "mark": "Written on the part: {{mark}}",
     "show": "Show the parts",
     "more_one": "{{count}} more part",
     "more_other": "{{count}} more parts",
@@ -4354,6 +4356,11 @@
     }
   },
   "modelling": {
+    "mark": {
+      "label": "Written on the part",
+      "placeholder": "e.g. 3b",
+      "hint": "What was written on the part when it was cut, e.g. \"3b\". It stands behind the part number in the assembly steps, the findings and the drilling list in the window, in place of the number on the model, and in a column of its own in the printed instruction."
+    },
     "piece": {
       "label": "One piece with",
       "own": "a part of its own",

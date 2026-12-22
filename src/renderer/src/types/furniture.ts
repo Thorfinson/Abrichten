@@ -354,6 +354,10 @@ export interface Board {
    * "Regal 2" (utils/partLabel.ts). The store fills in missing numbers.
    */
   partNo?: number
+  /** What a person wrote on the cut piece in the workshop, as written ("3b": the second piece of bar 3), one short line
+   *  (utils/partLabel cleanMark, decision 0467). The bar plan is worked out anew with every change, so the mark is kept on
+   *  the part and never read from the plan. Missing: nothing written on it. An older build keeps the field unread. */
+  writtenMark?: string
   edgeBanding?: EdgeBanding
   cutouts?: BoardCutout[]
   /** Grooves, rebates, chamfers and rounds that do not go through (MachiningStep, utils/machining) */

@@ -16,8 +16,9 @@ const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
 export interface VariantCopy {
   /** the copy's id */
   id: string
-  /** the parts as the store takes them: each with its new id, its cut-outs with theirs, without a part number */
-  boards: Omit<Board, 'partNo'>[]
+  /** the parts as the store takes them: each with its new id, its cut-outs with theirs, without a part number and
+   *  without what is written on the original's piece */
+  boards: Omit<Board, 'partNo' | 'writtenMark'>[]
   /** the joints stored with the assembly, between the copies; an end outside the assembly stays where it is */
   joints: Joint[]
   /** the id each id of the original has in the copy: the assembly, its parts, cut-outs and joints */
@@ -37,7 +38,7 @@ export function variantCopy(original: Assembly, mark: string, fresh: () => strin
     for (const c of b.cutouts ?? []) copyId(c.id)
   }
   const boards = original.boards.map((b) => {
-    const { partNo: _partNo, ...rest } = b
+    const { partNo: _partNo, writtenMark: _mark, ...rest } = b
     return {
       ...rest, id: ids.get(b.id)!,
       // a leg of a piece of several plates follows its main plate into the copy
@@ -65,7 +66,7 @@ function withCopiedIds(t: Translations, ids: ReadonlyMap<string, string>): Trans
 /**
  * The model as it would be if the assembly `variant` stood in place of `original`, for a comparison only. The
  * original holds the variant's parts and joints, each under the id of what it stands for (`ids`: an id of the
- * original with its id in the variant) and with that part's number: so every check names a part as before, a key
+ * original with its id in the variant), with that part's number and with what is written on its piece: so every check names a part as before, a key
  * dimension and a step read it where they always did, and two states are compared part by part. A part of the variant
  * that stands for none keeps its own id (it is new); a part of the original that none stands for is gone. The variant
  * itself is left out. Nothing of this is a change to the model: choosing a variant is the person's.
@@ -76,9 +77,9 @@ export function withVariantInPlace(project: Project, original: string, variant: 
   if (!from || !to) return project
   const back = new Map([...ids].map(([o, c]) => [c, o]))
   const id = (x: string): string => back.get(x) ?? x
-  const numbers = new Map(from.boards.map((b) => [b.id, b.partNo]))
+  const own = new Map(from.boards.map((b) => [b.id, { partNo: b.partNo, writtenMark: b.writtenMark }]))
   const boards = to.boards.map((b): Board => ({
-    ...b, id: id(b.id), ...(numbers.has(id(b.id)) ? { partNo: numbers.get(id(b.id)) } : {}),
+    ...b, id: id(b.id), ...own.get(id(b.id)),
     ...(b.pieceOf ? { pieceOf: id(b.pieceOf) } : {}),
     ...(b.cutouts ? { cutouts: b.cutouts.map((c) => ({ ...c, id: id(c.id) })) } : {})
   }))

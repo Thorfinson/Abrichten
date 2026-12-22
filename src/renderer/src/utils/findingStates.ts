@@ -27,10 +27,10 @@ import { withoutTranslations } from './texts'
 /** Where the person stands with a finding: open (nothing said, or changed since), seen, accepted by an entry */
 export const FINDING_STATES: readonly FindingState[] = ['open', 'seen', 'accepted']
 
-/** A part as a finding's basis reads it: everything that shapes it, not its name, colour or number, nor its texts in the
- *  other language (decision 0419) */
+/** A part as a finding's basis reads it: everything that shapes it, not its name, colour or number, nor what is written on
+ *  the piece (decision 0467), nor its texts in the other language (decision 0419) */
 // text-ok: a fingerprint that leaves the name out; it is named only to be left out
-const partBasis =(b: Board): unknown => { const { name: _n, color: _c, partNo: _p, ...rest } = withoutTranslations(b); return rest }
+const partBasis =(b: Board): unknown => { const { name: _n, color: _c, partNo: _p, writtenMark: _w, ...rest } = withoutTranslations(b); return rest }
 
 /**
  * What tells a finding from another one of the same key: the parts it is about as they are now, its number (the

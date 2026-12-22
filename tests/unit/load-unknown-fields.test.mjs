@@ -74,7 +74,7 @@ const full = () => ({
   assemblies: [
     { id: 'a1', name: 'Regal', visible: true, shortName: 'Regal', lastPartNo: 2, front: '+x', translations: { en: { shortName: { text: 'Shelf', of: '1b2c3d4e', ahead: true } } }, boards: [
       { id: 'b1', name: 'Seite', width: 18, height: 700, depth: 300, position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 },
-        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', front: '+z', origin: 'stock', finish: { kind: 'oiled', faces: { min: 'raw' }, sealedEdges: true, note: 'Hartwachsöl' }, partNo: 1,
+        materialId: 'm1', color: '#d2b48c', grainDirection: 'height', thicknessAxis: 'width', role: 'carcass', front: '+z', origin: 'stock', finish: { kind: 'oiled', faces: { min: 'raw' }, sealedEdges: true, note: 'Hartwachsöl' }, partNo: 1, writtenMark: '3b',
         edgeBanding: { e1: true, e2: false, e3: false, e4: false, thickness: 1 },
         cutouts: [{ id: 'c1', shape: 'circle', x: 50, z: 50, width: 20, depth: 20, uFrom: 'max', vFrom: 'min', purpose: 'Kabel', roomElementId: 'r1' }],
         // the machining of spec 08: a stopped groove and a chamfer

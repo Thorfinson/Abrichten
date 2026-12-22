@@ -46,8 +46,8 @@ export interface SplitPlan {
   boardId: string
   assemblyId: string
   first: Board
-  /** the second piece, without its id and number */
-  second: Omit<Board, 'id' | 'partNo'>
+  /** the second piece, without its id, its number and what is written on the piece (the first keeps both) */
+  second: Omit<Board, 'id' | 'partNo' | 'writtenMark'>
   /** joints that stay on the first piece, move to the second, are shared (a copy on the second), or touch neither now */
   joints: { jointId: string; ownerId: string; to: 'first' | 'second' | 'both' | 'neither'; stated?: boolean }[]
   cutouts: SplitItem[]
@@ -88,10 +88,10 @@ export function splitPlan(project: Pick<Project, 'assemblies' | 'keyDimensions'>
   const A: 'u' | 'v' = face.uAxis === dim ? 'u' : 'v'
 
   const formulaKey = FORMULA_FIELDS.find(([d]) => d === dim)![1]
-  const { [formulaKey]: dropped, id: _id, partNo: _no, ...rest } = b
+  const { [formulaKey]: dropped, id: _id, partNo: _no, writtenMark: _mark, ...rest } = b
   const firstBase: Board = { ...b, [dim]: s0, position: resizeFromFace(b, dim, 1, s0), [formulaKey]: undefined }
   // text-ok: the new piece's name is the field's with " (2)"; its translation takes the same (store/textActions copiedTexts)
-  const secondBase: Omit<Board, 'id' | 'partNo'> = { ...rest, name: `${b.name} (2)`, [dim]: round(L - s1), position: resizeFromFace(b, dim, -1, round(L - s1)) } // part-name-ok: the name of the new piece; lists add its own label
+  const secondBase: Omit<Board, 'id' | 'partNo' | 'writtenMark'> = { ...rest, name: `${b.name} (2)`, [dim]: round(L - s1), position: resizeFromFace(b, dim, -1, round(L - s1)) } // part-name-ok: the name of the new piece; lists add its own label
 
   // edge bands: the edges across the cut belong to the piece that keeps them; the cut edges are not banded
   const [lowEdge, highEdge] = A === 'u' ? (['e3', 'e4'] as const) : (['e1', 'e2'] as const)
@@ -173,7 +173,7 @@ export function splitPlan(project: Pick<Project, 'assemblies' | 'keyDimensions'>
   }
   const first: Board = { ...firstBase, edgeBanding: firstBand, cutouts: nonEmpty(cutsFirst), machining: nonEmpty(stepsFirst), hardware: nonEmpty(hwFirst),
     loads: nonEmpty(loadsFirst.filter((l) => l.w > 0 && l.d > 0)), ...(endCuts.length ? { endCuts: nonEmpty(endCuts.filter((c) => c.end === 'min')) } : {}) }
-  const second: Omit<Board, 'id' | 'partNo'> = { ...secondBase, edgeBanding: secondBand, cutouts: nonEmpty(cutsSecond), machining: nonEmpty(stepsSecond),
+  const second: Omit<Board, 'id' | 'partNo' | 'writtenMark'> = { ...secondBase, edgeBanding: secondBand, cutouts: nonEmpty(cutsSecond), machining: nonEmpty(stepsSecond),
     hardware: nonEmpty(hwSecond), loads: nonEmpty(loadsSecond.filter((l) => l.w > 0 && l.d > 0)), wallFixings: undefined, compensation: undefined,
     ...(endCuts.length ? { endCuts: nonEmpty(endCuts.filter((c) => c.end === 'max')) } : {}) }
 

@@ -12,6 +12,7 @@ import { activeAssemblies } from '../../utils/activeParts'
 import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/pieces'
 import { chainSizes, toleranceChains } from '../../utils/toleranceChains'
 import { mmText } from '../../utils/keyDims'
+import { cleanMark, MAX_WRITTEN_MARK } from '../../utils/partLabel'
 import { CardField, type ShowField } from '../overlays/CardField'
 import { FIELD_SM_CLASS } from '../ui/Dialog'
 
@@ -22,8 +23,8 @@ const OPTION = 'bg-gray-800 text-white'
 /**
  * Fields of the properties card for the modelling tools: whether the part takes up a tolerance (a shim, a foot, a
  * levelling strip: Board.compensation, decision 0153) with how much along which axis, and the key dimensions that name
- * it; whether it carries what rests on it or nothing but itself (Board.carriesNothing, decision 0220); and why its
- * material differs from the others of its role (Board.materialReason, decision 0152).
+ * it; whether it carries what rests on it or nothing but itself (Board.carriesNothing, decision 0220); what is written on
+ * the cut piece (Board.writtenMark, decision 0467); and why its material differs from the others of its role (Board.materialReason, decision 0152).
  */
 // design-lock-ok: shown only inside FloatingPropertiesCard, which the assembly workspace leaves out
 export function PartModellingFields({ assemblyId, board, show }: { assemblyId: string; board: Board; show: ShowField }) {
@@ -114,6 +115,13 @@ export function PartModellingFields({ assemblyId, board, show }: { assemblyId: s
       </CardField>
       {piece && <div className="mt-0.5 text-meta text-white/50" data-testid="piece-section">{pieceNote(found.pieces, board.id, (k, v) => t(k, v ?? {}), title)}</div>}
       {problems.map((x, i) => <div key={i} className={`mt-0.5 text-meta ${STATE_CLASSES.warning.soft}`} data-testid="piece-problem">{x.text}</div>)}
+      {/* what was written on the cut piece in the workshop (Board.writtenMark, decision 0467) */}
+      <CardField id="writtenMark" show={show}>
+      <div className="text-meta text-chrome-hint mt-2 mb-1" title={t('modelling.mark.hint')}>{t('modelling.mark.label')}</div>
+      <CommitInput value={board.writtenMark ?? ''} maxLength={MAX_WRITTEN_MARK} placeholder={t('modelling.mark.placeholder')} aria-label={t('modelling.mark.label')}
+        title={t('modelling.mark.hint')} className={SELECT} data-testid="written-mark"
+        onCommit={(text) => updateBoard(assemblyId, board.id, { writtenMark: cleanMark(text) || undefined })} />
+      </CardField>
       <CardField id="measured" show={show}>
       <div className="text-meta text-chrome-hint mt-2 mb-1" title={t('modelling.measured.hint')}>{t('modelling.measured.label')}</div>
       <div className="flex items-center gap-1 text-meta text-white/60" data-testid="measured-sizes">

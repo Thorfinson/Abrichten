@@ -31,6 +31,12 @@ export function cleanShortName(v: unknown, max = MAX_SHORT_NAME): string {
   return v.replace(CONTROL_CHARS, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim()
 }
 
+/** The longest mark written on a piece (Board.writtenMark): what stands beside a part's label in a row. */
+export const MAX_WRITTEN_MARK = 12
+
+/** What was written on a piece, as the file keeps it: one line, trimmed, at most MAX_WRITTEN_MARK characters; '' when empty. */
+export const cleanMark = (v: unknown): string => cleanShortName(v, MAX_WRITTEN_MARK)
+
 /** The first word of the assembly name, whole: "Regalfach links" → "Regalfach" (the length limit is for words you type). */
 export const defaultShortName = (name: string): string =>
   (name.replace(CONTROL_CHARS, ' ').split(/\s+/).find(Boolean) ?? '').trim()
@@ -41,6 +47,13 @@ export const defaultShortName = (name: string): string =>
 export const shortNameOf = (a: Pick<Assembly, 'name' | 'shortName'>): string =>
   // text-ok: the stored word, in the fields' language: records and sort keys, and the stand-in of shortNameIn
   cleanShortName(a.shortName, MAX_STORED_SHORT_NAME) || defaultShortName(a.name)
+
+/** A part as its copy starts: without what names the one piece of wood — its number (the store gives the next free one)
+ *  and what is written on it (decision 0467). A new part may state a mark of its own. */
+export function copiedPart<T extends Partial<Board>>(b: T): T {
+  const { writtenMark: _mark, ...rest } = b
+  return { ...rest, partNo: undefined } as T
+}
 
 /** A usable part number: a whole number from 1 to 99 999. */
 export const isPartNo = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 99_999
