@@ -1,6 +1,6 @@
 # 0141. A part must come in along a straight way past what is installed before; one that cannot is said with the step that closes its last way
 
-- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): the order within a step is one line per group of parts that go in first, and what the check covers stands once per section (in print once per document).
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): the order within a step is one line per group of parts that go in first, and what the check covers stands once per section (in print once per document). Superseded in part by [0472](0472-what-is-bought-as-one-piece-is-one-line-and-a-step-says-only-what-holds-for-it.md): a part without a way in reads "no straight way in any more", with the note that tilting it in is not checked; what goes in as one is one line.
 - **Code:** `utils/insertionPaths.ts` (`insertionPaths`, `insertionProblems`, `INSERT_WAYS`), the words `utils/assemblyInstructions.ts` (`insertionLines`, in `instructionChecks` and `stepChecksHtml`), shown in `components/panels/AssemblyModePanel.tsx` and marked in the step list (`AssemblyWorkspace.tsx`)
 - **Guard:** `tests/unit/insertion-paths.test.mjs`, `tests/e2e/115-assembly-order.spec.ts`
 

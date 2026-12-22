@@ -7,7 +7,8 @@ import { insertionPaths, wayDirection, wayIn, type InsertWay } from './insertion
  * The arrows that show in a step's picture how its parts come in (decision 0212): per part the way the instruction
  * names (utils/insertionPaths wayIn), drawn from outside to the face of the part on that side. Parts that share a way
  * get one arrow each while they are few, and one arrow for all of them beyond that, so a step of twenty posts is not
- * a picture of arrows. A part without a free way gets none: the instruction says what is wrong with it. One place, read
+ * a picture of arrows. The plates that are one part to order (AssemblyPlan.oneParts) share one arrow (decision 0472).
+ * A part without a free way gets none: the instruction says what is wrong with it. One place, read
  * by the 3D pictures (utils/assemblySnapshots) and the line pictures (utils/assemblyLinePictures), so both show the same.
  */
 
@@ -55,11 +56,15 @@ export function arrowsOfWays(plan: AssemblyPlan, index: number, ways: ReadonlyMa
   const model = union(all)
   const length = Math.max(LENGTH_MIN, Math.min(LENGTH_MAX, LENGTH_SHARE * Math.max(model.maxX - model.minX, model.maxY - model.minY, model.maxZ - model.minZ)))
   const wanted = only ? new Set(only) : null
-  const groups = new Map<InsertWay, { id: string; box: AABB3D }[]>()
-  for (const p of step.boards) {
-    const way = ways.get(p.board.id)
-    if (!way || (wanted && !wanted.has(p.board.id))) continue
-    groups.set(way, [...(groups.get(way) ?? []), { id: p.board.id, box: board3DAABB(p.board) }])
+  const here = new Set(step.boards.map((p) => p.board.id))
+  const groups = new Map<InsertWay, { main: string; ids: string[]; box: AABB3D }[]>()
+  for (const { board } of step.boards) {
+    const way = ways.get(board.id)
+    if (!way || (wanted && !wanted.has(board.id))) continue
+    const one = plan.oneParts.get(board.id), main = one !== undefined && here.has(one) ? one : board.id
+    const list = groups.get(way) ?? [], same = list.find((x) => x.main === main), box = board3DAABB(board)
+    if (same) { same.ids.push(board.id); same.box = union([same.box, box]) } else list.push({ main, ids: [board.id], box })
+    groups.set(way, list)
   }
   const arrow = (way: InsertWay, box: AABB3D, ids: string[]): InsertArrow => {
     const { axis, sign } = wayDirection(way)
@@ -71,6 +76,6 @@ export function arrowsOfWays(plan: AssemblyPlan, index: number, ways: ReadonlyMa
     return { from, to, way, ids }
   }
   return [...groups].flatMap(([way, parts]) => (wanted || parts.length <= ARROWS_EACH
-    ? parts.map((p) => arrow(way, p.box, [p.id]))
-    : [arrow(way, union(parts.map((p) => p.box)), parts.map((p) => p.id))]))
+    ? parts.map((p) => arrow(way, p.box, p.ids))
+    : [arrow(way, union(parts.map((p) => p.box)), parts.flatMap((p) => p.ids))]))
 }

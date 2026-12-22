@@ -91,7 +91,7 @@ test('the docked frame has the one hook; a panel only names its rows\' parts', a
   // by their ids, the same in both languages (spec 13: a row's labels follow the outputs' language)
   const cut = await read('components/panels/CuttingList.tsx')
   assert.match(cut, /data-part-id=\{r\.ids\.join\(' '\)\} data-testid="cut-row"/, 'sawn rows')
-  assert.match(cut, /data-part-id=\{r\.id\} data-testid="cut-item"/, 'item rows')
+  assert.match(cut, /data-part-id=\{r\.ids\.join\(' '\)\} data-testid="cut-item"/, 'item rows: a bought piece drawn from several parts names them all')
   // the drilling list is a tree of parts (decision 0332; it was a table with a group of hole rows per part): a part's
   // row names its part, and the part chosen in the model is unfolded
   const boring = await read('components/panels/BoringPanel.tsx')

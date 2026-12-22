@@ -1,6 +1,6 @@
 # 0466. A bench step without a part is where the glued pieces are made
 
-- **Status:** Accepted, 2026-12-17. Extends [0455](0455-a-glued-piece-is-made-on-the-bench-and-goes-in-as-one.md), [0457](0457-a-step-may-be-built-on-the-bench-and-goes-in-as-one-piece.md) and [0464](0464-a-bench-piece-is-shown-being-put-together.md).
+- **Status:** Accepted, 2026-12-17. Extends [0455](0455-a-glued-piece-is-made-on-the-bench-and-goes-in-as-one.md), [0457](0457-a-step-may-be-built-on-the-bench-and-goes-in-as-one-piece.md) and [0464](0464-a-bench-piece-is-shown-being-put-together.md). Superseded in part by [0472](0472-what-is-bought-as-one-piece-is-one-line-and-a-step-says-only-what-holds-for-it.md): the glued joints, and the hold point with them, belong to the step that glues.
 - **Code:** `src/renderer/src/utils/assemblySteps.ts` (`gluedAt`, `partsAtStep`, `PlannedStep.glued`), `utils/stepMotion.ts` (`benchBuild`), `utils/assemblyInstructions.ts` (`glueLines`)
 - **Guard:** `tests/unit/step-pieces.test.mjs`, `tests/e2e/292-step-motion.spec.ts`
 

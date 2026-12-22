@@ -76,8 +76,8 @@ test('the list of findings says it as a warning and points to planning the steps
   assert.deepEqual(said.map((f) => [f.key, f.severity, f.partIds, f.step, f.detail]), [['insertion:suggested:fach', 'warning', ['fach'], undefined, { view: 'card' }]])
   // judged along an order the app assumed: unsure, said beside the severity (decision 0216)
   assert.equal(said[0].certainty, 'unsure')
-  assert.equal(said[0].text, 'Regal 7 Fachboden lässt sich in der vorgeschlagenen Reihenfolge nicht einsetzen: Regal 2 Seite links, Regal 3 Seite rechts, Regal 4 Deckel, Regal 5 Rückwand, Regal 6 Front schließen jeden geraden Weg. '
-    + 'Es sind noch keine Schritte geplant; im Arbeitsbereich Montage planen, um zu sehen, wo das Teil früher hineinmuss.')
+  assert.equal(said[0].text, 'Regal 7 Fachboden hat in der vorgeschlagenen Reihenfolge keinen geraden Weg hinein: Regal 2 Seite links, Regal 3 Seite rechts, Regal 4 Deckel, Regal 5 Rückwand, Regal 6 Front schließen jeden. '
+    + 'Kippen ist nicht geprüft. Es sind noch keine Schritte geplant; im Arbeitsbereich Montage planen, um zu sehen, wo das Teil früher hineinmuss.')
   // not asked: no finding, and the check is named as not worked out — never read as "every part goes in"
   const notAsked = collectFindings(p, words, { statics: null, drillings: null, crossChecks: null, steps: null })
   assert.deepEqual(notAsked.findings.filter((f) => f.kind === 'insertion'), [])

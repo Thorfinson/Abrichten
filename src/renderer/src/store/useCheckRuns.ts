@@ -68,7 +68,7 @@ export const sameStatics = (a: StaticsInput | null | undefined, b: StaticsInput 
 /** The steps as the checks read them: the same parts in the same steps, built on the bench or not (a title, a note, a view changes none of them) */
 const sameSteps = (a: AssemblyStep[] | undefined, b: AssemblyStep[] | undefined): boolean =>
   a === b || (!!a && !!b && a.length === b.length && a.every((s, i) => s.id === b[i].id && s.boardIds === b[i].boardIds && (s.bench === true) === (b[i].bench === true)))
-const STEPS_KEYS = ['assemblies', 'customMaterials', 'customHardware', 'hardwareBridges', 'materialGrades'] as const
+const STEPS_KEYS = ['assemblies', 'customMaterials', 'customHardware', 'hardwareBridges', 'materialGrades', 'materialStock'] as const
 export const sameStepsInput = (a: StepsInput | null | undefined, b: StepsInput | null | undefined): boolean =>
   !!a && !!b && STEPS_KEYS.every((k) => a[k] === b[k]) && sameSteps(a.assemblySteps, b.assemblySteps)
 /** The finished piece reads what the step checks read but the steps */
@@ -78,7 +78,8 @@ export const sameFinishedInput = (a: StepsInput | null | undefined, b: StepsInpu
 /** The inputs of the checks of the steps, and of the finished piece, of a project */
 export const stepsInputOf = (project: StepsProject): StepsInput => ({
   assemblies: project.assemblies, customMaterials: project.customMaterials, customHardware: project.customHardware,
-  hardwareBridges: project.hardwareBridges, materialGrades: project.materialGrades, assemblySteps: project.assemblySteps
+  hardwareBridges: project.hardwareBridges, materialGrades: project.materialGrades, materialStock: project.materialStock,
+  assemblySteps: project.assemblySteps
 })
 
 /** The statics' inputs of a project with the statics view's payload and outside load */
@@ -183,9 +184,10 @@ export function useStepsInput(): StepsInput {
   const customHardware = useProjectStore((s) => s.project.customHardware)
   const hardwareBridges = useProjectStore((s) => s.project.hardwareBridges)
   const materialGrades = useProjectStore((s) => s.project.materialGrades)
+  const materialStock = useProjectStore((s) => s.project.materialStock)
   const assemblySteps = useProjectStore((s) => s.project.assemblySteps)
-  return useMemo(() => ({ assemblies, customMaterials, customHardware, hardwareBridges, materialGrades, assemblySteps }),
-    [assemblies, customMaterials, customHardware, hardwareBridges, materialGrades, assemblySteps])
+  return useMemo(() => ({ assemblies, customMaterials, customHardware, hardwareBridges, materialGrades, materialStock, assemblySteps }),
+    [assemblies, customMaterials, customHardware, hardwareBridges, materialGrades, materialStock, assemblySteps])
 }
 
 /**

@@ -48,6 +48,14 @@ export interface PartInsertion {
   piece?: string[]
   /** the piece is put together on the bench at this step (AssemblyStep.bench); missing with `piece`: glued before */
   bench?: boolean
+  /** glued before: the step (0-based) of the plan that glues it; missing: no step says when */
+  gluedIn?: number
+  /** a plate of one part to order (utils/supplyUnits onePartOf) whose main plate (this id) goes in at the same step: a
+   *  line names the main plate alone */
+  plateOf?: string
+  /** a standing sheet fastened to what stands on one side of it: the way from its free side, which it comes in by where
+   *  that is free (utils/insertionPaths freeSides) */
+  against?: InsertWay
 }
 
 type Box = AABB3D
@@ -135,8 +143,10 @@ function wayOfPiece(checks: readonly WayCheck[], own: ReadonlySet<string>): WayC
  * Every part of `placed` (a part and the step, 0-based, that installs it), how it can be put in at its step: per way
  * free, blocked (by which parts of which earlier steps) or not known, and the parts of its own step in the way. Parts
  * that go in together (`pieces`, utils/stepPieces) are asked as one: a way is free where it is free for all of them.
+ * `one`: the plates that are one part, each with its main plate (utils/supplyUnits onePartOf).
  */
-export function insertionOf(parts: readonly { board: Board; step: number }[], pieces?: ReadonlyMap<string, { ids: string[]; bench: boolean }>): PartInsertion[] {
+export function insertionOf(parts: readonly { board: Board; step: number }[], pieces?: ReadonlyMap<string, { ids: string[]; bench: boolean; gluedIn?: number }>, one?: ReadonlyMap<string, string>): PartInsertion[] {
+  const stepOf = new Map(parts.map((p) => [p.board.id, p.step]))
   const placed = parts.map((p) => ({ board: p.board, step: p.step, box: board3DAABB(p.board), square: squareToRoom(p.board) }))
   const out: PartInsertion[] = []
   if (placed.length) {
@@ -165,13 +175,15 @@ export function insertionOf(parts: readonly { board: Board; step: number }[], pi
     }
     for (const me of placed) {
       const piece = pieces?.get(me.board.id)
+      const main = one?.get(me.board.id)
       const own = piece && new Set(piece.ids)
       const ways = own
         ? Object.fromEntries(INSERT_WAYS.map((w) => [w, wayOfPiece(piece.ids.map((id) => alone.get(id)![w]), own)])) as Record<InsertWay, WayCheck>
         : alone.get(me.board.id)!
       const states = INSERT_WAYS.map((w) => ways[w].state)
       const state: PartInsertion['state'] = states.includes('free') ? 'free' : states.every((s) => s === 'blocked') ? 'blocked' : 'unknown'
-      const result: PartInsertion = { id: me.board.id, step: me.step, ways, state, ...(piece ? { piece: piece.ids, ...(piece.bench ? { bench: true } : {}) } : {}) }
+      const result: PartInsertion = { id: me.board.id, step: me.step, ways, state, ...(piece ? { piece: piece.ids, ...(piece.bench ? { bench: true } : {}), ...(piece.gluedIn !== undefined ? { gluedIn: piece.gluedIn } : {}) } : {}),
+        ...(main !== undefined && main !== me.board.id && stepOf.get(main) === me.step ? { plateOf: main } : {}) }
       if (state === 'blocked') {
         // each way closes with the first part in it; the part must go in before the last way closes
         const closes = INSERT_WAYS.map((w) => Math.min(...ways[w].by.map((b) => b.step)))
@@ -190,14 +202,15 @@ export function insertionOf(parts: readonly { board: Board; step: number }[], pi
 export const freeWays = (p: PartInsertion): InsertWay[] => INSERT_WAYS.filter((w) => p.ways[w].state === 'free')
 
 /**
- * The way a part comes in, for the instruction's words and the arrow in its pictures: one of its free ways. From above
- * where that is free (the part is lowered into its place), else from the front, the left, the right, the back; a way
- * that passes no part of its own step before one that does (there the order within the step decides, and is said).
- * Undefined when no way is free.
+ * The way a part comes in, for the instruction's words and the arrow in its pictures: one of its free ways. A standing
+ * sheet fastened to one side comes against it from its free side (PartInsertion.against: a rear panel from behind).
+ * Else from above where that is free (the part is lowered into its place), then from the front, the left, the right,
+ * the back; a way that passes no part of its own step before one that does (there the order within the step decides, and
+ * is said). Undefined when no way is free.
  */
 export const WAY_IN_ORDER: InsertWay[] = ['top', 'front', 'left', 'right', 'back']
 export function wayIn(p: PartInsertion): InsertWay | undefined {
-  const free = WAY_IN_ORDER.filter((w) => p.ways[w].state === 'free')
+  const free = WAY_IN_ORDER.filter((w) => p.ways[w].state === 'free').sort((a, b) => Number(b === p.against) - Number(a === p.against))
   return free.find((w) => p.ways[w].sameStep.length === 0) ?? free[0]
 }
 

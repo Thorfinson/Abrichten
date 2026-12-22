@@ -89,7 +89,7 @@ test('fasteners and parts bought ready are listed; print and CSV read "no price"
     group: { hardware: 'Beschläge', sheet: 'Platten', bar: 'Stangen', fastener: 'Verbindungsmittel', item: 'Kaufteile' },
     unit: (u) => u.kind, money: (v) => `${v.toFixed(2)} €`, noPrice: 'Kein Preis', missing: 'fehlt', guide: 'Richtwert',
     forItems: (n) => `zu ${n}`, alsoNames: (n) => `auch ${n}`, notCounted: (n) => `${n} nicht gezählt`, rounded: (e) => `von ${e}`,
-    fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'notListed', 'state'].map((k) => [k, `N:${k}`])),
+    fastener: (f) => `${f.type} ${f.diameter} × ${f.length}`, notes: Object.fromEntries(['noPrice', 'missing', 'mixedPrice', 'guidePrice', 'sheetPrice', 'barNoPrice', 'unplaced', 'tooLong', 'rounded', 'onePiece', 'notListed', 'state'].map((k) => [k, `N:${k}`])),
     state: (s) => `S:${s.state}`
   }
   // every line has a last cell for its state (decision 0204): the header, the lines and the total row have eight cells

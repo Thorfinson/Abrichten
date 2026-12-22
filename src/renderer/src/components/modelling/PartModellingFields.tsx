@@ -10,6 +10,7 @@ import { useTexts } from '../../hooks/useTexts'
 import { STATE_CLASSES } from '../../utils/stateColors'
 import { activeAssemblies } from '../../utils/activeParts'
 import { pieceNote, pieceOfPart, pieceProblemTexts, pieces } from '../../utils/pieces'
+import { onePartOf } from '../../utils/supplyUnits'
 import { chainSizes, toleranceChains } from '../../utils/toleranceChains'
 import { mmText } from '../../utils/keyDims'
 import { cleanMark, MAX_WRITTEN_MARK } from '../../utils/partLabel'
@@ -113,7 +114,7 @@ export function PartModellingFields({ assemblyId, board, show }: { assemblyId: s
         {board.pieceOf && !mains.some((b) => b.id === board.pieceOf) && <option value={board.pieceOf} className={OPTION}>{title(board.pieceOf)}</option>}
       </select>
       </CardField>
-      {piece && <div className="mt-0.5 text-meta text-white/50" data-testid="piece-section">{pieceNote(found.pieces, board.id, (k, v) => t(k, v ?? {}), title)}</div>}
+      {piece && <div className="mt-0.5 text-meta text-white/50" data-testid="piece-section">{pieceNote(found.pieces, board.id, (k, v) => t(k, v ?? {}), title, onePartOf(project))}</div>}
       {problems.map((x, i) => <div key={i} className={`mt-0.5 text-meta ${STATE_CLASSES.warning.soft}`} data-testid="piece-problem">{x.text}</div>)}
       {/* what was written on the cut piece in the workshop (Board.writtenMark, decision 0467) */}
       <CardField id="writtenMark" show={show}>

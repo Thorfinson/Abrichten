@@ -44,10 +44,12 @@ export function FastenerBodies3D() {
   const hidden = useViewHidden()
   const current = useUIStore(shownStep)
   const steps = useProjectStore((s) => s.project.assemblySteps)
+  const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  const materialStock = useProjectStore((s) => s.project.materialStock)
   const check = useMemo(() => fastenerBodyCheck({ assemblies }), [assemblies])
   const out: JSX.Element[] = []
   // made in the shown step: one of its parts goes in now
-  const madeNow = (id: string): boolean => current >= 0 && boardStepState({ assemblies, assemblySteps: steps }, current, id) === 'current'
+  const madeNow = (id: string): boolean => current >= 0 && boardStepState({ assemblies, assemblySteps: steps, customMaterials, materialStock }, current, id) === 'current'
   for (const body of check.bodies) {
     if (hidden.has(body.boardA) || hidden.has(body.boardB)) continue
     if (madeNow(body.boardA) || madeNow(body.boardB)) continue

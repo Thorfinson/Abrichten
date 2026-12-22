@@ -72,8 +72,9 @@ test('the check list says what must be right, how to check it, and which later s
   assert.deepEqual(items.find((c) => c.kind === 'joints'), { kind: 'joints', joints: 4, fasteners: 16 })
   assert.deepEqual(items.find((c) => c.kind === 'plumb').ids, ['links', 'rechts'])
   assert.deepEqual(items.find((c) => c.kind === 'level').ids, ['boden', 'deckel'])
-  // the frame is closed here: 600 × 1800, diagonal 1897 mm
-  assert.deepEqual(items.find((c) => c.kind === 'square'), { kind: 'square', widthMm: 600, heightMm: 1800, diagonalMm: 1897 })
+  // the frame is closed here: its four parts by name and the opening between them, which is what is measured —
+  // 564 × 1664, diagonal 1757 mm (decision 0472; it was the outline of everything installed)
+  assert.deepEqual(items.find((c) => c.kind === 'square'), { kind: 'square', ids: ['boden', 'deckel', 'links', 'rechts'], widthMm: 564, heightMm: 1664, diagonalMm: 1757 })
   // a step whose parts later steps fasten to names them
   const split = project([['links', 'rechts'], ['boden'], ['deckel']])
   const later = stepChecks(split, planAssembly(split), 0).items.find((c) => c.kind === 'later')

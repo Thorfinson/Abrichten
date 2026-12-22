@@ -92,9 +92,9 @@ test('in print a state is on the lead, never on the sentence', () => {
   assert.doesNotMatch(page, /class="warn"/)
   assert.doesNotMatch(page, /<li[^>]*style=/, 'no line carries a colour itself')
   assert.match(page, /<h4 style="[^"]*;color:#b45309" data-block="hold">Hold point: this step cannot be undone<\/h4>/)
-  assert.match(page, /<p>It sets a slab of stone or glass \(Regal 13 Musterplatte aus Stein\)\. Before it is set down:<\/p>/)
+  assert.match(page, /<p>It sets down a part of stone, ceramic or glass \(Regal 13 Musterplatte aus Stein\)\. Before that:<\/p>/)
   assert.match(page, /<ul class="fx" data-hold-point><li>☐ The bearing is level/)
-  assert.match(page, /<li>☐ If the slab does not fit: /, 'what if it does not fit is printed in the same list')
+  assert.match(page, /<li>☐ If it does not fit: /, 'what if it does not fit is printed in the same list')
 })
 
 test('what the checks cover stands once for the whole document, not under every step', () => {
@@ -103,8 +103,8 @@ test('what the checks cover stands once for the whole document, not under every 
   const checks = instructionChecks(p, plan)
   const count = (html, text) => html.split(text).length - 1
   for (const [t, lang, sentences] of [
-    [de, 'de', ['Nicht geprüft: Drehen und Kippen', 'Nicht geprüft: Dübel, Lamellen, Winkel', 'Nicht geprüft: Kräfte beim Einsetzen']],
-    [en, 'en', ['Not checked: turning and tilting', 'Not checked: dowels, biscuits, brackets', 'Not checked: forces of putting a part in']]
+    [de, 'de', ['Nicht geprüft: Drehen und Kippen', 'Nicht geprüft: Dübel, Lamellen, Winkel', 'Nicht geprüft: seitliches Schwanken, die Kraft in den Schrauben']],
+    [en, 'en', ['Not checked: turning and tilting', 'Not checked: dowels, biscuits, brackets', 'Not checked: swaying sideways, the force in the screws']]
   ]) {
     const instruction = assemblyInstructionHtml(p, plan, { steps: [] }, t, lang, [], checks)
     const binder = binderOf(p, t, lang)

@@ -48,7 +48,7 @@ test('the step panel has the fixed form: before, do, check, after, each with its
   const play = panel.getByTestId('assembly-step-checks').locator('[data-kind="play"]')
   await expect(play).toContainText(/Spiel: Regal \d+ –|Play: Regal \d+ –/)
   await expect(play.getByRole('button', { name: /^Regal \d+ Fachboden$/ })).toBeVisible()
-  await expect(panel.getByTestId('assembly-step-state')).toContainText(/steht für sich|stands on its own/)
+  await expect(panel.getByTestId('assembly-step-state')).toContainText(/kippt nicht|does not tip/)
   // the parts and how they come in are under "do": after its heading, before the heading of "check"
   const order = await panel.evaluate((el) => {
     const top = (sel: string): number => el.querySelector(sel)!.getBoundingClientRect().top
@@ -65,14 +65,14 @@ test('a step that sets a slab of stone has a hold point, in the window and in th
   await page.evaluate(() => { window.__uiStore.getState().setAssemblyLevel(2); window.__uiStore.getState().setAssemblyStep(2) })
   const hold = panel.getByTestId('assembly-hold-point')
   await expect(hold).toHaveAttribute('data-reasons', 'brittle')
-  await expect(hold).toContainText(/Platte aus Stein oder Glas \(Regal \d+\)|slab of stone or glass \(Regal \d+\)/)
+  await expect(hold).toContainText(/ein Teil aus Stein, Keramik oder Glas ab \(Regal \d+\)|a part of stone, ceramic or glass \(Regal \d+\)/)
   await expect(hold.getByRole('button', { name: /^Regal \d+ Deckplatte$/ })).toBeVisible()
   await expect(hold).toContainText(/Auflager ist eben|bearing is level/)
   await expect(hold).not.toContainText(/Leim|glue/)
   // it stands under "before", above what is done
   const order = await panel.evaluate((el) => ['[data-phase="before"]', '[data-testid="assembly-hold-point"]', '[data-phase="do"]'].map((s) => el.querySelector(s)!.getBoundingClientRect().top))
   expect([...order].sort((a, b) => a - b)).toEqual(order)
-  await expect(panel.getByTestId('assembly-step-do')).toContainText(/Platte aus Stein oder Glas wird gesetzt|A slab of stone or glass is set/)
+  await expect(panel.getByTestId('assembly-step-do')).toContainText(/Stein, Keramik oder Glas wird gesetzt|Stone, ceramic or glass is set down/)
   // the overview marks the step as one that cannot be undone
   // (among all steps; the overview starts on the steps that need attention, decision 0324)
   await page.evaluate(() => { window.__uiStore.getState().setAssemblyLevel(1); window.__uiStore.getState().setAssemblyOverview('all') })

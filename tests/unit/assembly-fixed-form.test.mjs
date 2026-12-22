@@ -86,11 +86,13 @@ test('a slab of stone or glass and a part cut to measure cannot be undone either
   assert.ok(traits.includes('brittle') && cannotBeUndone(traits))
   const hold = holdPoint(slab, t)
   assert.deepEqual(hold.reasons, ['brittle'])
-  assert.match(hold.intro.map(say).join(' '), /Platte aus Stein oder Glas \(platte\)/)
-  assert.deepEqual(hold.intro[0].body.filter((s) => typeof s !== 'string'), [{ parts: ['platte'] }], 'the slab by its id, not by its name')
+  assert.match(hold.intro.map(say).join(' '), /ein Teil aus Stein, Keramik oder Glas ab \(platte\)/)
+  assert.deepEqual(hold.intro[0].body.filter((s) => typeof s !== 'string'), [{ parts: ['platte'] }], 'the part by its id, not by its name')
   assert.ok(hold.items.some((x) => /Auflager ist eben, sauber und vollständig/.test(say(x))))
-  assert.ok(hold.ifNot.some((x) => /zu zweit abheben/.test(say(x))), 'what if it does not fit: its own list (the window keeps it a click away)')
+  assert.ok(hold.ifNot.some((x) => /im Ganzen gleichmäßig abheben/.test(say(x))), 'what if it does not fit: its own list (the window keeps it a click away)')
   assert.ok(![...hold.items, ...hold.ifNot].some((x) => /Leim/.test(say(x))), 'no word about glue where nothing is glued')
+  // before the slab is set down there is nothing yet to hold a spirit level to (decision 0472)
+  assert.ok(!hold.items.some((x) => /Waage/.test(say(x))), 'what is level is checked after, not before')
   // a light glass shelf that is only laid in can be lifted out again: no hold point; a heavy slab has one without a bed
   const glass = (extra) => project([...BOARDS.slice(0, 5), board('glas', 564, 6, 280, [18, 500, 18], { materialId: 'esg', ...extra })],
     [...JOINTS.slice(0, 5), joint('glas', 'links', 'loose', [])], [STEPS[0], STEPS[1], ['glas']])
@@ -102,7 +104,9 @@ test('a slab of stone or glass and a part cut to measure cannot be undone either
   // the facing strip: cut to measure after a survey, and glued
   const strip = stepChecks(p, plan, 3)
   assert.deepEqual(item(strip, 'toMeasure'), { kind: 'toMeasure', ids: ['blende'] })
-  assert.deepEqual(holdPoint(strip, t).reasons, ['glue', 'toMeasure'])
+  // in the order of the work: measured and cut first, then glued (decision 0472)
+  assert.deepEqual(holdPoint(strip, t).reasons, ['toMeasure', 'glue'])
+  assert.deepEqual(holdPoint(strip, t).items.map((x) => say(x).slice(0, 12)), ['Am Bau messe', 'Die Teile er'])
   assert.deepEqual([...IRREVERSIBLE], ['glue', 'brittle', 'toMeasure'])
   // a step that only screws has none
   assert.equal(holdPoint(stepChecks(p, plan, 0), t), null)
@@ -113,7 +117,7 @@ test('a slab of stone or glass and a part cut to measure cannot be undone either
   assert.ok(html.indexOf('data-hold-point') < html.indexOf('data-phase="do"'), 'the hold point comes before what is done')
   assert.doesNotMatch(stepChecksHtml(p, plan, 0, instructionChecks(p, plan), t, 'de', name), /data-hold-point/)
   // both languages have the words
-  for (const words of [deWords, enWords]) for (const k of ['introBrittle', 'introMeasure', 'bearing', 'measure', 'checkAfter', 'ifNotBrittle', 'ifNotMeasure']) assert.equal(typeof words.montage.hold[k], 'string', k)
+  for (const words of [deWords, enWords]) for (const k of ['introBrittle', 'introMeasure', 'bearing', 'measure', 'ifNotBrittle', 'ifNotMeasure']) assert.equal(typeof words.montage.hold[k], 'string', k)
 })
 
 test('where there is play: parts whose joints made here only press, and parts that take up a tolerance', () => {
@@ -121,8 +125,11 @@ test('where there is play: parts whose joints made here only press, and parts th
   const plan = planAssembly(p)
   // the shelf is laid in loose on its rail; the rail is screwed
   assert.deepEqual(item(stepChecks(p, plan, 1), 'play'), { kind: 'play', ids: ['fach'] })
-  // the top on its elastic bed can still be shifted
-  assert.deepEqual(item(stepChecks(p, plan, 2), 'play'), { kind: 'play', ids: ['platte'] })
+  // a board on an elastic bed can still be shifted; a slab of stone on one is set in one move and named as that, not as
+  // something to push about (decision 0472)
+  const wood = project(BOARDS.map((b) => (b.id === 'platte' ? { ...b, materialId: 'multiplex-birke' } : b)))
+  assert.deepEqual(item(stepChecks(wood, planAssembly(wood), 2), 'play'), { kind: 'play', ids: ['platte'] })
+  assert.equal(item(stepChecks(p, plan, 2), 'play'), undefined)
   assert.equal(item(stepChecks(p, plan, 0), 'play'), undefined, 'screwed parts have none')
   // a shelf that is laid in loose and screwed as well has none
   const fixed = project(BOARDS, [...JOINTS, joint('fach', 'links')])
@@ -151,7 +158,8 @@ test('the printed block of a step is ordered before, do, check, after; the build
   assert.match(part('do'), /data-block="insert">Einsetzen<\/h4>/)
   assert.match(part('check'), /Waage: fach /)
   assert.match(part('check'), /Spiel: fach/)
-  assert.match(part('after'), /steht für sich/)
+  assert.match(part('after'), /ist getragen und kippt nicht/)
+  assert.match(part('after'), /Nicht geprüft: ob es seitlich schwankt und ob die Schrauben halten/)
   // the same form as data, for the window: the blocks of each phase
   const form = stepForm({ state: checks.states[1], list: checks.lists[1], insertion: checks.insertion, step: 1 }, t, 'de')
   assert.deepEqual(STEP_PHASES.map((phase) => form[phase].map((b) => b.id)), [['lines'], ['insert'], ['lines'], ['state', 'lines']])

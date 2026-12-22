@@ -60,12 +60,12 @@ test('a shelf goes in from the front while the front is open; with the door and 
   // in words, the same in the step panel and on the printed step page (and the workshop binder's)
   // the line carries its parts as ids, with a lead and its state (decision 0322); the sentence is derived from it
   const lines = insertionLines(insertionPaths(shut), 2, de)
-  assert.deepEqual(lines.map((l) => [l.kind, l.state, l.lead, l.body.filter((s) => typeof s !== 'string')]), [['blocked', 'critical', 'Lässt sich nicht mehr einsetzen', [{ parts: ['fb'] }, { parts: ['rueck', 'tuer'] }]]])
-  assert.deepEqual(lines.map((l) => lineText(l, (id) => `Regal ${id}`)), ['Lässt sich nicht mehr einsetzen: Regal fb – von vorn, oben, links, rechts und hinten verstellt; vor Schritt 2 einbauen (dort verstellt den letzten Weg: Regal rueck, Regal tuer)'])
+  assert.deepEqual(lines.map((l) => [l.kind, l.state, l.lead, l.body.filter((s) => typeof s !== 'string')]), [['blocked', 'critical', 'Kein gerader Weg mehr hinein', [{ parts: ['fb'] }, { parts: ['rueck', 'tuer'] }]]])
+  assert.deepEqual(lines.map((l) => lineText(l, (id) => `Regal ${id}`)), ['Kein gerader Weg mehr hinein: Regal fb – von allen Seiten verstellt. Vor Schritt 2 war noch ein gerader Weg frei (dort verstellt ihn: Regal rueck, Regal tuer). Kippen ist nicht geprüft'])
   const page = stepChecksHtml(shut, planAssembly(shut), 2, { insertion: insertionPaths(shut) }, de, 'de', (id) => `Regal ${id}`)
   // under "do" in the fixed form of a step (decision 0215); the line's lead in the critical print colour, its sentence
   // in black (decision 0323: a state colours a marker, never a paragraph — the label of the block is not coloured either)
-  assert.match(page, /<h3 data-phase="do">Tun<\/h3><h4 style="[^"]*" data-block="insert">Einsetzen<\/h4><ul class="fx"><li data-state="critical"><b style="color:#b91c1c">Lässt sich nicht mehr einsetzen:<\/b> Regal fb – /)
+  assert.match(page, /<h3 data-phase="do">Tun<\/h3><h4 style="[^"]*" data-block="insert">Einsetzen<\/h4><ul class="fx"><li data-state="critical"><b style="color:#b91c1c">Kein gerader Weg mehr hinein:<\/b> Regal fb – /)
   assert.doesNotMatch(page, /class="warn"/)
 })
 

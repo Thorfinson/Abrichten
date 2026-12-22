@@ -14,7 +14,7 @@ import { designStepLines } from '../../design/designOutputs'
 import { useDesignReport, useDesignWords } from '../../design/designUi'
 import { useDesignStore } from '../../design/useDesignStore'
 import { CompensationStepSection } from '../modelling/CompensationStepSection'
-import { stepChecks } from '../../utils/buildStates'
+import { crewParts, stepChecks } from '../../utils/buildStates'
 import { suggestionCounts, suggestionLine } from '../../utils/assemblyOrderState'
 import { partsAfterTheirLoad } from '../../utils/restingOn'
 import { keyDimensionChecks } from '../../utils/keyDims'
@@ -77,11 +77,12 @@ export function AssemblyModePanel() {
   const printLang = useOutputLang()
   const store = useProjectStore.getState
 
-  const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps])
+  // (which plates are one part hangs on how the materials are bought, utils/supplyUnits onePartOf)
+  const plan = useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps, project.customMaterials, project.materialStock])
   // fasteners whose tool path a part installed before crosses (spec 05, utils/drillingReach)
-  const reach = useMemo(() => reachProblems(project), [project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reach = useMemo(() => reachProblems(project), [project.assemblies, project.assemblySteps, project.customMaterials, project.materialStock]) // eslint-disable-line react-hooks/exhaustive-deps
   // how each part of each step can be put in, past what is installed before (utils/insertionPaths)
-  const insertion = useMemo(() => (on ? insertionPaths(project) : []), [on, project.assemblies, project.assemblySteps]) // eslint-disable-line react-hooks/exhaustive-deps
+  const insertion = useMemo(() => (on ? insertionPaths(project) : []), [on, project.assemblies, project.assemblySteps, project.customMaterials, project.materialStock]) // eslint-disable-line react-hooks/exhaustive-deps
   // the steps a key dimension is checked at (utils/keyDims): splitting, merging and suggesting keep those ids where they can
   const keyChecks = useMemo(() => keyDimensionChecks(project), [project.assemblies, project.keyDimensions, project.assemblySteps, project.textLanguage]) // eslint-disable-line react-hooks/exhaustive-deps
   const named = useMemo(() => new Set(keyChecks.flatMap((c) => (c.dim.checkStepId ? [c.dim.checkStepId] : []))), [keyChecks])
@@ -277,7 +278,7 @@ export function AssemblyModePanel() {
   if (current && list) {
     const fact = (id: string): PartRowFacts => { const f = facts.get(id) ?? {}; facts.set(id, f); return f }
     for (const p of insertion) if (p.step === current.index) { const f = fact(p.id); f.way = wayIn(p); if (p.state !== 'free') f.insert = p.state }
-    if (list.twoPeople) fact(list.twoPeople.id).twoPeople = true
+    for (const id of crewParts(list)) fact(id).twoPeople = true
     for (const i of list.items) {
       if (i.kind === 'toMeasure') for (const id of i.ids) fact(id).toMeasure = true
       if (i.kind === 'adjust') for (const p of i.parts) fact(p.id).compensates = true

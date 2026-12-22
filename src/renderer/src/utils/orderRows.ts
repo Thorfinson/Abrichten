@@ -1,6 +1,7 @@
 import { orderLineCells, type OrderCells, type OrderLine, type OrderText, type OrderUnit } from './orderList'
 import { shortPartName } from './partRef'
 import { formatPlain } from './units'
+import { profileText } from './pieces'
 import { partNoteChipItems, type ChipItem } from './stateChipItems'
 import type { PartNotesInput } from './partNotes'
 
@@ -21,11 +22,15 @@ export const ORDER_NAME_MAX = 56
 const mm = (v: number, lang: string): string => formatPlain(v, lang, { digits: 1, grouping: false })
 
 /** The size a unit is ordered in — "2800 × 2070 × 18 mm" for a sheet, "4000 × 45 × 45 mm" for a bar or a cut part,
- *  "18 mm" for m² of a thickness — or '' for a piece and an amount, which have none */
+ *  "4000 mm, L 30 × 30 × 3 mm" for a profile, "600 × 600 × 550 mm" for a bought part as it is drawn, "18 mm" for m² of a
+ *  thickness — or '' for a piece of hardware and an amount, which have none */
 export function unitSize(u: OrderUnit, lang: string): string {
   switch (u.kind) {
     case 'sheet': return `${mm(u.widthMm, lang)} × ${mm(u.heightMm, lang)} × ${mm(u.thicknessMm, lang)} mm`
-    case 'bar': case 'cut': return `${mm(u.lengthMm, lang)} × ${mm(u.widthMm, lang)} × ${mm(u.thicknessMm, lang)} mm`
+    case 'bar': case 'cut': return u.profile
+      ? `${mm(u.lengthMm, lang)} mm, ${profileText(u.widthMm, u.thicknessMm, u.profile, (v) => mm(v, lang))} mm`
+      : `${mm(u.lengthMm, lang)} × ${mm(u.widthMm, lang)} × ${mm(u.thicknessMm, lang)} mm`
+    case 'piece': return u.sizeMm ? `${u.sizeMm.map((v) => mm(v, lang)).join(' × ')} mm` : ''
     case 'area': return `${mm(u.thicknessMm, lang)} mm`
     default: return ''
   }

@@ -11,6 +11,9 @@ import { releaseMarkOf } from './releaseText'
 import { getMaterialById } from '../data/materials'
 import { printTextsOf } from './textMarks'
 import { textsOf } from './texts'
+import { barPieceIds, barSectionKey } from './barCutting'
+import { profileText } from './pieces'
+import { supplyUnits } from './supplyUnits'
 import { isSawn } from './cuttingDims'
 import { clampCutouts } from './geometry'
 import { barSummary, sheetSummary } from './workshopSettings'
@@ -308,19 +311,20 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const bars: CrossDifference[] = []
   const barKeys = new Set<string>()
   for (const g of barGroups) {
-    const key = `${g.fromStock ? 'stock:' : ''}bar:${g.materialId}:${g.width}:${g.thickness}`
+    const key = `${g.fromStock ? 'stock:' : ''}bar:${g.materialId}:${barSectionKey(g)}`
     barKeys.add(key)
     const line = lineOf.get(key)
-    const part = `${materialOf(g.materialId)} ${g.width} × ${g.thickness} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
+    const part = `${materialOf(g.materialId)} ${profileText(g.width, g.thickness, g.profile)} mm${g.fromStock ? ` (${t('crossCheck.fromStock')})` : ''}`
     if (!line) { bars.push({ what: 'missing', part, key, expected: String(g.bars.length) }); continue }
     if ((line.need ?? line.qty) !== g.bars.length) bars.push({ what: 'count', part, key, expected: String(g.bars.length), found: String(line.need ?? line.qty) })
     if ((line.notCounted ?? 0) !== g.tooLong.length) bars.push({ what: 'count', part: `${part} · ${t('crossCheck.tooLong')}`, key: `${key}:tooLong`, expected: String(g.tooLong.length), found: String(line.notCounted ?? 0) })
   }
-  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${l.rough?.widthMm ?? l.unit.widthMm} × ${l.rough?.thicknessMm ?? l.unit.thicknessMm} mm`, key: l.key })
+  for (const l of ordered.lines) if (l.unit.kind === 'bar' && !barKeys.has(l.key)) bars.push({ what: 'extra', part: `${l.name} ${profileText(l.rough?.widthMm ?? l.unit.widthMm, l.rough?.thicknessMm ?? l.unit.thicknessMm, l.unit.profile)} mm`, key: l.key })
   add('bars', barGroups.length, bars)
 
   // ── the bar plan and the sheet layout: every part the layout leaves to the bars is on a bar (or too long for one) ──
-  const onBars = barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap((p) => (p.id ? [p.id] : []))
+  //    a profile's piece stands for every plate it is drawn as (utils/supplyUnits, decision 0472)
+  const onBars = barGroups.flatMap((g) => [...g.bars.flatMap((b) => b.pieces), ...g.tooLong]).flatMap(barPieceIds)
   const leftToBars = (nest?.leftOut ?? []).filter((p) => p.reason === 'barStock').map((p) => p.boardId)
   add('barParts', leftToBars.length, multisetIds(leftToBars, onBars, nameOf, order))
 
@@ -329,11 +333,19 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   const notNested = (nest?.leftOut ?? []).filter((p) => cutOrder.has(p.reason)).map((p) => byId.get(p.boardId)).filter((b): b is Board => !!b)
   const orderedParts = ordered.lines.filter((l) => l.group === 'supplier' || l.group === 'survey' || l.group === 'piece' || (l.group === 'stock' && l.unit.kind === 'cut'))
   const cutOrders = multisetIds(notNested.map((b) => b.id), orderedParts.flatMap((l) => l.partIds ?? []), nameOf, order)
-  // and each at its cut size
+  // and each at its cut size; a piece of several plates at its own, once: the length and section its plates make
+  const onePieces = supplyUnits(boards, project.customMaterials, project.materialStock).filter((u) => u.ids.length > 1)
+  const plateOf = new Set(onePieces.flatMap((u) => u.ids))
+  for (const u of onePieces) {
+    const line = orderedParts.find((l) => l.partIds?.includes(u.board.id))
+    if (line?.unit.kind !== 'cut') continue
+    const want = sizeText(u.length, u.width, u.thickness), got = sizeText(line.unit.lengthMm, line.unit.widthMm, line.unit.thicknessMm)
+    if (want !== got) cutOrders.push({ what: 'size', part: titleOf(u.board), key: u.board.id, partId: u.board.id, expected: want, found: got })
+  }
   for (const b of notNested) {
     const row = rowOf.get(b.id)
     const line = orderedParts.find((l) => l.partIds?.includes(b.id))
-    if (!row || !line || line.unit.kind !== 'cut') continue
+    if (!row || !line || line.unit.kind !== 'cut' || plateOf.has(b.id)) continue
     if (!sameFace(face(line.unit.lengthMm, line.unit.widthMm), face(row.length, row.width)) || Math.abs(line.unit.thicknessMm - row.thickness) > 0.05) {
       cutOrders.push({ what: 'size', part: titleOf(b), key: b.id, partId: b.id, expected: sizeText(row.length, row.width, row.thickness), found: sizeText(line.unit.lengthMm, line.unit.widthMm, line.unit.thicknessMm) })
     }
@@ -341,7 +353,7 @@ export function crossCheckOutputs(project: Project, t: T, lang: 'de' | 'en', set
   add('cutOrders', notNested.length, cutOrders)
 
   // ── the cut list and the order list: what is not sawn is bought as an item (by the parts' ids, decision 0425) ──
-  const items = multisetIds(list.itemRows.map((r) => r.id), ordered.lines.filter((l) => l.group === 'item').flatMap((l) => l.partIds ?? []), nameOf, order)
+  const items = multisetIds(list.itemRows.flatMap((r) => r.ids), ordered.lines.filter((l) => l.group === 'item').flatMap((l) => l.partIds ?? []), nameOf, order)
   add('items', list.itemRows.length, items)
 
   // ── the cut list and the DXF: the same sawn parts, at the same size, each outline as large as the part ──

@@ -83,10 +83,10 @@ test('the printed instruction says per step whether it stands, what to check, wh
   // a line that asks for attention prints its lead in the warning's print colour, its sentence in black (decision 0323)
   assert.match(html, /<li data-state="warning"><b style="color:#b45309">Kippt für sich, abstützen:<\/b> Regal 1 links, Regal 2 boden \(nach rechts\)<\/li>/)
   assert.match(html, /Gegen Kippen abstützen/)
-  assert.match(html, /Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2/)
+  assert.match(html, /Spätere Schritte bauen auf Teilen dieses Schritts auf: Schritt 2/)
   assert.match(html, /Wandbefestigungen/)
   assert.match(html, /Regal 1 links: 1 × Kippsicherung \(Winkel oder Band\), hinten, hält je 60 kg/)
   // (the anti-tip fixing at the back holds nothing against tipping to the right, so step 1 still needs a prop)
   // the second step stands
-  assert.match(html, /Was nach diesem Schritt steht, steht für sich/)
+  assert.match(html, /Was nach diesem Schritt steht, ist getragen und kippt nicht/)
 })

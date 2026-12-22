@@ -1,6 +1,6 @@
 # 0093. Each assembly step is checked as built, and its check list and crew are derived, never stored
 
-- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): a line of the build state and the check list carries its parts as ids; the parts not checked at a step are one line with their count.
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): a line of the build state and the check list carries its parts as ids; the parts not checked at a step are one line with their count. Superseded in part by [0472](0472-what-is-bought-as-one-piece-is-one-line-and-a-step-says-only-what-holds-for-it.md): the build state says "is carried and does not tip", and that swaying sideways and the screws are not checked.
 - **Code:** `utils/buildStates.ts` (`buildState`, `buildStates`, `finishedState`, `stepChecks`, `TWO_PERSON_KG`, `TWO_PERSON_LENGTH_MM`), `utils/assemblySteps.ts` (`suggestSteps`, `substructureBays`, `SPLIT_SUBSTRUCTURE_PARTS`, `FRAME_LINE_MM`), the words `utils/assemblyInstructions.ts` (`buildStateLines`, `checkLines`, `wallFixingLines`), shown in `components/panels/AssemblyModePanel.tsx` and `AssemblyWorkspace.tsx`; `services/static-sim.ts` `SimulationOptions.contacts`
 - **Guard:** `tests/unit/build-states.test.mjs`, `tests/unit/assembly-sequence.test.mjs`
 

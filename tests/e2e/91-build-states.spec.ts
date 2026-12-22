@@ -3,7 +3,7 @@ import { bootWithSample } from './helpers'
 
 /*
  * Checks per build state (decision 0093): the step panel of the assembly workspace says whether what stands after the
- * shown step stands on its own, gives the step's check list, and marks a step that needs two people. Invented
+ * shown step is carried and does not tip, gives the step's check list, and marks a step that needs two people. Invented
  * "Musterregal": one side and the bottom first (they tip), then the other side and the top.
  */
 test('the step panel says what stands after each step, what to check, and when two people are needed', async ({ page }) => {
@@ -43,16 +43,16 @@ test('the step panel says what stands after each step, what to check, and when t
   await expect(checks.locator('[data-kind="plumb"]')).toContainText(/^(Lot|Plumb): /)
   await expect(checks.locator('[data-kind="plumb"]').getByRole('button', { name: /Seite links$/ })).toBeVisible()
   // what follows the step stands under "after" since the step has its fixed form (decision 0215)
-  await expect(panel.getByTestId('assembly-step-after')).toContainText(/Spätere Schritte befestigen an Teilen dieses Schritts: Schritt 2|Later steps fasten to the parts of this step: step 2/)
+  await expect(panel.getByTestId('assembly-step-after')).toContainText(/Spätere Schritte bauen auf Teilen dieses Schritts auf: Schritt 2|Later steps build on the parts of this step: step 2/)
 
   // the key dimension is checked at step 2, not here
   await expect(panel.getByTestId('assembly-step-keydims')).toHaveCount(0)
   await panel.getByRole('button', { name: /Nächster|Next/ }).click()
-  await expect(state).toContainText(/steht für sich|stands on its own/)
+  await expect(state).toContainText(/kippt nicht .*Nicht geprüft: ob es seitlich schwankt|does not tip .*Not checked: whether it sways sideways/)
   // the key dimension to check here, in the words the print and the workshop binder use
   await expect(panel.getByTestId('assembly-step-keydims')).toContainText(/K1 Lichte Höhe: 1664 \+1 \/ −0/)
-  // the frame is closed here: both diagonals of the front, 600 × 1800 mm
-  await expect(checks).toContainText(/Winkel: die beiden Diagonalen der Front \(600 × 1\.?800 mm\)|Square: the two diagonals of the front \(600 × 1,?800 mm\)/)
+  // the frame is closed here: the diagonals of its opening, 564 × 1664 mm between the four parts
+  await expect(checks).toContainText(/Winkel: .* die beiden Diagonalen der Öffnung \(564 × 1\.?664 mm\)|Square: .* the two diagonals of the opening \(564 × 1,?664 mm\)/)
 
   // the granite slab weighs more than one person lifts: the step says so, and the step list marks it
   await panel.getByRole('button', { name: /Nächster|Next/ }).click()

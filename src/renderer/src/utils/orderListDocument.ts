@@ -8,6 +8,7 @@ import { consumableText } from './consumables'
 import { gradeText } from './materialGrades'
 import { STATE_COLORS } from './stateColors'
 import { formatMoney } from './units'
+import { profileText } from './pieces'
 
 /**
  * The order list as documents (spec 04, utils/orderList): CSV and print, for the order list panel
@@ -40,13 +41,16 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
   const mm = (v: number): string => v.toLocaleString(lang, { maximumFractionDigits: 1, useGrouping: false })
   return {
     group: Object.fromEntries(ORDER_GROUPS.map((g) => [g, t(`order.group.${g}`)])) as Record<OrderGroup, string>,
-    unit: (u) => u.kind === 'piece' ? t('order.unit.piece')
+    unit: (u) => u.kind === 'piece' ? (u.sizeMm ? t('order.unit.pieceSize', { l: mm(u.sizeMm[0]), w: mm(u.sizeMm[1]), t: mm(u.sizeMm[2]) }) : t('order.unit.piece'))
       : u.kind === 'sheet' ? t('order.unit.sheet', { w: mm(u.widthMm), h: mm(u.heightMm), t: mm(u.thicknessMm) })
         : u.kind === 'area' ? t('order.unit.area', { t: mm(u.thicknessMm) })
-          : u.kind === 'cut' ? t('order.unit.cut', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) })
+          // a length of a profile by its section, a body drawn as plates by its outer sizes (decision 0472)
+          : u.kind === 'cut' ? u.profile ? t('order.unit.cutProfile', { l: mm(u.lengthMm), section: profileText(u.widthMm, u.thicknessMm, u.profile, mm) })
+            : t(u.plates ? 'order.unit.cutBody' : 'order.unit.cut', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) })
             // a consumable's amount (utils/consumables, decision 0155): kg, l, cartridges
             : u.kind === 'amount' ? t(`modelling.consumable.unit_${u.unit}`)
-              : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
+              : u.profile ? t('order.unit.barProfile', { l: mm(u.lengthMm), section: profileText(u.widthMm, u.thicknessMm, u.profile, mm) })
+                : t('order.unit.bar', { l: mm(u.lengthMm), w: mm(u.widthMm), t: mm(u.thicknessMm) }),
     // consumables estimated from the model, and screws and nails by the box (decision 0155)
     consumable: (c) => consumableText(c, t, lang),
     box: (b) => t('modelling.consumable.box', { count: b.count, per: b.per }) + (b.guide ? ` (${t('modelling.consumable.guide')})` : ''),
@@ -82,6 +86,7 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
     forItems: (names) => t('order.forItems', { names }),
     alsoNames: (names) => t('order.alsoNames', { names }),
     notCounted: (n) => t('order.notCounted', { count: n }),
+    plates: (n) => t('order.plates', { count: n }),
     rounded: (exact) => roundedText(exact, t, lang),
     // a fastener in the words the instruction's cover says it with too (utils/usage, decision 0392)
     fastener: (f) => fastenerRowText(f, t, lang),
@@ -91,7 +96,7 @@ export function orderText(t: T, lang: 'de' | 'en'): OrderText {
       rounded: t('order.note.rounded'), notListed: t('order.note.notListed'),
       supplierCut: t('order.note.supplierCut'), survey: t('order.note.survey'), stock: t('order.note.stock'), stockCut: t('order.note.stockCut'), rough: t('order.note.rough'), areaPrice: t('order.note.areaPrice'),
       onHand: t('order.note.onHand'), stockShort: t('order.note.stockShort'), state: t('order.note.state'), oneOff: t('order.note.oneOff'), roughSheet: t('order.note.roughSheet'),
-      consumable: t('modelling.consumable.note')
+      consumable: t('modelling.consumable.note'), onePiece: t('order.note.onePiece'), sameKind: t('order.note.sameKind')
     }
   }
 }

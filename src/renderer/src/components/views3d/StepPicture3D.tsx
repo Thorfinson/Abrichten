@@ -116,6 +116,9 @@ function ShownStep({ index }: { index: number }) {
   const assemblies = useProjectStore((s) => s.project.assemblies)
   const tx = useTexts()
   const steps = useProjectStore((s) => s.project.assemblySteps)
+  // how the materials are bought says which plates are one part (utils/supplyUnits onePartOf)
+  const customMaterials = useProjectStore((s) => s.project.customMaterials)
+  const materialStock = useProjectStore((s) => s.project.materialStock)
   const numbers = useUIStore((s) => s.showStepNumbers)
   const waysOn = useUIStore((s) => s.showStepWays)
   const selectedIds = useUIStore((s) => s.selectedBoardIds)
@@ -125,7 +128,7 @@ function ShownStep({ index }: { index: number }) {
 
   // the parts of the shown step as the plan has them: of the assemblies that count, each part in its first step, or the
   // pieces it glues for later steps (decision 0466)
-  const plan = useMemo(() => planAssembly(useProjectStore.getState().project), [assemblies, steps]) // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => planAssembly(useProjectStore.getState().project), [assemblies, steps, customMaterials, materialStock]) // eslint-disable-line react-hooks/exhaustive-deps
   const parts = useMemo(() => (plan.steps[index] ? partsAtStep(plan.steps[index]) : []), [plan, index])
   const ids = useMemo(() => parts.map((p) => p.board.id), [parts])
   const selected = useMemo(() => new Set(selectedIds), [selectedIds])

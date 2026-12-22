@@ -27,7 +27,7 @@ import { saidText } from '../../utils/saidText'
 
 function usePlan() {
   const project = useProjectStore((s) => s.project)
-  return useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps])
+  return useMemo(() => planAssembly(project), [project.assemblies, project.assemblySteps, project.customMaterials, project.materialStock])
 }
 
 /** What a step asks attention for: a temporary support (utils/buildStates), a fastener out of reach (utils/drillingReach), a

@@ -30,7 +30,7 @@ export interface StaticsJob {
 }
 
 /** What the checks of the assembly steps read of a project (stepsProject) */
-export type StepsProject = Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'hardwareBridges' | 'materialGrades' | 'assemblySteps'>
+export type StepsProject = Pick<Project, 'assemblies' | 'customMaterials' | 'customHardware' | 'hardwareBridges' | 'materialGrades' | 'materialStock' | 'assemblySteps'>
 
 /** The checks of every assembly step: build states, insertion, reach; without planned steps the insertion check along the
  *  suggested order (utils/findingsDocument findingSources, the same calls) */
@@ -77,7 +77,8 @@ export function finishedProject(project: StepsProject): StepsProject {
 
 /**
  * What the checks of the assembly steps read of a project, and nothing else: the parts, joints and materials the
- * statics read, and of the steps the parts each installs and whether it is built on the bench. A step's title, note or picture view changes none of these
+ * statics read, how the materials are bought (which plates are one part, utils/supplyUnits onePartOf), and of the steps
+ * the parts each installs and whether it is built on the bench. A step's title, note or picture view changes none of these
  * checks, so renaming a step gives the same job (and its kept result).
  */
 export function stepsProject(project: StepsProject): StepsProject {
@@ -87,6 +88,7 @@ export function stepsProject(project: StepsProject): StepsProject {
     customHardware: project.customHardware,
     hardwareBridges: project.hardwareBridges,
     materialGrades: project.materialGrades,
+    materialStock: project.materialStock,
     assemblySteps: project.assemblySteps?.map((s) => ({ id: s.id, title: '', boardIds: s.boardIds, ...(s.bench ? { bench: true } : {}) }))
   }
 }

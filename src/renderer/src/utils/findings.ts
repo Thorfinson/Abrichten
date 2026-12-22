@@ -532,9 +532,12 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
   if (hasSteps && steps === undefined) pending.push('insertion', 'reach', 'buildState')
   else if (hasSteps && steps) {
     for (const p of steps.insertion) {
-      if (p.state === 'free') continue
-      for (const line of insertionProblemLines([p], p.step, t)) {
-        add({ key: `insertion:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'critical' : 'unknown', partIds: [p.id], text: lineText(line, w.part), step: p.step, detail: { view: 'step', step: p.step } })
+      // what goes in as one is one finding, under the first of its parts
+      if (p.state === 'free' || (p.piece && p.piece[0] !== p.id)) continue
+      const one = p.piece ? steps.insertion.filter((x) => x.step === p.step && p.piece!.includes(x.id)) : [p]
+      for (const line of insertionProblemLines(one, p.step, t)) {
+        // no straight way in is not the last word: a person may tilt the part in, which the check does not ask
+        add({ key: `insertion:${p.id}`, kind: 'insertion', severity: p.state === 'blocked' ? 'critical' : 'unknown', ...(p.state === 'blocked' ? { certainty: 'unsure' as const } : {}), partIds: one.map((x) => x.id), text: lineText(line, w.part), step: p.step, detail: { view: 'step', step: p.step } })
       }
     }
     for (const r of steps.reach) {

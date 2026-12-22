@@ -1,11 +1,16 @@
-import type { Board, Compensation, Project } from '../types/furniture'
-import { boardWeightKg, takesPayload, weightIsKnown, type StaticSimulation } from '../services/static-sim'
+import type { Board, Compensation, Joint, Project } from '../types/furniture'
+import { CONTACT_LIMITS, boardWeightKg, carriesWeight, takesPayload, turnedOffGrid, weightIsKnown, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
+import { carriesHardware, hasShelfPins } from '../data/hardware'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
+import { board3DAABB } from './collision'
 import { builtStatics, finishedStatics, needsSupport, standingNeeds, stepIndexOf, type AssemblyPlan } from './assemblySteps'
-import { madeOnBench } from './restingOn'
 import { worldAligned } from './projection'
+import { madeOnBench } from './restingOn'
+import { framesClosedAt } from './stepFrames'
+import { stepPieces } from './stepPieces'
+import { TEXT_LANGS, textsOf } from './texts'
 import type { TipDirection } from './stability'
 
 /*
@@ -22,6 +27,10 @@ import type { TipDirection } from './stability'
 export const TWO_PERSON_KG = 25
 /** A part this long or longer needs two people to carry and place it, whatever it weighs (an assumption), mm */
 export const TWO_PERSON_LENGTH_MM = 2000
+/** A part shorter than this is not checked with a spirit level: a block or a pad is as level as what it lies on, mm */
+export const SPIRIT_LEVEL_MIN_MM = 200
+/** A sheet thinner than this bends to what it lies on or is fixed to: it is not checked with a spirit level either, mm */
+export const STIFF_SHEET_MM = 10
 
 export interface BuildState {
   /** The step (index into the plan's steps) */
@@ -44,8 +53,10 @@ export interface BuildState {
   /**
    * Installed parts things are put on (a shelf, a worktop: a lying part its role gives the payload, or one with a payload or
    * placed loads of its own) that are not carried yet as in the finished piece: without support, its load path broken, or
-   * resting on other parts than there (a worktop on its end posts before the middle post is in). Do not load them before
-   * step `until` + 1 (the first later step after which they are; missing: not before the end). Decision 0167
+   * a part that carries it there not installed yet (a worktop on its end posts before the middle post is in). A part
+   * that is there and only takes no share yet, because nothing presses on it, is no reason to wait (decision 0472). Do
+   * not load them before step `until` + 1 (the first later step after which they are; missing: not before the end).
+   * Decision 0167
    */
   noLoadYet: { id: string; until?: number }[]
   /**
@@ -86,7 +97,7 @@ export function buildState(project: Project, index: number, finished: StaticSimu
   const { needSupport, pathBroken, tips, restsOnMissing } = needs
   const held = now.stability.pieces.filter((p) => p.alone === 'held').map((p) => p.ids)
   const notChecked = installed.filter((id) => now.results.get(id)?.status === 'notChecked')
-  const noLoadYet = installed.filter((id) => takesLoad(project, id) && !carriedAsFinished(now, finished, id)).map((id) => ({ id }))
+  const noLoadYet = installed.filter((id) => takesLoad(project, id) && !carriedAsFinished(now, finished, id, ids)).map((id) => ({ id }))
   return { step: index, installed, needSupport, pathBroken, tips, held, notChecked, noLoadYet, restsOnMissing, temporarySupport: needsSupport(needs) }
 }
 
@@ -99,12 +110,12 @@ function takesLoad(project: Project, id: string): boolean {
   return (b.loads?.length ?? 0) > 0 || (w.height < Math.min(w.width, w.depth) && takesPayload(b, getMaterialById(b.materialId, project.customMaterials)))
 }
 
-/** Carried now as in the finished piece: a support, its load reaching the floor, on the same parts (BoardStatic.carriedBy) */
-function carriedAsFinished(now: StaticSimulation, finished: StaticSimulation, id: string): boolean {
+/** Carried now as in the finished piece: a support, its load reaching the floor, and every part that carries it there
+ *  (BoardStatic.carriedBy) among those `installed` */
+function carriedAsFinished(now: StaticSimulation, finished: StaticSimulation, id: string, installed: ReadonlySet<string>): boolean {
   const n = now.results.get(id), f = finished.results.get(id)
   if (!n || !f || n.status === 'unsupported' || n.loadPath) return false
-  const on = (r: typeof n): string => [...new Set((r.carriedBy ?? []).map((c) => (c.wall ? '@wall' : c.to ?? '@floor')))].sort().join('|')
-  return on(n) === on(f)
+  return (f.carriedBy ?? []).every((c) => c.wall || !c.to || installed.has(c.to))
 }
 
 /** Every step's build state, with how long each temporary support is needed (the first later step that carries the part). */
@@ -134,33 +145,41 @@ export function buildStates(project: Project): BuildState[] {
 
 /**
  * One thing to check at a step (StepChecks.items); the words are the window's (montage.check.*):
- *  joints   the joints made here: every fastener in, the joint closed (no gap)
- *  glue     glued joints made here: they cannot be undone; fit dry first
+ *  joints   the joints made here: every fastener in, the joint closed (no gap) — `open` of them are not to be closed:
+ *           laid in loose, in a bed, or drawn with a gap; `screwless` are planned as screwed with no screw named
+ *  glue     glued joints made here, also those of a piece glued here for a later step: they cannot be undone; fit dry first
  *  plumb    standing parts installed here: plumb, with a spirit level on two faces
- *  level    lying parts installed here: level along and across
- *  square   a frame closed here: its two diagonals equal (the diagonal of its front, mm)
+ *  level    lying parts installed here: level along and across. Neither for a part turned at an angle, a short one
+ *           (SPIRIT_LEVEL_MIN_MM) and a thin sheet (STIFF_SHEET_MM)
+ *  square   a frame closed here, one item per frame (utils/stepFrames): its parts, the opening between them, and its two
+ *           diagonals equal, mm
  *  wall     wall fixings made here: pieces, and whether a capacity is entered; the wall and its plugs are checked on site
  *  support  a temporary support or a prop is needed (BuildState), until a later step
- *  noLoad   parts things are put on that are not carried yet as in the finished piece: do not load them before a later step
+ *  noLoad   parts things are put on whose supports in the finished piece are not all there: do not load them before a later step
  *  later    later steps fasten to parts installed here: what they depend on
  *  earlier  what must hold before: the earlier steps whose parts are joined in this step (decision 0212)
- *  placed   parts of this step that are only placed here: every joint of theirs is made in a later step (`at`: the first)
+ *  placed   parts of this step that are only placed here: every joint of theirs is made in a later step (`at`: the first),
+ *           and nothing of their own holds them (runners, shelf pins, a wall fixing)
  *  propFree parts that needed a temporary support or a prop after the step before and no longer do: it can go now
- *  brittle  parts of stone or glass set here (their material's category) — in a bed or glued in this step, or too
- *           heavy for one person (TWO_PERSON_KG; an unknown weight counts): a slab set down is not lifted off again
- *           without risking a break (decision 0215). A light pane or shelf that is only laid in is not named
+ *  brittle  what is of stone, ceramic or glass (the material's category) and set down here: a slab, or an appliance as a
+ *           whole (a sink, a hob; not one whose main plate is of something else, an oven with a pane) — in a bed or glued
+ *           in this step, or too heavy for one person (TWO_PERSON_KG; an unknown weight counts): set down, it is not
+ *           lifted off again without risking a break (decision 0215). A light pane or shelf that is only laid in is not
+ *           named, nor a standing one: glued it is said as glue
  *  toMeasure parts made to measure after a site survey (Board.origin 'survey'): their size in the model is the planned
  *           one, they are cut after measuring on site, and a cut cannot be undone
  *  play     parts of this step that can still be shifted: every joint of theirs made here only presses (laid in loose,
- *           an elastic bed)
+ *           an elastic bed); not what is named as brittle
  *  adjust   parts of this step that take up a tolerance (Board.compensation, decision 0153): set here
+ * What goes in as one (utils/stepPieces) is one here too: the joints within it do not tell whether it is placed, loose or
+ * heavy, and the plates of one part to order are named by its main plate (decision 0472).
  */
 export type CheckItem =
-  | { kind: 'joints'; joints: number; fasteners: number }
+  | { kind: 'joints'; joints: number; fasteners: number; open?: number; screwless?: number }
   | { kind: 'glue'; joints: number }
   | { kind: 'plumb'; ids: string[] }
   | { kind: 'level'; ids: string[] }
-  | { kind: 'square'; widthMm: number; heightMm: number; diagonalMm: number }
+  | { kind: 'square'; ids: string[]; widthMm: number; heightMm: number; diagonalMm: number }
   | { kind: 'wall'; pieces: number; unknownCapacity: number }
   | { kind: 'support'; ids: string[]; until?: number; tips: boolean }
   | { kind: 'noLoad'; ids: string[]; until?: number }
@@ -175,17 +194,33 @@ export type CheckItem =
 
 export interface StepChecks {
   items: CheckItem[]
-  /** Two people are needed: for the heaviest part (TWO_PERSON_KG) or the longest (TWO_PERSON_LENGTH_MM) */
-  twoPeople?: { reason: 'weight'; id: string; kg: number } | { reason: 'size'; id: string; mm: number }
-  /** The heaviest part of the step, kg (parts of unknown weight left out) */
+  /** Two people are needed: for the heaviest that goes in (TWO_PERSON_KG) or the longest (TWO_PERSON_LENGTH_MM), else
+   *  because the step's own text says so. `ids`: the parts of it, where several go in as one (else `id` alone) */
+  twoPeople?: { reason: 'weight'; id: string; ids?: string[]; kg: number } | { reason: 'size'; id: string; ids?: string[]; mm: number } | { reason: 'note' }
+  /** The heaviest that goes in at once, kg: a part, or parts that go in as one (parts of unknown weight left out) */
   heaviestKg: number
   /** Parts of the step whose weight is not known (services/static-sim weightIsKnown: their material or its density missing, or
    *  thick metal that may be solid or hollow): two people not decided by weight */
   weightUnknown: string[]
 }
 
-/** The material categories of a slab that breaks rather than bends: set once (decision 0215) */
+/** The material categories of what breaks rather than bends: set once (decision 0215). Ceramic is entered as stone */
 const BRITTLE: ReadonlySet<string> = new Set(['stone', 'glass'])
+
+/** The parts the two people of a step are needed for; none where only its text asks for them */
+export const crewParts = (c: Pick<StepChecks, 'twoPeople'>): string[] => (!c.twoPeople || c.twoPeople.reason === 'note' ? [] : c.twoPeople.ids ?? [c.twoPeople.id])
+
+/** "Two people", as a person writes it in a step's text, in both languages; not where it says that they are not needed */
+const TWO_PEOPLE = /\b(?:zwei|2) (?:Personen|Leuten?|Mann)\b|\bzu zweit\b|\b(?:two|2) (?:people|persons)\b/gi
+/** Right before it, what takes it back: a "not" that belongs to the two people — with no more between them than a word that
+ *  belongs there too, and no comma ("Nicht allein, zu zweit einsetzen" asks for two) —, or "one or" */
+const NOT_BEFORE = /(?:^|[^\p{L}])(?:(?<!(?:nicht|nie|niemals|not|never)\s+)(?:keine?|nicht|ohne|no|not|without)(?:\s+(?:unbedingt|zwingend|extra|mehr|need|needs|require|requires|necessarily))?|(?:allein|alleine|eine?r?|eine Person|1|alone|one|one person)\s+(?:oder|bis|or|to))\s+$/iu
+/** Right after it: "are not needed", with the verb that belongs to the two people and no comma ("Zwei Personen heben an,
+ *  Zwingen sind nicht nötig" asks for two), or "or alone" */
+const NOT_AFTER = /^(?:\s+[^\s.,;:!?]+)?\s+(?:(?:sind|ist|wären|wäre|are|is)(?:\s+(?:hier|dafür|dazu|dabei|also|here))?\s+(?:nicht|not)\s+(?:unbedingt\s+)?(?:nötig|notwendig|erforderlich|gebraucht|needed|required|necessary)|brauch(?:t|st|en)\s+(?:es|du|man|ihr|sie|wir)(?:\s+(?:hier|dafür|dazu|dabei))?\s+nicht(?!\s+nur))(?![\p{L}])|^\s+(?:oder|or)\s+(?:allein|alone)(?![\p{L}])/iu
+/** Whether a text asks for two people. Only a negation that belongs to them counts: in doubt it is two */
+export const saysTwoPeople = (text: string): boolean =>
+  [...text.matchAll(TWO_PEOPLE)].some((m) => !NOT_BEFORE.test(text.slice(0, m.index)) && !NOT_AFTER.test(text.slice(m.index + m[0].length)))
 
 /** The parts a build state asks a temporary support or a prop for: without support, their load path open, or in a piece that tips */
 export const proppedIds = (s: BuildState): string[] => [...new Set([...s.needSupport.map((n) => n.id), ...s.pathBroken, ...s.tips.flatMap((t) => t.ids)])].sort()
@@ -200,93 +235,142 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   const items: CheckItem[] = []
   if (!step) return { items, heaviestKg: 0, weightUnknown: [] }
   const boards = step.boards.map((p) => p.board)
-  const fasteners = step.joints.reduce((s, j) => s + j.fasteners.reduce((n, f) => n + Math.max(0, f.quantity), 0), 0)
-  if (step.joints.length) items.push({ kind: 'joints', joints: step.joints.length, fasteners })
-  // a piece glued on the bench was glued before this step (decision 0455): it goes in finished, and comes out again
-  const glued = step.joints.filter((j) => j.type === 'glued' && !madeOnBench(project, j)).length
-  if (glued) items.push({ kind: 'glue', joints: glued })
-  // more that cannot be undone (decision 0215): a slab of stone or glass set here, a part cut to measure on site
-  // set, not just laid: in a bed or glued in this step, or too heavy for one person to lift off again (unknown weight counts)
-  const brittle = boards.filter((b) => {
+  const all = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
+  // what goes in as one is one thing here (utils/stepPieces): lifted, set and joined on as a whole. The plates that are
+  // one part to order are named by their main plate
+  const pieces = stepPieces(project, plan)
+  const unitOf = (id: string): readonly string[] => pieces.get(id)?.ids ?? [id]
+  const units = [...new Map(boards.map((b) => [unitOf(b.id)[0], unitOf(b.id)])).values()]
+  const at = stepIndexOf(project.assemblySteps)
+  const named = (ids: readonly string[]): string[] => [...new Set(ids.map((id) => { const main = plan.oneParts.get(id); return main !== undefined && at.get(main) === at.get(id) ? main : id }))]
+  /** A part's weight, kg; undefined: not known (services/static-sim weightIsKnown) */
+  const weightOf = (b: Board): number | undefined => {
     const material = getMaterialById(b.materialId, project.customMaterials)
-    if (!BRITTLE.has(material?.category ?? '')) return false
-    const bedded = step.joints.some((j) => (j.boardA === b.id || j.boardB === b.id) && (j.type === 'bed' || j.type === 'glued'))
-    return bedded || !weightIsKnown(b, material) || boardWeightKg(b, material) >= TWO_PERSON_KG
-  }).map((b) => b.id)
+    return weightIsKnown(b, material) ? boardWeightKg(b, material) : undefined
+  }
+  /** The joints of the step that fasten this part, or the piece it goes in with, to something else */
+  const joinedOut = (id: string): Joint[] => { const own = new Set(unitOf(id)); return step.joints.filter((j) => own.has(j.boardA) !== own.has(j.boardB)) }
+
+  const fasteners = step.joints.reduce((s, j) => s + j.fasteners.reduce((n, f) => n + Math.max(0, f.quantity), 0), 0)
+  // what the plan leaves open: loose, in a bed, or drawn with air between the two parts
+  const open = step.joints.filter((j) => j.type === 'loose' || j.type === 'bed' || drawnApart(all.get(j.boardA), all.get(j.boardB))).length
+  const screwless = step.joints.filter((j) => (j.type === 'screw' || j.type === 'pocket_screw') && !j.fasteners.some((f) => f.quantity > 0)).length
+  if (step.joints.length) items.push({ kind: 'joints', joints: step.joints.length, fasteners, ...(open ? { open } : {}), ...(screwless ? { screwless } : {}) })
+  // a piece that goes in here was glued before this step (decision 0455): it comes finished. At the step that glues it
+  // for a later one (PlannedStep.glued) its joints are what the step makes, and cannot be undone
+  const glued = step.joints.filter((j) => j.type === 'glued' && (step.glued.length > 0 || !madeOnBench(project, j))).length
+  if (glued) items.push({ kind: 'glue', joints: glued })
+  // the plates of the step by the part they are, like one part
+  const outside = new Map<string, Board[]>()
+  for (const b of boards) outside.set(named([b.id])[0], [...(outside.get(named([b.id])[0]) ?? []), b])
+  // more that cannot be undone (decision 0215): stone, ceramic or glass set here, a part cut to measure on site
+  // set, not just laid: in a bed or glued in this step, or too heavy for one person to lift off again (unknown weight counts)
+  const brittle = [...outside].filter(([id, plates]) => {
+    const main = all.get(id)!
+    if (main.role !== 'appliance' && !plates.some(liesFlat)) return false
+    if (!BRITTLE.has(getMaterialById(main.materialId, project.customMaterials)?.category ?? '')) return false
+    const own = new Set(plates.map((b) => b.id))
+    if (step.joints.some((j) => own.has(j.boardA) !== own.has(j.boardB) && (j.type === 'bed' || j.type === 'glued'))) return true
+    const weights = plates.map(weightOf)
+    return weights.includes(undefined) || weights.reduce<number>((s, kg) => s + (kg ?? 0), 0) >= TWO_PERSON_KG
+  }).map(([id]) => id)
   if (brittle.length) items.push({ kind: 'brittle', ids: brittle })
   const toMeasure = boards.filter((b) => b.origin === 'survey').map((b) => b.id)
-  if (toMeasure.length) items.push({ kind: 'toMeasure', ids: toMeasure })
-  const aligned = boards.map((b) => ({ b, w: worldAligned(b) }))
-  const standing = aligned.filter(({ w }) => w.height >= Math.max(w.width, w.depth)).map(({ b }) => b.id)
-  const lying = aligned.filter(({ w }) => w.height < Math.min(w.width, w.depth)).map(({ b }) => b.id)
+  if (toMeasure.length) items.push({ kind: 'toMeasure', ids: named(toMeasure) })
+  // what a spirit level says something about: a part of several plates by its outside
+  const levelled = [...outside].filter(([, plates]) => !plates.some(turnedOffGrid) && (plates.length > 1 || !limp(plates[0], project))).map(([id, plates]) => ({ id, ...sizeAround(plates) }))
+  const standing = levelled.filter((w) => w.height >= Math.max(w.width, w.depth) && w.height >= SPIRIT_LEVEL_MIN_MM).map((w) => w.id)
+  const lying = levelled.filter((w) => w.height < Math.min(w.width, w.depth) && Math.max(w.width, w.depth) >= SPIRIT_LEVEL_MIN_MM).map((w) => w.id)
   if (standing.length) items.push({ kind: 'plumb', ids: standing })
   if (lying.length) items.push({ kind: 'level', ids: lying })
-  // a frame closed in this step: standing parts joined here to a lying one, or two standing ones joined across
-  const all = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
-  const framed = new Set(step.joints.flatMap((j) => [j.boardA, j.boardB]))
-  const frame = [...framed].map((id) => all.get(id)).filter((b): b is Board => !!b).map(worldAligned)
-  const stands = frame.filter((w) => w.height >= Math.max(w.width, w.depth)).length
-  if (frame.length >= 3 && stands >= 2) {
-    const x0 = Math.min(...frame.map((w) => w.position.x)), x1 = Math.max(...frame.map((w) => w.position.x + w.width))
-    const y0 = Math.min(...frame.map((w) => w.position.y)), y1 = Math.max(...frame.map((w) => w.position.y + w.height))
-    const width = x1 - x0, height = y1 - y0
-    items.push({ kind: 'square', widthMm: Math.round(width), heightMm: Math.round(height), diagonalMm: Math.round(Math.hypot(width, height)) })
-  }
+  for (const f of framesClosedAt(project, plan, index)) items.push({ kind: 'square', ...f })
   const fixings = boards.flatMap((b) => b.wallFixings ?? [])
   if (fixings.length) items.push({ kind: 'wall', pieces: fixings.reduce((s, f) => s + f.quantity, 0), unknownCapacity: fixings.filter((f) => f.capacityKg === undefined).reduce((s, f) => s + f.quantity, 0) })
   // where there is play: parts whose joints made here only press, and parts that take up a tolerance
   const play = boards.filter((b) => {
-    const made = step.joints.filter((j) => j.boardA === b.id || j.boardB === b.id)
-    return made.length > 0 && made.every((j) => j.type === 'loose' || j.type === 'bed')
+    const made = joinedOut(b.id)
+    return !brittle.includes(named([b.id])[0]) && made.length > 0 && made.every((j) => j.type === 'loose' || j.type === 'bed')
   }).map((b) => b.id)
-  if (play.length) items.push({ kind: 'play', ids: play })
+  if (play.length) items.push({ kind: 'play', ids: named(play) })
   const adjust = boards.flatMap((b) => (b.compensation ? [{ id: b.id, compensation: b.compensation }] : []))
   if (adjust.length) items.push({ kind: 'adjust', parts: adjust })
   // (a part laid on a part that is not there yet is no case for a prop: the state's own line says what is missing)
   if (state?.temporarySupport && proppedIds(state).length) {
-    const ids = proppedIds(state)
+    const ids = named(proppedIds(state))
     const until = state.needSupport.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
     items.push({ kind: 'support', ids, ...(until !== undefined ? { until } : {}), tips: state.tips.length > 0 })
   }
   // load-bearing only once carried as in the finished piece: do not load before (decision 0167)
   if (state?.noLoadYet.length) {
     const until = state.noLoadYet.reduce<number | undefined>((u, n) => (n.until === undefined ? u : Math.max(u ?? 0, n.until)), undefined)
-    items.push({ kind: 'noLoad', ids: state.noLoadYet.map((n) => n.id), ...(until !== undefined ? { until } : {}) })
+    items.push({ kind: 'noLoad', ids: named(state.noLoadYet.map((n) => n.id)), ...(until !== undefined ? { until } : {}) })
   }
   // later steps whose joints fasten to a part installed here
   const here = new Set(boards.map((b) => b.id))
   const later = plan.steps.filter((s) => s.index > index && s.joints.some((j) => here.has(j.boardA) || here.has(j.boardB))).map((s) => s.index)
   if (later.length) items.push({ kind: 'later', steps: later })
   // what must hold before (decision 0212): the earlier steps whose parts are joined in this step
-  const at = stepIndexOf(project.assemblySteps)
   const earlier = [...new Set(step.joints.flatMap((j) => [at.get(j.boardA), at.get(j.boardB)]).filter((i): i is number => i !== undefined && i < index))].sort((a, b) => a - b)
   if (earlier.length) items.push({ kind: 'earlier', steps: earlier })
-  // parts only placed here: they have joints, and every one of them is made in a later step
-  const madeAt = new Map<string, number[]>()
-  for (const s of plan.steps) for (const j of s.joints) for (const id of [j.boardA, j.boardB]) if (here.has(id)) madeAt.set(id, [...(madeAt.get(id) ?? []), s.index])
-  const placed = boards.filter((b) => madeAt.has(b.id) && madeAt.get(b.id)!.every((i) => i > index)).map((b) => b.id)
-  if (placed.length) items.push({ kind: 'placed', ids: placed, at: Math.min(...placed.flatMap((id) => madeAt.get(id)!)) })
+  // parts only placed here: they (or the piece they go in with) have joints to other parts, and every one of them is
+  // made in a later step
+  const placed = units.flatMap((ids) => {
+    const own = new Set(ids)
+    if (boards.some((b) => own.has(b.id) && ((b.wallFixings ?? []).some(carriesWeight) || carriesHardware(b, 'slides', project.customHardware) || hasShelfPins(b, project.customHardware)))) return []
+    const steps = plan.steps.flatMap((s) => (s.joints.some((j) => own.has(j.boardA) !== own.has(j.boardB)) ? [s.index] : []))
+    return steps.length && steps.every((i) => i > index) ? [{ ids, at: steps[0] }] : []
+  })
+  if (placed.length) items.push({ kind: 'placed', ids: named(placed.flatMap((p) => p.ids)), at: Math.min(...placed.map((p) => p.at)) })
   // a temporary support that can go: needed after the step before, no longer after this one
   if (state && before) {
     const now = new Set(proppedIds(state))
     const free = proppedIds(before).filter((id) => !now.has(id))
-    if (free.length) items.push({ kind: 'propFree', ids: free })
+    if (free.length) items.push({ kind: 'propFree', ids: named(free) })
   }
 
-  // two people: the heaviest part by weight, else the longest by size
-  let heaviest: { id: string; kg: number } | null = null
+  // two people: for the heaviest that goes in by weight, else for the longest by size, each a part or what goes in as
+  // one; else because the step's own text says so — a person knows of a reason the model does not (an awkward place)
   const weightUnknown: string[] = []
-  for (const b of boards) {
-    const material = getMaterialById(b.materialId, project.customMaterials)
-    if (!weightIsKnown(b, material)) { weightUnknown.push(b.id); continue }
-    const kg = boardWeightKg(b, material)
-    if (!heaviest || kg > heaviest.kg) heaviest = { id: b.id, kg }
+  let heaviest: { ids: string[]; kg: number } | null = null, longest: { ids: string[]; mm: number } | null = null
+  for (const ids of units) {
+    const parts = ids.map((id) => all.get(id)!), names = named(ids)
+    let kg = 0
+    for (const b of parts) {
+      const own = weightOf(b)
+      if (own !== undefined) kg += own
+      else weightUnknown.push(b.id)
+    }
+    if (kg > (heaviest?.kg ?? 0)) heaviest = { ids: names, kg }
+    const size = sizeAround(parts), mm = Math.max(size.width, size.height, size.depth)
+    if (mm > (longest?.mm ?? 0)) longest = { ids: names, mm }
   }
-  const longest = aligned.reduce<{ id: string; mm: number } | null>((best, { b, w }) => {
-    const mm = Math.max(w.width, w.height, w.depth)
-    return !best || mm > best.mm ? { id: b.id, mm } : best
-  }, null)
-  const twoPeople: StepChecks['twoPeople'] = heaviest && heaviest.kg >= TWO_PERSON_KG ? { reason: 'weight', id: heaviest.id, kg: Math.round(heaviest.kg * 10) / 10 }
-    : longest && longest.mm >= TWO_PERSON_LENGTH_MM ? { reason: 'size', id: longest.id, mm: Math.round(longest.mm) } : undefined
-  return { items, ...(twoPeople ? { twoPeople } : {}), heaviestKg: Math.round((heaviest?.kg ?? 0) * 10) / 10, weightUnknown }
+  const who = (ids: string[]): { id: string; ids?: string[] } => ({ id: ids[0], ...(ids.length > 1 ? { ids } : {}) })
+  const says = TEXT_LANGS.map((lang) => textsOf(project, lang)).some((tx) => saysTwoPeople(tx('step', step.step, 'title')) || saysTwoPeople(tx('step', step.step, 'note')))
+  const twoPeople: StepChecks['twoPeople'] = heaviest && heaviest.kg >= TWO_PERSON_KG ? { reason: 'weight', ...who(heaviest.ids), kg: Math.round(heaviest.kg * 10) / 10 }
+    : longest && longest.mm >= TWO_PERSON_LENGTH_MM ? { reason: 'size', ...who(longest.ids), mm: Math.round(longest.mm) }
+    : says ? { reason: 'note' } : undefined
+  return { items, ...(twoPeople ? { twoPeople } : {}), heaviestKg: Math.round((heaviest?.kg ?? 0) * 10) / 10, weightUnknown: named(weightUnknown) }
+}
+
+/** The size around these parts in the room, mm */
+function sizeAround(parts: readonly Board[]): { width: number; height: number; depth: number } {
+  const boxes = parts.map(worldAligned)
+  const ext = (lo: (w: typeof boxes[number]) => number, size: (w: typeof boxes[number]) => number): number => Math.max(...boxes.map((w) => lo(w) + size(w))) - Math.min(...boxes.map(lo))
+  return { width: ext((w) => w.position.x, (w) => w.width), height: ext((w) => w.position.y, (w) => w.height), depth: ext((w) => w.position.z, (w) => w.depth) }
+}
+
+const liesFlat = (b: Board): boolean => { const w = worldAligned(b); return w.height < Math.min(w.width, w.depth) }
+
+/** A sheet that bends to what it is fixed to or lies on (STIFF_SHEET_MM): wood, a panel, cork, metal; stone and glass
+ *  stay flat, and an appliance is no sheet, however thin it is drawn */
+const limp = (b: Board, project: Pick<Project, 'customMaterials'>): boolean =>
+  b.role !== 'appliance' && Math.min(b.width, b.height, b.depth) < STIFF_SHEET_MM && !BRITTLE.has(getMaterialById(b.materialId, project.customMaterials)?.category ?? '')
+
+/** The two parts of a joint are drawn with a gap between them: more than rounding, and no more than a joint may bridge
+ *  (farther apart its screw goes through another part). Not judged for a part turned at an angle */
+function drawnApart(a: Board | undefined, b: Board | undefined): boolean {
+  if (!a || !b || turnedOffGrid(a) || turnedOffGrid(b)) return false
+  const p = board3DAABB(a), q = board3DAABB(b)
+  const gap = Math.max(p.minX - q.maxX, q.minX - p.maxX, p.minY - q.maxY, q.minY - p.maxY, p.minZ - q.maxZ, q.minZ - p.maxZ)
+  return gap > CONTACT_LIMITS.touchMm && gap <= CONTACT_LIMITS.explainedMm
 }

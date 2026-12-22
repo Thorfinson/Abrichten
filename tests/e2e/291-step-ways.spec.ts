@@ -121,7 +121,7 @@ test('a part with no free way gets no arrow and a mark; a way that may be blocke
   const middle = await projectToCanvas(page, { x: 300, y: 159, z: 150 })
   expect(Math.hypot(blocked.x - middle.x, blocked.y - middle.y)).toBeLessThan(3)
   await page.getByTestId('step-mark').hover()
-  await expect(page.getByTestId('step-label-hint')).toHaveText(/Regal 7 Musterteil innen lässt sich in diesem Schritt nicht mehr einsetzen/)
+  await expect(page.getByTestId('step-label-hint')).toHaveText(/Regal 7 Musterteil innen: kein gerader Weg mehr hinein, .*Kippen ist nicht geprüft/)
   // the mark has the right of way: the part's number stands beside it, not on it
   const number = (await page.getByTestId('step-callout').boundingBox())!
   expect(blocked.x < number.x || blocked.x > number.x + number.width || blocked.y < number.y || blocked.y > number.y + number.height).toBe(true)

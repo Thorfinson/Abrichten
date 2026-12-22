@@ -1,6 +1,6 @@
 # 0212. A step says what it builds on, how its parts come in, and when a prop can go
 
-- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): the way in reads "From above: …", one line per way, with the parts by their number.
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0322](0322-a-steps-line-carries-its-parts-and-a-part-is-named-once.md): the way in reads "From above: …", one line per way, with the parts by their number. Superseded in part by [0472](0472-what-is-bought-as-one-piece-is-one-line-and-a-step-says-only-what-holds-for-it.md): a standing sheet fastened to one side only comes in from its free side; a part on slides, on shelf pins or on the wall is not only placed.
 - **Code:** `utils/buildStates.ts` (`stepChecks` with `before`, the check items `earlier`, `placed`, `propFree`, `proppedIds`), `utils/insertionPaths.ts` (`wayIn`, `wayDirection`), `utils/insertionArrows.ts`, `utils/assemblyInstructions.ts` (`insertionWayLines`, `checkLines`, `stepChecksHtml`), `utils/assemblySnapshots.ts`, `utils/assemblyLinePictures.ts`, `components/panels/AssemblyModePanel.tsx`
 - **Guard:** `tests/unit/assembly-step-form.test.mjs`, `tests/e2e/156-assembly-step-form.spec.ts`, `tests/unit/state-colors.test.mjs` (the instruction's print colours)
 

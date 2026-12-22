@@ -18,13 +18,17 @@ import { sharedName } from './nameWords'
 import { partLabels, partLabelsIn, partTitle } from './partLabel'
 import { builtAsOne, partsAfterTheirLoad, restingOn, restingOnMissing } from './restingOn'
 import type { TipDirection } from './stability'
+import { onePartOf, withinOnePart } from './supplyUnits'
 
 /**
  * Assembly instruction (Montage): ordered steps, each installing some boards.
  * Only the boards are stored per step; everything else is derived here, so it
  * can never go stale — a joint belongs to the step in which the second of its
  * two boards is installed (that is when it can be made), and the fasteners of a
- * step are those of its joints. Like every list, only visible assemblies count.
+ * step are those of its joints. Two exceptions (decision 0472): a joint within a
+ * piece that an earlier step glues (gluedAt) is made there, and one between two
+ * plates that are one part to order is made in no step (utils/supplyUnits
+ * withinOnePart). Like every list, only visible assemblies count.
  */
 
 const NO_STEPS = new Map<string, number>()
@@ -46,6 +50,10 @@ export function stepIndexOf(steps: AssemblyStep[] | undefined): Map<string, numb
  *  while the shown step holds no part — not planned yet, shown faint to be picked (E30). */
 export type StepState = 'normal' | 'earlier' | 'current' | 'hidden' | 'unplanned'
 
+/** What the parts of a step are read from: the parts, the steps, and how the materials are bought, which says what is one
+ *  part to order (utils/supplyUnits onePartOf) */
+type Stepped = Pick<Project, 'assemblies' | 'assemblySteps'> & Partial<Pick<Project, 'customMaterials' | 'materialStock'>>
+
 /** Step `current` holds no part (a board counts in its first step): a new, empty step */
 export function stepIsEmpty(steps: AssemblyStep[] | undefined, current: number): boolean {
   const step = steps?.[current]
@@ -58,21 +66,22 @@ export function stepIsEmpty(steps: AssemblyStep[] | undefined, current: number):
  * The pieces made at step `current` (decision 0466): a step built on the bench that installs no part is where what is
  * glued along its length (utils/restingOn builtAsOne) and goes in whole at a later step is glued before. With several
  * such steps a piece is made in the last one before it goes in. In the order the pieces are needed, the largest part of
- * each first; the plates of one bought profile (Board.pieceOf) are no glued piece. Empty for every other step.
+ * each first; the plates of one bought profile (utils/supplyUnits onePartOf) are no glued piece. Empty for every other step.
  */
-export function gluedAt(project: Pick<Project, 'assemblies' | 'assemblySteps'>, current: number): string[][] {
+export function gluedAt(project: Stepped, current: number): string[][] {
   const steps = project.assemblySteps
   const makes = (i: number): boolean => steps?.[i]?.bench === true && stepIsEmpty(steps, i)
   if (!steps || !makes(current)) return []
   const next = steps.findIndex((_, i) => i > current && makes(i))
   const at = stepIndexOf(steps)
   const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
+  const one = onePartOf(project)
   const size = (id: string): number => { const b = boards.get(id)!; return b.width * b.height * b.depth }
   return builtAsOne({ assemblies: project.assemblies })
     .filter((ids) => {
       const goesIn = at.get(ids[0])
       return goesIn !== undefined && goesIn > current && (next < 0 || goesIn < next) && ids.every((id) => at.get(id) === goesIn)
-        && new Set(ids.map((id) => boards.get(id)!.pieceOf ?? id)).size > 1
+        && new Set(ids.map((id) => one.get(id) ?? id)).size > 1
     })
     .map((ids) => [...ids].sort((a, b) => size(b) - size(a)))
     .sort((p, q) => at.get(p[0])! - at.get(q[0])!)
@@ -85,7 +94,7 @@ export function gluedAt(project: Pick<Project, 'assemblies' | 'assemblySteps'>, 
  * 'unplanned', so they can be picked and put into it (E30: an empty first step left nothing to pick). The pictures of the
  * instruction never show them.
  */
-export function boardStepState(project: Pick<Project, 'assemblies' | 'assemblySteps'>, current: number, boardId: string, view = false): StepState {
+export function boardStepState(project: Stepped, current: number, boardId: string, view = false): StepState {
   const steps = project.assemblySteps
   if (!steps || steps.length === 0 || current < 0) return 'normal'
   const i = stepIndexOf(steps).get(boardId)
@@ -100,7 +109,7 @@ export function boardStepState(project: Pick<Project, 'assemblies' | 'assemblySt
  * everything that shows or picks parts in the assembly workspace — the 3D boards
  * (boardStepState), the layers drawn over them, ⌘A and the marquee.
  */
-export function stepHiddenIds(project: Pick<Project, 'assemblies' | 'assemblySteps'>, current: number): Set<string> {
+export function stepHiddenIds(project: Stepped, current: number): Set<string> {
   const hidden = new Set<string>()
   const steps = project.assemblySteps
   if (!steps || steps.length === 0 || current < 0) return hidden
@@ -308,7 +317,7 @@ export interface PlannedStep {
   boards: PlacedBoard[]
   /** The pieces glued at this step for later ones (gluedAt): none but at a bench step without boards */
   glued: PlacedBoard[][]
-  /** Joints made in this step: the later of their two boards is installed here */
+  /** Joints made in this step: the later of their two boards is installed here, or both are in a piece glued here (`glued`) */
   joints: Joint[]
 }
 
@@ -318,6 +327,8 @@ export interface AssemblyPlan {
   unplanned: PlacedBoard[]
   /** Joints with a board that is in no step */
   unplannedJoints: Joint[]
+  /** The plates that are one part, each with its main plate (utils/supplyUnits onePartOf) */
+  oneParts: ReadonlyMap<string, string>
 }
 
 /** The parts a step is about: those it installs, or those it glues for later steps */
@@ -339,8 +350,14 @@ export function planAssembly(project: Project): AssemblyPlan {
     glued: gluedAt(project, i).map((ids) => ids.map((id) => placed.get(id)!)),
     joints: []
   }))
+  // the piece a part is glued into at an earlier step than its own, and that step
+  const glued = new Map(planned.flatMap((s) => s.glued.flatMap((piece) => piece.map((p) => [p.board.id, { piece, step: s.index }] as const))))
+  const oneParts = onePartOf(project)
   const unplannedJoints: Joint[] = []
   for (const { joint } of activeJoints(project)) {
+    if (withinOnePart(joint, oneParts)) continue
+    const ahead = glued.get(joint.boardA)
+    if (ahead && ahead.piece === glued.get(joint.boardB)?.piece) { planned[ahead.step].joints.push(joint); continue }
     const a = index.get(joint.boardA)
     const b = index.get(joint.boardB)
     if (a === undefined || b === undefined) unplannedJoints.push(joint)
@@ -349,7 +366,8 @@ export function planAssembly(project: Project): AssemblyPlan {
   return {
     steps: planned,
     unplanned: [...placed.values()].filter((p) => !index.has(p.board.id)),
-    unplannedJoints
+    unplannedJoints,
+    oneParts
   }
 }
 

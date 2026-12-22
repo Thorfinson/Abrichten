@@ -188,12 +188,12 @@ test('parts glued before come onto a bench piece together', () => {
   assert.equal(new Set([...build.parts.values()].map((x) => x.delay)).size, 4)
 })
 
-// two battens glued along their length, twice, and an angle profile drawn as two plates, which is bought as one
+// two battens glued along their length, twice, and an angle profile of steel drawn as two plates, which is bought as one
 const glue = (id, boardA, boardB) => ({ id, type: 'glued', boardA, boardB, position: at, fasteners: [] })
 const battens = [
   board('doppel1b', 0, 0, 60, 800, 60, 60), board('doppel1a', 0, 0, 0, 1000, 60, 60),
   board('doppel2a', 0, 600, 0, 1000, 60, 60), board('doppel2b', 0, 540, 0, 900, 60, 60),
-  board('profil1', 0, 1000, 0, 500, 2, 20), { ...board('profil2', 0, 1002, 0, 500, 20, 2), pieceOf: 'profil1' },
+  { ...board('profil1', 0, 1000, 0, 500, 2, 20), materialId: 'stahl' }, { ...board('profil2', 0, 1002, 0, 500, 20, 2), materialId: 'stahl', pieceOf: 'profil1' },
   board('einzel', 0, 1200, 0, 500, 60, 60)
 ]
 const gluedProject = (steps) => ({
@@ -226,9 +226,10 @@ test('the step shows those pieces as its own, and the steps after it hide them u
   assert.deepEqual([...stepHiddenIds(p, 0)].sort(), ['einzel', 'profil1', 'profil2'])
   assert.deepEqual([...stepHiddenIds(p, 1)].sort(), [...glued, 'profil1', 'profil2'].sort())
   assert.equal(boardStepState(p, 1, 'doppel1a', true), 'hidden')
-  // what is installed, joined and checked stays where it was
+  // what is installed stays where it was; the glue goes on here, so the joints within the pieces are this step's, and
+  // the plates of the bought profile are joined at no step (decision 0472)
   const plan = planAssembly(p)
-  assert.deepEqual(plan.steps.map((s) => [s.boards.length, s.joints.length]), [[0, 0], [1, 0], [2, 1], [4, 2]])
+  assert.deepEqual(plan.steps.map((s) => [s.boards.length, s.joints.map((j) => j.id)]), [[0, ['g1', 'g2']], [1, []], [2, []], [4, []]])
 })
 
 test('the battens come onto each other, one piece after the other, and stay', () => {

@@ -60,8 +60,8 @@ test('the suggestion builds bottom-up; split, merge and suggest from here, the c
   expect(titles[0]).toMatch(/^(Sockel|Plinth)$/)
   expect(titles.slice(1, 4)).toEqual(titles.slice(1, 4).map((_, i) => expect.stringMatching(new RegExp(`(Feld|bay) ${i + 1}( – .+)?$`))))
   expect(titles).toHaveLength(11)
-  // what stands after the plinth stands on its own
-  await expect(panel.getByTestId('assembly-step-state')).toContainText(/steht für sich|stands on its own/)
+  // what stands after the plinth is carried and does not tip
+  await expect(panel.getByTestId('assembly-step-state')).toContainText(/kippt nicht|does not tip/)
   await expect(panel.getByTestId('assembly-step-insert')).toContainText(/Jedes Teil dieses Schritts lässt sich|Every part of this step can be put in/)
   // the step list marks nothing: no step needs a support, every part goes in
   const list = page.getByTestId('assembly-step-list')
@@ -115,7 +115,7 @@ test('a drawer box put in after the fronts can no longer be put in: said at its 
   await panel.getByRole('button', { name: /^(Schritt später|Move later)$/ }).click()
   const insert = panel.getByTestId('assembly-step-insert')
   // the line names its part by a chip (its name is the chip's), with the lead in the state's colour
-  await expect(insert.locator('[data-kind="blocked"]')).toContainText(/Lässt sich nicht mehr einsetzen: .*vor Schritt 10 einbauen|Can no longer be put in: .*before step 10/)
+  await expect(insert.locator('[data-kind="blocked"]')).toContainText(/Kein gerader Weg mehr hinein: .*vor Schritt 10 .*Kippen ist nicht geprüft|No straight way in any more: .*Before step 10 .*Tilting it in is not checked/i)
   await expect(insert.locator('[data-kind="blocked"]').getByRole('button', { name: /Schubkasten$/ })).toBeVisible()
   await expect(insert.locator('[data-warn]')).toHaveCount(1)
   const list = page.getByTestId('assembly-step-list')

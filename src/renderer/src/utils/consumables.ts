@@ -5,6 +5,7 @@ import { boardFace } from './boardFace'
 import { isSawn } from './cuttingDims'
 import { boardBox } from './snap'
 import { squareToRoom } from './machiningFace'
+import { onePartOf, withinOnePart } from './supplyUnits'
 import { finishOf, GLUED_JOINTS } from './surfaceFinish'
 import type { RoomAxis } from './cutoutPlace'
 
@@ -37,17 +38,19 @@ export const APPLIED_FINISHES: readonly SurfaceFinishKind[] = ['oiled', 'waxed',
 /** The materials wood glue holds on: solid wood and wood-based panels. Stone, glass and metal take an adhesive of their own. */
 export const WOOD_BASED: ReadonlySet<MaterialCategory> = new Set<MaterialCategory>(['solid_wood', 'panel'])
 
-type GlueProject = Pick<Project, 'assemblies'> & Partial<Pick<Project, 'customMaterials'>>
+type GlueProject = Pick<Project, 'assemblies'> & Partial<Pick<Project, 'customMaterials' | 'materialStock'>>
 
 /** The glued joints that count with both their parts, and whether wood glue holds them: both parts wood-based. A
- *  material that is not known is not known to be wood: no wood glue is counted for it. */
+ *  material that is not known is not known to be wood: no wood glue is counted for it. Between the plates that
+ *  are one part to order nothing is glued (utils/supplyUnits withinOnePart); those of a piece that is sawn plate by plate are. */
 function gluedJoints(project: GlueProject): { joint: Joint; a: Board; b: Board; wood: boolean }[] {
   const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
   const wood = (b: Board): boolean => { const m = getMaterialById(b.materialId, project.customMaterials); return !!m && WOOD_BASED.has(m.category) }
+  const one = onePartOf(project)
   return countingJoints(project.assemblies).flatMap((joint) => {
     if (!GLUED_JOINTS.has(joint.type)) return []
     const a = boards.get(joint.boardA), b = boards.get(joint.boardB)
-    return a && b ? [{ joint, a, b, wood: wood(a) && wood(b) }] : []
+    return a && b && !withinOnePart(joint, one) ? [{ joint, a, b, wood: wood(a) && wood(b) }] : []
   })
 }
 
@@ -121,7 +124,7 @@ const up = (v: number, step: number): number => Math.ceil(v / step - 1e-9) * ste
 const round = (v: number, digits = 4): number => Math.round(v * 10 ** digits) / 10 ** digits
 
 /** The consumables of the parts and joints that count, estimated (see above); none: an empty list */
-export function consumables(project: Pick<Project, 'assemblies' | 'roleFinishes' | 'consumables'> & Partial<Pick<Project, 'customMaterials'>>): Consumable[] {
+export function consumables(project: Pick<Project, 'assemblies' | 'roleFinishes' | 'consumables'> & Partial<Pick<Project, 'customMaterials' | 'materialStock'>>): Consumable[] {
   const { rates, guide } = consumableRates(project)
   const boards = new Map(activeAssemblies(project).flatMap((a) => a.boards).map((b) => [b.id, b]))
   const joints = countingJoints(project.assemblies)

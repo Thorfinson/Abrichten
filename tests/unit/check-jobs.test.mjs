@@ -70,6 +70,23 @@ test('a step\'s title, note or view is no part of the job of the step checks', (
   assert.equal(sameStepsInput(stepsInputOf(p), stepsInputOf(bench)), false, 'ticking it asks the checks again')
 })
 
+test('how the materials are bought is part of the job: it says which plates are one part', () => {
+  clearCheckJobs()
+  // two plates of one piece with a joint between them, of a material that comes as sheets, and then as bars: cut from a
+  // sheet they are put together, bought as an angle they are one part (utils/supplyUnits onePartOf, decision 0472)
+  const plate = (id, x, width, height, extra = {}) => ({ id, name: `Musterplatte ${id}`, width, height, depth: 600, position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'multiplex-birke', color: '#ccbb99', ...extra })
+  const sheets = {
+    ...project(), assemblies: [{ id: 'a', name: 'Musterregal', visible: true, boards: [plate('steg', 0, 18, 200), plate('fuss', 18, 100, 18, { pieceOf: 'steg' })],
+      joints: [{ id: 'j', type: 'glued', boardA: 'steg', boardB: 'fuss', position: { x: 18, y: 9, z: 300 }, fasteners: [] }] }],
+    assemblySteps: [{ id: 's1', title: 'Musterschritt', boardIds: ['steg', 'fuss'] }]
+  }
+  const bars = { ...sheets, materialStock: { 'multiplex-birke': [{ kind: 'bar', lengthMm: 2000 }] } }
+  assert.equal(sameStepsInput(stepsInputOf(sheets), stepsInputOf(bars)), false, 'another way of buying asks the checks again')
+  const inWorker = (p) => canonical(runCheckJob(copied({ kind: 'ways', project: stepsProject(p) })))
+  for (const p of [sheets, bars]) assert.equal(inWorker(p), canonical({ insertion: insertionPaths(p), reach: reachProblems(p) }))
+  assert.notEqual(inWorker(sheets), inWorker(bars), 'and gives another answer')
+})
+
 test('the suggested order from the job, named in the window, is the order suggestSteps gives', () => {
   clearCheckJobs()
   const p = project()

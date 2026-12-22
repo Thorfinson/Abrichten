@@ -2,6 +2,8 @@ import type { Project } from '../types/furniture'
 import { activeAssemblies, staticInputs } from './activeParts'
 import { cutList, DEFAULT_CUT_LIST_VIEW, type T } from './cutListDocument'
 import { barPlan } from './barPlanDocument'
+import { barSectionKey } from './barCutting'
+import { profileText } from './pieces'
 import { nestingLayout } from './nestingDocument'
 import { orderList } from './orderList'
 import { dxfDocument } from './dxfDocument'
@@ -88,8 +90,8 @@ function outputsOf(project: Project, t: T, lang: 'de' | 'en', settings: CrossChe
   // a group of the bar plan and of the sheet layout by its material's name in the report's language (two names of
   // their own: its tag where it has none there), never its id
   const materialOf = (id: string): string => { const m = getMaterialById(id, project.customMaterials); return m ? tx.printPair(m) : id }
-  const bars: Keyed = new Map(barPlan(project, o.bars, t).groups.map((g) => [`${g.fromStock ? 'stock:' : ''}${g.materialId}:${g.width}:${g.thickness}`, {
-    name: `${materialOf(g.materialId)} ${g.width} × ${g.thickness} mm`,
+  const bars: Keyed = new Map(barPlan(project, o.bars, t).groups.map((g) => [`${g.fromStock ? 'stock:' : ''}${g.materialId}:${barSectionKey(g)}`, {
+    name: `${materialOf(g.materialId)} ${profileText(g.width, g.thickness, g.profile)} mm`,
     value: `${g.bars.length}|${json(g.bars.map((b) => b.pieces.map((p) => [p.labels, p.length])))}|${json(g.tooLong.map((p) => p.labels))}`
   }]))
   const nest = nestingLayout(project, { widthMm: o.sheetWidthMm, heightMm: o.sheetHeightMm, kerfMm: o.kerfMm, allowRotation: o.allowRotation, grain: o.sheetGrain })

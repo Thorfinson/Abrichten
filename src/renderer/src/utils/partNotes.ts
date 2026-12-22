@@ -50,5 +50,21 @@ export function partNoteLines(note: PartNote | undefined, words: { model: string
 /** A note asks for attention: a requirement not met or unknown, or an entry not OK yet (marked in every output) */
 export const partNoteWarn = (note: PartNote | undefined): boolean => !!note && (note.notOk.length > 0 || note.checks.some((c) => c.result !== 'met'))
 
+/** What is not OK yet about several parts together, one line per kind with every entry once ("ungeprüft: E1, E3, E12"):
+ *  for a line that stands for more than one part (utils/orderList). A line without its entries' ids stays as it reads. */
+export function notOkOf(notes: readonly PartNote[]): string[] {
+  const kinds = new Map<string, { head: string; ids: Set<string> }>()
+  const whole = new Set<string>()
+  for (const n of notes.flatMap((x) => x.notOk)) {
+    const listed = n.ids?.join(', ')
+    if (!listed || !n.text.endsWith(listed)) { whole.add(n.text); continue }
+    const e = kinds.get(n.kind) ?? { head: n.text.slice(0, -listed.length), ids: new Set<string>() }
+    n.ids!.forEach((id) => e.ids.add(id))
+    kinds.set(n.kind, e)
+  }
+  const inOrder = (ids: Set<string>): string[] => [...ids].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  return [...[...kinds.values()].map((k) => k.head + inOrder(k.ids).join(', ')), ...whole]
+}
+
 /** The words the lines are made with, in the UI language: the same in the cut list and the shop drawings */
 export const partNoteWords = (t: (key: string) => string): { model: string; notOk: string } => ({ model: t('design.list.model'), notOk: t('design.list.notOk') })

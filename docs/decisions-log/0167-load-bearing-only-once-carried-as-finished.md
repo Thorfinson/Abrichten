@@ -1,6 +1,6 @@
 # 0167. A part is load-bearing at a step only once it is carried as in the finished piece
 
-- **Status:** Accepted, 2026-11-29. Adds to [0093](0093-each-step-is-checked-as-built.md) (each step checked as built).
+- **Status:** Accepted, 2026-11-29. Adds to [0093](0093-each-step-is-checked-as-built.md) (each step checked as built). Superseded in part by [0472](0472-what-is-bought-as-one-piece-is-one-line-and-a-step-says-only-what-holds-for-it.md): a part may be loaded once everything that carries it in the finished piece is installed, also where a support takes no share yet.
 - **Code:** `utils/buildStates.ts` (`BuildState.noLoadYet`, `takesLoad`, `carriedAsFinished`, check item `noLoad`), its words `utils/assemblyInstructions.ts` (`checkLines`, `montage.check.noLoad*`), reading `services/static-sim.ts` `BoardStatic.carriedBy` (decision 0162)
 - **Guard:** `tests/unit/build-states.test.mjs`
 

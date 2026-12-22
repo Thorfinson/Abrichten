@@ -104,19 +104,20 @@ export function stepFixings(project: Pick<Project, 'assemblies'>, plan: Assembly
 
 /**
  * What is done on the bench at step `index`, by joint: the part of the step it comes in with, else null. A joint of a
- * glued piece, in any step; in a step built on the bench also a joint within one of its pieces, and what of an angle or
- * plate sits on a part of the step (`into`: the part a bracket's screw goes into, or the part the bracket sits on).
+ * glued piece, and of one put together before it goes in (utils/stepPieces), in any step; in a step built on the bench also
+ * what of an angle or plate sits on a part of the step (`into`: the part a bracket's screw goes into, or the part the
+ * bracket sits on).
  */
 function benchOf(project: Pick<Project, 'assemblies'>, plan: AssemblyPlan, index: number): (joint: Joint, into?: string) => string | null {
   const step = plan.steps[index]
   const here = new Set(step.boards.map((p) => p.board.id))
-  const pieces = step.step.bench ? stepPieces(project, plan) : null
+  const pieces = stepPieces(project, plan)
   return (joint, into) => {
     if (madeOnBench(project, joint)) return joint.boardA
-    if (!pieces) return null
+    const a = pieces.get(joint.boardA), within = a !== undefined && a === pieces.get(joint.boardB)
+    if (!step.step.bench) return within && a.bench ? joint.boardA : null
     if (into !== undefined) return here.has(into) ? into : null
-    const a = pieces.get(joint.boardA)
-    return a && a === pieces.get(joint.boardB) ? joint.boardA : null
+    return within ? joint.boardA : null
   }
 }
 

@@ -37,6 +37,62 @@ export function sharedName(names: readonly string[]): string {
   return words[0].slice(0, k).join(' ').replace(/[\s,;:–-]+$/, '')
 }
 
+/*
+ * The words of a name that only say where the part sits, in both languages. Sides stand anywhere in a name after its
+ * first word ("Musterfuß vorn links"); what a part sits at — a post, a corner, the oven — is a place only after a comma,
+ * a dash, a side or a word like "under" ("Musterfuß, Pfosten 2", "Musterfuß hinten Ecke"), or with its letter or number
+ * ("Griff Schublade 2"), because elsewhere it says what the part is ("Griff Schublade"). A list on purpose: a word that is
+ * not in it tells two parts apart — a colour, a model, a size, "innen" and "außen" of a runner —, and a list too short
+ * only makes one line more.
+ */
+const SIDES = new Set(('links rechts vorn vorne hinten oben unten mitte left right front rear back top bottom middle centre center').split(' '))
+const PLACES = new Set(('linke linker linkes linken rechte rechter rechtes rechten vordere vorderer vorderes vorderen hintere hinterer hinteres hinteren '
+  + 'seite ecke wand pfosten stütze ständer ende stirn stirnseite boden fach feld reihe tür schublade auszug nische sockel schrank unterschrank regal insel '
+  + 'ofen backofen herd kochfeld spüle spülstein spülbecken spülmaschine geschirrspüler kühlschrank '
+  + 'side corner wall post end floor bay row door drawer niche plinth cabinet shelf island oven hob cooktop sink dishwasher fridge').split(' '))
+/** German writes a place as one word: "Seitenpfosten", "Fensterseite", "Raumecke" */
+const PLACE_ENDS = /(?:seite|ecke|wand|pfosten|stütze|ständer)$/
+/** Words that lead to a place, and those that only join two */
+const LEADS = new Set(('unter über neben vor hinter an am im in bei beim under above below beside behind at near').split(' '))
+const JOINS = new Set(('und der die das dem den des and the of').split(' '))
+/** The letter or number of a place: "B", "2", "A1"; more digits may be a size */
+const PLACE_NO = /^(?:[a-z]\d?|\d[a-z]?)$/
+
+/** Per word of a name, whether it only says where the part sits; the first word never does: it says what the part is */
+function placeFlags(words: readonly string[]): boolean[] {
+  const bare = words.map((w) => w.toLowerCase().replace(/^[("„]+|[\s,;:.)"“–-]+$/g, ''))
+  const parts = (w: string): string[] => w.split(/[-/]/).filter(Boolean)
+  const spot = (w: string): boolean => parts(w).length > 0 && parts(w).every((p) => PLACES.has(p) || SIDES.has(p) || PLACE_ENDS.test(p))
+  const side = (w: string): boolean => parts(w).length > 0 && parts(w).every((p) => SIDES.has(p))
+  const flags: boolean[] = []
+  // after a comma, a dash, a side or a leading word a place is told
+  let told = false
+  bare.forEach((w, i) => {
+    if (i > 0 && (/[,;:–-]$/.test(words[i - 1]) || /^[–-]$/.test(words[i]) || (i > 1 && side(bare[i - 1])) || LEADS.has(w))) told = true
+    const numbered = i > 0 && PLACE_NO.test(w) && flags[i - 1] && !SIDES.has(bare[i - 1]) && (spot(bare[i - 1]) || JOINS.has(bare[i - 1]))
+    flags.push(i > 0 && (w === '' || side(w) || LEADS.has(w) || JOINS.has(w) || numbered
+      || (spot(w) && (told || (i + 1 < bare.length && PLACE_NO.test(bare[i + 1]))))))
+  })
+  return flags
+}
+
+/** What a name says of the part apart from where it sits, as one text to compare: two names with the same are one kind of
+ *  thing — "Musterfuß 12 mm, hinten links" and "Musterfuß 12 mm, Pfosten 2" —, any other word tells them apart */
+export function placelessName(name: string): string {
+  const words = nameWords(name), places = placeFlags(words)
+  return words.filter((_, i) => !places[i]).map((w) => w.replace(/[\s,;:–-]+$/, '')).filter(Boolean).join(' ')
+}
+
+/**
+ * What to call several parts of one kind: their name where it is one, else the words of the first that all of them have
+ * and that do not say a place ("Musterfuß 12 mm" for "Musterfuß 12 mm, hinten" and "Musterfuß 12 mm, Pfosten 2").
+ */
+export function kindName(names: readonly string[]): string {
+  if (new Set(names).size <= 1) return names[0] ?? ''
+  const all = names.map((n) => new Set(placelessName(n).split(' ')))
+  return placelessName(names[0]).split(' ').filter((w) => all.every((s) => s.has(w))).join(' ') || names[0]
+}
+
 /**
  * A name cut to at most `max` characters at a word (a size is one word): the whole words that fit, where they fill
  * more than half of the room; else the name cut at `max` — but never inside a size, which is then left out whole (and

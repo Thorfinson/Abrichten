@@ -11,7 +11,7 @@ import type { StepResults } from '../../utils/findings'
 import { COMPUTING_DOT } from '../overlays/hudLight'
 import type { Project } from '../../types/furniture'
 import { fastenerLines, type AssemblyPlan } from '../../utils/assemblySteps'
-import { stepChecks, type BuildState, type StepChecks } from '../../utils/buildStates'
+import { crewParts, stepChecks, type BuildState, type StepChecks } from '../../utils/buildStates'
 import { buildStateLines, checkLines, fastenerLabel, goesInBeforeLine, holdPoint, insertionProblemLines, keyDimensionStepLines, lineSummaries, needSupportLine, partsMark, reachLines, stepLine, type LineState, type StepLine, type Translate } from '../../utils/assemblyInstructions'
 import { fastenersOfPart, jointsOfLine, overviewCounts, overviewSteps, partsOfLine, stepFacts, OVERVIEW_FILTERS, type OverviewFilter, type StepMarkLevel } from '../../utils/assemblyLevels'
 import { tipsFor, type WorkshopTip } from '../../utils/workshopTips'
@@ -210,8 +210,8 @@ export function AssemblyOverview({ project, plan, marks, checks, index }: {
   )
 }
 
-/** The hold point of a step that cannot be undone (it glues, sets a slab of stone or glass, or installs a part cut to
- *  measure): why, what to do before, who, what to check, what if it does not fit — the lines of the print
+/** The hold point of a step that cannot be undone (it glues, sets down stone, ceramic or glass, or installs a part
+ *  cut to measure): why, what to do before, who, what to check, what if it does not fit — the lines of the print
  *  (utils/assemblyInstructions holdPoint), with the workshop tips that belong to the step (`tips`). Its box keeps its
  *  rule; its title is the warning's lead, its sentences the body colour, its parts chips (decisions 0322, 0323). What
  *  to do and check before is the tick list; what if it does not fit, and the tips, are one disclosure each, closed as
@@ -307,7 +307,7 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
     const support = state?.needSupport.find((n) => n.id === board.id)
     if (support) checks.push(needSupportLine([board.id], support.until, tr))
     const two = stepChecks(project, plan, index, state ?? undefined)
-    if (two.twoPeople?.id === board.id) checks.push(checkLines({ ...two, items: [], weightUnknown: [] }, tr, lang)[0])
+    if (crewParts(two).includes(board.id)) checks.push(checkLines({ ...two, items: [], weightUnknown: [] }, tr, lang)[0])
     checks.push(...keyDimensionStepLines(keyChecks.filter((c) => c.dim.a.boardId === board.id || c.dim.b.boardId === board.id), step.step.id, tr, tx))
     checks.push(...reachLines(reach.filter((x) => x.throughId === board.id), index, tr))
   } else {

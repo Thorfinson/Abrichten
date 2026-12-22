@@ -1,6 +1,6 @@
 # 0223. Plates that are one piece say so: an angle or a channel is one part
 
-- **Status:** Accepted, 2026-11-29
+- **Status:** Accepted, 2026-11-29. Superseded in part by [0472](0472-what-is-bought-as-one-piece-is-one-line-and-a-step-says-only-what-holds-for-it.md): the order list, the bar plan, the sheet layout and the cost count a piece once.
 - **Code:** `Board.pieceOf`; `utils/pieces.ts` (`pieces`, `sectionLabel`, `pieceJoints`, `pieceNote`, `pieceProblemTexts`); `utils/activeParts.ts` `staticInputs`; `utils/cutListDocument.ts` (the row's note); `utils/release.ts`; the card's `PartModellingFields`; `utils/findings.ts`
 - **Guard:** `tests/unit/pieces.test.mjs`, `tests/e2e/160-model-truth.spec.ts`
 

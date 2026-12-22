@@ -258,7 +258,7 @@ test('a suggestion from a kept step that has the board already counts the batten
   assert.equal(line(en, { steps: 3, withSupport: 1, partsShutOut: 0, partsAfterTheirLoad: 1 }),
     'Suggestion: 3 steps · 1 with a support · 1 part after what rests on it')
   assert.equal(line(de, { steps: 3, withSupport: 1, partsShutOut: 1, partsAfterTheirLoad: 1 }),
-    'Vorschlag: 3 Schritte · 1 mit Stütze · 1 Teil nicht einsetzbar · 1 Teil nach dem, was auf ihm liegt')
+    'Vorschlag: 3 Schritte · 1 mit Stütze · 1 Teil ohne geraden Weg hinein · 1 Teil nach dem, was auf ihm liegt')
   assert.equal(line(de, { steps: 2, withSupport: 0, partsShutOut: 0, partsAfterTheirLoad: 0 }, { steps: 3, withSupport: 0, partsShutOut: 0, partsAfterTheirLoad: 0 }),
     'Vorschlag: 2 Schritte · 0 mit Stütze · vorher 3 Schritte · 0 mit Stütze')
 })

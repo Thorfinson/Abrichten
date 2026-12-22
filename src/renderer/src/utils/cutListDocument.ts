@@ -20,6 +20,7 @@ import { hasEndCuts } from './endCuts'
 import { markCsv, markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import { partNoteLines, partNoteWarn, partNoteWords, type PartNotesInput } from './partNotes'
 import { pieceNote, pieces } from './pieces'
+import { itemSize, onePartOf, supplyUnits, unitName } from './supplyUnits'
 import { STATE_COLORS } from './stateColors'
 import { partNoteChipItems, type ChipItem } from './stateChipItems'
 
@@ -135,10 +136,13 @@ export const cutRowOpen = (r: Pick<CutRow, 'designItems'>): ChipItem[] => r.desi
 /** A row has something open in the design module: an open item, or a note that warns without naming its entries */
 export const cutRowHasOpen = (r: Pick<CutRow, 'designItems' | 'designWarn'>): boolean => r.designWarn || cutRowOpen(r).length > 0
 
-/** A part that is not sawn (an appliance, a bought part): listed as an item, with its size as modelled */
+/** What is not sawn (an appliance, a bought part): listed as an item, with its size as modelled. One that is drawn as
+ *  several plates is one item, named by its main plate (utils/supplyUnits, decision 0472) */
 export interface ItemRow {
   /** The part, by its id: what the outputs are compared by (utils/outputCrossCheck), never its words */
   id: string
+  /** Every part the item is drawn as, by id, `id` first */
+  ids: string[]
   label: string
   name: string
   assemblyName: string
@@ -312,7 +316,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
   const byId = new Map(project.assemblies.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const partWord = (id: string): string => { const b = byId.get(id); return b ? partTitle(labels.get(id), say('board', b, 'name')) : id }
   // the pieces of several plates among the parts that count (utils/pieces): each plate's row says so
-  const onePiece = pieces(activeAssemblies(project).flatMap((a) => a.boards)).pieces
+  const onePiece = pieces(activeAssemblies(project).flatMap((a) => a.boards)).pieces, oneParts = onePartOf(project)
   // identical parts are grouped by what their cells say in the words of the fields as the file holds them, so the same
   // parts are one row in both languages (decision 0425): only worked out when the list groups
   const groupKeys = new Map<string, string>()
@@ -356,7 +360,7 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
           cutLabel: [...describeCutouts(board, t, purposeOf(board)).map((c) => c.text), ...cutProblems.map((w) => cutoutWarningText(w, t))].join('; '),
           cutWarn: cutProblems.length > 0,
           // that it is one piece with other plates (decision 0223), then its surface finish (decision 0136), then the machining
-          machLabel: [pieceNote(onePiece, board.id, t, partWord), finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
+          machLabel: [pieceNote(onePiece, board.id, t, partWord, oneParts), finishLine(board), ...machining.map((m) => m.text)].filter(Boolean).join('; '),
           machWarn: machining.some((m) => m.warn),
           designLines: partNoteLines(note, words),
           designWarn: partNoteWarn(note),
@@ -368,17 +372,23 @@ export function cutList(project: Project, view: CutListView, t: T, lang: 'de' | 
       })
       if (view.groupIdentical) {
         const cutKey = [...describeCutouts(board, t, storedPurpose).map((c) => c.text), ...cutProblems.map((w) => cutoutWarningText(w, t))].join('; ')
-        const machKey = [pieceNote(onePiece, board.id, t, storedWord), storedFinish(board), ...describeMachining(board, joints, t, storedWord).map((m) => m.text)].filter(Boolean).join('; ')
+        const machKey = [pieceNote(onePiece, board.id, t, storedWord, oneParts), storedFinish(board), ...describeMachining(board, joints, t, storedWord).map((m) => m.text)].filter(Boolean).join('; ')
         groupKeys.set(board.id, `${row.materialId}|${row.length}|${row.width}|${row.thickness}|${row.grain}|${row.ebLabel}|${cutKey}|${machKey}|${row.designLines.join('|')}|${row.role ?? ''}`)
       }
       rawRows.push(row)
     }
   }
 
-  const itemRows: ItemRow[] = activeAssemblies(project).flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => sayFor(b.id, () => ({
-    id: b.id, label: labels.get(b.id) ?? '', name: say('board', b, 'name'), assemblyName: pathOf(a.id), role: b.role, // part-name-ok: the label has its own column
-    width: b.width, height: b.height, depth: b.depth
-  }))))
+  const active = activeAssemblies(project)
+  const homeOf = new Map(active.flatMap((a) => a.boards.map((b) => [b.id, a.id] as const)))
+  const itemRows: ItemRow[] = supplyUnits(active.flatMap((a) => a.boards), project.customMaterials, project.materialStock).filter((u) => u.supply.kind === 'ready').map((u) => sayFor(u.board.id, () => {
+    const b = u.board
+    const [width, height, depth] = itemSize(u)
+    return {
+      id: b.id, ids: u.ids, label: u.ids.map((id) => labels.get(id) ?? '').filter(Boolean).join(', '), name: unitName(u, (x) => say('board', x, 'name')), // part-name-ok: the label has its own column
+      assemblyName: pathOf(homeOf.get(b.id)!), role: b.role, width, height, depth
+    }
+  }))
 
   // The role column and controls appear once a part has a role; until then the list is as before
   // (and a filter or grouping left over from then does nothing)

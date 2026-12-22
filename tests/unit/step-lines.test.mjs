@@ -157,10 +157,10 @@ test('putting in: what is wrong by the parts in the way, the order within the st
   // shut in by the same parts at the same step: one critical line; not known is its own state
   const wrong = insertionProblemLines(list, 2, en)
   assert.deepEqual(wrong.map((l) => [l.kind, l.state, l.lead, partsOf(l)]), [
-    ['blocked', 'critical', 'Can no longer be put in', [['e', 'f'], ['c', 'd']]],
+    ['blocked', 'critical', 'No straight way in any more', [['e', 'f'], ['c', 'd']]],
     ['unknownWay', 'unknown', 'Not known whether it can be put in', [['g'], ['schraeg']]]
   ])
-  assert.equal(lineText(wrong[0], (id) => id), 'Can no longer be put in: e, f – the front, top, left, right and back are blocked; install before step 2 (the last way is closed there by: c, d)')
+  assert.equal(lineText(wrong[0], (id) => id), 'No straight way in any more: e, f – blocked on every side. Before step 2 a straight way was still free (closed there by: c, d). Tilting it in is not checked')
   assert.deepEqual(insertionLines(list, 2, en).map((l) => l.kind), ['blocked', 'unknownWay'])
 })
 
@@ -186,7 +186,8 @@ test('a line\'s state: what asks for attention, what is not known, what is only 
   assert.ok(lineWarns(needSupportLine(['a'], undefined, de)))
   const state = { step: 0, installed: [], needSupport: [], pathBroken: [], tips: [], held: [['a', 'b']], notChecked: [], noLoadYet: [], temporarySupport: false }
   assert.deepEqual(buildStateLines(state, de).map((l) => [l.kind, l.state]), [['held', 'unknown']])
-  assert.deepEqual(buildStateLines({ ...state, held: [] }, de).map((l) => [l.kind, l.state]), [['stands', undefined]])
+  assert.deepEqual(buildStateLines({ ...state, installed: ['a'], held: [] }, de).map((l) => [l.kind, l.state]), [['stands', undefined]])
+  assert.deepEqual(buildStateLines({ ...state, held: [] }, de), [], 'nothing stands yet: nothing is said to stand')
 })
 
 test('counts are counted as the language counts them: no "(s)", no "(en)"', () => {
@@ -210,21 +211,23 @@ test('counts are counted as the language counts them: no "(s)", no "(en)"', () =
 test('the hold point does not list again what the step\'s own lines say with their parts', () => {
   const p = project()
   const plan = planAssembly(p)
-  // the stone top: two people (it weighs more than one lifts), level to check
+  // the stone top: two people (it weighs more than one lifts)
   const slab = stepChecks(p, plan, 2)
   assert.ok(slab.twoPeople, 'the slab needs two people')
   const hold = holdPoint(slab, de)
   assert.deepEqual(hold.intro.map(partsOf), [[['platte']]], 'the slab that is set is named, by id')
   assert.ok([...hold.items, ...hold.ifNot].every((l) => lineParts(l).length === 0 && l.kind === 'hold'), 'the tick list names no part again')
   // what to do before, and what if it does not fit, are two lists: the print has both, the window folds the second
-  assert.deepEqual(hold.ifNot.map((l) => lineText(l, (id) => id).slice(0, 26)), ['Wenn die Platte nicht pass'])
+  assert.deepEqual(hold.ifNot.map((l) => lineText(l, (id) => id).slice(0, 21)), ['Wenn es nicht passt: '])
   assert.ok(hold.items.every((l) => !/^Wenn /.test(lineText(l, (id) => id))))
   assert.ok(hold.items.some((l) => lineText(l, (id) => id) === 'Zwei Personen sind da (oben genannt).'))
-  assert.ok(hold.items.some((l) => /^Prüfen: Winkel, Waage – wie unter „Prüfen“ aufgeführt\.$/.test(lineText(l, (id) => id))), hold.items.map((l) => lineText(l, (id) => id)).join(' | '))
+  // glued corners: what is square and level is checked before the glue sets, by its lead (decision 0472: only there)
+  const glued = holdPoint({ items: [{ kind: 'glue', joints: 4 }, { kind: 'level', ids: ['a'] }, { kind: 'square', ids: ['a', 'b', 'c', 'd'], widthMm: 500, heightMm: 500, diagonalMm: 707 }], heaviestKg: 1, weightUnknown: [] }, de)
+  assert.ok(glued.items.some((l) => lineText(l, (id) => id) === 'Prüfen, bevor er abbindet: Winkel, Waage – wie unter „Prüfen“ aufgeführt.'))
   // the strip cut to measure stands under "Before" with its part; the hold point says why and what to do
   const strip = holdPoint(stepChecks(p, plan, 3), en)
   assert.deepEqual(strip.intro.map((l) => [lineText(l, (id) => id), lineParts(l)]), [
-    ['It glues. Before the glue goes on:', []], ['It installs a part that is cut to measure (named above). Before the cut:', []]
+    ['It installs a part that is cut to measure (named above). Before the cut:', []], ['It glues. Before the glue goes on:', []]
   ])
   const before = phaseLines(checkLines(stepChecks(p, plan, 3), en, 'en'), 'before').find((l) => l.kind === 'toMeasure')
   assert.deepEqual(partsOf(before), [['blende']])
@@ -244,7 +247,7 @@ test('the list of findings says a step\'s line in the line\'s own sentence', () 
   const found = collectFindings(p, { t: en, lang: 'en', unit: 'mm', part: name }, { steps: { states, insertion, reach: [] } })
   const text = (key) => found.findings.find((f) => f.key === key)?.text
   assert.equal(text('insertion:boden'), lineText(insertionProblemLines(insertion, 1, en)[0], name))
-  assert.match(text('insertion:boden'), /^Can no longer be put in: Regal 6 Musterboden – /)
+  assert.match(text('insertion:boden'), /^No straight way in any more: Regal 6 Musterboden – /)
   assert.equal(text('build:s0:support:platte'), lineText(needSupportLine(['platte'], 2, en), name))
   assert.equal(text('build:s0:notChecked'), 'Not checked at this step: Regal 1 Musterfuß vorn links, Regal 2 Musterfuß vorn rechts')
 })

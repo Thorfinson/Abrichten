@@ -1,7 +1,9 @@
 import type { Board, BoardRole, Material, PartOrigin, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { cuttingDims, isSawn } from './cuttingDims'
+import type { Profile } from './pieces'
 import { boardSupply, partSupply } from './stockForms'
+import type { SupplyUnit } from './supplyUnits'
 import { WORKSHOP_DEFAULTS } from './workshopSettings'
 
 /**
@@ -32,6 +34,9 @@ export const DEFAULT_BAR_SETTINGS: BarSettings = { stockMm: WORKSHOP_DEFAULTS.ba
 export interface BarPart {
   /** The part's id, where the caller follows a piece back to its part (the order list's line state) */
   id?: string
+  /** Every part the piece stands for, when it is more than one: a profile drawn as several plates (utils/supplyUnits,
+   *  decision 0472), `id` first */
+  ids?: string[]
   name: string
   /** Part label(s), "Unterbau 12" (utils/partLabel); shown in front of the name */
   labels?: string[]
@@ -39,6 +44,8 @@ export interface BarPart {
   length: number
   width: number
   thickness: number
+  /** A profile (an angle, a channel): its shape and wall. Then `width` and `thickness` are the two sizes of its section */
+  profile?: Profile
   /** Its role and origin (Board.role, Board.origin): a part bought ready, cut by the supplier or after a survey is no bar part */
   role?: BoardRole
   origin?: PartOrigin
@@ -59,6 +66,8 @@ export interface BarGroup {
   materialId: string
   width: number
   thickness: number
+  /** The bars are a profile of this shape and wall (decision 0472); missing: a plain section */
+  profile?: Profile
   /** The length of its stock bars, mm: the material's own (Project.materialStock) or the plan's */
   stockMm: number
   /** Parts from stock on hand (Board.origin 'stock'): planned apart, not ordered */
@@ -92,6 +101,21 @@ export function isBarPart(board: Board, customMaterials?: Material[], stock?: Pr
   return isSawn(board) && boardSupply(board, cuttingDims(board), customMaterials, stock).kind === 'bar'
 }
 
+/** What a unit of supply (utils/supplyUnits) is on a bar: a part at its cut size, or a profile at its section */
+export const barPartOf = (u: SupplyUnit): BarPart => ({
+  // text-ok: the name the pieces are packed by, as the file holds it (part-name-ok: a list adds the label)
+  id: u.board.id, ...(u.ids.length > 1 ? { ids: u.ids } : {}), name: u.board.name, materialId: u.board.materialId, role: u.board.role, origin: u.board.origin,
+  length: u.length, width: u.width, thickness: u.thickness, ...(u.profile ? { profile: u.profile } : {})
+})
+
+/** The parts a piece on a bar stands for, by id */
+export const barPieceIds = (p: Pick<BarPart, 'id' | 'ids'>): string[] => p.ids ?? (p.id ? [p.id] : [])
+
+/** The section of a bar group as its lines are keyed by: "45:45", "20:10:L2" for an angle of 2 mm wall. The one key of
+ *  the bar plan's groups in the order list, the cross-check and the impact report */
+export const barSectionKey = (g: Pick<BarPart, 'width' | 'thickness' | 'profile'>): string =>
+  `${g.width}:${g.thickness}${g.profile ? `:${g.profile.shape}${g.profile.wallMm}` : ''}`
+
 const round1 = (v: number): number => Math.round(v * 10) / 10
 
 /** The bar stock among `parts`, per material and section (and from stock on hand apart), packed onto bars of the
@@ -102,7 +126,7 @@ export function planBars(parts: BarPart[], settings: BarSettings, customMaterial
     const material = getMaterialById(p.materialId, customMaterials)
     const supply = partSupply({ materialId: p.materialId, role: p.role, origin: p.origin, width: p.width, thickness: p.thickness }, material, stock)
     if (supply.kind !== 'bar') continue
-    const key = `${p.materialId}|${p.width}|${p.thickness}${supply.fromStock ? '|stock' : ''}`
+    const key = `${p.materialId}|${barSectionKey(p)}${supply.fromStock ? '|stock' : ''}`
     const g = groups.get(key) ?? { list: [], stockMm: supply.form.lengthMm ?? settings.stockMm, fromStock: supply.fromStock,
       allowanceMm: supply.form.allowanceMm ?? 0, lengthAllowanceMm: supply.form.lengthAllowanceMm ?? 0, oneOff: !!supply.form.oneOff }
     g.list.push(p)
@@ -124,6 +148,7 @@ export function planBars(parts: BarPart[], settings: BarSettings, customMaterial
       materialId: list[0].materialId,
       width: list[0].width,
       thickness: list[0].thickness,
+      ...(list[0].profile ? { profile: list[0].profile } : {}),
       stockMm,
       fromStock,
       count: list.length,
@@ -134,5 +159,5 @@ export function planBars(parts: BarPart[], settings: BarSettings, customMaterial
       lengthAllowanceMm,
       oneOff
     }
-  }).sort((a, b) => a.materialId.localeCompare(b.materialId) || b.width - a.width || b.thickness - a.thickness)
+  }).sort((a, b) => a.materialId.localeCompare(b.materialId) || b.width - a.width || b.thickness - a.thickness || (a.profile?.wallMm ?? 0) - (b.profile?.wallMm ?? 0) || barSectionKey(a).localeCompare(barSectionKey(b)))
 }

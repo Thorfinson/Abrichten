@@ -113,7 +113,7 @@ export function CuttingList() {
 
   // docked beside the model, a part chosen there that is not sawn has its row behind the fold: the fold opens for it
   const linked = useLinkedPart()
-  const linkedIsItem = !!linked && !!list?.itemRows.some((r) => r.id === linked)
+  const linkedIsItem = !!linked && !!list?.itemRows.some((r) => r.ids.includes(linked))
   useEffect(() => { if (linkedIsItem) setItemsOpen(true) }, [linkedIsItem])
 
   const handleSort = (col: SortCol) => {
@@ -465,7 +465,7 @@ export function CuttingList() {
                 </thead>
                 <tbody>
                   {itemRows.map((r, i) => (
-                    <tr key={i} data-part-id={r.id} data-testid="cut-item" className="hover:bg-chrome-surface/40">
+                    <tr key={i} data-part-id={r.ids.join(' ')} data-testid="cut-item" className="hover:bg-chrome-surface/40">
                       <td className={`${ROW_TD} font-mono text-chrome-text`}>{r.label}</td>
                       <td className={`${ROW_TD} text-chrome-secondary`} title={r.assemblyName}>{lastPathSegment(r.assemblyName)}</td>
                       {/* part-name-ok: the label has the first column */}

@@ -3,8 +3,8 @@ import { STATE_COLORS } from './stateColors'
 import type { Board, Material, Project } from '../types/furniture'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
-import { cutFace, cuttingDims, isSawn } from './cuttingDims'
-import { boardSupply } from './stockForms'
+import { cutFace, cuttingDims } from './cuttingDims'
+import { supplyUnits } from './supplyUnits'
 
 export interface NestingRect {
   boardId: string
@@ -212,11 +212,13 @@ export function nestBoards(
   const groupMap = new Map<string, { materialId: string; thickness: number; rects: NestingRect[]; w: number; h: number; ownSize: boolean; fromStock: boolean; oneOff: boolean; allowanceMm: number; trimMm: number }>()
   const leftOut: LeftOutPart[] = []
 
+  // how each part is supplied; a plate of a piece that is ordered as one as the piece is (utils/supplyUnits, decision 0472)
+  const supplies = new Map(supplyUnits(boards, customMaterials, options.stock).flatMap((u) => u.ids.map((id) => [id, u.supply] as const)))
   for (const b of boards) {
     // not from a sheet: appliances and bought parts, battens cut from bar stock (planned in the cut list), supplier
     // cuts, pieces and m², survey parts
     const material = getMaterialById(b.materialId, customMaterials)
-    const supply = isSawn(b) ? boardSupply(b, cuttingDims(b), customMaterials, options.stock) : { kind: 'ready' as const }
+    const supply = supplies.get(b.id)!
     if (supply.kind !== 'sheet') {
       const reason: LeftOutReason = supply.kind === 'ready' ? 'notSawn' : supply.kind === 'bar' ? 'barStock' : supply.kind
       // text-ok: the name as the file holds it; the sheet layout's documents say it in their language (utils/nestingDocument)

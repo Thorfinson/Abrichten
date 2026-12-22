@@ -19,6 +19,7 @@ import { STATE_CLASSES, STATE_COLORS, knownClass } from '../../utils/stateColors
 import { hardwareCostRows } from '../../utils/usage'
 import { exportFile } from '../../services/exportFile'
 import { isSawn } from '../../utils/cuttingDims'
+import { supplyUnits, unitName } from '../../utils/supplyUnits'
 import { partLabelsIn, partTitle } from '../../utils/partLabel'
 import { localName } from '../../utils/localName'
 import { hardwareById } from '../../data/hardware'
@@ -128,9 +129,10 @@ export function CostPanel() {
       usageMap.set(key, { ...prev, areaSqm: prev.areaSqm + areaSqm, cost: prev.cost + areaSqm * priceOf(board.materialId).price })
     }
   }
-  // appliances and bought parts: items without a price, not in the total, and said so
+  // appliances and bought parts: items without a price, not in the total, and said so; one drawn as several plates once
   const labels = partLabelsIn(project.assemblies, tx)
-  const items = active.flatMap((a) => a.boards.filter((b) => !isSawn(b)).map((b) => partTitle(labels.get(b.id), tx('board', b, 'name'))))
+  const items = supplyUnits(active.flatMap((a) => a.boards), customMaterials, project.materialStock).filter((u) => u.supply.kind === 'ready')
+    .map((u) => partTitle(labels.get(u.board.id), unitName(u, (b) => tx('board', b, 'name'))))
   const itemsNote = items.length ? ot('cost.itemsNote', { count: items.length, parts: items.join(', ') }) : ''
   // every line in whole cents, so the headings and totals add up what is shown
   const matRows = [...usageMap.values()].map((r) => ({ ...r, cost: cents(r.cost) }))

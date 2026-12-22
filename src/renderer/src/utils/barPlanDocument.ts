@@ -1,8 +1,8 @@
 import type { Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
-import { cuttingDims, isSawn } from './cuttingDims'
-import { planBars, rawSection, type Bar, type BarGroup, type BarPart, type BarSettings } from './barCutting'
-import { hasEndCuts } from './endCuts'
+import { barPartOf, barPieceIds, planBars, rawSection, type Bar, type BarGroup, type BarPart, type BarSettings } from './barCutting'
+import { profileText } from './pieces'
+import { supplyUnits, unitName } from './supplyUnits'
 import { doubledWordsIn, partLabelsIn } from './partLabel'
 import { csvCell } from './textSafety'
 import { markCsv, markFileName, type ReleaseMark } from './releaseText'
@@ -49,21 +49,15 @@ export interface BarPlan {
 export function barPlan(project: Project, bars: BarSettings, t: T, tx: ListTexts = printTextsOf({}, 'de')): BarPlan {
   const labels = partLabelsIn(project.assemblies, tx)
   const counting = activeAssemblies(project)
-  const parts: BarPart[] = counting.flatMap((a) => a.boards.filter(isSawn).map((b) => {
-    const d = cuttingDims(b)
-    return {
-      // text-ok: the name the pieces are packed by (utils/barCutting sorts by it): the same bars in both languages
-      id: b.id, name: b.name, labels: [labels.get(b.id) ?? ''], materialId: b.materialId, role: b.role, origin: b.origin, // part-name-ok: the labels go with it
-      length: d.length, width: d.width, thickness: d.thickness,
-      ...(hasEndCuts(b) ? { lengthNote: t('endCut.longPoint') } : {})
-    }
-  }))
+  // a profile drawn as several plates is one piece of its bar, named by its main plate (utils/supplyUnits, decision 0472)
+  const units = supplyUnits(counting.flatMap((a) => a.boards), project.customMaterials, project.materialStock).filter((u) => u.supply.kind === 'bar')
+  const parts: BarPart[] = units.map((u) => ({ ...barPartOf(u), labels: [labels.get(u.board.id) ?? ''], ...(u.endCuts ? { lengthNote: t('endCut.longPoint') } : {}) }))
   // on the material's own bar length where the project states one (Project.materialStock, decision 0134)
   const planned = planBars(parts, bars, project.customMaterials, project.materialStock)
   // then each piece named as the plan says it, in its language
-  const boards = new Map(counting.flatMap((a) => a.boards).map((b) => [b.id, b]))
   const { say, take } = recordingTexts(tx)
-  const said = (p: BarPart): BarPart => { const b = p.id ? boards.get(p.id) : undefined; return b ? { ...p, name: say('board', b, 'name') } : p }
+  const unitOf = new Map(units.map((u) => [u.board.id, u]))
+  const said = (p: BarPart): BarPart => { const u = p.id ? unitOf.get(p.id) : undefined; return u ? { ...p, name: unitName(u, (b) => say('board', b, 'name')) } : p }
   const groups = planned.map((g) => ({ ...g, bars: g.bars.map((bar) => ({ ...bar, pieces: bar.pieces.map(said) })), tooLong: g.tooLong.map(said) }))
   const hiddenCount = project.assemblies.length - counting.length
   const doubled = doubledWordsIn(counting, tx)
@@ -90,7 +84,8 @@ const metres = (mm: number, lang: string): string =>
 export const barSettingsLine = (s: BarSettings, t: T): string =>
   `${t('cutting.barStock')} ${s.stockMm} mm · ${t('cutting.barKerf')} ${s.kerfMm} mm · ${t('cutting.barTrim')} ${s.trimMm} mm`
 
-export const barGroupTitle = (g: BarGroup, f: LengthFormat): string => `${f.materialName(g.materialId)} ${f.fmt(g.width)} × ${f.fmt(g.thickness)} ${f.unit}`
+/** "Fichte 45 × 45 mm", "Aluminium L 30 × 30 × 3 mm" */
+export const barGroupTitle = (g: BarGroup, f: LengthFormat): string => `${f.materialName(g.materialId)} ${profileText(g.width, g.thickness, g.profile, f.fmt)} ${f.unit}`
 
 /** What a bar group is bought and cut at when its material has a planing allowance (decision 0202): "roh 50 × 50 mm
  *  (Hobelzugabe 5 mm), je Stück 30 mm länger abgelängt"; '' without one. Lengths in mm: an allowance is a workshop value */
@@ -124,8 +119,9 @@ export const barNames = (b: Bar): string => b.pieces.map(barPieceName).join(' ·
 export const barTooLongText = (g: BarGroup, f: LengthFormat, t: T): string =>
   t('cutting.barTooLong', { parts: g.tooLong.map((p) => `${barPieceName(p)} (${f.fmt(p.length)} ${f.unit})`).join(', ') })
 
-/** The parts a bar's pieces are, by id: what its row names in the window (a row and its parts are linked, decision 0328) */
-export const barPartIds = (b: Bar): string[] => b.pieces.flatMap((p) => (p.id ? [p.id] : []))
+/** The parts a bar's pieces are, by id, every plate of a profile among them: what its row names in the window (a row and
+ *  its parts are linked, decision 0328) */
+export const barPartIds = (b: Bar): string[] => b.pieces.flatMap(barPieceIds)
 
 // ── The documents ────────────────────────────────────────────────────────────
 

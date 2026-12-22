@@ -1,13 +1,15 @@
 // Guards that a size written into a part's name is one word wherever a name is shortened (utils/nameWords): in the
 // title of a suggested step that says what the names of its parts share (utils/assemblySteps, SuggestedDraft.which)
 // and in the short name of a row (utils/partRef shortPartName). Before, a title ended inside a size — "Sockel:
-// Stellfuß 60 ×" — and so did a short name. Invented names; the frame "Musterregal" (tests/e2e/step-order-fixture.ts).
+// Stellfuß 60 ×" — and so did a short name. And which words of a name only say where the part sits (placelessName): the
+// order list counts bought parts whose names differ in nothing else as one kind (decision 0472).
+// Invented names; the frame "Musterregal" (tests/e2e/step-order-fixture.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { app, translator } from '../../scripts/lib/app.mjs'
 
 globalThis.performance ??= { now: () => Date.now() }
-const { nameWords, sharedName, cutAtWord } = await app('renderer/src/utils/nameWords.ts')
+const { nameWords, sharedName, cutAtWord, placelessName, kindName } = await app('renderer/src/utils/nameWords.ts')
 const { shortPartName, SHORT_NAME_MAX } = await app('renderer/src/utils/partRef.ts')
 const { suggestSteps, suggestOrder, stepTitleWith } = await app('renderer/src/utils/assemblySteps.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
@@ -49,6 +51,37 @@ test('what names share is whole words: a size is shared whole or not at all', ()
   assert.equal(sharedName(['Stellfuß', 'Stellfuß']), 'Stellfuß')
   assert.equal(sharedName(['Musterboden', 'Musterseite']), '')
   assert.equal(sharedName([]), '')
+})
+
+test('a name without its place: sides anywhere, a post or a corner only where it is told as a place', () => {
+  const same = (...names) => assert.deepEqual([...new Set(names.map(placelessName))].length, 1, names.map(placelessName).join(' | '))
+  const apart = (...names) => assert.equal(new Set(names.map(placelessName)).size, names.length, names.map(placelessName).join(' | '))
+  same('Musterfuß vorn links', 'Musterfuß hinten rechts', 'Musterfuß Mitte', 'Musterfuß')
+  same('Musterfuß 12 mm, hinten, Fensterseite, Ecke', 'Musterfuß 12 mm, Pfosten 2', 'Musterfuß 12 mm unter dem Seitenpfosten', 'Musterfuß 12 mm – links/rechts', 'Musterfuß 12 mm (links)')
+  same('Sample foot 12 mm, rear left', 'Sample foot 12 mm under the side post, wall', 'Sample foot 12 mm, front, post 2')
+  same('Griff Schublade 1', 'Griff Schublade 2', 'Griff, Tür links')
+  assert.equal(placelessName('Musterfuß 12 mm, hinten'), 'Musterfuß 12 mm', 'without the comma its place hung on')
+  // any other word says another thing: a model, a colour, a size, an angle, what a handle is for, a part of a runner
+  apart('Halter HX-12', 'Halter HX-15')
+  apart('Musterfuß schwarz links', 'Musterfuß weiß links')
+  apart('Griff, Größe S', 'Griff, Größe L')
+  apart('Scharnier links, 110°', 'Scharnier rechts, 155°')
+  apart('Musterfuß 12 mm', 'Musterfuß 15 mm')
+  apart('Griff Tür', 'Griff Schublade')
+  apart('Musterschiene innen', 'Musterschiene außen')
+  apart('Musterregal Griff', 'Musterregal Bodenträger')
+  // the first word says what the part is, whatever it is
+  assert.equal(placelessName('Boden links'), 'Boden')
+  assert.equal(placelessName(''), '')
+})
+
+test('what parts of one kind are called: what their names share apart from the place', () => {
+  assert.equal(kindName(['Musterfuß 12 mm, vorn', 'Musterfuß 12 mm, Pfosten 2']), 'Musterfuß 12 mm')
+  assert.equal(kindName(['Musterfuß links', 'Musterfuß links']), 'Musterfuß links', 'one name: kept whole')
+  // names of a language that say it in other words: what all of them have, else the first
+  assert.equal(kindName(['Sample foot black, left', 'Sample foot dark, right']), 'Sample foot')
+  assert.equal(kindName(['Foot left', 'Pad right']), 'Foot left')
+  assert.equal(kindName([]), '')
 })
 
 test('a short name is never cut inside a size: the size stays whole or is left out whole', () => {

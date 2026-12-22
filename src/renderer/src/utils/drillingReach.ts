@@ -5,6 +5,7 @@ import type { FastenerPlace } from './drillings'
 import { toolBlocks } from './toolPath'
 import { madeOnBench } from './restingOn'
 import { stepPieces } from './stepPieces'
+import { onePartOf } from './supplyUnits'
 
 /**
  * Can a fastener still be reached at its step (spec 05, first version)? A screw, nail or cam connector is driven
@@ -52,16 +53,17 @@ export interface ReachProblem {
  */
 export function reachProblems(project: Project): ReachProblem[] {
   const steps = project.assemblySteps ?? NO_STEPS
+  const one = onePartOf(project)
   const hit = cache.get(project.assemblies)?.get(steps)
-  if (hit) return hit
+  if (hit && hit.one === one) return hit.out
   const out = reachOf(project)
   let inner = cache.get(project.assemblies)
   if (!inner) { inner = new WeakMap(); cache.set(project.assemblies, inner) }
-  inner.set(steps, out)
+  inner.set(steps, { one, out })
   return out
 }
 
-const cache = new WeakMap<object, WeakMap<object, ReachProblem[]>>()
+const cache = new WeakMap<object, WeakMap<object, { one: ReadonlyMap<string, string>; out: ReachProblem[] }>>()
 const NO_STEPS: NonNullable<Project['assemblySteps']> = []
 
 function reachOf(project: Project): ReachProblem[] {
@@ -77,9 +79,11 @@ function reachOf(project: Project): ReachProblem[] {
     for (const joint of made) {
       const a = boards.get(joint.boardA), b = boards.get(joint.boardB)
       if (!a || !b || madeOnBench(project, joint)) continue
-      // on the bench only the piece itself lies around: for a joint within it, and for a bracket's screws into a part of it
+      // on the bench only the piece itself lies around: for a joint within it, also of a piece put together in a step that is
+      // not all built on the bench, and for a bracket's screws into a part of it
       const own = (id: string): ReadonlySet<string> => new Set(pieces.get(id)?.ids ?? [id])
-      const within = step.bench && pieces.get(a.id) && pieces.get(a.id) === pieces.get(b.id) ? own(a.id) : null
+      const piece = pieces.get(a.id)
+      const within = piece && piece === pieces.get(b.id) && (step.bench || piece.bench) ? own(a.id) : null
       const around = (place: FastenerPlace): ReadonlySet<string> | null =>
         within ?? (step.bench && place.tool !== undefined && index.get(place.firstId) === at ? own(place.firstId) : null)
       for (const block of toolBlocks(joint, a, b, boards, counting, installed, around)) {

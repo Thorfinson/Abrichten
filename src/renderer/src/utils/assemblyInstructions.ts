@@ -14,7 +14,7 @@ import { formatNumber } from './units'
 import { fastenerPieces, fastenerRowText, fastenerSummary, roundedText } from './usage'
 import { REACH_LIMITS, type ReachProblem } from './drillingReach'
 import { plannedLoadHtml, type PlannedLoad } from './plannedLoad'
-import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
+import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, crewParts, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
 import { compensationText } from './compensation'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, keyDimName, type KeyDimCheck, type KeyDimWords } from './keyDims'
 import { INSERT_WAYS, insertionPaths, WAY_ROOM_MM, wayIn, type InsertWay, type PartInsertion } from './insertionPaths'
@@ -102,6 +102,8 @@ export interface StepLine {
   /** Its parts are many and only information ("not checked at this step"): the words of their count ("98 parts"),
    *  which the window shows in place of the list until it is unfolded */
   fold?: string
+  /** A print names its parts by their numbers alone: the line is about the numbers */
+  numbers?: true
 }
 
 // A list of parts as a value of a sentence's words: three characters of the private use area mark where it stands, so
@@ -165,12 +167,13 @@ export const printPartName = (label: string | undefined, name: string): string =
 /**
  * A list of parts as a print writes it: up to PRINT_PARTS_MAX by number and short name, then "+N more" with the numbers
  * of the rest alone ("Regal 7–9, 12", utils/partLabel joinLabels); a list that is folded in the window (StepLine.fold)
- * as its count with the numbers. One more than the limit is written out: "+1 more" saves nothing. Names with a comma in
- * them are set apart by semicolons.
+ * as its count with the numbers, and one that is about the numbers (StepLine.numbers) as those. One more than the limit
+ * is written out: "+1 more" saves nothing. Names with a comma in them are set apart by semicolons.
  */
-export function printPartsList(ids: readonly string[], line: Pick<StepLine, 'fold'>, names: PrintNames, t: Translate): string {
+export function printPartsList(ids: readonly string[], line: Pick<StepLine, 'fold' | 'numbers'>, names: PrintNames, t: Translate): string {
   const numbers = (list: readonly string[]): string => joinLabels(list.map(names.label))
   if (line.fold) return `${line.fold} (${numbers(ids)})`
+  if (line.numbers) return numbers(ids)
   const all = ids.length <= PRINT_PARTS_MAX + 1
   const said = (all ? ids : ids.slice(0, PRINT_PARTS_MAX)).map(names.name)
   const sep = said.some((n) => n.includes(',')) ? '; ' : ', '
@@ -285,7 +288,8 @@ export function buildStateLines(s: BuildState, t: Translate): StepLine[] {
   for (const g of groupsOf(s.restsOnMissing ?? [], (r) => r.on.join('|'))) out.push(restsOnMissingLine(g.map((r) => r.id), g[0].on, g[0].until, t))
   for (const ids of s.held) out.push(heldLine(ids, t))
   if (s.notChecked.length) out.push(notCheckedLine(s.notChecked, t))
-  if (!out.length) out.push(stepLine('stands', undefined, undefined, t('montage.state.stands')))
+  // a step with nothing installed yet (one that only glues) leaves nothing standing to say something about
+  if (!out.length && s.installed.length) out.push(stepLine('stands', undefined, undefined, t('montage.state.stands')))
   return out
 }
 
@@ -318,6 +322,17 @@ export function compensationLines(parts: readonly { id: string; compensation: Co
   return compensationGroups(parts, t, lang, say).map((g) => stepLine('adjust', undefined, t('montage.lead.adjust'), `${partsMark(g.ids)} (${g.text})`))
 }
 
+/** What to check at the joints of a step: every fastener in, the joints closed — but not those the plan leaves open —,
+ *  and that the plan names no screws for a joint it calls screwed */
+function jointsText(i: Extract<CheckItem, { kind: 'joints' }>, t: Translate): string {
+  const open = i.open ?? 0, closed = i.joints - open
+  const said = !open ? [t(i.fasteners ? 'montage.check.joints' : 'montage.check.jointsOnly')] : [
+    ...(i.fasteners ? [t('montage.check.allIn')] : []),
+    ...(closed ? [t('montage.check.closed', { count: closed }), t('montage.check.open', { count: open })] : [t('montage.check.openAll')])
+  ]
+  return [...said, ...(i.screwless ? [t('montage.check.screwless', { count: i.screwless })] : [])].join('; ')
+}
+
 /** A step's check list and crew (utils/buildStates stepChecks) as lines, the same in the window and the print; a
  *  compensating part's note in the language of `say` (spec 13), without it as written */
 export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en', say?: PartTexts): StepLine[] {
@@ -326,9 +341,11 @@ export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en', say?:
   const until = (step: number | undefined): string => (step !== undefined ? t('montage.state.until', { step: step + 1 }) : '')
   const out: StepLine[] = []
   if (c.twoPeople) {
+    const parts = partsMark(crewParts(c)), together = crewParts(c).length > 1 ? 'Together' : ''
     out.push(stepLine('crew', 'warning', lead('twoPeople'), c.twoPeople.reason === 'weight'
-      ? t('montage.twoPeople', { parts: partsMark([c.twoPeople.id]), kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
-      : t('montage.twoPeopleSize', { parts: partsMark([c.twoPeople.id]), mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM })))
+      ? t(`montage.twoPeople${together}`, { parts, kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
+      : c.twoPeople.reason === 'size' ? t(`montage.twoPeopleSize${together}`, { parts, mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM })
+        : t('montage.twoPeopleNote')))
     // "one person" only where every weight of the step is known: the part whose weight is not may be the heavy one
   } else if (c.heaviestKg > 0 && !c.weightUnknown.length) out.push(stepLine('crew', undefined, lead('onePerson'), t('montage.onePerson', { kg: n(c.heaviestKg) })))
   if (c.weightUnknown.length) out.push(stepLine('weightUnknown', 'unknown', lead('weightUnknown'), t('montage.weightUnknown', { parts: partsMark(c.weightUnknown) })))
@@ -337,17 +354,17 @@ export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en', say?:
       // counts as each language counts them (plural keys): "48 joints, no fasteners"
       case 'joints': out.push(stepLine('joints', undefined,
         `${t('montage.lead.joints', { count: i.joints })}, ${i.fasteners ? t('montage.level.fastenersCount', { count: i.fasteners }) : t('montage.lead.noFasteners')}`,
-        t(i.fasteners ? 'montage.check.joints' : 'montage.check.jointsOnly'))); break
+        jointsText(i, t))); break
       case 'glue': out.push(stepLine('glue', 'warning', t('montage.lead.glue', { count: i.joints }), t('montage.check.glue'))); break
       case 'plumb': out.push(stepLine('plumb', undefined, lead('plumb'), t('montage.check.plumb', { parts: partsMark(i.ids) }))); break
       case 'level': out.push(stepLine('level', undefined, lead('level'), t('montage.check.level', { parts: partsMark(i.ids) }))); break
-      case 'square': out.push(stepLine('square', undefined, lead('square'), t('montage.check.square', { w: n(i.widthMm), h: n(i.heightMm), d: n(i.diagonalMm) }))); break
+      case 'square': out.push(stepLine('square', undefined, lead('square'), t('montage.check.square', { parts: partsMark(i.ids), w: n(i.widthMm), h: n(i.heightMm), d: n(i.diagonalMm) }))); break
       // a capacity that is not entered is not known, never ok
       case 'wall': out.push(stepLine('wall', i.unknownCapacity > 0 ? 'unknown' : undefined, lead('wall'),
         t('montage.check.wall', { count: i.pieces }) + (i.unknownCapacity ? t('montage.check.wallUnknown', { count: i.unknownCapacity }) : ''))); break
       case 'support': out.push(stepLine('support', 'warning', lead(i.tips ? 'supportTips' : 'support'), partsMark(i.ids) + until(i.until))); break
       case 'noLoad': out.push(stepLine('noLoad', 'warning', lead('noLoad'),
-        t('montage.check.noLoad', { parts: partsMark(i.ids) }) + (i.until !== undefined ? t('montage.check.noLoadUntil', { step: i.until + 1 }) : t('montage.check.noLoadEnd')))); break
+        t('montage.check.noLoad', { parts: partsMark(i.ids) }) + (i.until !== undefined ? t('montage.check.noLoadUntil', { step: i.until + 1 }) : ''))); break
       case 'later': out.push(stepLine('later', undefined, lead('later'), t('montage.check.later', { steps: i.steps.map((s) => s + 1).join(', ') }))); break
       case 'earlier': out.push(stepLine('earlier', undefined, lead('earlier'), t('montage.check.earlier', { steps: i.steps.map((s) => s + 1).join(', ') }))); break
       case 'placed': out.push(stepLine('placed', 'warning', lead('placed'), t('montage.check.placed', { parts: partsMark(i.ids), step: i.at + 1 }))); break
@@ -380,43 +397,46 @@ export function phaseLines(lines: readonly StepLine[], phase: StepPhase): StepLi
 }
 
 /**
- * The hold point of a step that cannot be undone (utils/assemblyLevels IRREVERSIBLE: it glues, it sets a slab of stone
- * or glass, it installs a part cut to measure on site), as lines, the same in the window and the print: why, what to
+ * The hold point of a step that cannot be undone (utils/assemblyLevels IRREVERSIBLE: it glues, it sets down stone,
+ * ceramic or glass, it installs a part cut to measure on site), as lines, the same in the window and the print: why, what to
  * do before, who, what to check, and what if it does not fit. Null for a step that can be undone. What the step's own
  * lines say with their parts — who lifts, the support, the parts cut to measure under "Before", what is level and plumb
  * under "Check" — the hold point names by its lead and does not list again (decision 0322). `items`: what to do and
  * check before, to tick off; `ifNot`: what if it does not fit — the print has both in one list, the window keeps the
  * second a click away.
+ * In the order of the work: measure and cut, glue, set down the stone. What is level, plumb and square is a tick here only
+ * where it glues, while the glue is still open: before a cut and before a slab is set down there is nothing to check
+ * it on yet, and the step says it under "Check" anyway (decision 0472).
  */
 export interface HoldPointText { reasons: ('glue' | 'brittle' | 'toMeasure')[]; title: string; intro: StepLine[]; items: StepLine[]; ifNot: StepLine[] }
 
 export function holdPoint(c: StepChecks, t: Translate): HoldPointText | null {
   const item = <K extends CheckItem['kind']>(kind: K): Extract<CheckItem, { kind: K }> | undefined => c.items.find((i): i is Extract<CheckItem, { kind: K }> => i.kind === kind)
   const glue = item('glue'), brittle = item('brittle'), toMeasure = item('toMeasure')
-  const reasons = [...(glue ? ['glue' as const] : []), ...(brittle ? ['brittle' as const] : []), ...(toMeasure ? ['toMeasure' as const] : [])]
+  const reasons = [...(toMeasure ? ['toMeasure' as const] : []), ...(glue ? ['glue' as const] : []), ...(brittle ? ['brittle' as const] : [])]
   if (!reasons.length) return null
   const hold = (text: string): StepLine => stepLine('hold', undefined, undefined, text)
-  const toCheck = (['square', 'plumb', 'level'] as const).filter((k) => item(k)).map((k) => t(`montage.lead.${k}`))
+  const toCheck = glue ? (['square', 'plumb', 'level'] as const).filter((k) => item(k)).map((k) => t(`montage.lead.${k}`)) : []
   return {
     reasons,
     title: t('montage.hold.title'),
     intro: [
+      ...(toMeasure ? [hold(t('montage.hold.introMeasure'))] : []),
       ...(glue ? [hold(t('montage.hold.intro'))] : []),
-      ...(brittle ? [hold(t('montage.hold.introBrittle', { parts: partsMark(brittle.ids) }))] : []),
-      ...(toMeasure ? [hold(t('montage.hold.introMeasure'))] : [])
+      ...(brittle ? [hold(t('montage.hold.introBrittle', { parts: partsMark(brittle.ids) }))] : [])
     ],
     items: [
+      ...(toMeasure ? [hold(t('montage.hold.measure'))] : []),
       ...(glue ? [hold(t('montage.hold.dry'))] : []),
       ...(brittle ? [hold(t('montage.hold.bearing'))] : []),
-      ...(toMeasure ? [hold(t('montage.hold.measure'))] : []),
       ...(c.twoPeople ? [hold(t('montage.hold.twoPeople'))] : []),
       ...(item('support') ? [hold(t('montage.hold.support'))] : []),
-      ...(toCheck.length ? [hold(t(glue ? 'montage.hold.check' : 'montage.hold.checkAfter', { what: toCheck.join(', ') }))] : [])
+      ...(toCheck.length ? [hold(t('montage.hold.check', { what: toCheck.join(', ') }))] : [])
     ],
     ifNot: [
+      ...(toMeasure ? [hold(t('montage.hold.ifNotMeasure'))] : []),
       ...(glue ? [hold(t('montage.hold.ifNot'))] : []),
-      ...(brittle ? [hold(t('montage.hold.ifNotBrittle'))] : []),
-      ...(toMeasure ? [hold(t('montage.hold.ifNotMeasure'))] : [])
+      ...(brittle ? [hold(t('montage.hold.ifNotBrittle'))] : [])
     ]
   }
 }
@@ -510,17 +530,25 @@ export function instructionChecks(project: Project, plan: AssemblyPlan, states: 
 // ── How the parts of a step come in (utils/insertionPaths) ────────────────────────
 
 /**
- * What is wrong with putting in the parts of step `step`: a part that cannot go in any more, with the step before
- * which it must go in and the parts that close its last way there; and one whose way may be blocked by a part turned
- * at an angle (not known, never free). Parts that share the step and the parts in their way are one line.
+ * What is wrong with putting in the parts of step `step`: parts no straight way leads in for any more, in one line, with
+ * the step before which there still was one and the parts that close it there — for each part its own, those that share
+ * both together, so the line says the same as the findings and as the part's own page —, and that tilting is not checked
+ * (decision 0472); and parts whose way may be blocked by a part turned at an angle (not known, never free), those with
+ * the same parts in their way in one line.
  */
 export function insertionProblemLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
-  const here = list.filter((p) => p.step === step)
+  // a plate of a bought piece is named by the main plate, unless it is asked alone (its hand move)
+  const here = list.filter((p) => p.step === step && !(p.plateOf && list.some((x) => x.id === p.plateOf)))
+  const shut = here.filter((p) => p.state === 'blocked')
   const closedBy = (p: PartInsertion): string[] => unique(p.closedBy ?? []).sort()
+  // those the same step shuts in with the same parts, in the order of the steps
+  const closed = groupsOf(shut, (p) => `${p.closedAt ?? p.step}|${closedBy(p).join('|')}`)
+    .map((g) => ({ parts: partsMark(g.map((p) => p.id)), step: (g[0].closedAt ?? g[0].step) + 1, by: partsMark(closedBy(g[0])) })).sort((a, b) => a.step - b.step)
   const maybe = (p: PartInsertion): string[] => unique(INSERT_WAYS.flatMap((w) => (p.ways[w].state === 'unknown' ? p.ways[w].by.map((b) => b.id) : []))).sort()
   return [
-    ...groupsOf(here.filter((p) => p.state === 'blocked'), (p) => `${p.closedAt ?? p.step}|${closedBy(p).join('|')}`).map((g) => stepLine('blocked', 'critical', t('montage.lead.blocked'),
-      t('montage.insert.blocked', { parts: partsMark(g.map((p) => p.id)), step: (g[0].closedAt ?? g[0].step) + 1, by: partsMark(closedBy(g[0])) }))),
+    ...(shut.length ? [stepLine('blocked', 'critical', t('montage.lead.blocked'),
+      closed.length === 1 ? t('montage.insert.blocked', closed[0])
+        : t('montage.insert.blockedEach', { parts: partsMark(shut.map((p) => p.id)), each: closed.map((c) => t('montage.insert.blockedAt', c)).join('; ') }))] : []),
     ...groupsOf(here.filter((p) => p.state === 'unknown'), (p) => maybe(p).join('|')).map((g) => stepLine('unknownWay', 'unknown', t('montage.lead.unknownWay'),
       t('montage.insert.unknown', { parts: partsMark(g.map((p) => p.id)), by: partsMark(maybe(g[0])) })))
   ]
@@ -540,7 +568,7 @@ export function goesInBefore(p: PartInsertion): string[] {
  * circle (no order can be given) are the last group together.
  */
 export function insertionOrderLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
-  const first = list.filter((p) => p.step === step && goesInBefore(p).length > 0)
+  const first = list.filter((p) => p.step === step && !p.plateOf && goesInBefore(p).length > 0)
   const before = new Map(first.map((p) => [p.id, new Set(goesInBefore(p))]))
   const groups: string[][] = []
   for (let left = first.map((p) => p.id); left.length;) {
@@ -560,12 +588,22 @@ export function goesInBeforeLine(p: PartInsertion, t: Translate): StepLine | nul
 
 /**
  * What of step `step` is one piece before it goes in (utils/stepPieces, decisions 0455, 0457), one line per piece: put
- * together on the bench, or glued before.
+ * together on the bench, or glued before — at the step of the plan that glues it, where it has one. The plates of one
+ * bought piece are nothing to put together: one line says which numbers are one part, the other lines name it by its
+ * main plate (decision 0472).
  */
 export function pieceLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
+  const here = list.filter((p) => p.step === step)
+  const plates = new Set(here.filter((p) => p.plateOf).map((p) => p.id))
   // the parts of a piece share one list of it
-  const pieces = new Map(list.filter((p) => p.step === step && p.piece).map((p) => [p.piece!, p.bench === true]))
-  return [...pieces].map(([ids, bench]) => stepLine('bench', undefined, t(bench ? 'montage.lead.bench' : 'montage.lead.glued'), t('montage.insert.piece', { parts: partsMark(ids) })))
+  const pieces = new Map(here.filter((p) => p.piece).map((p) => [p.piece!, p]))
+  const lines = [...pieces].flatMap(([ids, p]) => {
+    const parts = ids.filter((id) => !plates.has(id))
+    const head = p.bench ? t('montage.lead.bench') : p.gluedIn !== undefined ? t('montage.lead.gluedIn', { step: p.gluedIn + 1 }) : t('montage.lead.glued')
+    return parts.length > 1 ? [stepLine('bench', undefined, head, t('montage.insert.piece', { parts: partsMark(parts) }))] : []
+  })
+  const one = groupsOf(here.filter((p) => p.plateOf), (p) => p.plateOf!).map((g) => [g[0].plateOf!, ...g.map((p) => p.id)])
+  return [...lines, ...(one.length ? [{ ...stepLine('bench', undefined, t('montage.lead.onePiece', { count: one.length }), one.map(partsMark).join(' · ')), numbers: true as const }] : [])]
 }
 
 /**
@@ -596,7 +634,7 @@ export function insertionLines(list: PartInsertion[], step: number, t: Translate
 export function insertionWayLines(list: PartInsertion[], step: number, t: Translate): StepLine[] {
   const by = new Map<InsertWay, string[]>()
   for (const p of list) {
-    const way = p.step === step ? wayIn(p) : undefined
+    const way = p.step === step && !p.plateOf ? wayIn(p) : undefined
     if (way) by.set(way, [...(by.get(way) ?? []), p.id])
   }
   return INSERT_WAYS.filter((w) => by.has(w)).map((w) => stepLine('way', undefined, t(`montage.insert.from.${w}`), partsMark(by.get(w)!)))

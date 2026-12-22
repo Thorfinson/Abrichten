@@ -51,11 +51,11 @@ test('the overview starts on the steps that need attention, each with what is wr
   expect(await filter(page, 'attention').evaluate((el) => el.hasAttribute('data-computing') || el.getAttribute('data-count') === '1')).toBe(true)
   await expect(filter(page, 'attention')).toHaveAttribute('data-count', '1', { timeout: 30_000 })
   await expect(filter(page, 'attention').locator('[data-state-dot="critical"]')).toHaveCount(1)
-  // only the step with the shelf that cannot be put in, with the lead of its line and the part as a chip
+  // only the step with the shelf that has no straight way in, with the lead of its line and the part as a chip
   expect(await shown(page)).toEqual([4])
   const about = overview.getByTestId('assembly-overview-about')
   await expect(about.getByTestId('step-line')).toHaveCount(1)
-  await expect(about.locator('[data-lead]')).toHaveText(/^(Lässt sich nicht mehr einsetzen|Can no longer be put in):$/)
+  await expect(about.locator('[data-lead]')).toHaveText(/^(Kein gerader Weg mehr hinein|No straight way in any more):$/)
   await expect(about.getByTestId('step-line')).toHaveAttribute('data-state', 'critical')
   const chip = about.getByRole('button', { name: 'Regal 7 Musterfachboden' })
   await expect(chip).toHaveText('Regal 7')
@@ -86,7 +86,7 @@ test('each chip filters; all steps is one more chip; a step is one click away', 
   // cannot be undone: why
   await filter(page, 'holdPoint').click()
   expect(await shown(page)).toEqual([5])
-  await expect(overview.getByTestId('assembly-overview-about')).toHaveText(/^(setzt eine Platte aus Stein oder Glas|sets a slab of stone or glass)$/)
+  await expect(overview.getByTestId('assembly-overview-about')).toHaveText(/^(setzt Stein, Keramik oder Glas ab|sets down stone, ceramic or glass)$/)
   // all steps: one more chip, with every step's parts, fasteners and marks
   await filter(page, 'all').click()
   await expect(filter(page, 'all')).toHaveAttribute('data-count', '5')

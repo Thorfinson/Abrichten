@@ -30,6 +30,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 const { pieces, pieceJoints, sectionLabel, pieceNote, pieceProblemTexts } = await import('../../src/renderer/src/utils/pieces.ts')
 const { staticInputs } = await import('../../src/renderer/src/utils/activeParts.ts')
 const sim = await import('../../src/renderer/src/services/static-sim.ts')
+const { onePartOf } = await import('../../src/renderer/src/utils/supplyUnits.ts')
 const { validateProject } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges } = await import('../../src/renderer/src/utils/loadChanges.ts')
 const { cutList, DEFAULT_CUT_LIST_VIEW } = await import('../../src/renderer/src/utils/cutListDocument.ts')
@@ -100,8 +101,8 @@ test('the cut list says on both legs\' rows that they are one piece, with the se
   assert.match(row('wl-steht').machLabel, /^ein Stück mit Regal \d+ wl-liegt: L 30 × 30 × 3, 300 lang – nicht einzeln zuschneiden oder bestellen$/)
   assert.equal(row('boden').machLabel, '')
   const found = pieces(boardsOf(p))
-  assert.equal(pieceNote(found.pieces, 'wl-liegt', de, (id) => `Regal ${id}`), 'ein Stück mit Regal wl-steht: L 30 × 30 × 3, 300 lang – nicht einzeln zuschneiden oder bestellen')
-  assert.equal(pieceNote(found.pieces, 'boden', de, String), '')
+  assert.equal(pieceNote(found.pieces, 'wl-liegt', de, (id) => `Regal ${id}`, onePartOf(p)), 'ein Stück mit Regal wl-steht: L 30 × 30 × 3, 300 lang – nicht einzeln zuschneiden oder bestellen')
+  assert.equal(pieceNote(found.pieces, 'boden', de, String, onePartOf(p)), '')
 })
 
 test('a leg without a usable main plate stays a part of its own, and plates apart or of two materials are said', () => {

@@ -35,7 +35,8 @@ export function stepTraits(checks: StepChecks, fasteners: readonly FastenerLine[
     if (i.kind === 'support') out.add('support')
   }
   if (state?.temporarySupport) out.add('support')
-  if (checks.twoPeople) out.add(checks.twoPeople.reason === 'weight' ? 'twoPeopleWeight' : 'twoPeopleSize')
+  // (where only the step's own text asks for two people, that text says what for)
+  if (checks.twoPeople && checks.twoPeople.reason !== 'note') out.add(checks.twoPeople.reason === 'weight' ? 'twoPeopleWeight' : 'twoPeopleSize')
   if (fasteners.some((l) => l.kind === 'fastener' && (l.type === 'wood_screw' || l.type === 'confirmat' || l.type === 'pocket_screw'))) out.add('screws')
   return [...out]
 }
@@ -48,7 +49,7 @@ export function stepTraits(checks: StepChecks, fasteners: readonly FastenerLine[
  *  attention  a part that cannot be put in (or may not), a fastener the tool cannot reach: does not work as planned
  *  support    a temporary support or a prop is needed
  *  twoPeople  two people are needed, by weight or size
- *  holdPoint  it cannot be undone: it glues, sets a slab of stone or glass, or installs a part cut to measure
+ *  holdPoint  it cannot be undone: it glues, sets down stone, ceramic or glass, or installs a part cut to measure
  *  all        every step
  */
 export const OVERVIEW_FILTERS = ['attention', 'support', 'twoPeople', 'holdPoint', 'all'] as const
@@ -86,8 +87,8 @@ export function overviewCounts(facts: readonly StepFacts[], marks: readonly (rea
   return Object.fromEntries(OVERVIEW_FILTERS.map((f) => [f, overviewSteps(f, facts, marks)?.length ?? null])) as Record<OverviewFilter, number | null>
 }
 
-/** What a step does that cannot be undone (decision 0215): it glues, it sets a slab of stone or glass, it installs a
- *  part that is cut to measure on site. Such a step gets a hold point with more help. */
+/** What a step does that cannot be undone (decision 0215): it glues, it sets down stone, ceramic or glass, it
+ *  installs a part that is cut to measure on site. Such a step gets a hold point with more help. */
 export const IRREVERSIBLE = ['glue', 'brittle', 'toMeasure'] as const satisfies readonly StepTrait[]
 export const cannotBeUndone = (traits: readonly StepTrait[]): boolean => IRREVERSIBLE.some((x) => traits.includes(x))
 

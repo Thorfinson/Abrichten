@@ -6,7 +6,7 @@ import { boardFirstSteps, musterbock, SECOND_BATTENS } from './order-carriers-fi
  * Carriers before what rests on them (decision 0339), in the window. "Suggest an order" never installs a part after a
  * part that rests on it, and the two battens of a glued beam go in one step. A plan that does install a part after
  * what rests on it says so: the overview names the parts, the step that lays the board on a batten that is not there
- * does not read "stands on its own", and the result of a suggestion counts them. Before, the second battens under a
+ * does not read "is carried and does not tip", and the result of a suggestion counts them. Before, the second battens under a
  * board were suggested after the board — the statics has them hang on it — and the board's step read "stands on its
  * own". Invented data: the trestle "Musterbock" (order-carriers-fixture.ts).
  */
@@ -71,12 +71,12 @@ test('a plan with the board before its battens says so: in the overview, at the 
   const rows = panel.getByTestId('assembly-overview-step')
   expect(await rows.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-step')) + 1))).toEqual([2])
   await expect(panel.getByTestId('assembly-overview-about').locator('[data-lead]')).toHaveText(/^(Liegt auf etwas, das noch fehlt|Rests on what is not there yet):$/)
-  // at the step: what the board is laid on and when that comes, not "stands on its own"
+  // at the step: what the board is laid on and when that comes, not "is carried and does not tip"
   const LAID = /liegt auf .+, noch nicht eingebaut \(bis Schritt 3\)|rests on .+, not installed yet \(until step 3\)/
   await rows.first().click()
   await expect(page.getByTestId('assembly-levels')).toHaveAttribute('data-level', '2')
   await expect(panel).toContainText(LAID)
-  await expect(panel).not.toContainText(/steht für sich|stands on its own/)
+  await expect(panel).not.toContainText(/kippt nicht|does not tip/)
   // it is said at the step that lays the board: not at the step before, and not again at the step that brings the battens
   for (const step of [0, 2]) {
     await page.evaluate((i) => window.__uiStore.getState().setAssemblyStep(i), step)
@@ -86,9 +86,9 @@ test('a plan with the board before its battens says so: in the overview, at the 
 
   // a suggestion says both sides, as it says the parts that cannot be put in
   await suggest(page)
-  await expect(page.getByTestId('app-toast')).toHaveText(new RegExp('^(Vorschlag|Suggestion): 3 (Schritte|steps) · 0 (mit Stütze|with a support) · 0 (Teile nicht einsetzbar|parts cannot be put in)'
+  await expect(page.getByTestId('app-toast')).toHaveText(new RegExp('^(Vorschlag|Suggestion): 3 (Schritte|steps) · 0 (mit Stütze|with a support) · 0 (Teile ohne geraden Weg hinein|parts without a straight way in)'
     + ' · 0 (Teile nach dem, was auf ihnen liegt|parts after what rests on them) · (vorher|before) 3 (Schritte|steps) · 1 (mit Stütze|with a support)'
-    + ' · 1 (Teil nicht einsetzbar|part cannot be put in) · 2 (Teile nach dem, was auf ihnen liegt|parts after what rests on them)$'), { timeout: 20_000 })
+    + ' · 1 (Teil ohne geraden Weg hinein|part without a straight way in) · 2 (Teile nach dem, was auf ihnen liegt|parts after what rests on them)$'), { timeout: 20_000 })
   await overview(page)
   await expect(panel.getByTestId('assembly-overview')).toBeVisible()
   await expect(late).toHaveCount(0)

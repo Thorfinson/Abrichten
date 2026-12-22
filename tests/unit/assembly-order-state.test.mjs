@@ -231,9 +231,9 @@ test('the result of a suggestion is one line: the new plan, and the plan it repl
   assert.equal(suggestionLine(de, { steps: 12 }, { steps: 9 }), 'Vorschlag: 12 Schritte · vorher 9 Schritte')
   // parts that cannot be put in are said for both sides as soon as one side has any
   assert.equal(suggestionLine(de, { steps: 12, withSupport: 0, partsShutOut: 0 }, { steps: 9, withSupport: 1, partsShutOut: 2 }),
-    'Vorschlag: 12 Schritte · 0 mit Stütze · 0 Teile nicht einsetzbar · vorher 9 Schritte · 1 mit Stütze · 2 Teile nicht einsetzbar')
+    'Vorschlag: 12 Schritte · 0 mit Stütze · 0 Teile ohne geraden Weg hinein · vorher 9 Schritte · 1 mit Stütze · 2 Teile ohne geraden Weg hinein')
   assert.equal(suggestionLine(en, { steps: 12, withSupport: 0, partsShutOut: 1 }, { steps: 9, withSupport: 1, partsShutOut: 0 }),
-    'Suggestion: 12 steps · 0 with a support · 1 part cannot be put in · before 9 steps · 1 with a support · 0 parts cannot be put in')
+    'Suggestion: 12 steps · 0 with a support · 1 part without a straight way in · before 9 steps · 1 with a support · 0 parts without a straight way in')
   assert.equal(suggestionLine(de, { steps: 12, withSupport: 0, partsShutOut: 0 }, { steps: 9, withSupport: 1, partsShutOut: 0 }), 'Vorschlag: 12 Schritte · 0 mit Stütze · vorher 9 Schritte · 1 mit Stütze')
 })
 
