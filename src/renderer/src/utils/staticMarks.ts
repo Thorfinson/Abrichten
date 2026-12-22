@@ -1,6 +1,6 @@
 import { jointAir, type BoardStatic, type ContactClass, type UnsureReason } from '../services/static-sim'
 import { sagDigits, shownPercent } from '../services/static-calc'
-import { notCheckedText, type Translate } from '../services/contactText'
+import { notCheckedShort, notCheckedText, type Translate } from '../services/contactText'
 
 /**
  * What the statics overlay says on the model, and how loud (decisions 0082, 0285). One mark per part at most: a label
@@ -37,9 +37,11 @@ const fmt = (v: number, lang: string, digits = 1): string => v.toLocaleString(la
  * reason to doubt the numbers, a contact whose class is not known or that moves. Said also of a board rated ok.
  * `quietAsCount`: the label of a part that fails names only what fails and counts the quiet notes in "(+N)" — their
  * words are on hover, in the statics view and in the list of findings (decision 0285).
+ * `short`: why a part is not checked in a few words, not its whole sentence with what to do: a label is one line, and the
+ * sentence ran out of the view under the tool bar and the card; it is on hover, in the statics view and in the list too.
  */
-export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResultMode, t: Translate, lang: string, { quietAsCount = false } = {}): string | null {
-  const text = ratingLabel(r, selected, mode, t, lang)
+export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResultMode, t: Translate, lang: string, { quietAsCount = false, short = false } = {}): string | null {
+  const text = ratingLabel(r, selected, mode, t, lang, short)
   const contacts = contactClasses(r)
   const contactNote = (c: ContactClass): string => t('sim.unprovenShort', { class: t(`sim.contact.class.${c}`) })
   const air = jointAir(r)
@@ -63,10 +65,14 @@ export function staticLabel(r: BoardStatic, selected: boolean, mode: StaticResul
   return text !== null ? `${text} · ${note}` : note
 }
 
-function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultMode, t: Translate, lang: string): string | null {
+function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultMode, t: Translate, lang: string, short: boolean): string | null {
   // what fails is said on the model (decision 0285): the labels give way to each other, so they no longer pile up
   if (r.status === 'unsupported') return t('sim.unsupported')
-  if (r.status === 'notChecked') return selected ? notCheckedText(r, t) : null
+  if (r.status === 'notChecked') {
+    if (!selected) return null
+    const why = short ? notCheckedShort(r, t) : null
+    return why ? t('sim.notCheckedShort', { why }) : notCheckedText(r, t, (v) => fmt(v, lang))
+  }
   if (r.status !== 'warning' && r.status !== 'critical' && !selected) return null
   // a shelf pin over what it carries: the shelf comes down, whatever the plate says
   if (r.pinLoad && pinsOver(r)) return t('sim.pinLoadShort', { kg: fmt(r.pinLoad.kg, lang), cap: fmt(r.pinLoad.capacityKg, lang) })
@@ -79,6 +85,13 @@ function ratingLabel(r: BoardStatic, selected: boolean, mode: StaticResultMode, 
   if (sagGoverns(r)) return t('sim.labelSag', sag)
   return r.status === 'warning' && r.sagMax > r.uMax ? t('sim.labelMaxSag', { u, ...sag }) : t('sim.labelMax', { u })
 }
+
+/**
+ * Whether the part breaks, in the map of the stress: its label and its hot spot are red then. Only a part rated so: one that
+ * is not checked may carry a number over 100 % (a post whose top nothing holds, decision 0471), and is not red for it.
+ */
+export const breaksAt = (r: Pick<BoardStatic, 'status' | 'uMax'>, mode: StaticResultMode): boolean =>
+  mode === 'stress' && r.status === 'critical' && r.uMax >= 1
 
 /**
  * Loud: what fails — it breaks or bends too far, it has no support, a shelf pin or a wall fixing is overloaded, its

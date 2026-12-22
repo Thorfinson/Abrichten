@@ -329,7 +329,8 @@ export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en', say?:
     out.push(stepLine('crew', 'warning', lead('twoPeople'), c.twoPeople.reason === 'weight'
       ? t('montage.twoPeople', { parts: partsMark([c.twoPeople.id]), kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
       : t('montage.twoPeopleSize', { parts: partsMark([c.twoPeople.id]), mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM })))
-  } else if (c.heaviestKg > 0) out.push(stepLine('crew', undefined, lead('onePerson'), t('montage.onePerson', { kg: n(c.heaviestKg) })))
+    // "one person" only where every weight of the step is known: the part whose weight is not may be the heavy one
+  } else if (c.heaviestKg > 0 && !c.weightUnknown.length) out.push(stepLine('crew', undefined, lead('onePerson'), t('montage.onePerson', { kg: n(c.heaviestKg) })))
   if (c.weightUnknown.length) out.push(stepLine('weightUnknown', 'unknown', lead('weightUnknown'), t('montage.weightUnknown', { parts: partsMark(c.weightUnknown) })))
   for (const i of c.items) {
     switch (i.kind) {

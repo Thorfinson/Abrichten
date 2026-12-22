@@ -192,7 +192,7 @@ export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationW
     const kind = placeOf.get(r.boardId)
     const unsure = !!r.unsure?.length
     const why = [
-      r.status === 'notChecked' ? notCheckedText(r, words) : null,
+      r.status === 'notChecked' ? notCheckedText(r, words, kg) : null,
       r.appliance && r.status !== 'unsupported' ? words('sim.applianceNote') : null, freeTopText(r, words),
       ratedText(r, words, lang, title),
       unsupportedText(r, words, title), fittingsText(r, words, hardwareOf), loadPathText(r, words, title),

@@ -1,5 +1,5 @@
 import type { Board, Compensation, Project } from '../types/furniture'
-import { boardWeightKg, takesPayload, type StaticSimulation } from '../services/static-sim'
+import { boardWeightKg, takesPayload, weightIsKnown, type StaticSimulation } from '../services/static-sim'
 import type { StaticStatus } from '../services/static-calc'
 import { getMaterialById } from '../data/materials'
 import { staticInputs } from './activeParts'
@@ -179,7 +179,8 @@ export interface StepChecks {
   twoPeople?: { reason: 'weight'; id: string; kg: number } | { reason: 'size'; id: string; mm: number }
   /** The heaviest part of the step, kg (parts of unknown weight left out) */
   heaviestKg: number
-  /** Parts of the step whose weight is not known (their material or its density missing): two people not decided by weight */
+  /** Parts of the step whose weight is not known (services/static-sim weightIsKnown: their material or its density missing, or
+   *  thick metal that may be solid or hollow): two people not decided by weight */
   weightUnknown: string[]
 }
 
@@ -210,8 +211,7 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
     const material = getMaterialById(b.materialId, project.customMaterials)
     if (!BRITTLE.has(material?.category ?? '')) return false
     const bedded = step.joints.some((j) => (j.boardA === b.id || j.boardB === b.id) && (j.type === 'bed' || j.type === 'glued'))
-    const weighed = typeof b.weightKg === 'number' || (!!material && material.density > 0)
-    return bedded || !weighed || boardWeightKg(b, material) >= TWO_PERSON_KG
+    return bedded || !weightIsKnown(b, material) || boardWeightKg(b, material) >= TWO_PERSON_KG
   }).map((b) => b.id)
   if (brittle.length) items.push({ kind: 'brittle', ids: brittle })
   const toMeasure = boards.filter((b) => b.origin === 'survey').map((b) => b.id)
@@ -278,8 +278,7 @@ export function stepChecks(project: Project, plan: AssemblyPlan, index: number, 
   const weightUnknown: string[] = []
   for (const b of boards) {
     const material = getMaterialById(b.materialId, project.customMaterials)
-    const known = typeof b.weightKg === 'number' || (!!material && material.density > 0)
-    if (!known) { weightUnknown.push(b.id); continue }
+    if (!weightIsKnown(b, material)) { weightUnknown.push(b.id); continue }
     const kg = boardWeightKg(b, material)
     if (!heaviest || kg > heaviest.kg) heaviest = { id: b.id, kg }
   }

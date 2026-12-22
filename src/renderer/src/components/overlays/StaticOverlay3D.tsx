@@ -20,7 +20,7 @@ import {
 import { useDesignLocked } from '../../hooks/useDesignLocked'
 import { assemblyCounts } from '../../utils/activeParts'
 import { STATE_COLORS } from '../../utils/stateColors'
-import { labelRank, markKind, quietState, sagGoverns, staticLabel } from '../../utils/staticMarks'
+import { breaksAt, labelRank, markKind, quietState, sagGoverns, staticLabel } from '../../utils/staticMarks'
 import { clampCentre, placeLabels, type Point2D, type Size2D } from '../layout/layoutRules'
 import { formatPlain } from '../../utils/units'
 
@@ -315,7 +315,7 @@ function BoardHeat({ result: r, scale, mode, rangeTop, contours, selected, placi
   const showHot = rated && !!at?.hot
   const span = Math.max(r.box.x1 - r.box.x0, r.box.z1 - r.box.z0, r.box.y1 - r.box.y0)
   const radius = Math.min(28, Math.max(9, 0.035 * span))
-  const breaks = mode === 'stress' && r.uMax >= 1
+  const breaks = breaksAt(r, mode)
 
   const pick = placing ? THREE.Mesh.prototype.raycast : noRaycast
   const onPointerDown = placing
@@ -716,13 +716,13 @@ function StaticHeatMapOf({ sim }: { sim: StaticSimulation }) {
       if (!kind || full === null) continue
       const loud = kind === 'label'
       // the label of what fails says what fails, and counts what is quiet about the part; the selected part and the
-      // load path say it all
-      const text = (loud && !selected && !onPath ? staticLabel(r, false, mode, tr, lang, { quietAsCount: true }) : null) ?? full
+      // load path say it all, but why a part is not checked in a few words: the whole sentence is on hover
+      const text = (!loud ? null : staticLabel(r, selected || onPath, mode, tr, lang, selected || onPath ? { short: true } : { quietAsCount: true })) ?? full
       const state = loud ? 'loud' : quietState(r)
       ranked.push({ r, selected, onPath, mark: {
         id: r.boardId, kind, text, full, path: onPath,
         color: loud ? accentColor(r) : STATE_COLORS[state === 'warning' ? 'warning' : 'unknown'].screen,
-        breaks: mode === 'stress' && r.uMax >= 1,
+        breaks: breaksAt(r, mode),
         state,
         at: markPlace(r, mode, scale, loud)
       } })

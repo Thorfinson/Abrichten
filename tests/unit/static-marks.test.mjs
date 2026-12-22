@@ -16,7 +16,9 @@ registerHooks({
   }
 })
 const { simulateStatics } = await import('../../src/renderer/src/services/static-sim.ts')
-const { staticLabel, isLoudLabel, markKind, quietState, labelRank } = await import('../../src/renderer/src/utils/staticMarks.ts')
+const { staticLabel, isLoudLabel, markKind, quietState, labelRank, breaksAt } = await import('../../src/renderer/src/utils/staticMarks.ts')
+const { notCheckedShort } = await import('../../src/renderer/src/services/contactText.ts')
+const { WORDS, translator } = await import('../../scripts/lib/app.mjs')
 
 const t = (k, p = {}) => `${k}${Object.keys(p).length ? ' ' + JSON.stringify(p) : ''}`
 const board = (id, w, h, d, pos, extra = {}) => ({
@@ -87,6 +89,33 @@ test('what is quiet is a marker in its state colour, with the same text it would
   const ok = part({})
   assert.equal(staticLabel(ok, false, 'stress', t, 'de'), null)
   assert.equal(markKind(ok, null), null)
+})
+
+test('a part that is not checked is never drawn as one that breaks, whatever number it carries', () => {
+  // a post whose top nothing holds: 200 % as a free post, not checked (decision 0471)
+  const post = part({ status: 'notChecked', uMax: 2, governing: 'buckling', notChecked: { reason: 'freeTop', uFree: 2, uHeld: 0.53 } })
+  assert.equal(breaksAt(post, 'stress'), false)
+  assert.equal(breaksAt(part({ status: 'critical', uMax: 1.18 }), 'stress'), true)
+  assert.equal(breaksAt(part({ status: 'critical', uMax: 1.18 }), 'deflection'), false, 'the map of the sag shows no break')
+  assert.equal(breaksAt(part({ status: 'critical', uMax: 0.4 }), 'stress'), false, 'critical by its sag')
+  assert.equal(isLoudLabel(post), false)
+})
+
+test('the label of a part that is not checked is a few words; the whole sentence with what to do is its text on hover', async () => {
+  const post = part({ status: 'notChecked', uMax: 2, notChecked: { reason: 'freeTop', uFree: 2, uHeld: 0.53 } })
+  const de = await translator('de')
+  assert.equal(staticLabel(post, true, 'stress', de, 'de', { short: true }), 'nicht geprüft: oben hält es nichts')
+  assert.match(staticLabel(post, true, 'stress', de, 'de'), /200 %.*befestige es an der Wand$/)
+  assert.equal(staticLabel(post, false, 'stress', de, 'de', { short: true }), null, 'not selected: no label, as before')
+  // every reason has its few words, in both languages: the ones the whole sentences have
+  const reasons = Object.keys(WORDS.de.sim.notCheckedWhy).filter((k) => !/Way/.test(k)).sort()
+  for (const lang of ['de', 'en']) {
+    const few = WORDS[lang].sim.notCheckedFew
+    assert.deepEqual(Object.keys(few).sort(), reasons, lang)
+    for (const [k, v] of Object.entries(few)) assert.ok(v.length <= 48, `${lang} ${k}: ${v}`)
+  }
+  assert.equal(notCheckedShort({ notChecked: { reason: 'grain', grain: 'thickness', ways: [] } }, de), WORDS.de.sim.notCheckedFew.grainThickness)
+  assert.equal(notCheckedShort({}, de), null)
 })
 
 test('the labels take their places selected first, then the load path, then the worst', () => {

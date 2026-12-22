@@ -74,7 +74,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
       : `"${name}": no adequate support (falls, tips or rests on one narrow point)`) + ([...air, ...unsure].length ? `; ${[...air, ...unsure].join('; ')}` : '')
   }
   // the model cannot rate it: say why, never leave it out
-  if (r.status === 'notChecked') return `"${name}": ${[notCheckedText(r, t), ...air, ...unsure].join('; ')}`
+  if (r.status === 'notChecked') return `"${name}": ${[notCheckedText(r, t, kg), ...air, ...unsure].join('; ')}`
   if (r.status !== 'critical' && r.status !== 'warning') {
     const joints = [...air.filter((_, i) => r.air?.[i]?.kind === 'joint'), ...unsure]
     return joints.length ? `"${name}": ${joints.join('; ')}` : null

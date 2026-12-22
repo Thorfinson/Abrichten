@@ -119,7 +119,7 @@ test('zwei ineinandergreifende Hälften ohne Nutverbindung: die Überlappung tr�
 
 test('ein Gerät auf dem Boden ohne eigene Bewertung gibt sein Gewicht an den Boden, nicht „steckt fest“', () => {
   // ein Standgerät auf dem Boden hat keine eigene Bewertung und gehört in der Bilanz doch zum Boden
-  const geraet = bd('gerät', 0, 500, 0, 800, 0, 500, { materialId: 'stahl', weightKg: 35 })
+  const geraet = bd('gerät', 0, 500, 0, 800, 0, 500, { materialId: 'stahl', role: 'appliance', weightKg: 35 })
   sim.clearStaticCache(); const s = run([...FAELLE.regal.boards, { ...geraet, position: { x: 2000, y: 0, z: 0 } }], FAELLE.regal.joints)
   assert.ok(s.balance.stuckN < 0.01, JSON.stringify(s.balance))
   assert.ok(Math.abs(s.balance.floorN - s.balance.inN) < 0.05)

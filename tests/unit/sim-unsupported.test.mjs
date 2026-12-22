@@ -82,9 +82,9 @@ test('a removable shelf laid loose on battens, the battens held by angles on the
 test('an appliance in a niche: on its shelf it is carried; screwed to the sides across 2 mm only, the air is the note', () => {
   const niche = [bd('nicheL', 0, 19, 0, 1500, 0, 560, { materialId: 'spanplatte' }), bd('nicheR', 619, 638, 0, 1500, 0, 560, { materialId: 'spanplatte' }), bd('nicheShelf', 19, 619, 400, 419, 0, 560, { materialId: 'spanplatte' })]
   const nj = [j('nicheShelf', 'nicheL'), j('nicheShelf', 'nicheR')]
-  const onShelf = run([...niche, bd('oven', 21, 617, 419, 1014, 0, 550, { materialId: 'stahl', weightKg: 35 })], nj)
+  const onShelf = run([...niche, bd('oven', 21, 617, 419, 1014, 0, 550, { materialId: 'stahl', role: 'appliance', weightKg: 35 })], nj)
   assert.equal(onShelf.unsupported, 0)
-  const screwed = run([...niche, bd('oven', 21, 617, 450, 1045, 0, 550, { materialId: 'stahl', weightKg: 35 })], [...nj, j('oven', 'nicheL'), j('oven', 'nicheR')])
+  const screwed = run([...niche, bd('oven', 21, 617, 450, 1045, 0, 550, { materialId: 'stahl', role: 'appliance', weightKg: 35 })], [...nj, j('oven', 'nicheL'), j('oven', 'nicheR')])
   const r = screwed.results.get('oven')
   assert.equal(r.status, 'unsupported')
   assert.deepEqual(r.air.map((a) => [a.by, a.kind, a.mm]).sort(), [['nicheL', 'joint', 2], ['nicheR', 'joint', 2]])

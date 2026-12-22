@@ -254,7 +254,7 @@ test('catalogue shelf pins explain an end gap once the project gives them a rang
 test('an appliance resting only on air does not lose its weight silently: it is without support', () => {
   const shelf = board('shelf', 600, 18, 560, [0, 400, 0])
   const sides = [board('l', 18, 900, 560, [-18, 0, 0]), board('r', 18, 900, 560, [600, 0, 0])]
-  const oven = board('oven', 590, 590, 540, [2, 420, 0], { materialId: 'stahl', weightKg: 35 })   // 2 mm above the shelf
+  const oven = board('oven', 590, 590, 540, [2, 420, 0], { materialId: 'stahl', role: 'appliance', weightKg: 35 })   // 2 mm above the shelf
   const sim = run([...sides, shelf, oven], { payloadKg: 0 })
   const r = sim.results.get('oven')
   assert.equal(r.status, 'unsupported')
@@ -310,7 +310,7 @@ test('a range has no direction: a runner beside a drawer side does not make it r
 
 test('an appliance above everything has no support, with the air below it when it is near (the cache keeps them apart)', () => {
   const sides = [board('l', 18, 900, 560, [-18, 0, 0]), board('r', 18, 900, 560, [600, 0, 0])]
-  const oven = board('oven', 590, 590, 540, [2, 420, 0], { materialId: 'stahl', weightKg: 35 })
+  const oven = board('oven', 590, 590, 540, [2, 420, 0], { materialId: 'stahl', role: 'appliance', weightKg: 35 })
   // the shelf is screwed to the sides (an end face that only touches holds nothing)
   const joints = ['l', 'r'].map((id) => ({ id: `shelf-${id}`, type: 'screw', boardA: 'shelf', boardB: id, position: { x: 0, y: 0, z: 0 }, fasteners: SCREWS }))
   clearStaticCache()

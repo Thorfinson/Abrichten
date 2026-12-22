@@ -43,7 +43,7 @@ function bay(backDepth, box) {
 }
 
 test('a part that does not bend shares its weight out to its supports by the lever law, not by contact area', () => {
-  for (const [what, box] of [['an appliance placeholder', { materialId: 'stahl' }], ['a part of unknown material', { materialId: 'gibt-es-nicht' }]]) {
+  for (const [what, box] of [['an appliance placeholder', { materialId: 'stahl' }], ['thick metal that may be solid or hollow', { materialId: 'stahl', role: undefined }], ['a part of unknown material', { materialId: 'gibt-es-nicht' }]]) {
     for (const backDepth of [300, 100, 35]) {
       const { boards, joints } = bay(backDepth, box)
       const s = run(boards, joints)

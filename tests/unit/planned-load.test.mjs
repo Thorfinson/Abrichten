@@ -109,6 +109,8 @@ test('the binder\'s first page and the instruction\'s cover carry the same block
     assert.ok(instruction.indexOf('data-planned-load>') < instruction.indexOf('<table'), 'at the head of the instruction')
     // the load it is computed for, that no part fails, that the light shelf tips when leaned on, the statement, what is owed
     assert.match(said, /20 kg/)
+    // the shelf by its own load, and the top that is planned with nothing on it: a shelf's payload is not theirs
+    assert.match(said, lang === 'de' ? /Mit eigener Last: [^.:]*Fach: 60 kg\. Ohne Last darauf: [^.]*Decke\./ : /With a load of its own: [^.:]*Fach: 60 kg\. With no load on it: [^.]*Decke\./)
     assert.deepEqual(kinds(said), ['load', 'noFail', 'tips', 'notChecked', 'owed'])
     assert.ok(said.includes(t('sim.planned.owed')))
     assert.ok(said.includes(t('sim.planned.title')))
@@ -133,6 +135,51 @@ test('what fails and what tips now is named, for the load the paper is worked ou
   const { binder, instruction } = papers(musterregal(60), 'de', de, { payloadKg: 35 })
   assert.match(block(binder(['cover'])), /Gerechnet mit 35 kg/)
   assert.equal(block(instruction), block(binder(['cover'])))
+})
+
+const line = (html, kind) => [...html.matchAll(new RegExp(`data-planned="${kind}">(.*?)</li>`, 'g'))].map((m) => m[1].replace(/<[^>]+>/g, '')).join(' ')
+
+test('a part with another load than the shelves\' is named with it, a load placed on it too', () => {
+  const load = (id, x, kg) => ({ id, x, z: 100, w: 100, d: 100, kg })
+  const rack = (extra) => validateProject({ ...musterregal(60), assemblies: [{ ...musterregal(60).assemblies[0], boards: musterregal(60).assemblies[0].boards.map((b) => (b.id === 'Fach' ? { ...b, loadKg: undefined, ...extra } : b)) }] })
+  // the shelves' payload, and 80 kg placed on this one: both are in the calculation, so both are on the paper
+  const placed = rack({ loads: [load('l', 300, 80)] })
+  assert.equal(simOf(placed).results.get('Fach').placedKg, 80)
+  assert.match(line(plannedLoadHtml(placed, de, 'de'), 'load'), /Fach: 20 kg \+ 80 kg an einer Stelle\./)
+  assert.match(line(plannedLoadHtml(rack({ loads: [load('l', 100, 40.5), load('m', 500, 10)] }), en, 'en'), 'load'), /Fach: 20 kg \+ 50\.5 kg at 2 places\./)
+  assert.match(line(plannedLoadHtml(rack({ loadKg: 0, loads: [load('l', 300, 80)] }), de, 'de'), 'load'), /Fach: 80 kg an einer Stelle\./)
+  // a part with no load of its own is not named; a side with 0 kg entered would have none anyway
+  assert.doesNotMatch(line(plannedLoadHtml(rack({}), de, 'de'), 'load'), /Mit eigener Last/)
+  assert.doesNotMatch(line(plannedLoadHtml(musterregal(60, [board('Seite', 2000, 0, 0, 18, 700, 400, { loadKg: 0 })]), de, 'de'), 'load'), /Seite/)
+})
+
+test('a part that is not checked is named with its reason, and is not among the parts that are not too weak', () => {
+  // a post 60 × 60 with 400 kg on a top nothing holds: it buckles as it stands, and the paper is all the builder has
+  const post = board('Pfosten', 2000, 0, 0, 60, 2400, 60, { grainDirection: 'height', loadKg: 400 })
+  // a steel bar of which nothing says whether it is solid, on two blocks
+  const steel = [board('Klotz A', 3000, 0, 0, 100, 200, 100, { grainDirection: 'height' }), board('Klotz B', 3900, 0, 0, 100, 200, 100, { grainDirection: 'height' }), board('Stange', 3000, 200, 30, 1000, 40, 40, { materialId: 'stahl', loadKg: 0 })]
+  const p = musterregal(60, [post, ...steel])
+  assert.deepEqual([...simOf(p).results.values()].filter((r) => r.status === 'notChecked').map((r) => [r.boardId, r.notChecked.reason]).sort(), [['Pfosten', 'freeTop'], ['Stange', 'thickMetal']])
+  const said = plannedLoadHtml(p, de, 'de')
+  assert.match(line(said, 'noFail'), /^Von den geprüften Teilen ist nach dieser Rechnung keines zu schwach/)
+  assert.match(line(said, 'freeTop'), /Nichts hält diese Teile oben, .*zu schwach.*: [^.]*Pfosten\. Mach sie oben fest, bevor Last darauf kommt/)
+  assert.match(line(said, 'open'), /^Nicht geprüft: [^.;]*Stange \(voll, hohl oder ein Gerät\?\)\./)
+  assert.match(plannedLoadHtml(p, en, 'en'), /data-planned="freeTop"><b>Nothing holds these parts at the top/)
+  // named once: what is left of the doubts names them no more
+  assert.doesNotMatch(line(said, 'doubt'), /nicht geprüft/)
+  // nothing but parts that are not checked: no word of parts that hold
+  const alone = validateProject({ ...p, assemblies: [{ ...p.assemblies[0], joints: [], boards: [post] }], assemblySteps: [] })
+  assert.ok(!kinds(plannedLoadHtml(alone, de, 'de')).includes('noFail'))
+})
+
+test('that nothing tips is said for the four directions that were computed, and a corner is named as not checked', () => {
+  // a corner table on three legs with 30 kg over the corner without one: it falls over that corner, which the app does not compute
+  const leg = (id, x, z) => board(id, x, 0, z, 80, 700, 80, { materialId: 'eiche', grainDirection: 'height' })
+  const top = board('Platte', 0, 700, 0, 1000, 80, 1000, { materialId: 'eiche', grainDirection: 'width', loadKg: 0, loads: [{ id: 'l', x: 900, z: 900, w: 100, d: 100, kg: 30 }] })
+  const table = validateProject({ ...musterregal(60), assemblySteps: [], assemblies: [{ id: 'r', name: 'Tisch', visible: true, boards: [top, leg('A', 0, 0), leg('B', 920, 0), leg('C', 0, 920)], joints: ['A', 'B', 'C'].map((l) => ({ ...screw(l, 'Platte'), type: 'glued', fasteners: [] })) }] })
+  assert.ok(simOf(table).stability.pieces.every((x) => x.alone === 'stands' && x.directions.every((d) => d.status === 'ok')), 'the four directions are ok')
+  assert.match(line(plannedLoadHtml(table, de, 'de'), 'noTip'), /^Nach vorn, hinten, links und rechts kippt .* nichts.*Über eine Ecke ist es nicht geprüft\.$/)
+  assert.match(line(plannedLoadHtml(table, en, 'en'), 'noTip'), /to the front, back, left or right .*Over a corner it is not checked\.$/)
 })
 
 test('a long list of failing parts is cut short and counted; a name is escaped', () => {

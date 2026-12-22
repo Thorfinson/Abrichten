@@ -8,7 +8,7 @@ import { hardwareCostRows } from './usage'
 import { partLabelsIn } from './partLabel'
 import { plainShown } from './textMarks'
 import { textsOf } from './texts'
-import { boardWeightKg, simulateStatics } from '../services/static-sim'
+import { simulateStatics, weightOfParts } from '../services/static-sim'
 import { projectCollisions } from './collision'
 import { keyDimensionChecks } from './keyDims'
 import { gradedMaterials } from './materialGrades'
@@ -33,7 +33,7 @@ export interface VariantSummary {
   materials: { materialId: string; name: string; thickness: number; areaSqm: number; count: number }[]
   cost: { material: number; hardware: number; total: number; noPrice: boolean; missingHardware: boolean }
   weightKg: number
-  /** parts whose weight is not known (a material without a density, or not in the project) */
+  /** parts whose weight is not known, not in weightKg (services/static-sim weightIsKnown) */
   unknownWeight: number
   statics: { critical: number; warning: number; ok: number; unsupported: number; notChecked: number; unsure: number; pathBroken: number }
   collisions: number
@@ -80,14 +80,7 @@ export function summarizeVariant(project: Project, payloadKg: number, lang: 'de'
   }
   const hw = hardwareCostRows(active, project.customHardware, { byRole: false, lang })
   const hardware = hw.reduce((s, r) => s + r.cost, 0)
-  let weightKg = 0, unknownWeight = 0
-  for (const b of boards) {
-    const m = getMaterialById(b.materialId, mats)
-    const w = boardWeightKg(b, m)
-    if (!m && b.weightKg === undefined) unknownWeight++
-    else if (!(w > 0)) unknownWeight++
-    weightKg += w > 0 ? w : 0
-  }
+  const weight = weightOfParts(boards, (b) => getMaterialById(b.materialId, mats))
   const { boards: simBoards, options } = staticInputs(project)
   const sim = simulateStatics(simBoards, { ...options, payloadKg, contacts: false })
   const statics = { critical: 0, warning: 0, ok: 0, unsupported: 0, notChecked: 0, unsure: sim.unsureCount, pathBroken: sim.pathBroken }
@@ -96,7 +89,7 @@ export function summarizeVariant(project: Project, payloadKg: number, lang: 'de'
   return {
     parts, materials: [...byMat.values()].sort((x, y) => x.name.localeCompare(y.name) || x.thickness - y.thickness),
     cost: { material: cents(material), hardware: cents(hardware), total: cents(cents(material) + cents(hardware)), noPrice: noPrice || hw.some((r) => r.noPrice), missingHardware: hw.some((r) => r.missing) },
-    weightKg: Math.round(weightKg * 10) / 10, unknownWeight, statics, collisions: projectCollisions(project).length,
+    weightKg: Math.round(weight.kg * 10) / 10, unknownWeight: weight.unknown, statics, collisions: projectCollisions(project).length,
     keyDims: { ok: keys.filter((k) => k.state === 'ok').length, out: keys.filter((k) => k.state === 'out').length, other: keys.filter((k) => k.state !== 'ok' && k.state !== 'out').length },
     sameMaterial: openFindings(sameMaterialFindings(project)).length
   }

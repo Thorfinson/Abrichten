@@ -403,7 +403,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
         : p.kind === 'jointAir' || p.kind === 'contact' ? 'warning' : p.kind === 'notChecked' ? 'notChecked' : 'unknown'
       const word = t(`sim.level.place.${p.kind}`)
       const more = p.kind === 'critical' && r ? ` · ${t('findings.text.utilisation', { u: shownPercent(r.uMax, r.gammaM) })}`
-        : p.kind === 'notChecked' && r ? ` · ${notCheckedText(r, t)}` : ''
+        : p.kind === 'notChecked' && r ? ` · ${notCheckedText(r, t, (v) => v.toLocaleString(lang, { maximumFractionDigits: 1 }))}` : ''
       // a result the statics itself doubts (BoardStatic.unsure) keeps its severity and says the doubt beside it
       const certainty: Certainty = p.kind === 'notChecked' ? 'open' : p.kind === 'unsure' || r?.unsure?.length ? 'unsure' : 'decided'
       add({ key: `statics:${p.id}`, kind: 'statics', severity, certainty, partIds: [p.id], text: `${w.part(p.id)}: ${word}${more}`, ...(p.kind === 'critical' && r ? { value: shownPercent(r.uMax, r.gammaM) } : {}), detail: { view: 'statics', boardId: p.id } })

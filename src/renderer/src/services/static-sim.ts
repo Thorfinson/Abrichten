@@ -139,8 +139,6 @@ const MIN_END_SUPPORT_THICKNESS_MM = 10
 const BODY_MIN_THICKNESS_MM = 30
 /** Typical appliance mass per bounding volume (oven ≈ 60 kg in 0.3 m³): a 600 × 850 × 600 oven of solid steel would be 2.4 t */
 const BODY_DENSITY = 200
-/** A box of metal without a part role whose smallest side is at least this is an appliance drawn before the presets had the role */
-const APPLIANCE_BOX_MIN_MM = 100
 /** From this share of what it would weigh solid, an entered weight says that thick metal or glass is solid */
 const SOLID_SHARE = 0.5
 
@@ -150,11 +148,10 @@ const ownWeight = (b: Pick<Board, 'weightKg'>): number | undefined => (typeof b.
  * What a part of metal or glass over BODY_MIN_THICKNESS_MM thick is to the statics (decision 0471); every other part is a
  * part, computed as it is drawn, an appliance's thin sheets too:
  *  part       solid, and computed: its entered weight says so (from SOLID_SHARE of what it weighs solid)
- *  appliance  a placeholder for an appliance: it carries what is on it and hands its load on, and is not computed itself.
- *             By its part role; without one (files from before the presets had it, or bought in) also a box of metal with
- *             every side from APPLIANCE_BOX_MIN_MM, and glass, which is never one pane that thick
- *  unclear    anything else: solid, hollow (a tube) or an appliance, which its size does not say. It is not checked,
- *             never "ok", and its weight is not known
+ *  appliance  a placeholder for an appliance, by its part role only: it carries what is on it and hands its load on, and is
+ *             not computed itself
+ *  unclear    anything else: solid, hollow (a tube) or an appliance, which its size does not say, however large it is (a box
+ *             as large as an oven may be a steel beam). It is not checked, never "ok", and its weight is not known
  * Before, all of them were taken for appliances: a solid steel bar 40 mm thick read "ok" under any load, at a fortieth of
  * its weight.
  */
@@ -164,15 +161,20 @@ export function bulkOf(b: Board, material: Material | undefined): Bulk {
   if (!(material?.category === 'metal' || material?.category === 'glass') || smallest <= BODY_MIN_THICKNESS_MM) return 'part'
   if (b.role === 'appliance') return 'appliance'
   const own = ownWeight(b)
-  if (own !== undefined && own >= SOLID_SHARE * solidWeightKg(b, material)) return 'part'
-  return (!b.role || b.role === 'bought') && (material.category === 'glass' || smallest >= APPLIANCE_BOX_MIN_MM) ? 'appliance' : 'unclear'
+  return own !== undefined && own >= SOLID_SHARE * solidWeightKg(b, material) ? 'part' : 'unclear'
 }
 /** What a part weighs of its material all through, kg: what the user enters for thick metal that is solid (bulkOf) */
 export const solidWeightKg = (b: Board, material: Material | undefined): number => boardVolumeM3(b) * (material?.density ?? 0)
-/** Its own weight is known: entered, or from its material's density, or an appliance's; never that of thick metal that may
- *  be solid or hollow (bulkOf 'unclear'), which is a guess */
-const weightKnown = (m: Pick<Member, 'raw' | 'material' | 'bulk'>): boolean =>
-  ownWeight(m.raw) !== undefined || m.bulk === 'appliance' || (m.bulk === 'part' && !!m.material && Number.isFinite(m.material.density) && m.material.density > 0)
+/**
+ * Whether a part's own weight is known: entered, or from its material's density, or an appliance's; never that of thick
+ * metal or glass that may be solid or hollow (bulkOf 'unclear'), which boardWeightKg only guesses. The one answer for all who
+ * say a weight or decide by it: the statics, a step's crew (utils/buildStates), the totals (weightOfParts).
+ */
+export function weightIsKnown(b: Board, material: Material | undefined): boolean {
+  if (ownWeight(b) !== undefined) return true
+  const bulk = bulkOf(b, material)
+  return bulk === 'appliance' || (bulk === 'part' && !!material && Number.isFinite(material.density) && material.density > 0)
+}
 
 /**
  * A board's volume in m³ as it is built: its face less the cutouts (through the thickness, a round hole as a
@@ -192,6 +194,17 @@ export function boardVolumeM3(b: Board): number {
  */
 export function boardWeightKg(b: Board, material: Material | undefined): number {
   return ownWeight(b) ?? (bulkOf(b, material) !== 'part' ? boardVolumeM3(b) * BODY_DENSITY : solidWeightKg(b, material))
+}
+
+/** What parts weigh together, kg, and how many of them have no known weight (weightIsKnown): those are not in the sum */
+export function weightOfParts(boards: readonly Board[], materialOf: (b: Board) => Material | undefined): { kg: number; unknown: number } {
+  let kg = 0, unknown = 0
+  for (const b of boards) {
+    const material = materialOf(b)
+    if (weightIsKnown(b, material)) kg += boardWeightKg(b, material)
+    else unknown++
+  }
+  return { kg, unknown }
 }
 
 /**
@@ -3300,7 +3313,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     for (const i of order) {
       const m = members[i]
       const own = owns[i]
-      if (!weightKnown(m)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
+      if (!weightIsKnown(m.raw, m.material)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
       sortByKey(m.received, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`)
       p.balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0)
       const key = memberKey(shapes[i] ??= memberShape(m, own, members), m)
@@ -3625,7 +3638,7 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
     const turned = turnedOffGrid(m.raw)
     const d = turned ? diagonal(m.raw.rotation) : undefined
     return {
-      id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightKnown(m),
+      id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightIsKnown(m.raw, m.material),
       // a part that carries nothing is no standing ground against tipping (decision 0220)
       floor: m.supports.some((s) => s.kind === 'floor') && !m.raw.carriesNothing ? footprint(m.box) : null,
       onWall: m.supports.some((s) => s.by === WALL), turned, wallFixings: m.raw.wallFixings ?? [],

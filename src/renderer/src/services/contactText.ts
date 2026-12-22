@@ -176,15 +176,27 @@ export function freeTopText(r: Pick<BoardStatic, 'freeTop' | 'status'>, t: Trans
   return r.freeTop && r.status !== 'notChecked' ? t('sim.freeTopNote', { mm: r.freeTop.lengthMm, held: Math.round(r.freeTop.uHeld * 100) }) : null
 }
 
-/** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
-export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
+/**
+ * Why a board is not checked in a few words, where there is no room for the sentence: its label on the model and the papers
+ * ("nothing holds its top"). notCheckedText says it whole, with what to do.
+ */
+export function notCheckedShort(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string | null {
+  const n = r.notChecked
+  return n ? t(`sim.notCheckedFew.${n.reason === 'grain' && n.grain === 'thickness' ? 'grainThickness' : n.reason}`) : null
+}
+
+/**
+ * Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. `kg`
+ * formats a mass for the reader (locale).
+ */
+export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate, kg: (v: number) => string = String): string {
   const n = r.notChecked
   if (!n) return t('sim.notChecked')
   if (n.reason === 'material') return t('sim.notCheckedWhy.material', { id: n.materialId })
   if (n.reason === 'bearing') return t('sim.notCheckedWhy.bearing', { p: pressureText(n.pressure) })
   if (n.reason === 'turned') return t('sim.notCheckedWhy.turned')
   if (n.reason === 'onItsLoad') return t('sim.notCheckedWhy.onItsLoad')
-  if (n.reason === 'thickMetal') return t('sim.notCheckedWhy.thickMetal', { kg: n.solidKg })
+  if (n.reason === 'thickMetal') return t('sim.notCheckedWhy.thickMetal', { kg: kg(n.solidKg) })
   if (n.reason === 'freeTop') return t('sim.notCheckedWhy.freeTop', { free: Math.round(n.uFree * 100), held: Math.round(n.uHeld * 100) })
   if (n.reason === 'loop') {
     // the rating with the loop broken one way and the other (services/static-sim simulateStatics): "critical at 328 %; ok at 3 %"

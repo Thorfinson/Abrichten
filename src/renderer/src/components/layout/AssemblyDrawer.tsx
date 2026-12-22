@@ -5,7 +5,7 @@ import { useProjectStore, type AssemblyDrop } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { boardPresets, presetToBoard } from '../../data/board-presets'
 import { getMaterialById } from '../../data/materials'
-import { boardWeightKg } from '../../services/static-sim'
+import { weightOfParts } from '../../services/static-sim'
 import type { Assembly, Board, JointType, Material } from '../../types/furniture'
 import { subtreeIds, ancestorIds, assemblyPathIn } from '../../utils/assemblyTree'
 import { computeJointPosition } from '../../utils/geometry'
@@ -38,7 +38,6 @@ function assemblyStats(boards: Board[], customMaterials?: Material[]) {
   let minX = Infinity, maxX = -Infinity
   let minY = Infinity, maxY = -Infinity
   let minZ = Infinity, maxZ = -Infinity
-  let totalWeightKg = 0
 
   for (const b of boards) {
     minX = Math.min(minX, b.position.x)
@@ -47,15 +46,16 @@ function assemblyStats(boards: Board[], customMaterials?: Material[]) {
     maxY = Math.max(maxY, b.position.y + b.height)
     minZ = Math.min(minZ, b.position.z)
     maxZ = Math.max(maxZ, b.position.z + b.depth)
-
-    totalWeightKg += boardWeightKg(b, getMaterialById(b.materialId, customMaterials))
   }
+  // a part whose weight is not known is counted apart, never guessed into the sum
+  const weight = weightOfParts(boards, (b) => getMaterialById(b.materialId, customMaterials))
 
   return {
     w: Math.round(maxX - minX),
     h: Math.round(maxY - minY),
     d: Math.round(maxZ - minZ),
-    kg: Math.round(totalWeightKg * 10) / 10
+    kg: Math.round(weight.kg * 10) / 10,
+    unknownWeight: weight.unknown
   }
 }
 
@@ -489,7 +489,7 @@ export function AssemblyDrawer() {
           <div className="ml-3 mt-1">
             {stats && (
               <div className={`text-meta text-chrome-hint px-2 py-0.5 font-mono ${dim}`}>
-                {stats.w}×{stats.h}×{stats.d}mm · {stats.kg}kg
+                {stats.w}×{stats.h}×{stats.d}mm · {stats.kg}kg{stats.unknownWeight > 0 && ` (${t('modelling.variants.unknownWeight', { count: stats.unknownWeight })})`}
               </div>
             )}
 

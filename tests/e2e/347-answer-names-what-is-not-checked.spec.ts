@@ -5,7 +5,8 @@ import { bootWithSample } from './helpers'
  * No answer of the statics reads "holds" for what was not looked at (decision 0471), on the sample cabinet, whose parts all
  * hold: the window's sentence, the folded legend and the light say in the same breath that the joints and the sideways
  * stability were not checked; the binder's first page and the printed assembly instruction carry one and the same block,
- * for the payload set in the statics view.
+ * for the payload set in the statics view. A part that is not checked says so on the model in a few words that fit the
+ * view, never in the red of a break; the weight field of thick metal shows no weight while none is known.
  */
 
 /** Stub print() on every iframe window the app creates, keeping what would be printed. */
@@ -61,4 +62,45 @@ test('the binder and the printed instruction carry the same lines, for the load 
   const [binder, instruction] = (await printed()).map(block)
   expect(binder).toContain('Gerechnet mit 35 kg')
   expect(instruction).toBe(binder)
+})
+
+test('a part that is not checked: a short label that is not red, the whole sentence on hover, and a weight field that guesses nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await bootWithSample(page)
+  await page.evaluate(() => {
+    const board = (id: string, name: string, w: number, h: number, d: number, pos: number[], extra: Record<string, unknown> = {}) => ({ id, name, width: w, height: h, depth: d,
+      position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 }, materialId: 'fichte', color: '#f5deb3', ...extra })
+    window.__projectStore.getState().loadProject({
+      id: 'w-holds', name: 'Musterregal', displayUnit: 'mm', language: 'de', createdAt: '', updatedAt: '',
+      assemblies: [{ id: 'a', name: 'Musterregal', visible: true, joints: [], boards: [
+        board('pfosten', 'Musterpfosten', 60, 2400, 60, [0, 0, 0], { grainDirection: 'height', loadKg: 400 }),
+        board('klotzA', 'Klotz A', 100, 200, 100, [600, 0, 0], { grainDirection: 'height' }), board('klotzB', 'Klotz B', 100, 200, 100, [1500, 0, 0], { grainDirection: 'height' }),
+        board('stange', 'Musterstange', 1000, 40, 40, [600, 200, 30], { materialId: 'stahl', loadKg: 900 })
+      ] }]
+    })
+    const ui = window.__uiStore.getState()
+    if (!ui.showStaticOverlay) ui.toggleStaticOverlay()
+  })
+  const label = (id: string) => page.locator(`[data-testid="static-label"][data-board-id="${id}"]`)
+  const select = (id: string) => page.evaluate((x) => window.__uiStore.getState().selectBoard('a', x), id)
+
+  // the post buckles as a free post and is not checked for it (decision 0471): not in the red of a part that breaks
+  await select('pfosten')
+  await expect(label('pfosten')).toHaveText('nicht geprüft: oben hält es nichts')
+  await expect(label('pfosten')).toHaveAttribute('title', /Verbinde es oben mit einem Teil, das auch ohne es steht, oder befestige es an der Wand$/)
+  await expect(label('pfosten')).toHaveCSS('color', 'rgb(244, 244, 245)')
+  expect(await page.evaluate(() => { const r = window.__staticSimulation?.()?.results.get('pfosten'); return r ? r.uMax > 1 : null })).toBe(true)
+
+  // the bar: a label that fits, and a field that says that its weight is not known, with the number the reason asks for
+  await select('stange')
+  await expect(label('stange')).toHaveText('nicht geprüft: voll, hohl oder ein Gerät?')
+  await expect(label('stange')).toHaveAttribute('title', /trage sein Gewicht ein \(12,6 kg\)/)
+  expect((await label('stange').boundingBox())!.width).toBeLessThan(320)
+  const weight = page.getByTestId('board-weight-field')
+  await expect(weight).toHaveAttribute('placeholder', '?')
+  await expect(page.locator('[title*="Voll wiegt es 12,6 kg"]')).toHaveCount(1)
+  // entered, it is computed, and the label is its rating
+  await weight.fill('12.6')
+  await weight.press('Enter')
+  await expect(label('stange')).toHaveText(/^max\. \d+ %/)
 })

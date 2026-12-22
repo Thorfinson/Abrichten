@@ -227,7 +227,7 @@ function useStaticWords(sim: StaticSimulation) {
     if (r.pinLoad) {
       add('pl', r.pinLoad.kg > r.pinLoad.capacityKg ? 'critical' : null, 'text-chrome-muted', 'static-pin-load', t('sim.pinLoadNote', { kg: mmText(r.pinLoad.kg), cap: mmText(r.pinLoad.capacityKg) }))
     }
-    if (r.notChecked) add('nc', 'notChecked', '', 'static-not-checked', notCheckedText(r, tr))
+    if (r.notChecked) add('nc', 'notChecked', '', 'static-not-checked', notCheckedText(r, tr, mmText))
     // an appliance placeholder: not rated itself, asked whether its supports hold it (decision 0411)
     if (r.appliance && r.status !== 'unsupported') add('ap', null, 'text-chrome-muted', 'static-appliance', t('sim.applianceNote'))
     // a standing part nothing holds at its top, computed as a free post (decision 0471)
