@@ -1,6 +1,7 @@
 import type { Project } from '../types/furniture'
 import { staticInputs } from './activeParts'
 import { simulateStatics } from '../services/static-sim'
+import { DEFAULT_PAYLOAD_KG } from '../services/static-calc'
 import type { OutsideLoad } from './stability'
 import { collectDrillings, type RowSettings } from './drillings'
 import { buildStates } from './buildStates'
@@ -39,7 +40,7 @@ export interface FindingsSettings {
   /** kg on every part that takes a payload, as the statics view starts (store/useUIStore staticLoadKg) */
   payloadKg: number
 }
-export const DEFAULT_FINDINGS_SETTINGS: FindingsSettings = { payloadKg: 20 }
+export const DEFAULT_FINDINGS_SETTINGS: FindingsSettings = { payloadKg: DEFAULT_PAYLOAD_KG }
 
 /**
  * The words of the list for a project in a language: a part by its label and name, and every text a person wrote,

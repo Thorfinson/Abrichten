@@ -16,7 +16,7 @@ import { KeyDimsHudPill } from './KeyDimsHudPill'
 import { DesignHudPill } from '../../design/DesignHudPill'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
-import { hudStaticCounts } from '../../utils/staticLevels'
+import { hudStaticCounts, notCheckedOfPiece } from '../../utils/staticLevels'
 import { usePartRefs } from '../../hooks/usePartTitle'
 import { COMPUTING_DOT, lightClass, lightDot } from './hudLight'
 import { LightCounts } from './LightCounts'
@@ -124,7 +124,7 @@ export function ContextHUD() {
     return status === 'critical' || status === 'unsupported' ? status : 'pathBroken'
   }
   const staticTitle = !statics ? t('layout.hud.staticsPending') : [
-    statics.problems.length ? t('layout.hud.staticsProblems', { count: statics.problems.length }) : t('layout.hud.staticsNone'),
+    statics.problems.length ? t('layout.hud.staticsProblems', { count: statics.problems.length }) : t('layout.hud.staticsNone', { notChecked: notCheckedOfPiece((k, p) => t(k, p ?? {})) }),
     ...statics.problems.map((id) => `${names.get(id) ?? id}: ${t(`sim.level.place.${failKind(id)}`)}`),
     ...(statics.unknown.length ? [t('layout.hud.staticsUnknown', { count: statics.unknown.length })] : []),
     ...(run.computing ? [t('layout.hud.staticsPending')] : []),

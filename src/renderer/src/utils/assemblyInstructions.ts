@@ -13,6 +13,7 @@ import { assemblyOrderLine, assemblyOrderStateOf } from './assemblyOrderState'
 import { formatNumber } from './units'
 import { fastenerPieces, fastenerRowText, fastenerSummary, roundedText } from './usage'
 import { REACH_LIMITS, type ReachProblem } from './drillingReach'
+import { plannedLoadHtml, type PlannedLoad } from './plannedLoad'
 import { TWO_PERSON_KG, TWO_PERSON_LENGTH_MM, buildStates, stepChecks, type BuildState, type CheckItem, type StepChecks } from './buildStates'
 import { compensationText } from './compensation'
 import { keyDimensionChecks, keyDimensionLine, keyDimensionsAtStep, keyDimName, type KeyDimCheck, type KeyDimWords } from './keyDims'
@@ -328,7 +329,8 @@ export function checkLines(c: StepChecks, t: Translate, lang: 'de' | 'en', say?:
     out.push(stepLine('crew', 'warning', lead('twoPeople'), c.twoPeople.reason === 'weight'
       ? t('montage.twoPeople', { parts: partsMark([c.twoPeople.id]), kg: n(c.twoPeople.kg), max: TWO_PERSON_KG })
       : t('montage.twoPeopleSize', { parts: partsMark([c.twoPeople.id]), mm: n(c.twoPeople.mm), max: TWO_PERSON_LENGTH_MM })))
-  } else if (c.heaviestKg > 0) out.push(stepLine('crew', undefined, lead('onePerson'), t('montage.onePerson', { kg: n(c.heaviestKg) })))
+    // "one person" only where every weight of the step is known: the part whose weight is not may be the heavy one
+  } else if (c.heaviestKg > 0 && !c.weightUnknown.length) out.push(stepLine('crew', undefined, lead('onePerson'), t('montage.onePerson', { kg: n(c.heaviestKg) })))
   if (c.weightUnknown.length) out.push(stepLine('weightUnknown', 'unknown', lead('weightUnknown'), t('montage.weightUnknown', { parts: partsMark(c.weightUnknown) })))
   for (const i of c.items) {
     switch (i.kind) {
@@ -699,7 +701,10 @@ export function assemblyInstructionHtml(
   checks: InstructionChecks = {},
   /** The project's texts as this print says them, counted for its head line: a set's document hands its own
    *  (utils/documentSet countedTexts), so the set counts what the instruction printed */
-  tx: PrintTexts = printTextsOf(project, lang)
+  tx: PrintTexts = printTextsOf(project, lang),
+  /** The loads the block about the piece's strength is worked out for (utils/plannedLoad); missing: the statics view's own
+   *  start. The block stands on every instruction: who builds from paper has nothing else that says it */
+  load?: PlannedLoad
 ): string {
   const unit = project.displayUnit
   const e = (v: string | number): string => escapeHtml(String(v))
@@ -769,6 +774,7 @@ export function assemblyInstructionHtml(
   const stateOf = (i: number): string => stepChecksHtml(project, plan, i, checks, t, lang, names.name, names.label, tx)
   const coverBody = `<h2>${e(t('montage.instruction'))}</h2>
 ${orderStateHtml(project, t)}
+${plannedLoadHtml(project, t, lang, load, tx)}
 ${picture(images.overview, projectName)}
 <h3>${e(t('montage.partsAll'))}</h3>
 ${partsTable(allParts, true)}

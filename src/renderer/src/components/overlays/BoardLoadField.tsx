@@ -4,11 +4,11 @@ import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { isLoadKg, MAX_LOAD_KG } from '../../utils/validateProject'
 import { getMaterialById } from '../../data/materials'
-import { boardWeightKg, takesPayload } from '../../services/static-sim'
+import { boardWeightKg, bulkOf, solidWeightKg, takesPayload } from '../../services/static-sim'
 import { DEFLECTION_CASES, type Board, type DeflectionCase, type PlacedLoad } from '../../types/furniture'
 import { DEFLECTION_CASES as DEFLECTION_CASES_LIMITS, isDeflectionLimit, OWN_DEFLECTION_RANGE } from '../../services/static-calc'
 import { useDesignLocked } from '../../hooks/useDesignLocked'
-import { numberFieldValue } from '../../utils/units'
+import { formatPlain, numberFieldValue } from '../../utils/units'
 import { FIELD_SM_CLASS } from '../ui/Dialog'
 import { EstimatedMark } from '../ui/EstimatedMark'
 
@@ -98,8 +98,12 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
   const globalKg = useUIStore((s) => s.staticLoadKg)
   const customMaterials = useProjectStore((s) => s.project.customMaterials)
   // empty: the payload per shelf, unless the part role holds nothing (a rail, a plinth …: then none)
-  const takes = takesPayload(board, getMaterialById(board.materialId, customMaterials))
-  const hint = takes ? t('sim.boardLoadHint', { kg: globalKg }) : t('sim.boardLoadHintNone', { role: board.role ? t(`role.${board.role}`) : '' })
+  const material = getMaterialById(board.materialId, customMaterials)
+  const takes = takesPayload(board, material)
+  const hint = takes ? t('sim.boardLoadHint', { kg: globalKg })
+    // thick metal of which nothing says whether it is a part at all (decision 0471): not its role keeps the payload off
+    : bulkOf(board, material) === 'unclear' ? t('sim.boardLoadHintThick')
+    : t('sim.boardLoadHintNone', { role: board.role ? t(`role.${board.role}`) : '' })
   // a load is part of the design: no field in the assembly workspace (store/designLock.ts)
   const locked = useDesignLocked()
   const update = (patch: Partial<Board>): void => useProjectStore.getState().updateBoard(assemblyId, board.id, patch)
@@ -159,21 +163,27 @@ export function BoardLoadField({ assemblyId, board }: BoardLoadFieldProps) {
 
 /**
  * The part's weight for the load simulation (Board.weightKg; empty = volume × density,
- * shown as the placeholder), e.g. an appliance from its datasheet.
+ * shown as the placeholder), e.g. an appliance from its datasheet. Thick metal or glass that may be solid or hollow has no
+ * weight while the field is empty (services/static-sim bulkOf 'unclear'): it shows "?", and the hint names what it weighs
+ * solid, the number the reason of "not checked" asks for.
  */
 export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const id = useId()
   const locked = useDesignLocked()
   const customMaterials = useProjectStore((s) => s.project.customMaterials)
-  const fromMaterial = Math.round(boardWeightKg({ ...board, weightKg: undefined }, getMaterialById(board.materialId, customMaterials)) * 10) / 10
+  const material = getMaterialById(board.materialId, customMaterials)
+  const empty = { ...board, weightKg: undefined }
+  const unclear = bulkOf(empty, material) === 'unclear'
+  const fromMaterial = Math.round((unclear ? solidWeightKg(board, material) : boardWeightKg(empty, material)) * 10) / 10
+  const hint = t(unclear ? 'sim.boardWeightHintThick' : 'sim.boardWeightHint', { kg: formatPlain(fromMaterial, i18n.language) })
 
   // a weight is part of the design: no field in the assembly workspace (store/designLock.ts)
   if (locked) return null
   // with the weight, the deflection limit the part is checked against (decision 0163), for every part
   return (
     <>
-    <div className="flex items-center gap-2" title={t('sim.boardWeightHint', { kg: fromMaterial })}>
+    <div className="flex items-center gap-2" title={hint}>
       <label htmlFor={id} className="section-label text-chrome-hint shrink-0">
         {t('sim.boardWeight')}
       </label>
@@ -182,7 +192,7 @@ export function BoardWeightField({ assemblyId, board }: BoardLoadFieldProps) {
         value={board.weightKg}
         optional
         step="any"
-        placeholder={String(fromMaterial)}
+        placeholder={unclear ? '?' : String(fromMaterial)}
         testId="board-weight-field"
         // a weight taken away takes what was said of where it came from with it (decision 0364)
         onCommit={(kg) => useProjectStore.getState().updateBoard(assemblyId, board.id, kg === undefined && board.weightBasis ? { weightKg: kg, weightBasis: undefined } : { weightKg: kg })}

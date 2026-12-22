@@ -1,10 +1,11 @@
 import type { Board, Project } from '../types/furniture'
 import type { StaticSimulation } from '../services/static-sim'
-import { notCheckedText, unsureText, unsupportedText, loadPathText, fittingsText, sectionText, bearingText, type Translate } from '../services/contactText'
+import { DEFAULT_PAYLOAD_KG } from '../services/static-calc'
+import { notCheckedText, unsureText, unsupportedText, loadPathText, fittingsText, freeTopText, sectionText, bearingText, type Translate } from '../services/contactText'
 import { hardwareById, hardwareName } from '../data/hardware'
 import { ratedText } from './staticReason'
 import { activeAssemblies, assemblyCounts } from './activeParts'
-import { problemPlaces, staticAnswer, staticCounts, type ProblemPlace, type StaticCounts } from './staticLevels'
+import { answerText, NOT_CHECKED_OF_PIECE, problemPlaces, staticAnswer, staticCounts, type ProblemPlace, type StaticAnswer, type StaticCounts } from './staticLevels'
 import { collectFindings, withDesignFindings, type DesignFinding, type Finding, type FindingKind, type FindingList, type Severity, type T } from './findings'
 import { findingsNow, type FindingsNow } from './findingStates'
 import { partLabelsIn, partTitle } from './partLabel'
@@ -24,26 +25,33 @@ import type { Texts } from './texts'
  *
  * How to read a part: `verdict`, never `status` alone. `status` is the rating of the part's own bending; `verdict` is
  * 'ok' only when nothing about the part asks for a look and nothing is in doubt. A part rated ok whose numbers are
- * unsure has the verdict 'unknown'.
+ * unsure has the verdict 'unknown'. An appliance placeholder (`appliance`) is not computed: its 'ok' says only that its
+ * supports hold it, and its `why` says so.
+ *
+ * How to read the whole: `statics.verdict` is about the parts, one by one. 'partsHold' never means that the piece holds:
+ * `statics.notChecked` names what no verdict covers (the joints' strength, whether the piece stands stiff sideways), and
+ * `statics.answer` is the window's sentence, which says both. `ok` is "nothing found that needs a look", no more.
  */
 
-/** The payload per shelf the window starts with, kg (the statics legend's start value) */
-export const DEFAULT_PAYLOAD_KG = 20
+/** The payload per shelf the window starts with (the statics legend's start value), for the script beside this interface */
+export { DEFAULT_PAYLOAD_KG }
 
 /**
  * The contract: the version of this interface, the fields of a result and the values that are fixed words. A change to
- * any of them is a new version. Texts (`text`, `why`, `limits`) are the app's own sentences in the language asked for
+ * any of them is a new version. Texts (`text`, `why`, `answer`, `limits`) are the app's own sentences in the language asked for
  * and are for people: a tool does not parse them.
  */
 export const INTERFACE = Object.freeze({
-  version: 1,
+  // 2 (decision 0471): the verdict 'holds' is 'partsHold'; the answer in words, what it does not cover, and which part is an appliance
+  version: 2,
   result: ['ok', 'interface', 'code', 'file', 'sha256', 'format', 'scope', 'payloadKg', 'statics', 'findings', 'lines'],
   code: ['version', 'sources'],
   scope: ['kind', 'assemblies', 'leftOut', 'parts'],
   scopeKinds: ['counting', 'all'],
-  statics: ['verdict', 'counts', 'limits', 'parts', 'problems'],
-  staticsVerdicts: ['none', 'fails', 'unsure', 'warnings', 'holds'],
-  part: ['id', 'label', 'name', 'status', 'unsure', 'verdict', 'why'],
+  statics: ['verdict', 'answer', 'notChecked', 'counts', 'limits', 'parts', 'problems'],
+  staticsVerdicts: ['none', 'fails', 'unsure', 'warnings', 'partsHold'],
+  staticsNotChecked: NOT_CHECKED_OF_PIECE,
+  part: ['id', 'label', 'name', 'status', 'appliance', 'unsure', 'verdict', 'why'],
   statuses: ['ok', 'warning', 'critical', 'unsupported', 'notChecked'],
   partVerdicts: ['ok', 'look', 'unknown'],
   problem: ['id', 'kind', 'text'],
@@ -97,12 +105,18 @@ export interface EvaluatedPart {
   label: string
   name: string
   status: string
+  /** An appliance placeholder: not computed itself, its status says only whether its supports hold it */
+  appliance: boolean
   unsure: boolean
   verdict: PartVerdict
   why: string[]
 }
 export interface EvaluatedStatics {
-  verdict: string
+  verdict: StaticAnswer['verdict']
+  /** The window's short answer: what was computed and, in the same sentence, what never is */
+  answer: string
+  /** What the verdict does not cover, whatever it says (utils/staticLevels) */
+  notChecked: readonly string[]
   counts: StaticCounts
   limits: string
   parts: EvaluatedPart[]
@@ -178,7 +192,8 @@ export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationW
     const kind = placeOf.get(r.boardId)
     const unsure = !!r.unsure?.length
     const why = [
-      r.status === 'notChecked' ? notCheckedText(r, words) : null,
+      r.status === 'notChecked' ? notCheckedText(r, words, kg) : null,
+      r.appliance && r.status !== 'unsupported' ? words('sim.applianceNote') : null, freeTopText(r, words),
       ratedText(r, words, lang, title),
       unsupportedText(r, words, title), fittingsText(r, words, hardwareOf), loadPathText(r, words, title),
       ...(r.unsure ?? []).map((u) => unsureText(u, words, title, kg)),
@@ -187,10 +202,13 @@ export function evaluate(project: Project, sim: StaticSimulation, o: EvaluationW
     // ok only when nothing asks for a look and nothing is in doubt; a doubt is never ok, whatever the rating
     const verdict: PartVerdict = kind && !UNKNOWN_KINDS.has(kind) ? 'look' : r.status === 'warning' ? 'look' : kind || unsure ? 'unknown' : 'ok'
     const b = byId.get(r.boardId)
-    return { id: r.boardId, label: labels.get(r.boardId) ?? '', name: b ? names.part(b) : '', status: r.status, unsure, verdict, why }
+    return { id: r.boardId, label: labels.get(r.boardId) ?? '', name: b ? names.part(b) : '', status: r.status, appliance: r.appliance === true, unsure, verdict, why }
   }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const problems = places.map((p) => ({ id: p.id, kind: p.kind, text: `${title(p.id)}: ${t(`sim.level.place.${p.kind}`)}` }))
-  const statics: EvaluatedStatics = { verdict: staticAnswer(sim).verdict, counts: staticCounts(sim), limits: t('sim.limits'), parts, problems }
+  const statics: EvaluatedStatics = {
+    verdict: staticAnswer(sim).verdict, answer: answerText(sim, words, lang), notChecked: NOT_CHECKED_OF_PIECE,
+    counts: staticCounts(sim), limits: t('sim.limits'), parts, problems
+  }
   // the one list of findings (utils/findings): what this run worked out; the rest is named as pending, never as none.
   // The entries are read after the other checks, against their findings, and their own findings added last (withEntries)
   const checked = collectFindings(project, { t, lang, unit: project.displayUnit, part: title, tx }, { statics: sim, design: null, crossChecks: null })
@@ -211,9 +229,9 @@ export function evaluatedFindings(found: FindingList, unread = false): Evaluated
 
 export interface EvaluationResult {
   findings: EvaluatedFindings
-  /** the lines a person reads, after the head line: the problems of the statics, then what asks for a look */
+  /** the lines a person reads, after the head line: the answer of the statics, its problems, then what asks for a look */
   lines: string[]
-  /** evaluated, and nothing needs a look */
+  /** evaluated, and nothing it found needs a look; what the statics never checks (statics.notChecked) is not in it */
   ok: boolean
 }
 
@@ -223,14 +241,17 @@ export function withEntries(ev: Evaluation, entries: DesignEntriesRead): Evaluat
   const open = findings.list.filter((f) => f.severity !== 'info')
   return {
     findings,
-    lines: [...ev.statics.problems.map((p) => p.text), ...open.map((f) => `[${f.severity}] ${f.text}`)],
+    lines: [ev.statics.answer, ...ev.statics.problems.map((p) => p.text), ...open.map((f) => `[${f.severity}] ${f.text}`)],
     ok: ev.statics.parts.every((p) => p.verdict === 'ok') && open.length === 0
   }
 }
 
-/** The head line of an evaluation: data, not a sentence (the window's answer sentence is composed in its panel) */
+/** The head line of an evaluation: data, not a sentence; the verdict never without what it does not cover */
 export const evaluationHead = (ev: Pick<Evaluation, 'statics' | 'scope'>): string =>
-  `statics: ${ev.statics.verdict} · scope: ${ev.scope.kind} · parts: ${ev.scope.parts}`
+  `statics: ${verdictHead(ev.statics.verdict)} · scope: ${ev.scope.kind} · parts: ${ev.scope.parts}`
+
+/** A verdict as a head line of data says it, with what no verdict covers: "partsHold (not checked: joints, sideways)" */
+export const verdictHead = (verdict: StaticAnswer['verdict']): string => `${verdict} (not checked: ${NOT_CHECKED_OF_PIECE.join(', ')})`
 
 export interface QueriedPart {
   id: string

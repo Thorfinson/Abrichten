@@ -135,21 +135,46 @@ const MIN_SLENDERNESS = 2
 const LAYER_COVERAGE = 0.8
 /** Thinner boards (back panels) do not hold the ends of others. */
 const MIN_END_SUPPORT_THICKNESS_MM = 10
-/**
- * Metal or glass thicker than this is no sheet but a placeholder body (the appliance
- * presets: oven, sink, dishwasher, cooktop). It is not rated, and weighs what an
- * appliance of that size weighs, not solid steel (a 600 × 850 × 600 oven would be 2.4 t).
- */
+/** Metal or glass thicker than this is no sheet: whether it is solid, hollow or an appliance its size does not say (bulkOf) */
 const BODY_MIN_THICKNESS_MM = 30
-/** Typical appliance mass per bounding volume (oven ≈ 60 kg in 0.3 m³). */
+/** Typical appliance mass per bounding volume (oven ≈ 60 kg in 0.3 m³): a 600 × 850 × 600 oven of solid steel would be 2.4 t */
 const BODY_DENSITY = 200
+/** From this share of what it would weigh solid, an entered weight says that thick metal or glass is solid */
+const SOLID_SHARE = 0.5
 
-const isBody = (b: Pick<Board, 'width' | 'height' | 'depth'>, material: Material | undefined): boolean =>
-  (material?.category === 'metal' || material?.category === 'glass') && Math.min(b.width, b.height, b.depth) > BODY_MIN_THICKNESS_MM
-const ownWeight = (b: Board): number | undefined => (typeof b.weightKg === 'number' && b.weightKg >= 0 ? b.weightKg : undefined)
-/** Its own weight is known: entered, or from a material with a density (an appliance placeholder has one) */
-const weightKnown = (m: Pick<Member, 'raw' | 'material' | 'body'>): boolean =>
-  ownWeight(m.raw) !== undefined || m.body || (!!m.material && Number.isFinite(m.material.density) && m.material.density > 0)
+const ownWeight = (b: Pick<Board, 'weightKg'>): number | undefined => (typeof b.weightKg === 'number' && b.weightKg >= 0 ? b.weightKg : undefined)
+
+/**
+ * What a part of metal or glass over BODY_MIN_THICKNESS_MM thick is to the statics (decision 0471); every other part is a
+ * part, computed as it is drawn, an appliance's thin sheets too:
+ *  part       solid, and computed: its entered weight says so (from SOLID_SHARE of what it weighs solid)
+ *  appliance  a placeholder for an appliance, by its part role only: it carries what is on it and hands its load on, and is
+ *             not computed itself
+ *  unclear    anything else: solid, hollow (a tube) or an appliance, which its size does not say, however large it is (a box
+ *             as large as an oven may be a steel beam). It is not checked, never "ok", and its weight is not known
+ * Before, all of them were taken for appliances: a solid steel bar 40 mm thick read "ok" under any load, at a fortieth of
+ * its weight.
+ */
+export type Bulk = 'part' | 'appliance' | 'unclear'
+export function bulkOf(b: Board, material: Material | undefined): Bulk {
+  const smallest = Math.min(b.width, b.height, b.depth)
+  if (!(material?.category === 'metal' || material?.category === 'glass') || smallest <= BODY_MIN_THICKNESS_MM) return 'part'
+  if (b.role === 'appliance') return 'appliance'
+  const own = ownWeight(b)
+  return own !== undefined && own >= SOLID_SHARE * solidWeightKg(b, material) ? 'part' : 'unclear'
+}
+/** What a part weighs of its material all through, kg: what the user enters for thick metal that is solid (bulkOf) */
+export const solidWeightKg = (b: Board, material: Material | undefined): number => boardVolumeM3(b) * (material?.density ?? 0)
+/**
+ * Whether a part's own weight is known: entered, or from its material's density, or an appliance's; never that of thick
+ * metal or glass that may be solid or hollow (bulkOf 'unclear'), which boardWeightKg only guesses. The one answer for all who
+ * say a weight or decide by it: the statics, a step's crew (utils/buildStates), the totals (weightOfParts).
+ */
+export function weightIsKnown(b: Board, material: Material | undefined): boolean {
+  if (ownWeight(b) !== undefined) return true
+  const bulk = bulkOf(b, material)
+  return bulk === 'appliance' || (bulk === 'part' && !!material && Number.isFinite(material.density) && material.density > 0)
+}
 
 /**
  * A board's volume in m³ as it is built: its face less the cutouts (through the thickness, a round hole as a
@@ -164,10 +189,22 @@ export function boardVolumeM3(b: Board): number {
 
 /**
  * A board's weight in kg as the simulation takes it: its own weightKg (an appliance from
- * its datasheet), else its volume (boardVolumeM3) × density, an appliance placeholder at BODY_DENSITY.
+ * its datasheet), else its volume (boardVolumeM3) × density; thick metal or glass nothing says is solid at BODY_DENSITY,
+ * what an appliance of its size weighs (bulkOf).
  */
 export function boardWeightKg(b: Board, material: Material | undefined): number {
-  return ownWeight(b) ?? boardVolumeM3(b) * (isBody(b, material) ? BODY_DENSITY : material?.density ?? 0)
+  return ownWeight(b) ?? (bulkOf(b, material) !== 'part' ? boardVolumeM3(b) * BODY_DENSITY : solidWeightKg(b, material))
+}
+
+/** What parts weigh together, kg, and how many of them have no known weight (weightIsKnown): those are not in the sum */
+export function weightOfParts(boards: readonly Board[], materialOf: (b: Board) => Material | undefined): { kg: number; unknown: number } {
+  let kg = 0, unknown = 0
+  for (const b of boards) {
+    const material = materialOf(b)
+    if (weightIsKnown(b, material)) kg += boardWeightKg(b, material)
+    else unknown++
+  }
+  return { kg, unknown }
 }
 
 /**
@@ -179,10 +216,11 @@ const NO_PAYLOAD_ROLES: readonly BoardRole[] = ['substructure', 'plinth', 'back'
 
 /**
  * Whether the global payload per shelf goes on this part when it lies with a free top (and has no Payload of its
- * own): by its part role, never by its name; never on an appliance placeholder (a hob carries no shelf load).
+ * own): by its part role, never by its name; never on an appliance placeholder (a hob carries no shelf load), nor on thick
+ * metal that may be one (bulkOf).
  */
-export function takesPayload(b: Pick<Board, 'role' | 'width' | 'height' | 'depth' | 'carriesNothing'>, material: Material | undefined): boolean {
-  return !(b.role && NO_PAYLOAD_ROLES.includes(b.role)) && !isBody(b, material) && !b.carriesNothing
+export function takesPayload(b: Board, material: Material | undefined): boolean {
+  return !(b.role && NO_PAYLOAD_ROLES.includes(b.role)) && bulkOf(b, material) === 'part' && !b.carriesNothing
 }
 
 /** Turned by other than multiples of 90°: the simulation takes its world-aligned bounding box (utils/projection worldAligned). */
@@ -252,7 +290,9 @@ interface Member {
   face: BoardFace
   /** Thickness vertical: shelf, top, bottom (a plate); otherwise standing (plane stress) */
   lying: boolean
-  /** Appliance placeholder (see BODY_MIN_THICKNESS_MM): carries load, is not rated */
+  /** A part to compute, an appliance placeholder, or thick metal of which neither is known (bulkOf) */
+  bulk: Bulk
+  /** It is not computed as a solid part (bulk 'appliance' or 'unclear'): it does not bend and hands on what it carries */
   body: boolean
   /** Shelf pins attached: rests on pins at its end contacts */
   pins: boolean
@@ -270,6 +310,10 @@ interface Member {
   joints: StaticBox[]
   /** Regions of the joints that brace it against buckling: those to a board that is not in its own plane (bracesAcross) */
   braces: StaticBox[]
+  /** The parts a joint that holds ties it to, and between which heights (either direction; applyJoints) */
+  ties: { by: number; y0: number; y1: number }[]
+  /** A standing part whose top nothing holds sideways: from where up it is free (freeTopOf) */
+  freeTop?: FreeTop
   /** Lying boards resting on this one over most of their area: they bend together */
   layers: { index: number; rect: Rect }[]
   /** Contacts and joints across air nothing explains: not counted, reported */
@@ -477,8 +521,8 @@ export interface UnprovenSupport {
 export interface BoardStatic {
   boardId: string
   /**
-   * An appliance placeholder (metal or glass thicker than BODY_MIN_THICKNESS_MM, decision 0411): it is not rated itself and
-   * has no colour; its row says whether its supports hold it and where its weight goes. Missing: any other part.
+   * An appliance placeholder (bulkOf, decision 0471; before it, decision 0411): it is not rated itself and has no colour,
+   * its status 'ok' says only that its supports hold it; its row says so and where its weight goes. Missing: any other part.
    */
   appliance?: true
   /**
@@ -504,6 +548,10 @@ export interface BoardStatic {
    * 'onItsLoad': it has a support of its own at one place only (`own`: the parts that hold it there) and hangs for the
    * rest on the parts lying on it (`on`); whether it carries them or hangs on them is not computed (decision 0315). Its
    * numbers are those of hanging on them.
+   * 'thickMetal': metal or glass over 30 mm thick, of which nothing says whether it is solid, hollow or an appliance
+   * (bulkOf 'unclear', decision 0471): what it carries goes on to its supports; `solidKg` is what it weighs if it is solid.
+   * 'freeTop': a standing part whose top nothing in the model holds sideways (`freeTop` below, decision 0471): as a free post
+   * it buckles or breaks, with its top held it does not. Its numbers are those of the free post.
    */
   notChecked?: { reason: 'material'; materialId: string } | { reason: 'materialValues'; missing: StaticValue[] }
     | { reason: 'grain'; grain: 'missing' | 'thickness'; ways: GrainWay[] }
@@ -511,6 +559,14 @@ export interface BoardStatic {
     | { reason: 'turned' }
     | { reason: 'loop'; ways: LoopWay[] }
     | { reason: 'onItsLoad'; on: string[]; own: string[] }
+    | { reason: 'thickMetal'; solidKg: number }
+    | { reason: 'freeTop'; uFree: number; uHeld: number }
+  /**
+   * A standing part whose top nothing in the model holds sideways (freeTopOf, decision 0471): it is computed as a free post,
+   * buckling over `lengthMm` (twice its free height, more where it is not held from its foot up), and `uHeld` is what it
+   * would be used to with its top held. Missing: its top is held, or the free post is no worse
+   */
+  freeTop?: { lengthMm: number; uHeld: number }
   box: StaticBox
   /** Everything the board carries, its own weight included (N) */
   totalLoadN: number
@@ -891,7 +947,8 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     vertical: board.height >= Math.max(board.width, board.depth),
     face,
     lying: face.thicknessAxis === 'height' && board.height < Math.max(board.width, board.depth),
-    body: isBody(raw, material),
+    bulk: bulkOf(raw, material),
+    body: bulkOf(raw, material) !== 'part',
     pins: hasShelfPins(raw, options.customHardware),
     ...shelfPinData(raw, options.customHardware),
     grain: board.grainDirection ? WORLD_AXIS[board.grainDirection] : undefined,
@@ -903,6 +960,7 @@ function buildMember(raw: Board, index: number, options: SimulationOptions): Mem
     layers: [],
     joints: [],
     braces: [],
+    ties: [],
     air: [],
     unproven: [],
     idleUnder: [],
@@ -1216,6 +1274,8 @@ function applyJoints(members: Member[], joints: Map<string, PairJoints>, explain
     pairs.set(key, { a: lo, b: hi, region, gap, why })
     members[a].joints.push(region)
     members[b].joints.push(region)
+    members[a].ties.push({ by: b, y0: region.y0, y1: region.y1 })
+    members[b].ties.push({ by: a, y0: region.y0, y1: region.y1 })
     // a part that carries nothing braces nothing (decision 0410): it holds no other part sideways against buckling
     if (!members[b].raw.carriesNothing && bracesAcross(members[a], members[b], j)) members[a].braces.push(region)
     if (!members[a].raw.carriesNothing && bracesAcross(members[b], members[a], j)) members[b].braces.push(region)
@@ -1544,6 +1604,72 @@ function bucklingGap(m: Member): [number, number] {
   return best
 }
 
+/** A standing part whose top nothing holds sideways (freeTopOf): from `hold` (world y) up it is free; `back` mm run from that hold down to the next one, 0 where there is none */
+export interface FreeTop { hold: number; back: number }
+
+/**
+ * Whether nothing holds the top of a standing part sideways (decision 0471), and from where up it is free; undefined where
+ * its top is held. `parts`: the part, or all parts of its section, which stand and sway as one.
+ *
+ * What holds it at a height is a wall fixing there, or a part it touches or is joined to there that is held itself without
+ * it: that part, with those parts taken away, still hangs together with something on the floor or a wall. A top on four legs
+ * holds each of them (it stands on the other three); a board on one post holds nothing, it falls with it. A part resting on
+ * its top holds it as one screwed to it does, as the calculation took every end as held before. Whether the whole frame
+ * sways is another question, which the app does not answer for any part (utils/staticLevels NOT_CHECKED_OF_PIECE).
+ */
+function freeTopOf(parts: Member[], members: Member[], links: Map<number, { by: number; y0: number; y1: number }[]>): FreeTop | undefined {
+  const own = new Set(parts.map((m) => m.index))
+  const y0 = Math.min(...parts.map((m) => m.box.y0)), y1 = Math.max(...parts.map((m) => m.box.y1))
+  const held = new Map<number, boolean>()
+  /** Whether part i is held without `parts`: it hangs together with something on the floor or a wall */
+  const stands = (i: number): boolean => {
+    const known = held.get(i)
+    if (known !== undefined) return known
+    const seen = new Set<number>([i]), walk = [i]
+    for (const k of walk) for (const l of links.get(k) ?? []) if (!own.has(l.by) && !seen.has(l.by)) { seen.add(l.by); walk.push(l.by) }
+    const yes = walk.some((k) => members[k].supports.some((s) => s.by < 0) || (members[k].raw.wallFixings?.length ?? 0) > 0)
+    for (const k of walk) held.set(k, yes)
+    return yes
+  }
+  const holds: [number, number][] = []
+  for (const m of parts) {
+    for (const l of links.get(m.index) ?? []) if (!own.has(l.by) && stands(l.by)) holds.push([Math.max(y0, l.y0), Math.min(y1, l.y1)])
+    for (const f of m.raw.wallFixings ?? []) { const y = Math.min(y1, m.box.y0 + (f.heightMm ?? m.box.y1 - m.box.y0)); holds.push([y, y]) }
+    if (m.supports.some((s) => s.kind === 'floor')) holds.push([y0, y0])
+  }
+  // nothing holds it anywhere: no question of its top (it has no support, or hangs on what lies on it)
+  if (!holds.length) return undefined
+  holds.sort((p, q) => q[1] - p[1])
+  const hold = holds[0][1]
+  if (y1 - hold <= CONTACT_MM) return undefined
+  // the hold reaches down as far as holds follow each other without a stretch between them
+  let foot = holds[0][0]
+  for (const [p, q] of holds) if (q >= foot - CONTACT_MM) foot = Math.min(foot, p)
+  const next = holds.filter(([, q]) => q < foot - CONTACT_MM).map(([, q]) => q)
+  return { hold, back: next.length ? foot - Math.max(...next) : 0 }
+}
+
+/** The free tops of all standing parts (Member.freeTop), a section's on the part it is computed with */
+function findFreeTops(members: Member[], groups: number[][], linkedBy: (Support[])[]): void {
+  const links = new Map<number, { by: number; y0: number; y1: number }[]>()
+  const link = (a: number, b: number, y0: number, y1: number): void => {
+    // a part that carries nothing holds nothing (decision 0410)
+    if (members[a].raw.carriesNothing || members[b].raw.carriesNothing) return
+    links.set(a, [...(links.get(a) ?? []), { by: b, y0, y1 }])
+    links.set(b, [...(links.get(b) ?? []), { by: a, y0, y1 }])
+  }
+  for (const m of members) {
+    for (const s of linkedBy[m.index]) if (s.by >= 0) link(m.index, s.by, s.kind === 'below' ? m.box.y0 : s.y0, s.kind === 'below' ? m.box.y0 : s.y1)
+    for (const t of m.ties) if (t.by > m.index) link(m.index, t.by, t.y0, t.y1)
+  }
+  const inGroup = new Set(groups.flat())
+  for (const parts of [...groups.map((g) => g.map((i) => members[i])), ...members.filter((m) => !inGroup.has(m.index)).map((m) => [m])]) {
+    if (parts[0].lying || parts[0].body || parts[0].raw.carriesNothing) continue
+    const free = freeTopOf(parts, members, links)
+    if (free) parts[0].freeTop = free
+  }
+}
+
 /**
  * Load givers before receivers: a board is processed once every board resting on it is.
  * A cycle in the support graph (two boards each holding the other, e.g. overlapping parts)
@@ -1850,7 +1976,9 @@ function fromFe(m: Member, fe: FeOutcome, base: BoardStatic, members: Member[], 
       reactions,
       ...(pulls.length ? { pulls } : {}),
       ...(pinLoad ? { pinLoad } : {}),
-      ...(wallLoad ? { wallLoad } : {})
+      ...(wallLoad ? { wallLoad } : {}),
+      // it is the free top that governs its buckling (topWays says what it is with its top held)
+      ...(fe.freeTopMm !== undefined ? { freeTop: { lengthMm: Math.round(fe.freeTopMm), uHeld: 0 } } : {})
     },
     transfers,
     fe,
@@ -2055,7 +2183,7 @@ function rigidShare(m: Member, own: OwnLoads, totalN: number, members: Member[])
   // part turned at an angle, whose contacts are the boxes around where it meets the other parts (decision 0309): both are
   // held as they are, and unsure where statics alone would not hold them ('kippen')
   const heldAsIs = !m.body && (m.vertical || turned)
-  // asked as a rated part is whether its supports hold it: an appliance is a box and may tip either way
+  // asked as a rated part is whether its supports hold it: a box (an appliance, thick metal) may tip either way
   const along: HAxis = m.face.thicknessAxis === 'width' ? 'z' : 'x'
   const axes: readonly HAxis[] = heldAsIs ? [] : m.body || m.lying ? ['x', 'z'] : [along]
   const why = fastened ? null : whyNotHeld(m, m.supports, loads, axes)
@@ -2169,7 +2297,7 @@ function asReactions(transfers: Transfer[]): StaticReaction[] {
  */
 function memberShape(m: Member, own: OwnLoads, members: Member[]): string {
   return JSON.stringify([
-    m.raw.id, m.raw.deflectionLimit ?? null, m.underStone ?? null, m.box, m.material ?? null, m.body, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
+    m.raw.id, m.raw.deflectionLimit ?? null, m.underStone ?? null, m.box, m.material ?? null, m.bulk, m.freeTop ?? null, m.vertical, m.lying, m.pins, m.pinCount, m.pinCapacityKg ?? null, m.grain, m.grainUse, m.face.thicknessAxis,
     m.supports.map((s) => [s.kind, s.by >= 0 ? members[s.by].raw.id : s.by === WALL ? '@wall' : '', s.rect, s.y0, s.y1, s.pins ?? null, s.pushOnly ?? null, s.runner ?? null]),
     m.carry.map((f) => [f.kind, f.side ?? 'back', f.quantity, f.capacityKg ?? null]),
     m.joints, m.braces,
@@ -2217,15 +2345,19 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   const own = m.section?.own ?? ownLoads
   const totalN = own.selfN + own.payloadN + own.placed.reduce((s, p) => s + p.F, 0) + m.received.reduce((s, l) => s + l.F, 0)
   // an appliance placeholder has a row of its own, not rated, which says whether its supports hold it (decision 0411)
-  const appliance = m.body ? { appliance: true as const } : {}
+  const appliance = m.bulk === 'appliance' ? { appliance: true as const } : {}
   // nothing holds it: it falls, whatever it is made of (an appliance far above everything, a panel on air)
   if (m.supports.length === 0) return { result: { ...baseResult(m, 'unsupported', totalN, own, members), ...appliance, unsupported: 'nothing' }, transfers: [] }
   const missing = m.material ? missingValues(m.material) : []
-  // the model cannot rate it (its material, or a value of it, is not given: not checked, never a stand-in value), it is an
-  // appliance placeholder, or it is turned at an angle and not rated from its bounding box (decision 0309): it does not
-  // bend, and what it carries goes on to its supports by statics, so nothing above it is lost (decision 0411)
+  // the model cannot rate it (its material, or a value of it, is not given: not checked, never a stand-in value; thick
+  // metal that may be solid or hollow, decision 0471), it is an appliance placeholder, or it is turned at an angle and not
+  // rated from its bounding box (decision 0309): it does not bend, and what it carries goes on to its supports by statics,
+  // so nothing above it is lost (decision 0411)
   const notChecked: BoardStatic['notChecked'] | undefined = !m.material ? { reason: 'material', materialId: m.raw.materialId }
-    : missing.length ? { reason: 'materialValues', missing } : m.body ? undefined : turnedOffGrid(m.raw) ? { reason: 'turned' } : undefined
+    : missing.length ? { reason: 'materialValues', missing }
+    : m.bulk === 'appliance' ? undefined
+    : m.bulk === 'unclear' ? { reason: 'thickMetal', solidKg: Math.round(solidWeightKg(m.raw, m.material) * 10) / 10 }
+    : turnedOffGrid(m.raw) ? { reason: 'turned' } : undefined
   if (notChecked || m.body) return rigidOutcome(m, own, totalN, members, notChecked ? { status: 'notChecked', notChecked } : { status: 'ok', ...appliance })
   const base = baseResult(m, 'ok', totalN, own, members)
   // a section is computed over the box around its parts (decision 0305)
@@ -2297,7 +2429,7 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
   // a post is read in the plane its loads come from, in both where they may come from either, and rated by the worse,
   // whichever of its sides the thickness tie-break names (standingPlanes, decision 0409)
   const ownPlane = along
-  const inPlane = (along: HAxis): Outcome => {
+  const inPlane = (along: HAxis, freeTop?: FreeTop): Outcome => {
   const input = {
     limits: limitsOf(base),
     box,
@@ -2312,6 +2444,7 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
     // wider than high is no less slender)
     bucklingN: totalN,
     bucklingGap: bucklingGap(m),
+    ...(freeTop ? { freeTop } : {}),
     // its cutouts in its own plane: holes and notches of a side panel or a back
     cutouts: m.cuts.map((c) => ({ a0: lo(c, along), a1: hi(c, along), y0: c.y0, y1: c.y1 }))
   }
@@ -2323,7 +2456,27 @@ function solveMember(m: Member, ownLoads: OwnLoads, members: Member[]): Outcome 
       : { result: { ...base, status: 'unsupported', unsupported: 'noState' }, transfers: [] }
   })
   }
-  return worsePlane(standingPlanes(m, along).map(inPlane))
+  const planes = standingPlanes(m, along)
+  return topWays(m, worsePlane(planes.map((a) => inPlane(a))), (top) => worsePlane(planes.map((a) => inPlane(a, top))))
+}
+
+/**
+ * A standing part whose top nothing in the model holds sideways (Member.freeTop, decision 0471), computed with its top held,
+ * as before (`held`), and as the free post the model shows (`free`). The free post is what it is, so its numbers count. But
+ * where only they make it critical, something the model does not show may hold it (the room, a part left out): then its
+ * rating is not known (not checked, with both numbers), never red for it and never "ok".
+ */
+function topWays(m: Member, held: Outcome, free: (top: FreeTop) => Outcome): Outcome {
+  const h = held.result
+  if (!m.freeTop || !h || (RANK[h.status] ?? NOT_RATED_RANK) > RANK.critical!) return held
+  const f = free(m.freeTop).result
+  if (!f || !f.freeTop || f.uMax <= h.uMax) return held
+  const round = (u: number): number => Math.round(u * 1000) / 1000
+  const freeTop = { ...f.freeTop, uHeld: round(h.uMax) }
+  // what it hands on, and to whom, does not change with how its top is held
+  const result: BoardStatic = { ...f, freeTop, reactions: h.reactions }
+  if (f.status === h.status || (f.status !== 'critical' && f.status !== 'notChecked')) return { ...held, result }
+  return h.status === 'critical' ? held : { ...held, result: { ...result, status: 'notChecked', notChecked: { reason: 'freeTop', uFree: round(f.uMax), uHeld: round(h.uMax) } } }
 }
 
 /** A post's horizontal section is no longer than this many times its width: it bends either way under a load off its axis */
@@ -2794,8 +2947,8 @@ function withContacts(sim: StaticSimulation, boards: Board[], options: Simulatio
 
   const status = (id: string): StaticStatus | undefined => sim.results.get(id)?.status
   // not rated, and no connection is tried: all but a part that hangs on what lies on it for want of a second support of
-  // its own (decision 0315), which a connection at an open contact may give it
-  const notRated = (id: string): boolean => RANK[status(id)!] === undefined && sim.results.get(id)?.notChecked?.reason !== 'onItsLoad'
+  // its own (decision 0315), which a connection at an open contact may give it, and a post whose top nothing holds, which one may hold
+  const notRated = (id: string): boolean => RANK[status(id)!] === undefined && !['onItsLoad', 'freeTop'].includes(sim.results.get(id)?.notChecked?.reason ?? '')
   const moving = new Map(boards.map((b) => [b.id, movesBy(b, options.customHardware)]))
   const isBox = (m: MovesBy | null | undefined): boolean => m === 'slides' || m === 'drawer'
   // a fixed pair (neither moves, or a drawer box and its own front) or what it means already
@@ -3100,7 +3253,10 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
   // a layer of a layer bends with the board under both (decision 0306)
   flattenLayers(members)
   // parts joined along their length are computed as one section during the run (decision 0305)
+  const contacts = members.map((m) => m.supports)
   const unbindSections = bindSections(members, sections)
+  // the standing parts whose top nothing holds sideways, by the contacts and joints of every part itself (decision 0471)
+  findFreeTops(members, sections.groups, contacts)
   // a part with a support of its own at one place only that hangs for the rest on what lies on it is not known (decision 0315)
   heldByItsLoad(members)
   // the stone limit goes down the build-up to the parts that carry it (decision 0308)
@@ -3157,7 +3313,7 @@ function simulateOnce(boards: Board[], options: SimulationOptions, desc: boolean
     for (const i of order) {
       const m = members[i]
       const own = owns[i]
-      if (!weightKnown(m)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
+      if (!weightIsKnown(m.raw, m.material)) { p.balance.unknownWeight++; p.unweighed.push(m.raw.id) }
       sortByKey(m.received, (l) => `${l.from}|${l.y}|${l.rect.x0}|${l.rect.z0}|${l.rect.x1}|${l.rect.z1}|${l.F}`)
       p.balance.inN += own.selfN + own.payloadN + own.placed.reduce((sum, x) => sum + x.F, 0)
       const key = memberKey(shapes[i] ??= memberShape(m, own, members), m)
@@ -3482,7 +3638,7 @@ function stabilityParts(members: Member[], pairs: Map<string, PairJoints>, optio
     const turned = turnedOffGrid(m.raw)
     const d = turned ? diagonal(m.raw.rotation) : undefined
     return {
-      id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightKnown(m),
+      id: m.raw.id, box: m.box, ownKg: own.selfN / GRAVITY, loadKg: own.payloadKg + own.placedKg, weightKnown: weightIsKnown(m.raw, m.material),
       // a part that carries nothing is no standing ground against tipping (decision 0220)
       floor: m.supports.some((s) => s.kind === 'floor') && !m.raw.carriesNothing ? footprint(m.box) : null,
       onWall: m.supports.some((s) => s.by === WALL), turned, wallFixings: m.raw.wallFixings ?? [],

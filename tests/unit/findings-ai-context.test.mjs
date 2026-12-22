@@ -153,10 +153,9 @@ test('not worked out is said and never reads as "none"; the lines keep their bud
   assert.doesNotMatch(findingsContextText(full, de), /Nicht aufgeführt, weil/)
 })
 
-test('the words are the window\'s: a translation without plural forms would give raw keys', () => {
+test('the words are the window\'s: no raw key, and the translation without the runtime finds the same plural forms', () => {
   const list = stated(checks())
-  const plain = findingsContextText(list, translateFrom(deWords))
-  assert.match(plain, /findings\.ai\.open/, 'the one function is asked with the i18n runtime\'s t, as the chat does')
+  assert.equal(findingsContextText(list, translateFrom(deWords)), findingsContextText(list, de))
   assert.doesNotMatch(findingsContextText(list, de), /findings\.[a-zA-Z.]+/)
 })
 

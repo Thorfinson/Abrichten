@@ -133,10 +133,12 @@ test('a section gives the same numbers whatever order its parts are stored in, a
 })
 
 test('two thin panels beside each other buckle as one only where they are glued: screwed, each bends about its own middle', () => {
-  // a sill on the floor, two panels 10 mm thick face to face standing on it, a 150 kg load on their top edge
+  // a sill on the floor, two panels 10 mm thick face to face standing on it, a 150 kg load on their top edge, which
+  // the wall holds
   const panels = (type) => {
     const sill = board('sill', 700, 40, 100, [0, 0, 0])
-    const a = board('panelA', 600, 1500, 10, [50, 40, 40], { grainDirection: 'height' }), b = board('panelB', 600, 1500, 10, [50, 40, 50], { grainDirection: 'height' })
+    const held = { wallFixings: [{ id: 'w', kind: 'antiTip', quantity: 1 }] }
+    const a = board('panelA', 600, 1500, 10, [50, 40, 40], { grainDirection: 'height', ...held }), b = board('panelB', 600, 1500, 10, [50, 40, 50], { grainDirection: 'height', ...held })
     const top = board('top', 600, 30, 20, [50, 1540, 40], { materialId: 'granit', weightKg: 150, role: undefined })
     return run([sill, a, b, top], [joint('panelA', 'sill'), joint('panelB', 'sill'), joint('panelA', 'panelB', type, 6)])
   }

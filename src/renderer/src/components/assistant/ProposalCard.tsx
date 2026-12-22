@@ -14,6 +14,7 @@ import { Button, IconButton } from '../ui/Dialog'
 import { ShownText } from '../ui/ShownText'
 import { RIGHT_COLUMN_PX } from '../layout/layoutRules'
 import { UNREAD_MARK } from '../../utils/texts'
+import { shortAnswer, type StaticAnswer } from '../../utils/staticLevels'
 import { proposalCardPlace, type CardPlace } from './proposalCardPlace'
 
 /*
@@ -35,8 +36,8 @@ import { proposalCardPlace, type CardPlace } from './proposalCardPlace'
 const SHOWN = 6
 
 const SIGN: Record<PartChange['what'], string> = { added: '+', changed: '→', removed: '−' }
-/** The state whose colour the statics' answer has (utils/staticLevels staticAnswer): never green, "holds" is grey */
-const VERDICT_STATE: Record<string, UiState> = { none: 'notChecked', fails: 'critical', unsure: 'unknown', warnings: 'warning', holds: 'ok' }
+/** The state whose colour the statics' answer has (utils/staticLevels staticAnswer): never green, "parts hold" is grey */
+const VERDICT_STATE: Record<StaticAnswer['verdict'], UiState> = { none: 'notChecked', fails: 'critical', unsure: 'unknown', warnings: 'warning', partsHold: 'ok' }
 
 /** The list of findings the window shows, handed to the assistant's tools whenever it changes (assistant/window.ts):
  *  the card is always there, so the tools read the one list the views show and run no check of their own */
@@ -115,10 +116,13 @@ function Effect({ p }: { p: DesignProposal }) {
     )
   }
   const same = !e.gone.length && !e.come.length && !e.changed.length && !e.keyDimensions.length && e.statics.before === e.statics.after
-  const verdict = (v: string): React.ReactNode => <span className={VERDICT_STATE[v] && VERDICT_STATE[v] !== 'ok' ? STATE_CLASSES[VERDICT_STATE[v]].soft : ''}>{t(`proposal.verdict.${v}`)}</span>
+  // the same few words as the legend's head, and once behind both what neither answer covers (utils/staticLevels, decision 0471)
+  const words = (v: StaticAnswer['verdict']): ReturnType<typeof shortAnswer> => shortAnswer(v, (k, o) => t(k, o ?? {}))
+  const verdict = (v: StaticAnswer['verdict']): React.ReactNode => <span className={VERDICT_STATE[v] !== 'ok' ? STATE_CLASSES[VERDICT_STATE[v]].soft : ''}>{words(v).answer}</span>
+  const notChecked = words(e.statics.after).notChecked ?? words(e.statics.before).notChecked
   return (
     <div data-testid="proposal-effect" data-state="done" data-gone={e.gone.length} data-come={e.come.length} data-changed={e.changed.length} data-key-dims={e.keyDimensions.length}>
-      <div data-testid="proposal-statics">{t('proposal.staticsLabel')}: {verdict(e.statics.before)} → {verdict(e.statics.after)}</div>
+      <div data-testid="proposal-statics">{t('proposal.staticsLabel')}: {verdict(e.statics.before)} → {verdict(e.statics.after)}{notChecked && <span className={STATE_CLASSES.notChecked.soft} data-testid="proposal-statics-not-checked"> ({notChecked})</span>}</div>
       {same && <div className="text-chrome-secondary" data-testid="proposal-effect-none">{t('proposal.effectNone')}</div>}
       <FindingRows title={t('proposal.gone', { count: e.gone.length })} list={e.gone} testId="proposal-gone" />
       <FindingRows title={t('proposal.come', { count: e.come.length })} list={e.come} testId="proposal-come" />

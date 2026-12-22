@@ -202,7 +202,7 @@ test('the binder puts no row of the cut list or the order list together itself, 
   assert.match(source, /return `<div data-order-list>\$\{orderListBodyHtml\(list, orderFieldsOf\(list\), words\)\}<\/div>`/)
   const panel = await readFile(join(ROOT, 'components/panels/BinderPanel.tsx'), 'utf8')
   assert.match(panel, /const notes = usePartNotes\(\)/)
-  assert.match(panel, /planSections, revision, \.\.\.\(notes \? \{ notes \} : \{\}\)/)
+  assert.match(panel, /planSections, revision, load: \{ payloadKg, outsideLoad \}, \.\.\.\(notes \? \{ notes \} : \{\}\)/)
   // the words only the binder's own fastener table read are gone with it
   for (const t of [de, en]) for (const key of ['cutting.fasteners', 'cutting.fastenerSize']) assert.equal(t(key), key, key)
 })

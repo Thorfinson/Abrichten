@@ -18,7 +18,7 @@ import { roomValues } from '../utils/roomModel'
 import { cutoutCheckText, roomFieldWord, roomFindingText, roomValueText, type RoomWords } from '../utils/roomText'
 import { saidPair, saidText } from '../utils/saidText'
 import type { SpatialQuery } from '../utils/spatialQuery'
-import { hudStaticCounts } from '../utils/staticLevels'
+import { hudStaticCounts, NOT_CHECKED_OF_PIECE } from '../utils/staticLevels'
 import { otherLang, ownerTextRows, textsOf, type Texts } from '../utils/texts'
 import { TOOL_BUDGET, withinBudget } from './budget'
 import { entriesAnswer, entriesCounts, entriesRead, entriesStatus } from './entries'
@@ -130,7 +130,7 @@ export async function outline(): Promise<Reading> {
     lights.findings
       ? `- findings (every check): ${lights.findings.critical} critical, ${lights.findings.warning} warning, ${lights.findings.open} open (not known or not checked); ${lights.findings.accepted} accepted by an entry${lights.findings.pending.length ? `; not worked out: ${lights.findings.pending.join(', ')}` : ''}`
       : '- findings (every check): not worked out',
-    lights.statics ? `- statics (${lights.statics.payloadKg} kg per shelf): ${lights.statics.fail} parts fail (critical, no support, load path broken), ${lights.statics.notKnown} not known (not checked, unsure)` : '- statics: not worked out',
+    lights.statics ? `- statics (${lights.statics.payloadKg} kg per shelf): ${lights.statics.fail} parts fail (critical, no support, load path broken), ${lights.statics.notKnown} not known (not checked, unsure); never checked for any part: ${NOT_CHECKED_OF_PIECE.join(', ')} (no "the piece holds" follows from 0)` : '- statics: not worked out',
     `- collisions: ${collisions.count}, ${collisions.notJudged} overlaps not judged`,
     `- joints: ${joints.length}`,
     lights.keyDimensions ? `- key dimensions: ${lights.keyDimensions.out} out of their limits, ${lights.keyDimensions.notChecked} not checked, ${lights.keyDimensions.toMark} to mark` : '- key dimensions: none',
@@ -305,6 +305,7 @@ export async function statics(input: unknown): Promise<Reading> {
   const head = [
     `${evaluationHead(ev)} · payload ${payloadKg} kg per shelf`,
     `parts by verdict: ${by('look')} to look at, ${by('unknown')} not known, ${by('ok')} ok (a verdict, never the status alone: a part rated ok whose numbers are unsure is "unknown")`,
+    `the window's answer: ${ev.statics.answer}`,
     ...(ev.scope.leftOut.length ? [`left out (unticked): ${ev.scope.leftOut.map((a) => a.name).join(', ')}`] : []),
     ...(ev.statics.problems.length ? ['problems (the statics view\'s "problems only", in its order):', ...ev.statics.problems.map((p) => `- ${p.text} [id ${p.id}]`)] : ['problems: none']),
     ids ? `parts asked (${parts.length}):` : `parts with the verdict ${verdict ?? 'look or unknown'} (${parts.length}):`

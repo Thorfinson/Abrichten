@@ -25,7 +25,10 @@
  *
  * How to read a part: `verdict`, never `status` alone. `status` is the rating of the part's own bending; `verdict` is
  * 'ok' only when nothing about the part asks for a look and nothing is in doubt. A part rated ok whose numbers are
- * unsure has the verdict 'unknown'.
+ * unsure has the verdict 'unknown'. An appliance placeholder (`appliance`) is not computed itself, whatever its status.
+ *
+ * How to read the whole: `statics.verdict` is about the parts, never the piece. The strength of the joints and the
+ * sideways stability are never checked (`statics.notChecked`), also where the exit code is 0.
  */
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -165,7 +168,7 @@ export async function evaluateProject(file, { lang = 'de', all = false, payloadK
   const entries = await designEntries(resolve(file), project, t, lang, ev.now)
   const read = evaluation.withEntries(ev, entries)
   result.findings = read.findings
-  // the head line is data, not a sentence: the window's answer sentence is composed in its panel and not exported
+  // the head line is data, not a sentence; the window's answer sentence is the first line under it
   result.lines = [`${evaluation.evaluationHead(ev)} · code: ${result.code.version} ${result.code.sources.slice(0, 12)}`, ...read.lines]
   result.ok = read.ok
   return result

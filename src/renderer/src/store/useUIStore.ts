@@ -11,6 +11,7 @@ import { lockedIn, setDesignLockSource } from './designLock'
 import { assemblyCounts } from '../utils/activeParts'
 import { isDragActive } from '../utils/transformLock'
 import { DEFAULT_OUTSIDE_LOAD, type OutsideLoad } from '../utils/stability'
+import { DEFAULT_PAYLOAD_KG } from '../services/static-calc'
 import { DEFAULT_KEY_DIMS_SHOWN, isKeyDimsShown, type KeyDimsShown } from '../utils/keyDimView'
 import { DEFAULT_LIGHT, isLightSetting, isViewLook, type LightSetting, type ViewLook } from '../utils/viewLook'
 
@@ -508,7 +509,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   snapEnabled: false,
   snapSize: 10,
   contextMenu: null,
-  staticLoadKg: 20,
+  staticLoadKg: DEFAULT_PAYLOAD_KG,
   staticOutsideLoad: DEFAULT_OUTSIDE_LOAD,
   fitViewTrigger: 0,
   showParametersPanel: false,

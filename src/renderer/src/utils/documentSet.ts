@@ -25,6 +25,7 @@ import type { InstructionImages, StepLine } from './assemblyInstructions'
 import { safeFileName } from './changedFile'
 import type { SheetGrain } from './nesting'
 import type { DesignFinding } from './findings'
+import type { PlannedLoad } from './plannedLoad'
 import { DEFAULT_FINDINGS_SETTINGS, findingsFileName, findingsHtml, findingsOfProject, type FindingsSettings } from './findingsDocument'
 import { printTextsOf, type PrintTexts } from './textMarks'
 import { textsOf } from './texts'
@@ -251,6 +252,8 @@ export interface BinderFields {
   images?: InstructionImages
   /** What the optional design module says per part, for the binder's cut list and order list sections (decision 0391) */
   notes?: PartNotesInput
+  /** The loads of the block about the piece's strength (utils/plannedLoad); missing: the statics view's start */
+  load?: PlannedLoad
 }
 
 /** The binder's options as its panel gives them (the binder says the workshop's lines in its own texts: utils/binder) */
@@ -261,7 +264,8 @@ export function binderOptions(project: Project, f: BinderFields, t: T, lang: 'de
     planSheets: planSetSpecs(f.planSections),
     planRevision: f.revision,
     ...(f.images ? { images: f.images } : {}),
-    ...(f.notes ? { notes: f.notes } : {})
+    ...(f.notes ? { notes: f.notes } : {}),
+    ...(f.load ? { load: f.load } : {})
   }
 }
 
@@ -415,9 +419,11 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   }
 
   const revision = planSetRevision(project, date, t, lang)
+  // the payload the set's findings are worked out for, so the papers and the list speak of one load
+  const load: PlannedLoad = { payloadKg: settings.findings.payloadKg }
   const binderFields = (sections: BinderSection[], images?: InstructionImages): BinderFields => ({
     sections, date, sheet: { widthMm: settings.sheet.widthMm, heightMm: settings.sheet.heightMm, kerfMm: settings.sheet.kerfMm, allowRotation: settings.sheet.allowRotation, grain: settings.sheet.grain },
-    bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images,
+    bars: settings.bars, rows: settings.rows, planSections: settings.planSections, revision: revision.line, images, load,
     ...(ctx.notes ? { notes: ctx.notes } : {})
   })
   if (want('barPlan')) {
@@ -492,7 +498,7 @@ export function documentSet(project: Project, settings: DocumentSettings, ctx: D
   const pictures = (): InstructionImages | undefined => drawn ? ctx.images : settings.pictures === 'none' ? undefined : lines()
   if (want('instruction')) {
     const html = texts()
-    add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, withTexts({ ...base, images: pictures(), ...(ctx.designSteps ? { design: ctx.designSteps } : {}) }, html)) }, html)
+    add({ file: instructionFileName(project, named), document: 'instruction', format: 'html', content: assemblyInstructionDocument(project, withTexts({ ...base, images: pictures(), load, ...(ctx.designSteps ? { design: ctx.designSteps } : {}) }, html)) }, html)
   }
 
   if (want('planSet')) {

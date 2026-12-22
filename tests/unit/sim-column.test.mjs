@@ -1,7 +1,9 @@
 // Guards decision 0400: a standing part buckles as a column of EN 1995-1-1 6.3.2 (k_c from the relative slenderness with
 // E_0,05 and β_c 0.2 for solid timber), combined with the bending in its plane of what acts off its axis (6.23, 6.24), in
 // the app's convention (strengths × k_mod, no partial factors); the minimum-thickness advice reads the same rule, for a post
-// in every plane it is read in (decision 0432). Invented posts of a "Musterregal", spruce graded C16.
+// in every plane it is read in (decision 0432). The posts here are held at the top by the wall, so their buckling length is
+// their height; a post whose top nothing holds is tests/unit/free-post.test.mjs. Invented posts of a "Musterregal", spruce
+// graded C16.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -25,6 +27,8 @@ const board = (id, w, h, d, pos, extra = {}) => ({
   position: { x: pos[0], y: pos[1], z: pos[2] }, rotation: { x: 0, y: 0, z: 0 },
   materialId: 'fichte', color: '#fff', role: 'substructure', ...extra
 })
+/** Its top is held by the wall (an anti-tip strap: it carries no weight) */
+const HELD = { wallFixings: [{ id: 'w', kind: 'antiTip', quantity: 1 }] }
 const run = (boards) => simulateStatics(boards, { payloadKg: 0, joints: [], customMaterials: C16 })
 const near = (a, b, rel, msg = '') => assert.ok(Math.abs(a - b) <= rel * Math.max(Math.abs(b), 1e-12), `${msg}: ${a} ≠ ${b}`)
 // C16 (EN 338:2009): f_c,0,k 17, f_m,k 16, E_0,05 5400; k_mod 0.6
@@ -45,7 +49,7 @@ test('k_c is the curve of EN 1995-1-1 6.3.2: 1 up to λ_rel 0.3, then falling', 
 
 test('a post in compression is held against k_c f_c, not against the Euler load of a perfect column', () => {
   for (const [b, H, kg] of [[35, 600, 150], [35, 850, 150], [35, 1200, 150], [55, 850, 300]]) {
-    const r = run([board('p', b, H, 55, [0, 0, 0], { grainDirection: 'height', loadKg: kg })]).results.get('p')
+    const r = run([board('p', b, H, 55, [0, 0, 0], { grainDirection: 'height', loadKg: kg, ...HELD })]).results.get('p')
     const t = Math.min(b, 55), N = kg * G + (b * 55 * H) / 1e9 * 370 * G
     const hand = N / (b * 55) / (kc(H, t) * KMOD * FC0)
     // before (Euler, E_0,mean with creep): 11.0 % where this is 19.9 % (35 × 55, 850 mm, 150 kg)
@@ -57,7 +61,7 @@ test('a post in compression is held against k_c f_c, not against the Euler load 
 test('a load off the post\'s axis adds its bending: σ_c / (k_c,z f_c) + k_m σ_m / f_m (6.24)', () => {
   // a post 55 in its plane, 35 thick, 850 high; a block on one half of its top carries the load, 13.75 mm off the axis
   for (const kg of [100, 300]) {
-    const r = run([board('post', 55, 850, 35, [0, 0, 0], { grainDirection: 'height' }), board('blk', 27.5, 20, 35, [27.5, 850, 0], { grainDirection: 'width', loadKg: kg })]).results.get('post')
+    const r = run([board('post', 55, 850, 35, [0, 0, 0], { grainDirection: 'height', ...HELD }), board('blk', 27.5, 20, 35, [27.5, 850, 0], { grainDirection: 'width', loadKg: kg })]).results.get('post')
     const P = kg * G + (27.5 * 20 * 35) / 1e9 * 370 * G, N = r.totalLoadN
     const hand = N / (55 * 35) / (kc(850, 35) * KMOD * FC0) + (0.7 * (P * 13.75)) / ((35 * 55 * 55) / 6) / (KMOD * FM)
     // before: 12.5 % and 37.5 %, its section with no buckling, where these are 18.9 % and 56.4 %
@@ -67,11 +71,11 @@ test('a load off the post\'s axis adds its bending: σ_c / (k_c,z f_c) + k_m σ_
 
 test('the thickness the advice gives for a post that buckles is one at which the same rule passes with 20 % more load', () => {
   // a post 40 wide in its plane, 22 thick, 1500 high, 120 kg on it: it buckles
-  const r = run([board('p', 40, 1500, 22, [0, 0, 0], { grainDirection: 'height', loadKg: 120 })]).results.get('p')
+  const r = run([board('p', 40, 1500, 22, [0, 0, 0], { grainDirection: 'height', loadKg: 120, ...HELD })]).results.get('p')
   assert.notEqual(r.status, 'ok')
   const t = r.minThicknessMm
   assert.ok(Number.isFinite(t) && t > 22, `advised ${t}`)
-  const at = (d, kg) => run([board('p', 40, 1500, d, [0, 0, 0], { grainDirection: 'height', loadKg: kg })]).results.get('p')
+  const at = (d, kg) => run([board('p', 40, 1500, d, [0, 0, 0], { grainDirection: 'height', loadKg: kg, ...HELD })]).results.get('p')
   // at the advised thickness, with 20 % more of the load on its top, it is still below the warning limit; 1 mm less is not
   assert.ok(at(t, 120 * 1.2).uMax < 1 / 1.3, `${t} mm: ${at(t, 144).uMax}`)
   assert.ok(at(t - 1, 120 * 1.2).uMax >= 1 / 1.3 * 0.97, `${t - 1} mm should not pass by much: ${at(t - 1, 144).uMax}`)

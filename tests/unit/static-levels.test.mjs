@@ -38,21 +38,21 @@ function musterregal({ loose = false, unknownMaterial = false, heavy = false } =
   return simulateStatics(boards, { payloadKg: 20, joints: [screw('fach', 'links'), screw('fach', 'rechts')] })
 }
 
-test('level 1: the count by rating adds up, unsure and not checked apart; the answer never says "holds" while unsure', () => {
+test('level 1: the count by rating adds up, unsure and not checked apart; the answer never says "the parts hold" while unsure', () => {
   const sim = musterregal()
   const c = staticCounts(sim)
   assert.equal(c.critical + c.unsupported + c.warning + c.ok + c.notChecked, sim.results.size)
-  assert.equal(staticAnswer(sim).verdict === 'holds' || staticAnswer(sim).verdict === 'warnings', true, JSON.stringify(staticAnswer(sim)))
+  assert.equal(staticAnswer(sim).verdict === 'partsHold' || staticAnswer(sim).verdict === 'warnings', true, JSON.stringify(staticAnswer(sim)))
   // a part without support fails, and it is named first
   const loose = musterregal({ loose: true })
   const a = staticAnswer(loose)
   assert.equal(a.verdict, 'fails')
   assert.deepEqual(a.fails[0], { kind: 'unsupported', count: 1 })
-  // a part whose material is not known is not checked: never a plain "holds"
+  // a part whose material is not known is not checked: never a plain "the parts hold"
   const unknown = musterregal({ unknownMaterial: true })
   assert.equal(staticCounts(unknown).notChecked, 1)
   const u = staticAnswer(unknown)
-  assert.notEqual(u.verdict, 'holds')
+  assert.notEqual(u.verdict, 'partsHold')
   assert.ok(u.doubts.some((d) => d.kind === 'notChecked' && d.count === 1), JSON.stringify(u))
 })
 

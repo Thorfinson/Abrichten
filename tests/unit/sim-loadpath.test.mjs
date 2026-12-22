@@ -223,11 +223,11 @@ test('the payload per shelf goes on parts that hold things, by part role; a rail
     assert.equal(run(cabinet(0, { role, loadKg: 7 }), 20).results.get('shelf0').payloadKg, 7, `${role} with its own payload`)
   }
   // a hob placeholder (thick steel lying on the worktop) carries no shelf load, whatever its role
-  assert.equal(takesPayload(board('hob', 580, 50, 510, [0, 0, 0], { materialId: 'stahl' }), getMaterialById('stahl')), false)
+  assert.equal(takesPayload(board('hob', 580, 50, 510, [0, 0, 0], { materialId: 'stahl', role: 'appliance' }), getMaterialById('stahl')), false)
 })
 
 test('appliance placeholders (thick steel / glass bodies) are not rated and weigh like appliances', () => {
-  const oven = board('oven', 600, 850, 600, [0, 0, 0], { materialId: 'stahl' })
+  const oven = board('oven', 600, 850, 600, [0, 0, 0], { materialId: 'stahl', role: 'appliance' })
   const shelfOnOven = board('onOven', 600, 19, 600, [0, 850, 0])
   const sim = run([oven, shelfOnOven], 0)
   // its row is not rated: it says that it is an appliance and where its weight goes (decision 0411; before, it had none)
@@ -240,7 +240,7 @@ test('appliance placeholders (thick steel / glass bodies) are not rated and weig
   const sheet = board('sheet', 600, 2, 300, [0, 0, 0], { materialId: 'stahl' })
   assert.equal(run([sheet]).results.has('sheet'), true)
   // an oven standing on a shelf adds ~60 kg, not 2.4 t of solid steel
-  const boards = [...cabinet(), board('ovenOnShelf', 500, 300, 280, [50, 419, 10], { materialId: 'stahl' })]
+  const boards = [...cabinet(), board('ovenOnShelf', 500, 300, 280, [50, 419, 10], { materialId: 'stahl', role: 'appliance' })]
   const shelf = run(boards, 0).results.get('shelf0')
   const ovenKg = (500 * 300 * 280 / 1e9) * 200
   near(shelf.totalLoadN, weightN(boards[2]) + ovenKg * GRAVITY, 1e-6)

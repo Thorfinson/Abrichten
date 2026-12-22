@@ -7,7 +7,7 @@ import { statedLanguage } from '../store/textActions'
 import { inOneUndoStep } from '../store/undoStep'
 import { scratchProjectStore, useProjectStore } from '../store/useProjectStore'
 import { assemblyCounts } from '../utils/activeParts'
-import { evaluate, withEntries, type EvaluatedFinding } from '../utils/evaluation'
+import { evaluate, verdictHead, withEntries, type EvaluatedFinding } from '../utils/evaluation'
 import { keyDimensionChecks, keyDimensionLine, keyDimName } from '../utils/keyDims'
 import { partRefs } from '../utils/partRef'
 import { baseOf, isLang, ownerTextRows, textAt, textOwners, textsOf, translationOf } from '../utils/texts'
@@ -110,7 +110,7 @@ export function effectLines(e: CheckEffect, w: Words): string[] {
   const f = (x: EffectFinding): string => `  - [${x.severity}] ${x.text.replace(/\s+/g, ' ').trim()} {${x.key}}`
   return [
     `effect on the checks (payload ${payloadNow()} kg per shelf), the model as it is against the model as proposed:`,
-    `- statics: ${e.statics.before} → ${e.statics.after}`,
+    `- statics: ${e.statics.before} → ${verdictHead(e.statics.after)}`,
     `- findings that would go (${e.gone.length}):`, ...e.gone.map(f),
     `- findings that would come (${e.come.length}):`, ...e.come.map(f),
     `- findings that would change (${e.changed.length}):`, ...e.changed.flatMap((c) => [f(c.before).replace('  - ', '  - was '), f(c.after).replace('  - ', '    now ')]),

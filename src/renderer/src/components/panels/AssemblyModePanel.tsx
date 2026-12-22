@@ -234,7 +234,9 @@ export function AssemblyModePanel() {
     // in the outputs' language (spec 13, decision 0431): its words, the project's texts with their tags (the document)
     const pt = outputT(printLang) as unknown as Translate
     const designLines = designStepLines({ status: designStatus }, designReport, { ...designWords, t: pt, lang: printLang })
-    printHtml(assemblyInstructionDocument(project, { t: pt, lang: printLang, release: releaseMarkOf(project, pt, printLang), images, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
+    // the piece's strength, on the cover, for the loads set in the statics view
+    const { staticLoadKg: payloadKg, staticOutsideLoad: outsideLoad } = useUIStore.getState()
+    printHtml(assemblyInstructionDocument(project, { t: pt, lang: printLang, release: releaseMarkOf(project, pt, printLang), images, load: { payloadKg, outsideLoad }, ...(designLines ? { design: designLines } : {}), ...(states ? { states } : {}) }))
   }
 
   // a piece glued here goes in at its later step (decision 0466): picked, it is not offered to be moved into this one

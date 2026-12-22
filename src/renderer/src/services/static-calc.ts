@@ -10,6 +10,8 @@ export type StaticRating = 'ok' | 'warning' | 'critical'
 export type StaticStatus = StaticRating | 'unsupported' | 'notChecked'
 
 export const GRAVITY = 9.81
+/** The payload on every shelf a run starts with, kg: the statics view, a script, the AI context and the papers alike */
+export const DEFAULT_PAYLOAD_KG = 20
 /** Load factor k for the minimum thickness: a 20 % load margin. */
 export const LOAD_FACTOR = 1.2
 /** Furniture deflection limit: span/300; beyond span/200 a shelf visibly sags. */

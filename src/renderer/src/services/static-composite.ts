@@ -353,7 +353,8 @@ export function partResult(whole: BoardStatic, own: BoardStatic, lying: boolean,
   if (whole.status !== 'ok' && whole.status !== 'warning' && whole.status !== 'critical') {
     return {
       ...own, status: whole.status, totalLoadN: whole.totalLoadN, reactions, section: withIds,
-      ...(whole.unsupported ? { unsupported: whole.unsupported } : {}), ...(whole.notChecked ? { notChecked: whole.notChecked } : {})
+      ...(whole.unsupported ? { unsupported: whole.unsupported } : {}), ...(whole.notChecked ? { notChecked: whole.notChecked } : {}),
+      ...(whole.freeTop ? { freeTop: whole.freeTop } : {})
     }
   }
   const field = partField(whole.field, own.box)
@@ -399,6 +400,7 @@ export function partResult(whole: BoardStatic, own: BoardStatic, lying: boolean,
     minThicknessMm,
     reactions,
     ...(whole.pulls && whole.boardId === own.boardId ? { pulls: whole.pulls } : {}),
+    ...(whole.freeTop ? { freeTop: whole.freeTop } : {}),
     section: withIds
   }
 }
