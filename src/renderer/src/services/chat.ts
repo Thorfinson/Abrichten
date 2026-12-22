@@ -10,12 +10,11 @@ import { pairText } from '../utils/texts'
 import { GRAVITY, sagDigits, shownPercent } from './static-calc'
 import { simulateStatics, type BoardStatic, type StaticSimulation } from './static-sim'
 import type { OutsideLoad } from '../utils/stability'
-import { carriedByLines, contactCountList, contactText, fittingsText, loadPathText, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
+import { answerText } from '../utils/staticLevels'
+import { DEFAULT_PAYLOAD_KG } from './static-calc'
+import { carriedByLines, contactCountList, contactText, fittingsText, freeTopText, loadPathText, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, translateFrom, unsupportedText, unsureText, wallLoadText, type Translate } from './contactText'
 import de from '../i18n/de.json' with { type: 'json' }
 import en from '../i18n/en.json' with { type: 'json' }
-
-/** Payload per shelf assumed for the structural notes when the caller passes none (kg). */
-const CONTEXT_LOAD_KG = 20
 
 /** Where the field axes are measured from (the board's min corner: left, back, bottom). */
 const FROM: Record<'x' | 'y' | 'z', [string, string]> = {
@@ -60,6 +59,7 @@ function staticNote(name: string, r: BoardStatic | undefined, isDe: boolean, t: 
     ...(r.wallLoad ? [wallLoadText(r, t, kg)!] : []),
     ...(r.runner ? [runnerText(r, t, nameOf, kg)!] : []),
     ...(r.fittingsNotRead ? [fittingsText(r, t, hardwareOf)!] : []),
+    ...(freeTopText(r, t) ? [freeTopText(r, t)!] : []),
     ...(r.section ? [sectionText(r, t, nameOf)!] : []),
     ...(bearingText(r, t, nameOf) ? [bearingText(r, t, nameOf)!] : []),
     ...(pressedText(r, t, nameOf) ? [pressedText(r, t, nameOf)!] : []),
@@ -201,7 +201,7 @@ export interface StaticsInWordsOptions {
  * leaning on a piece puts on it in the stability check (utils/stability; missing: DEFAULT_OUTSIDE_LOAD), as the
  * window has it.
  */
-export function staticsInWords(project: Project, language: 'de' | 'en', payloadKg = CONTEXT_LOAD_KG, outsideLoad?: OutsideLoad, o: StaticsInWordsOptions = {}): string {
+export function staticsInWords(project: Project, language: 'de' | 'en', payloadKg = DEFAULT_PAYLOAD_KG, outsideLoad?: OutsideLoad, o: StaticsInWordsOptions = {}): string {
   const isDe = language === 'de'
   const chosen = (id: string): boolean => !o.only || o.only.has(id)
 
@@ -264,6 +264,9 @@ export function staticsInWords(project: Project, language: 'de' | 'en', payloadK
       if (note) warnings.push(note)
     }
   }
+
+  // the window's short answer for the whole model, with what it does not cover (decision 0471); the lines below say the rest
+  if (!o.only) context += `\n${isDe ? 'Statik' : 'Statics'}: ${answerText(sim, t, isDe ? 'de' : 'en')}\n`
 
   if (warnings.length > 0) {
     context += isDe

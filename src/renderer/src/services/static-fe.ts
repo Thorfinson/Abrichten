@@ -140,6 +140,8 @@ export interface FeOutcome {
    * minimum-thickness advice to read the same rule at another thickness
    */
   column?: ColumnCheck
+  /** Its free top governs its buckling (StandingInput.freeTop): the length it buckles over, mm */
+  freeTopMm?: number
   /** How its joints held it (JointMode) */
   jointMode?: JointMode
   /**
@@ -501,6 +503,8 @@ export interface JointCouple { support: number; pullN: number; pushN: number; mo
 
 /** An unbraced stretch shorter than this many thicknesses does not buckle as a column. */
 const BRACED_GAP = 2
+/** Above its highest hold a standing part carries more than this (N, half a kilogram): it is read as a free post there (StandingInput.freeTop) */
+const FREE_TOP_MIN_N = 5
 
 /** The held nodes, marked 2 where they hold on a joint, 3 where only a wall fixing holds them (for the support markers). */
 function markJoints(held: Uint8Array, cover: number[][], supports: ContactSupport[]): Uint8Array {
@@ -1150,6 +1154,12 @@ export interface StandingInput {
    * the whole height, or less where joints along it brace the panel. Default: the height.
    */
   bucklingGap?: [number, number]
+  /**
+   * Nothing holds its top sideways (services/static-sim freeTopOf, decision 0471): from `hold` (world y) up it is free, and
+   * below that hold `back` mm run down to the next one (0: it is taken as clamped at the hold). Checked as a free post too,
+   * besides the stretch bucklingGap names
+   */
+  freeTop?: { hold: number; back: number }
   /** The base is fastened: its supports hold in both directions (a panel the carcass keeps from tipping) */
   fastened?: boolean
   /** Its deflection limits (static-calc DeflectionLimits); missing: span/300 and span/200 */
@@ -1639,10 +1649,10 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
   // mode, sin(π·s/L), on top of the stress field. A stretch shorter than BRACED_GAP thicknesses counts as braced throughout.
   let uBuckling = 0
   let asColumn: ColumnCheck | undefined
-  const [g0, g1] = inp.bucklingGap ?? [box.y0, box.y1]
-  const gap = g1 - g0
   const tb = inp.bucklingT ?? t
-  if (inp.bucklingN !== null && inp.bucklingN > 0 && gap > BRACED_GAP * tb) {
+  const curve = columnCurve(inp.material), { kmod, kdef } = longTermFactors(inp.material)
+  /** The column over the stretch y0 to y1 of its height, under N, buckling over `length` */
+  const columnOver = (y0: number, y1: number, N: number, length: number): ColumnCheck => {
     // the moment in its plane over the stretch, by statics from the forces on it (utils/fe/sections), where it is a column
     // (narrower than it is high); the moment blocks fixed to its side bring, in full
     let M = moment
@@ -1652,19 +1662,47 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
       for (let n = 0; n < res.R.length; n++) if (res.R[n] !== 0) forces.push({ a: xa[n % na], b: xb[Math.floor(n / na)], F: -res.R[n] })
       const cut = uprightSections(xb, H, La / 2, forces, inp.weightN)
       let inStretch = 0
-      for (let j = 0; j < nb; j++) if (box.y0 + xb[j] >= g0 - TOL && box.y0 + xb[j] <= g1 + TOL) inStretch = Math.max(inStretch, cut.M[0][j], cut.M[1][j])
+      for (let j = 0; j < nb; j++) if (box.y0 + xb[j] >= y0 - TOL && box.y0 + xb[j] <= y1 + TOL) inStretch = Math.max(inStretch, cut.M[0][j], cut.M[1][j])
       M += inStretch
     }
-    const curve = columnCurve(inp.material), { kmod, kdef } = longTermFactors(inp.material)
-    asColumn = {
-      N: inp.bucklingN, M, La, t, tb, length: gap, fc: props.fb.c, fm: props.fb.t,
+    return {
+      N, M, La, t, tb, length, fc: props.fb.c, fm: props.fb.t,
       // λ_rel from the characteristic values: f_c,k / E_0,05, the strength without k_mod, the modulus without creep
       fckOverE05: props.fb.c / kmod / (curve.e05Share * props.Eb * (1 + kdef)),
       beta: curve.beta, lambda0: curve.lambda0, km: curve.km
     }
+  }
+  const [g0, g1] = inp.bucklingGap ?? [box.y0, box.y1]
+  const gap = g1 - g0
+  if (inp.bucklingN !== null && inp.bucklingN > 0 && gap > BRACED_GAP * tb) {
+    asColumn = columnOver(g0, g1, inp.bucklingN, gap)
     uBuckling = columnUtilisation(asColumn)
   }
-  const modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
+  let modeShape = (y: number): number => (y > g0 && y < g1 ? Math.sin((Math.PI * (y - g0)) / gap) : 0)
+  // where the hot spot of its buckling is: the middle of the unbraced stretch
+  let bucklesAt = (g0 + g1) / 2
+  // Nothing holds its top (decision 0471): a post clamped at its highest hold and free above it buckles over twice the free
+  // height a (EN 1995-1-1 6.3.2 with the buckling length 2a). Held at that point only, with b below it down to the next
+  // hold, over no more than 2a + b (exact for a = 0 and for b = 0, longer than the exact length between them). It carries
+  // what enters above the hold, and a third of its own weight there: spread over the height, that buckles it as a third of
+  // it on the top does (7.84 against 2.47 EI/a², so 0.315). Worst at the hold, where its bending is greatest. A part that
+  // carries nothing up there but itself is read as before: a front, a side panel not joined yet, is no post
+  let freeTopMm: number | undefined
+  const top = inp.freeTop, a = top ? box.y1 - top.hold : 0
+  if (top && inp.bucklingN !== null && a > BRACED_GAP * tb) {
+    const above = inp.received.reduce((sum, l) => sum + (l.y > top.hold + TOL ? l.F : 0), 0)
+    const N = above + ((inp.weightN * a) / H) / 3
+    const length = 2 * a + top.back
+    const free = above > FREE_TOP_MIN_N ? columnOver(top.hold - top.back, box.y1, N, length) : undefined
+    const u = free ? columnUtilisation(free) : 0
+    if (free && u > uBuckling) {
+      asColumn = free
+      uBuckling = u
+      freeTopMm = length
+      bucklesAt = top.hold
+      modeShape = (y) => (y >= top.hold ? Math.cos((Math.PI * (y - top.hold)) / (2 * a)) : Math.max(0, 1 - (top.hold - y) / Math.max(top.back, BRACED_GAP * tb)))
+    }
+  }
   const uMoment = moment > 0 ? moment / ((t * Math.min(La, H) ** 2) / 6) / (H >= La ? props.fb.t : props.fa.t) : 0
   const nodes = na * nb
   // where a narrow load enters: its stresses towards the cells' centres, not at their corners (loadNodes, S14), and on the
@@ -1699,9 +1737,9 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     if (u[n] > uMax) { uMax = u[n]; uNode = n }
   }
   if (uBuckling > uMax) {
-    // buckling governs: its hot spot is the middle of the unbraced stretch, mid-width
+    // buckling governs: its hot spot is the middle of the unbraced stretch (of a free top: its hold), mid-width
     uMax = uBuckling
-    const yMid = (g0 + g1) / 2 - box.y0
+    const yMid = bucklesAt - box.y0
     const j = xb.reduce((best, v, k) => (Math.abs(v - yMid) < Math.abs(xb[best] - yMid) ? k : best), 0)
     const i = xa.reduce((best, v, k) => (Math.abs(v - La / 2) < Math.abs(xa[best] - La / 2) ? k : best), 0)
     uNode = j * na + i
@@ -1757,6 +1795,7 @@ function solveStandingWith(inp: StandingInput, mode: JointMode): FeOutcome | nul
     reactions,
     ...(couples ? { couples } : {}),
     ...(asColumn ? { column: asColumn } : {}),
+    ...(freeTopMm !== undefined ? { freeTopMm } : {}),
     fastened: inp.fastened === true
   }
 }

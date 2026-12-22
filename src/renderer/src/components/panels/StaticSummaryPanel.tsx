@@ -12,7 +12,7 @@ import { ShownText } from '../ui/ShownText'
 import { Button, CHECK_CLASS, CloseButton, Dialog, SECTION_LABEL_CLASS } from '../ui/Dialog'
 import { GRAVITY, sagDigits, shownPercent, type StaticStatus } from '../../services/static-calc'
 import { jointAir, type BoardStatic, type ContactClass, type StaticContact, type StaticSimulation } from '../../services/static-sim'
-import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, loadPathText, needsLook, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
+import { carriedByLines, contactCountList, contactText, deflectionLimitText, fittingsText, freeTopText, loadPathText, needsLook, notCheckedText, pieceName, pressedText, pullText, runnerText, sectionText, bearingText, stabilityLines, unsupportedText, unsureText, wallLoadText, type Translate } from '../../services/contactText'
 import { hardwareById, hardwareName } from '../../data/hardware'
 import { partRefs } from '../../utils/partRef'
 import type { Assembly, Board } from '../../types/furniture'
@@ -42,9 +42,9 @@ const CHIP_STATE: Record<Exclude<Chip, 'contacts'>, UiState> = {
 /** A counter's text: what fails loud, the rest soft; none counted plain */
 const chipClass = (s: UiState | null): string => (!s || s === 'ok' ? 'text-chrome-secondary' : s === 'critical' ? `${STATE_CLASSES.critical.soft} font-semibold` : STATE_CLASSES[s].soft)
 
-/** The answer's colour: it fails, it is not sure, a part is near its limit, or it holds as far as computed */
+/** The answer's colour: it fails, it is not sure, a part is near its limit, or its parts hold as far as computed */
 const VERDICT_CLASS: Record<StaticAnswer['verdict'], string> = {
-  fails: `${STATE_CLASSES.critical.soft} font-semibold`, unsure: STATE_CLASSES.unknown.soft, warnings: STATE_CLASSES.warning.soft, holds: 'text-chrome-text', none: 'text-chrome-muted'
+  fails: `${STATE_CLASSES.critical.soft} font-semibold`, unsure: STATE_CLASSES.unknown.soft, warnings: STATE_CLASSES.warning.soft, partsHold: 'text-chrome-text', none: 'text-chrome-muted'
 }
 
 /** The places to look at (level 2) in their state's colours */
@@ -230,6 +230,9 @@ function useStaticWords(sim: StaticSimulation) {
     if (r.notChecked) add('nc', 'notChecked', '', 'static-not-checked', notCheckedText(r, tr))
     // an appliance placeholder: not rated itself, asked whether its supports hold it (decision 0411)
     if (r.appliance && r.status !== 'unsupported') add('ap', null, 'text-chrome-muted', 'static-appliance', t('sim.applianceNote'))
+    // a standing part nothing holds at its top, computed as a free post (decision 0471)
+    const free = freeTopText(r, tr)
+    if (free) add('ft', null, 'text-chrome-secondary', 'static-free-top', free)
     // why it has no support, and where a load ends with the chain to it (decision 0164): the rating says the state
     if (r.unsupported && r.status === 'unsupported') add('us', null, 'text-chrome-secondary', 'static-unsupported-why', unsupportedText(r, tr, title), { 'data-why': r.unsupported })
     // its load does not reach the floor: it fails (utils/staticLevels staticAnswer), so critical

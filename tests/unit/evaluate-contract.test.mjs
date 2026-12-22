@@ -62,7 +62,7 @@ const sorted = (a) => [...a].sort()
 test('the result has exactly the fields of the contract, and only its fixed words', async () => {
   const r = await evaluateProject(file)
   assert.equal(r.interface, INTERFACE.version)
-  assert.equal(INTERFACE.version, 1, 'a change to the contract is a new version: change this line with it')
+  assert.equal(INTERFACE.version, 2, 'a change to the contract is a new version: change this line with it')
   assert.deepEqual(keys(r), sorted(INTERFACE.result))
   assert.deepEqual(keys(r.code), sorted(INTERFACE.code))
   assert.deepEqual(keys(r.scope), sorted(INTERFACE.scope))
@@ -73,11 +73,15 @@ test('the result has exactly the fields of the contract, and only its fixed word
     assert.ok(INTERFACE.statuses.includes(p.status), p.status)
     assert.ok(INTERFACE.partVerdicts.includes(p.verdict), p.verdict)
     assert.equal(typeof p.unsure, 'boolean')
+    assert.equal(typeof p.appliance, 'boolean')
   }
   for (const p of r.statics.problems) { assert.deepEqual(keys(p), sorted(INTERFACE.problem)); assert.ok(INTERFACE.problemKinds.includes(p.kind), p.kind) }
   for (const f of r.findings.list) { assert.deepEqual(keys(f), sorted(INTERFACE.finding)); assert.ok(INTERFACE.severities.includes(f.severity), f.severity) }
   assert.ok(INTERFACE.staticsVerdicts.includes(r.statics.verdict))
   assert.ok(INTERFACE.scopeKinds.includes(r.scope.kind))
+  // what no verdict covers is a fixed word of the contract, with every result (decision 0471)
+  assert.deepEqual(r.statics.notChecked, [...INTERFACE.staticsNotChecked])
+  assert.deepEqual(r.statics.notChecked, ['joints', 'sideways'])
   // the app's own words for a severity are the contract's: a new one in the app must come into the contract
   assert.deepEqual(sorted(INTERFACE.severities), sorted(SEVERITIES))
   for (const f of r.findings.list) assert.ok(FINDING_KINDS.includes(f.kind), f.kind)
@@ -138,18 +142,20 @@ test('the command line gives the module\'s result; a file that does not load is 
   assert.equal(out.code, 1)
   assert.deepEqual(JSON.parse(out.stdout), await evaluateProject(file))
   const text = await run('--text', '--lang', 'en', file)
-  assert.match(text.stdout.split('\n')[0], /^statics: fails · scope: counting · parts: 6 · code: /)
-  assert.equal(text.stdout.split('\n')[1], 'Regal 3 Boden: unsupported')
+  assert.match(text.stdout.split('\n')[0], /^statics: fails \(not checked: joints, sideways\) · scope: counting · parts: 6 · code: /)
+  assert.match(text.stdout.split('\n')[1], /^Does not hold: /)
+  assert.equal(text.stdout.split('\n')[2], 'Regal 3 Boden: unsupported')
   assert.equal((await run()).code, 2)
   const broken = join(dir, 'kaputt.abrichten.json')
   await writeFile(broken, '{ "name": ')
   const bad = await evaluateProject(broken)
   assert.deepEqual([bad.ok, bad.error.code, 'statics' in bad], [false, 'invalid-file', false])
-  // a file whose parts all hold and are sure: ok, exit code 0
+  // a file whose parts all hold and are sure: ok, exit code 0, and its answer says in one breath what was not looked at
   const fine = join(dir, 'Seiten.abrichten.json')
   await writeFile(fine, JSON.stringify({ ...musterregal, assemblies: [{ ...musterregal.assemblies[0], boards: musterregal.assemblies[0].boards.slice(0, 2) }] }))
   const good = await evaluateProject(fine)
-  assert.deepEqual([good.statics.verdict, good.statics.parts.map((p) => p.verdict)], ['holds', ['ok', 'ok']])
+  assert.deepEqual([good.statics.verdict, good.statics.parts.map((p) => p.verdict)], ['partsHold', ['ok', 'ok']])
+  assert.match(good.statics.answer, /^Die Teile halten nach dieser Rechnung \([^)]*\); nicht geprüft: ob die Verbindungen \(Schrauben, Leim\) stark genug sind/)
   assert.equal((await run(fine)).code, good.ok ? 0 : 1)
 })
 

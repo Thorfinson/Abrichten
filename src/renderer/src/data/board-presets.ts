@@ -1,4 +1,4 @@
-import type { Board } from '../types/furniture'
+import type { Board, BoardRole } from '../types/furniture'
 
 /** Presets are created as placed (width = X, height = Y, depth = Z), so the
  *  thickness axis says how a part stands: lying parts have height = thickness,
@@ -12,6 +12,8 @@ export interface BoardPreset {
   materialId: string
   color: string
   icon: string            // emoji-like label for compact display
+  /** The part role it is placed with; an appliance is one by its role, not by its size (services/static-sim bulkOf) */
+  role?: BoardRole
 }
 
 export const boardPresets: BoardPreset[] = [
@@ -148,7 +150,8 @@ export const boardPresets: BoardPreset[] = [
     depth: 600,
     materialId: 'stahl',
     color: '#4A4A4A',
-    icon: 'He'
+    icon: 'He',
+    role: 'appliance'
   },
   {
     id: 'kochfeld',
@@ -158,7 +161,8 @@ export const boardPresets: BoardPreset[] = [
     depth: 520,
     materialId: 'floatglas',
     color: '#1A1A1A',
-    icon: 'Kf'
+    icon: 'Kf',
+    role: 'appliance'
   },
   {
     id: 'spuele',
@@ -168,7 +172,8 @@ export const boardPresets: BoardPreset[] = [
     depth: 480,
     materialId: 'stahl',
     color: '#C0C0C0',
-    icon: 'Sp'
+    icon: 'Sp',
+    role: 'appliance'
   },
   {
     id: 'geschirrspueler',
@@ -178,7 +183,8 @@ export const boardPresets: BoardPreset[] = [
     depth: 550,
     materialId: 'stahl',
     color: '#5A5A5A',
-    icon: 'Gs'
+    icon: 'Gs',
+    role: 'appliance'
   }
 ]
 
@@ -196,6 +202,7 @@ export function presetToBoard(preset: BoardPreset): Omit<Board, 'id'> {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0 },
     materialId: preset.materialId,
-    color: preset.color
+    color: preset.color,
+    ...(preset.role ? { role: preset.role } : {})
   }
 }

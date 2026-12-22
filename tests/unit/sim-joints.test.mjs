@@ -246,9 +246,10 @@ test('a drawer hangs on its runners: the joint bridges the 12.7 mm gap, a rail i
 })
 
 test('a glue line in a panel\'s own plane does not brace it: two panels glued edge to edge buckle together', () => {
-  // two thin MDF panels standing side by side under a load on their top edges
-  const a = board('a', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15 })
-  const b = board('b', 600, 2000, 6, [600, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  // two thin MDF panels standing side by side under a load on their top edges, their tops held by the wall
+  const held = { wallFixings: [{ id: 'w', kind: 'antiTip', quantity: 1 }] }
+  const a = board('a', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15, ...held })
+  const b = board('b', 600, 2000, 6, [600, 0, 100], { materialId: 'mdf', loadKg: 15, ...held })
   const loose = run([a, b]).results.get('a')
   const glued = run([a, b], [joint('a', 'b', 'glued')]).results.get('a')
   assert.equal(loose.governing, 'buckling')
@@ -262,12 +263,13 @@ test('a glue line in a panel\'s own plane does not brace it: two panels glued ed
 })
 
 test('a joint braces a panel only where it holds it in that direction: a groove alone does not hold its host', () => {
-  // two tall 16 mm chipboard sides with 10 kg on each top edge, and a shelf at mid height let 6 mm into a dado of each side
+  // two tall 16 mm chipboard sides with 10 kg on each top edge, held by the wall there, and a shelf at mid height let 6 mm into a dado of each side
   // (the sides are the hosts). The shelf's end meets each side across the side's thickness: bracing it sideways means
   // holding a pull across the seam, which the groove alone does not (the shelf comes out of it); screws in the dado do
+  const held = { wallFixings: [{ id: 'w', kind: 'antiTip', quantity: 1 }] }
   const sides = [
-    board('left', 16, 2400, 400, [0, 0, 0], { loadKg: 10 }),
-    board('right', 16, 2400, 400, [784, 0, 0], { loadKg: 10 })
+    board('left', 16, 2400, 400, [0, 0, 0], { loadKg: 10, ...held }),
+    board('right', 16, 2400, 400, [784, 0, 0], { loadKg: 10, ...held })
   ]
   const shelf = board('shelf', 780, 19, 400, [10, 1200, 0])
   const dado = (fasteners) => [joint('left', 'shelf', 'dado', fasteners), joint('right', 'shelf', 'dado', fasteners)]

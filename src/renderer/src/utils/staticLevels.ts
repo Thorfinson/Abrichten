@@ -9,7 +9,8 @@ import { needsLook, type Translate } from '../services/contactText'
  * computed anew: 1 does the piece hold (one sentence, the count by rating, what is unsure or not checked apart);
  * 2 where the load path breaks (the chain of parts from a part down to the floor, or to where it ends); 3 why at
  * this part and what to do. Only the simulation's own answers (services/static-sim) are put together here: what
- * it does not know stays unknown, and nothing reads "holds" where a part is not checked or unsure.
+ * it does not know stays unknown. The calculation is about the parts alone, so nothing reads "holds" of the piece: the best
+ * answer is that its parts hold, said in one breath with what was not looked at (NOT_CHECKED_OF_PIECE).
  */
 
 /** Rated boards: the worst first (as the summary sorts) */
@@ -53,6 +54,24 @@ export function hudStaticCounts(sim: StaticSimulation): { problems: string[]; un
   return { problems, unknown }
 }
 
+/**
+ * What no answer of the statics covers, for any piece (decision 0471): the strength of its joints (what screws, glue and
+ * fittings hold against their load) and whether it stands stiff against being pushed over sideways (bracing is named as an
+ * indicator only, utils/stability racking). One statement for the piece, never a doubt on every part: that would say
+ * nothing of any. Everything that gives the short answer says it with the answer, from here: the window, the reading
+ * interface and its script, the assistant, the papers.
+ */
+export const NOT_CHECKED_OF_PIECE = ['joints', 'sideways'] as const
+/** …as a part of a sentence: "not checked: whether the joints …"; it follows a semicolon or stands for itself (asSentence) */
+export const notCheckedOfPiece = (t: Translate): string => t('sim.notCheckedOfPiece.said')
+export const asSentence = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`
+
+/** The short answer in two or three words, where there is no room for its sentence (the legend's head, a proposal's card),
+ *  and beside it the two words of what it does not cover; null where the answer is no good news anyway */
+export function shortAnswer(verdict: StaticAnswer['verdict'], t: Translate): { answer: string; notChecked: string | null } {
+  return { answer: t(`sim.legendAnswer.${verdict}`), notChecked: verdict === 'fails' || verdict === 'none' ? null : t('sim.notCheckedOfPiece.short') }
+}
+
 /** Load handed on and lost: more than this (N) makes the whole run's balance unsure (as the summary says) */
 export const BALANCE_SLACK_N = 0.5 * GRAVITY
 
@@ -60,13 +79,12 @@ export const BALANCE_SLACK_N = 0.5 * GRAVITY
  * The answer of level 1, before it is put in words:
  *  none      no part is computed
  *  fails     a part breaks or bends too far (critical), has no support, or its load does not reach the floor
- *  unsure    nothing fails, but a part is not checked or unsure, the balance lost load, or a weight is unknown:
- *            never a plain "holds" then
- *  warnings  nothing fails, nothing is unsure, some parts are near their limit
- *  holds     as far as this calculation goes (the limits are said next to it)
+ *  unsure    nothing fails, but a part is not checked or unsure, the balance lost load, or a weight is unknown
+ *  warnings  no part fails, nothing is unsure, some parts are near their limit
+ *  partsHold every part holds by this calculation. It is no answer about the piece: NOT_CHECKED_OF_PIECE is said with it
  */
 export interface StaticAnswer {
-  verdict: 'none' | 'fails' | 'unsure' | 'warnings' | 'holds'
+  verdict: 'none' | 'fails' | 'unsure' | 'warnings' | 'partsHold'
   /** What fails, the worst first; `u`: the highest utilisation of the critical parts, percent (only when it breaks, ≥ 100) */
   fails: { kind: 'critical' | 'unsupported' | 'pathBroken'; count: number; u?: number }[]
   /** Why the answer is not sure; also listed when something fails */
@@ -77,8 +95,7 @@ export interface StaticAnswer {
 /**
  * The stability of the free-standing pieces for the answer of level 1 (utils/stability, decision 0092), counted by piece: `tips`
  * a piece tips with the outside load or on its own; `unsure` it does not tip, but a direction is marginal, held by a wall
- * fixing of unknown capacity, or uncertain. Said next to the answer, which is about the parts holding; never a plain "holds"
- * for the piece where it tips.
+ * fixing of unknown capacity, or uncertain. Said next to the answer, which is about the parts holding.
  */
 export function stabilityCounts(sim: Pick<StaticSimulation, 'stability'>): { tips: number; unsure: number } {
   let tips = 0, unsure = 0
@@ -104,7 +121,7 @@ export function staticAnswer(sim: StaticSimulation): StaticAnswer {
     ...(lost > BALANCE_SLACK_N ? [{ kind: 'balance' as const, count: Math.round((lost / GRAVITY) * 10) / 10 }] : []),
     ...(sim.balance.unknownWeight ? [{ kind: 'unknownWeight' as const, count: sim.balance.unknownWeight }] : [])
   ]
-  const verdict = sim.results.size === 0 ? 'none' : fails.length ? 'fails' : doubts.length ? 'unsure' : c.warning ? 'warnings' : 'holds'
+  const verdict = sim.results.size === 0 ? 'none' : fails.length ? 'fails' : doubts.length ? 'unsure' : c.warning ? 'warnings' : 'partsHold'
   return { verdict, fails, doubts, warnings: c.warning }
 }
 
@@ -118,10 +135,15 @@ export function kgText(kg: number, lang: string): string {
   return (Math.round(kg * 10) / 10 || 0).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 
+/** The answer's doubts in words, each a part of a list: "3 parts unsure"; the window's sentence and the papers' block */
+export const doubtList = (a: StaticAnswer, t: Translate, lang: string): string[] => a.doubts.map((d) => (d.kind === 'balance'
+  ? t('sim.level.doubt.balance', { kg: kgText(d.count, lang) })
+  : t(`sim.level.doubt.${d.kind}`, { count: d.count })))
+
 /**
- * The sentence of level 1 in words: does the piece hold, never a plain "holds" where something is not known. A weight in
- * it is formatted before it is put in (kgText). Whether a free-standing piece tips (utils/stability) is said with the
- * answer, so "holds" is never all that is said of a piece that tips.
+ * The sentence of level 1 in words: whether the parts hold, what is not known, and with every answer but "does not hold" what
+ * is never checked (notCheckedOfPiece). A weight in it is formatted before it is put in (kgText). Whether a free-standing
+ * piece tips (utils/stability) is said with the answer.
  */
 export function answerText(sim: StaticSimulation, t: Translate, lang: string): string {
   const a = staticAnswer(sim)
@@ -129,18 +151,17 @@ export function answerText(sim: StaticSimulation, t: Translate, lang: string): s
   const fail = a.fails.map((f) => (f.kind === 'critical' && f.u !== undefined
     ? t('sim.level.fail.criticalU', { count: f.count, u: f.u })
     : t(`sim.level.fail.${f.kind}`, { count: f.count })))
-  const doubt = a.doubts.map((d) => (d.kind === 'balance'
-    ? t('sim.level.doubt.balance', { kg: kgText(d.count, lang) })
-    : t(`sim.level.doubt.${d.kind}`, { count: d.count })))
+  const doubt = doubtList(a, t, lang)
   const st = stabilityCounts(sim)
   const stability = [
     ...(st.tips ? [t('sim.level.stability.tips', { count: st.tips })] : []),
     ...(st.unsure ? [t('sim.level.stability.unsure', { count: st.unsure })] : [])
   ].map((x) => ` ${x}`).join('')
   if (a.verdict === 'fails') return `${t('sim.level.answer.fails', { list: fail.join(', ') })}${doubt.length ? ` ${t('sim.level.answer.also', { list: doubt.join(', ') })}` : ''}${stability}`
-  if (a.verdict === 'unsure') return `${t('sim.level.answer.unsure', { list: doubt.join(', ') })}${stability}`
-  if (a.verdict === 'warnings') return `${t('sim.level.answer.warnings', { count: a.warnings })}${stability}`
-  return `${t('sim.level.answer.holds')}${stability}`
+  const notChecked = notCheckedOfPiece(t)
+  if (a.verdict === 'unsure') return `${t('sim.level.answer.unsure', { list: doubt.join(', '), notChecked })}${stability}`
+  if (a.verdict === 'warnings') return `${t('sim.level.answer.warnings', { count: a.warnings, notChecked })}${stability}`
+  return `${t('sim.level.answer.partsHold', { notChecked })}${stability}`
 }
 
 /** One part of a load chain: where its load goes (parts by id, the floor as null), in kg, downward positive */

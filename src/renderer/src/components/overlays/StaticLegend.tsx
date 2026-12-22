@@ -13,7 +13,7 @@ import { numberFieldValue, formatPlain } from '../../utils/units'
 import { STATE_CLASSES, type UiState } from '../../utils/stateColors'
 import { useStatics } from '../../store/useCheckRuns'
 import type { StaticSimulation } from '../../services/static-sim'
-import { staticAnswer, staticCounts } from '../../utils/staticLevels'
+import { shortAnswer, staticAnswer, staticCounts } from '../../utils/staticLevels'
 import { COMPUTING_DOT } from './hudLight'
 
 /** What makes the whole result unsure is unknown, not a warning (utils/stateColors, decision 0181) */
@@ -99,9 +99,9 @@ const formatPct = (share: number, lang: string): string => {
 }
 
 /** The answer of the statics as the legend's head says it, in its colour: what fails critical, a doubt unknown, near a
- *  limit a warning, and "holds" in the text's own colour — never green, an OK is no proof (decision 0082) */
+ *  limit a warning, and "parts hold" in the text's own colour — never green, an OK is no proof (decision 0082) */
 const ANSWER_CLASS: Record<ReturnType<typeof staticAnswer>['verdict'], string> = {
-  none: 'text-chrome-muted', fails: STATE_CLASSES.critical.soft, unsure: STATE_CLASSES.unknown.soft, warnings: STATE_CLASSES.warning.soft, holds: 'text-chrome-text'
+  none: 'text-chrome-muted', fails: STATE_CLASSES.critical.soft, unsure: STATE_CLASSES.unknown.soft, warnings: STATE_CLASSES.warning.soft, partsHold: 'text-chrome-text'
 }
 
 function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: boolean }) {
@@ -154,6 +154,7 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
   const outsideDefault = outsideLoad.verticalKg === DEFAULT_OUTSIDE_LOAD.verticalKg && outsideLoad.horizontalKg === DEFAULT_OUTSIDE_LOAD.horizontalKg &&
     outsideLoad.heightMm === DEFAULT_OUTSIDE_LOAD.heightMm
   const answer = staticAnswer(sim)
+  const short = shortAnswer(answer.verdict, (k, p) => t(k, p ?? {}))
   const counts = staticCounts(sim)
   // one chip per count, in its state's colour: what fails, near its limit, unsure, not checked, contacts to look at
   const chips: { id: string; state: UiState; text: string; title?: string }[] = [
@@ -184,8 +185,10 @@ function LegendCard({ sim, computing }: { sim: StaticSimulation; computing: bool
         <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1" data-testid="static-legend-head">
           <span className="font-semibold text-chrome-text whitespace-nowrap">{t('sim.legendTitle')}:</span>
           <span className={`font-semibold whitespace-nowrap ${ANSWER_CLASS[answer.verdict]}`} data-testid="static-legend-answer" data-verdict={answer.verdict}>
-            {t(`sim.legendAnswer.${answer.verdict}`)}
+            {short.answer}
           </span>
+          {/* what the answer does not cover, in the same breath: also while folded (decision 0471) */}
+          {short.notChecked && <><span className="text-chrome-muted">·</span><span data-testid="static-legend-not-checked" className={STATE_CLASSES.notChecked.soft}>{short.notChecked}</span></>}
           {chips.map((c) => (
             <span key={c.id} data-testid={`static-legend-chip-${c.id}`} title={c.title}
               className={`whitespace-nowrap rounded px-1.5 leading-4 tabular-nums ${STATE_CLASSES[c.state].bg} ${STATE_CLASSES[c.state].soft}`}>

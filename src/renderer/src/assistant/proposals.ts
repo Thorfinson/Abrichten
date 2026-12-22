@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Board, Lang, Project } from '../types/furniture'
 import type { ActionCall, ActionRun } from '../store/projectActions'
 import type { ShownText } from '../utils/texts'
+import type { StaticAnswer } from '../utils/staticLevels'
 
 /*
  * The proposals of the assistant that wait for the person (spec 11 part 3, decision 0341). A change by the assistant
@@ -49,7 +50,7 @@ export interface CheckEffect {
   /** key dimensions whose size or state would change, each as one line before and after */
   keyDimensions: { id: string; name: string; before: string | null; after: string | null; stateBefore: string | null; stateAfter: string | null }[]
   /** the statics' answer before and after (utils/staticLevels staticAnswer) */
-  statics: { before: string; after: string }
+  statics: { before: StaticAnswer['verdict']; after: StaticAnswer['verdict'] }
   /** the checks this comparison did not work out, by their kinds in the list of findings: never read as "no effect" */
   notWorkedOut: string[]
   /** entries whose criterion asks whether a part stands: not worked out for a proposal */

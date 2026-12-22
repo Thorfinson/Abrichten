@@ -41,6 +41,9 @@ export function BinderPanel() {
   const project = useProjectStore((s) => s.project)
   const rowFields = useRowFields()
   const planSections = usePlanSetSections((s) => s.sections)
+  // the loads set in the statics view: what the binder's first page says of the piece's strength is worked out for them
+  const payloadKg = useUIStore((s) => s.staticLoadKg)
+  const outsideLoad = useUIStore((s) => s.staticOutsideLoad)
   const [sections, setSections] = useState<BinderSection[]>(DEFAULT_SECTIONS)
   // draft or released (decision 0080): in the dialog's bar and on every page, one reading for both
   const release = useReleaseMark(show)
@@ -54,7 +57,7 @@ export function BinderPanel() {
     sections, date: new Date(),
     // the project's workshop settings, as the sheet layout, the bar plan and the order list use them (decision 0265)
     ...workshopOf(p),
-    rows: rowSettings(rowFields), planSections, revision, ...(notes ? { notes } : {})
+    rows: rowSettings(rowFields), planSections, revision, load: { payloadKg, outsideLoad }, ...(notes ? { notes } : {})
   }, bt, lang)
   // the revision line's parts by their labels and names in the binder's language (decision 0428)
   const names = (p: Project): ChangeNames => changeNames(p, printTextsOf(p, lang))
@@ -62,7 +65,7 @@ export function BinderPanel() {
   // the release mark on the binder's pages, in its words (the band above it says it in the window's)
   const html = useMemo(
     () => (show ? binderHtml(project, options(project, pendingLine(project)), { t: bt, lang, release: releaseMarkOf(project, bt, lang) }) : ''),
-    [show, project, sections, rowFields, planSections, lang, bt, notes] // eslint-disable-line react-hooks/exhaustive-deps
+    [show, project, sections, rowFields, planSections, lang, bt, notes, payloadKg, outsideLoad] // eslint-disable-line react-hooks/exhaustive-deps
   )
   if (!show) return null
 

@@ -26,6 +26,7 @@ import { workshopFor } from './machiningOutput'
 import { PLAN_SET_STYLE, planSetSection, type PlanSheetSpec } from './planSet'
 import { modelFingerprint } from './planSetLog'
 import { releaseColor, withReleaseMark, type ReleaseMark } from './releaseText'
+import { plannedLoadHtml, type PlannedLoad } from './plannedLoad'
 
 /**
  * The workshop binder (Werkstattmappe, decision 0104): one printable document for the workshop, with the same part
@@ -87,6 +88,9 @@ export interface BinderOptions {
    *  state of the order list's lines, as the cut list's and the order list's own prints have them; missing without an
    *  entries file beside the project, and then no line waits for an entry */
   notes?: PartNotesInput
+  /** The loads the block about the piece's strength is worked out for (utils/plannedLoad), on the binder's first page;
+   *  missing: the loads the statics view starts with. The block itself is never left out */
+  load?: PlannedLoad
 }
 
 export interface BinderContext {
@@ -135,6 +139,7 @@ const STYLE = `
   .cover h1{font-size:26px;margin-top:40mm}
   .cover dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:12px;margin-top:10mm}
   .cover dt{color:#555}
+  .cover [data-planned-load]{font-size:12px;margin-top:8mm}
   .sheet{break-inside:avoid;margin:6px 0 12px}
   .sheet svg{max-width:100%;height:auto}
   .step{break-before:page;page-break-before:always}
@@ -177,6 +182,9 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
   const head = (section: BinderSection): string =>
     `<div class="head"><h1>${e(t(BINDER_SECTION_TITLE[section]))}</h1><small>${e(projectName)} · ${e(date)}${draft ? ` · <span class="draft" data-release="${mark.state}">${e(draft)}</span>` : ''}</small></div>`
   const wanted = BINDER_SECTIONS.filter((s) => opts.sections.includes(s))
+  // for which load, what fails now, what is not checked: on the cover, or over the assembly pages when they are printed
+  // without one, as a person builds from them
+  const strength = wanted.includes('cover') || wanted.includes('assembly') ? plannedLoadHtml(project, t, lang, opts.load, tx) : ''
   // the binder's head line about its texts, on its first page (the cover, else under the first section's head), once
   // every other section has said its texts
   let textsHead = ''
@@ -197,6 +205,7 @@ export function binderHtml(project: Project, opts: BinderOptions, ctx: BinderCon
 ${printed ? `<dt>${e(t('binder.lastPlanSet'))}</dt><dd>${e(t('planSet.rev', { n: printed.n }))} · ${e(new Date(printed.date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB'))}</dd>` : ''}
 <dt>${e(t('binder.contents'))}</dt><dd><ol>${wanted.filter((s) => s !== 'cover').map((s) => `<li>${e(t(BINDER_SECTION_TITLE[s]))}</li>`).join('')}</ol></dd>
 </dl>
+${strength}
 ${hidden > 0 ? `<p class="warn">${e(t('cutting.hiddenExcluded', { count: hidden }))}</p>` : ''}
 ${doubled.length ? `<p class="warn">${e(t('partLabel.doubledList', { words: doubled.join(', ') }))}</p>` : ''}
 </div>`
@@ -313,7 +322,7 @@ ${stepChecksHtml(project, plan, i, checks, t, lang, lineNames.name, lineNames.la
       const unplanned = plan.unplanned.length ? `<div class="step"><h2>${e(t('montage.unplanned'))}</h2>${partsTable(partLines(plan.unplanned.map((p) => p.board), tx))}</div>` : ''
       // what the checks of the steps cover, once for all the pages
       // where the plan's order comes from, once, as on the instruction's cover (decision 0338)
-      return `${orderStateHtml(project, t)}${picture(opts.images?.overview, projectName)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
+      return `${orderStateHtml(project, t)}${wanted.includes('cover') ? '' : strength}${picture(opts.images?.overview, projectName)}${checksCoverHtml(t, !!opts.images?.steps.some(Boolean))}${steps}${unplanned}`
     },
 
     planSet: () => planSetSection(project, opts.planSheets, { t, lang, release: mark, revision: opts.planRevision, tx }),

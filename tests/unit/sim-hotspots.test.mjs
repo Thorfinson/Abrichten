@@ -221,8 +221,9 @@ test('cutouts count however a board was modelled: laid flat from standing, and i
   near(flat.totalLoadN, lying.totalLoadN, 1e-6, 'the same weight')
   near(flat.uMax, lying.uMax, 0.15, 'about the same stress: the face turned with the board')
   // a side panel with a hole: lighter, and the hole is in its plane-stress model. 50 mm thick: at 36 mm it buckles before
-  // the stress beside the hole governs, since buckling is the column rule of EN 1995-1-1 (decision 0400; it was Euler's)
-  const side = (extra) => board('side', 50, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height', loadKg: 200, ...extra })
+  // the stress beside the hole governs, since buckling is the column rule of EN 1995-1-1 (decision 0400; it was Euler's). Its top is held by the wall: free, it buckles first
+  // (decision 0471)
+  const side = (extra) => board('side', 50, 720, 300, [0, 0, 0], { materialId: 'multiplex-birke', grainDirection: 'height', loadKg: 200, wallFixings: [{ id: 'w', kind: 'antiTip', quantity: 1 }], ...extra })
   const plain = run([side({})]).results.get('side')
   const holed = run([side({ cutouts: [{ id: 'h', x: 200, z: 75, width: 300, depth: 150 }] })]).results.get('side')
   assert.ok(holed.field.cells.some((c) => c === 0))

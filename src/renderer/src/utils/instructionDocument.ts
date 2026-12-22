@@ -5,10 +5,11 @@ import { reachProblems } from './drillingReach'
 import type { BuildState } from './buildStates'
 import { markFileName, withReleaseMark, type ReleaseMark } from './releaseText'
 import type { PrintTexts } from './textMarks'
+import type { PlannedLoad } from './plannedLoad'
 
 /**
  * The assembly instruction as a document, for the assembly workspace's print (components/panels/AssemblyModePanel.tsx)
- * and a script (scripts/export-documents.mjs): the cover with every part and fixing, then a page per step with its
+ * and a script (scripts/export-documents.mjs): the cover with what is known of the piece's strength, every part and fixing, then a page per step with its
  * parts, fixings, reach problems, build state, check list, key dimensions and wall fixings (utils/assemblyInstructions),
  * and the release mark of the project on top and at the foot of every page (utils/releaseText, decision 0104).
  * Pictures are optional: the 3D pictures where WebGL draws them (utils/assemblySnapshots), the line pictures from the
@@ -29,6 +30,8 @@ export interface InstructionContext {
   /** the print's texts in `lang` (utils/textMarks printTextsOf), handed in by whoever counts them (utils/documentSet);
    *  missing: the instruction makes its own */
   tx?: PrintTexts
+  /** the loads the block about the piece's strength is worked out for (utils/plannedLoad); missing: the statics view's start */
+  load?: PlannedLoad
 }
 
 /** The printable assembly instruction of the project as it is */
@@ -37,7 +40,7 @@ export function assemblyInstructionDocument(project: Project, ctx: InstructionCo
   const images = ctx.images ?? { steps: plan.steps.map(() => undefined) }
   const checks = instructionChecks(project, plan, ctx.states)
   const design = ctx.design
-  return withReleaseMark(assemblyInstructionHtml(project, plan, images, ctx.t, ctx.lang, reachProblems(project), design ? { ...checks, design: plan.steps.map((s) => design(s.step.id)) } : checks, ctx.tx), ctx.release)
+  return withReleaseMark(assemblyInstructionHtml(project, plan, images, ctx.t, ctx.lang, reachProblems(project), design ? { ...checks, design: plan.steps.map((s) => design(s.step.id)) } : checks, ctx.tx, ctx.load), ctx.release)
 }
 
 /** "Regal_assembly_Entwurf.html" */

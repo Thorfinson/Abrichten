@@ -6,11 +6,13 @@ export type Translate = (key: string, params?: Record<string, string | number>) 
 
 /**
  * A translation over the app's words (i18n/de.json or en.json) without the i18n runtime: for the AI context in
- * tests and for an outside script, so the sentences stay in the i18n files only.
+ * tests and for an outside script, so the sentences stay in the i18n files only. A counted sentence is found by its
+ * plural key, as the runtime finds it in both languages: `_one` for 1, else `_other`.
  */
 export function translateFrom(words: unknown): Translate {
   return (key, params = {}) => {
-    const v = key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), words)
+    const at = (path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), words)
+    const v = at(key) ?? (params.count === undefined ? undefined : at(`${key}_${params.count === 1 ? 'one' : 'other'}`))
     return String(v ?? key).replace(/\{\{(\w+)\}\}/g, (_, n: string) => String(params[n] ?? ''))
   }
 }
@@ -165,6 +167,15 @@ export function loadPathText(r: Pick<BoardStatic, 'loadPath'>, t: Translate, tit
   return t('sim.loadPathChain', { chain: p.chain.map(titleOf).join(' → '), why: t(`sim.unsupportedWhy.${p.why}`, { part: titleOf(end) }) })
 }
 
+/**
+ * That a rated standing part is computed as a free post, as nothing in the model holds its top (services/static-sim
+ * BoardStatic.freeTop, decision 0471), in words: the window, the AI context and a script's evaluation. Null where its top is
+ * held, and where its rating is not known for it (notCheckedText says that).
+ */
+export function freeTopText(r: Pick<BoardStatic, 'freeTop' | 'status'>, t: Translate): string | null {
+  return r.freeTop && r.status !== 'notChecked' ? t('sim.freeTopNote', { mm: r.freeTop.lengthMm, held: Math.round(r.freeTop.uHeld * 100) }) : null
+}
+
 /** Why a board is not checked (services/static-sim BoardStatic.notChecked), in words: the window and the AI context. */
 export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate): string {
   const n = r.notChecked
@@ -173,6 +184,8 @@ export function notCheckedText(r: Pick<BoardStatic, 'notChecked'>, t: Translate)
   if (n.reason === 'bearing') return t('sim.notCheckedWhy.bearing', { p: pressureText(n.pressure) })
   if (n.reason === 'turned') return t('sim.notCheckedWhy.turned')
   if (n.reason === 'onItsLoad') return t('sim.notCheckedWhy.onItsLoad')
+  if (n.reason === 'thickMetal') return t('sim.notCheckedWhy.thickMetal', { kg: n.solidKg })
+  if (n.reason === 'freeTop') return t('sim.notCheckedWhy.freeTop', { free: Math.round(n.uFree * 100), held: Math.round(n.uHeld * 100) })
   if (n.reason === 'loop') {
     // the rating with the loop broken one way and the other (services/static-sim simulateStatics): "critical at 328 %; ok at 3 %"
     const ways = n.ways.map((w) => t(w.status === 'unsupported' ? 'sim.notCheckedWhy.loopWayUnsupported' : 'sim.notCheckedWhy.loopWay', { status: t(`sim.contact.status.${w.status}`), u: Math.round(w.uMax * 100) })).join('; ')

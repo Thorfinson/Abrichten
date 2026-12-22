@@ -100,7 +100,9 @@ test('the statics tool returns the script\'s verdicts for the same project, part
   const notOk = outside.statics.parts.filter((p) => p.verdict !== 'ok')
   assert.ok(notOk.length >= 2)
   for (const p of notOk) assert.ok(open.text.includes(`[${p.verdict}] `) && open.text.includes(`[id ${p.id}]`), p.id)
-  assert.match(open.text, /^statics: fails · scope: counting · parts: 10 · payload 20 kg per shelf/)
+  assert.match(open.text, /^statics: fails \(not checked: joints, sideways\) · scope: counting · parts: 10 · payload 20 kg per shelf/)
+  // the window's one sentence for the piece, with what it does not cover (decision 0471)
+  assert.ok(open.text.includes(outside.statics.answer), open.text)
   // the problems are the statics view's own filter, in its order and its words
   for (const p of outside.statics.problems) assert.ok(open.text.includes(`- ${p.text} [id ${p.id}]`), p.text)
   // every assembly, also the unticked one: the scope is named

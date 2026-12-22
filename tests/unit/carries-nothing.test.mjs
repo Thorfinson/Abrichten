@@ -161,8 +161,8 @@ test('0410: a part that carries nothing braces nothing: not the piece against ra
   assert.deepEqual(front(frame(false)).by, ['back'])
   assert.deepEqual(front(frame(true)).by, [])
   assert.equal(front(frame(true)).status, 'notChecked')
-  // a tall thin panel with a batten across its face at mid height: the batten braces it against buckling; marked, not
-  const panel = board('panel', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15 })
+  // a tall thin panel, its top held by the wall, with a batten across its face at mid height: the batten braces it against buckling; marked, not
+  const panel = board('panel', 600, 2000, 6, [0, 0, 100], { materialId: 'mdf', loadKg: 15, wallFixings: [{ id: 'w', kind: 'antiTip', quantity: 1 }] })
   const batten = (mark) => board('batten', 600, 40, 20, [0, 980, 106], { materialId: 'fichte', ...(mark ? { carriesNothing: true } : {}) })
   const u = (mark) => run([panel, batten(mark)], [{ ...joint('panel', 'batten'), type: 'glued', fasteners: [] }]).results.get('panel').uMax
   assert.ok(u(true) > u(false), `${u(true)} marked, ${u(false)} not`)
