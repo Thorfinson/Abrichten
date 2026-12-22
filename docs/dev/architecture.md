@@ -42,7 +42,7 @@ src/
         │   ├── UnifiedCanvas.tsx     # Single R3F canvas hosting all views
         │   ├── CameraController.tsx  # Ortho + perspective cameras, zoom/pan
         │   ├── OrthoGrid.tsx         # Grid that follows the active view
-        │   ├── ErrorBoundary.tsx     # Root error boundary and the crash screen: what was kept, save, reload, start without
+        │   ├── ErrorBoundary.tsx     # Root error boundary and the crash screen: what was kept, save, reload, the ways back
         │   ├── layout/     # Toolbar, StatusBar, AssemblyDrawer, CommandPalette, ViewTabs, QuadLayout, PanelHub, SettingsDialog
         │   ├── overlays/   # FloatingPropertiesCard, ContextHUD, gizmo handles, dimension/static/collision overlays
         │   ├── panels/     # CuttingList, BarPlanPanel, NestingPanel, CostPanel, HardwarePanel, KorpusPanel, …

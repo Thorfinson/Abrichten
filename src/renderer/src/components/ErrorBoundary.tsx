@@ -1,10 +1,14 @@
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { autoSave, copyTime } from '../services/autoSave'
-import { isAsRestored, saveProjectFile, startWithoutProject } from '../services/projectFile'
+import { canUndo, undo } from '../services/history'
+import { isAsRestored, saveProjectFile, startWithoutProject, stateBefore, takeStateBefore } from '../services/projectFile'
 import { hasUnsavedWork, leaveWithoutAsking } from '../services/unsavedWork'
 import { IS_WEB_PAGE } from '../services/webPage'
 import { useUIStore } from '../store/useUIStore'
+import { fileNameOf } from '../utils/changedFile'
+import { endDragHistory } from '../utils/dragHistory'
+import { endTransform } from '../utils/transformLock'
 import { Button } from './ui/Dialog'
 
 interface Props { children: ReactNode }
@@ -25,7 +29,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('Render error caught by ErrorBoundary:', error, info.componentStack)
-    void autoSave.store()
+    // a drag the fault interrupted has lost its handle: it ends here, as one step back, or the undo history stayed paused
+    endTransform()
+    endDragHistory()
+    void autoSave.fault()
   }
 
   render(): ReactNode {
@@ -36,8 +43,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
 /**
  * The crash screen (decision 0470). The rest of the window is gone, the project is not: it is in the stores, and the
- * auto-save and the saving are no part of the window's components. So the screen says what is so of the copy, and the
- * person can save the project from here. It reads nothing else, so that what broke the window does not break it too.
+ * auto-save and the saving are no part of the window's components. So the screen says what is so of the copy and of the
+ * file, and the person can save the project from here, or go back to the state before the fault: by taking back the last
+ * change, and after a reload, which has no undo steps, by the copy from before it. The screen reads no more of the
+ * project than that, so that what broke the window does not break it too.
  */
 function CrashScreen({ message, onContinue }: { message: string; onContinue: () => void }) {
   const { t, i18n } = useTranslation()
@@ -45,14 +54,23 @@ function CrashScreen({ message, onContinue }: { message: string; onContinue: () 
   const [said, setSaid] = useState('')
   const [busy, setBusy] = useState(false)
   const time = copy.at && copyTime(copy.at, i18n.language)
-  const kept = !IS_WEB_PAGE && copy.current
+  const file = useUIStore.getState().projectFile
+  /** Nothing is unsaved: the file holds it all, or there is no file and nothing was changed */
+  const saved = !hasUnsavedWork()
+  const kept = saved || (!IS_WEB_PAGE && copy.current)
+  const before = stateBefore()
 
   /** What has become of the work, and nothing that is only hoped for */
   const state = (): string => {
     if (!copy.ready) return IS_WEB_PAGE ? '' : t('ui.crashNotStarted')
-    if (IS_WEB_PAGE) return t('ui.crashWebPage')
+    if (saved && !file) return t('ui.crashNothingToKeep')
+    if (IS_WEB_PAGE) return t(saved ? 'ui.crashWebPageSaved' : 'ui.crashWebPage')
     if (copy.current) return time ? t('ui.crashCopied', { time }) : t('ui.crashNothingToKeep')
     if (copy.failed === null) return t('ui.crashCopying')
+    if (saved && file) {
+      const name = fileNameOf(file.path)
+      return time ? t('ui.crashInFile', { name, time, reason: copy.failed }) : t('ui.crashInFileNoCopy', { name, reason: copy.failed })
+    }
     return time ? t('ui.crashCopyFailed', { time, reason: copy.failed }) : t('ui.crashNoCopy', { reason: copy.failed })
   }
 
@@ -63,20 +81,30 @@ function CrashScreen({ message, onContinue }: { message: string; onContinue: () 
     try { setSaid(await action()) } finally { setBusy(false) }
   }
   const save = async (): Promise<string> => {
-    const saved = await saveProjectFile()
-    return useUIStore.getState().exportStatus ?? (saved ? t('ui.crashDownloaded') : '')
+    // the question about a file changed outside is a part of the window that is gone
+    const written = await saveProjectFile({ canAsk: false })
+    return useUIStore.getState().exportStatus ?? (written ? t('ui.crashDownloaded') : '')
+  }
+  const takeBack = async (): Promise<string> => {
+    undo()
+    onContinue()
+    return ''
   }
   const startWithout = async (): Promise<string> => {
     if (!(await startWithoutProject())) return t('ui.crashStartWithoutFailed')
     onContinue()
     return ''
   }
-  const reload = async (): Promise<string> => {
-    // nothing is lost when the copy holds it all, or a file does; else the person decides
-    if (!(await autoSave.store()) && hasUnsavedWork() && !window.confirm(t('ui.crashReloadLoses'))) return ''
+  const startAgain = (): string => {
     leaveWithoutAsking()
     window.location.reload()
     return ''
+  }
+  const openBefore = async (): Promise<string> => (await takeStateBefore()) ? startAgain() : t('ui.crashStartWithoutFailed')
+  const reload = async (): Promise<string> => {
+    // nothing is lost when the copy holds it all, or a file does; else the person decides
+    if (!(await autoSave.store()) && hasUnsavedWork() && !window.confirm(t('ui.crashReloadLoses'))) return ''
+    return startAgain()
   }
 
   return (
@@ -94,11 +122,22 @@ function CrashScreen({ message, onContinue }: { message: string; onContinue: () 
         <p className="mb-4 text-sm text-chrome-text" role="status" data-testid="crash-copy" data-kept={kept}>{state()}</p>
         <pre className="mb-4 max-h-40 overflow-auto whitespace-pre-wrap rounded border border-chrome-border bg-chrome-deep p-3 font-mono text-xs text-chrome-muted">{message}</pre>
         {said && <p className="mb-4 break-words text-sm text-chrome-text" role="status" data-testid="crash-said">{said}</p>}
+        {canUndo() && (
+          <div className="mb-4 text-sm text-chrome-secondary">
+            <p className="mb-2">{t('ui.crashUndoText')}</p>
+            <Button size="sm" disabled={busy} onClick={() => void run(takeBack)}>{t('ui.crashUndo')}</Button>
+          </div>
+        )}
         {/* only while the window shows the project as the start opened it: the fault may come back with every start */}
         {isAsRestored() && (
           <div className="mb-4 text-sm text-chrome-secondary">
-            <p className="mb-2">{t('ui.crashStartWithoutText')}</p>
-            <Button size="sm" disabled={busy} onClick={() => void run(startWithout)}>{t('ui.crashStartWithout')}</Button>
+            <p className="mb-2">{before
+              ? t('ui.crashStateBeforeText', { name: before.name, time: copyTime(before.at, i18n.language) })
+              : t('ui.crashStartWithoutText')}</p>
+            <div className="flex flex-wrap gap-2">
+              {before && <Button size="sm" disabled={busy} onClick={() => void run(openBefore)}>{t('ui.crashStateBefore')}</Button>}
+              <Button size="sm" disabled={busy} onClick={() => void run(startWithout)}>{t('ui.crashStartWithout')}</Button>
+            </div>
           </div>
         )}
         <div className="flex flex-wrap gap-2 justify-end">

@@ -9,6 +9,7 @@
 //    aside before the first write;
 //  - what is said is so: a failed write says so and keeps the time of the copy before, is tried again, and is over with
 //    the first copy that holds everything; a change after a write is not "current"; where nothing is stored, nothing is said;
+//  - after a drawing fault the copy from before it is kept beside the new one, until the window has shown something newer;
 //  - the writing and the leave question are no part of a component, and one place writes.
 // In a browser, with the crash screen: tests/e2e/344-work-not-lost.spec.ts.
 import { test } from 'node:test'
@@ -32,11 +33,11 @@ function bench(t, { started = true, at = null, unread = false } = {}) {
   b.window.saved = b.window.project
   b.auto = createAutoSave({
     held: () => ({ ...b.window }),
-    write: async (held) => {
+    write: async (held, last) => {
       if (b.hold) await b.hold
       if (b.fail) throw new Error(b.fail)
       if (b.nothing) return null
-      b.writes.push({ x: held.project.x, at: Date.now() })
+      b.writes.push({ x: held.project.x, at: Date.now(), last })
       return new Date().toISOString()
     },
     setAside: async () => { b.aside++; if (b.fail) throw new Error(b.fail) }
@@ -187,6 +188,41 @@ test('a write that fails is said, keeps the time of the copy before, and is trie
   assert.deepEqual([b.say().failed, b.say().current], [null, true])
 })
 
+test('a drawing fault: the copy before it, the last state the window could show, is kept until something newer is shown', async (t) => {
+  const b = bench(t)
+  const last = () => b.writes.map((w) => `${w.x} ${w.last}`)
+  b.edit()
+  await b.pass(QUIET_MS)
+  b.edit()   // this change breaks the window
+  assert.equal(await b.auto.fault(), true, 'what the window holds is written at once')
+  b.edit()   // taken back or changed, and it breaks again: the state before the first fault stays
+  await b.auto.fault()
+  assert.deepEqual(last(), ['1 drop', '2 keep', '3 leave'])
+  b.window.saved = b.window.project   // saved from the crash screen: the same project, written once more
+  await b.auto.store()
+  assert.equal(last().at(-1), '3 leave')
+  b.edit()   // the window goes on: what is written now it can show
+  await b.pass(QUIET_MS)
+  assert.equal(last().at(-1), '4 drop')
+  b.edit()
+  await b.auto.fault()
+  assert.equal(last().at(-1), '5 keep')
+})
+
+test('the project a start restored: written once more it leaves the state before a fault alone, also when it breaks the window again', async (t) => {
+  const b = bench(t, { started: false })
+  b.auto.begin({ at: '2025-12-31T15:00:00.000Z', asStored: false })
+  await b.auto.fault()
+  assert.deepEqual(b.writes.map((w) => w.last), ['leave'])
+  b.window.file = { path: 'Musterregal.abrichten.json', target: 'Musterregal.abrichten.json', hash: 'h' }
+  await b.auto.store()
+  assert.deepEqual(b.writes.map((w) => w.last), ['leave', 'leave'])
+  // the window got over it and is worked in: a copy the app can go back to is no longer needed
+  b.edit()
+  await b.pass(QUIET_MS)
+  assert.equal(b.writes.at(-1).last, 'drop')
+})
+
 test('where nothing is stored (the web page, after "discard"), nothing says it was', async (t) => {
   const b = bench(t)
   b.nothing = true
@@ -222,10 +258,13 @@ test('guard: the writing and the leave question start outside the drawn window, 
   assert.deepEqual(where.start, ['main.tsx'])
   // the assistant's own question about a conversation is the web page's (assistant/leaveGuard.ts, decision 0362)
   assert.deepEqual(where.leave.sort(), ['assistant/leaveGuard.ts', 'services/unsavedWork.ts'])
-  // a write is committed in the turn it begins, so one begun while the page goes away is finished
-  assert.match(await source('services/storage.ts'), /\.put\(entry\)\r?\n\s*tx\.commit\(\)/)
+  // a write is committed in the turn it begins, so one begun while the page goes away mostly arrives, and it is complete
+  // only when it is on the disk
+  const storage = await source('services/storage.ts')
+  assert.match(storage, /\.put\(entry\)\r?\n\s*tx\.commit\(\)/)
+  assert.match(storage, /'readwrite', \{ durability: 'strict' \}\)/)
   const auto = await source('services/autoSave.ts')
   assert.match(auto, /visibilityState === 'hidden'\) void autoSave\.store\(\)/)
   assert.match(auto, /addEventListener\('pagehide', \(\) => void autoSave\.store\(\)\)/)
-  assert.match(await source('components/ErrorBoundary.tsx'), /componentDidCatch\([\s\S]*?void autoSave\.store\(\)/)
+  assert.match(await source('components/ErrorBoundary.tsx'), /componentDidCatch\([\s\S]*?endDragHistory\(\)[\s\S]*?void autoSave\.fault\(\)/)
 })

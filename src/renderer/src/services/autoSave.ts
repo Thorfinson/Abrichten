@@ -4,7 +4,7 @@ import type { FileRevision } from '../../../shared/projectFile'
 import { useProjectStore } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { releaseTime } from '../utils/releaseText'
-import { backupAutoSave, saveProjectToDB } from './storage'
+import { backupAutoSave, saveProjectToDB, type LastCopy } from './storage'
 import { IS_WEB_PAGE } from './webPage'
 
 /*
@@ -16,6 +16,10 @@ import { IS_WEB_PAGE } from './webPage'
  *  - during steady work: at the latest LONGEST_WAIT_MS after the first change the copy does not hold;
  *  - at once: when the window is hidden or closed, when a drawing fault is caught (components/ErrorBoundary.tsx), and
  *    after every open and save (services/projectFile.ts).
+ *
+ * A project the window broke with may break it again at the next start. So the copy written then does not simply replace
+ * the one before: that one, the last state the window could show, is kept beside it until the window has shown
+ * something newer (LastCopy).
  *
  * On the web page nothing is stored (services/webPage.ts): this is never started there.
  */
@@ -56,8 +60,8 @@ export interface Found {
 
 export interface AutoSaveDeps {
   held: () => Held
-  /** Writes the copy; when (ISO), or null when nothing is stored here */
-  write: (held: Held) => Promise<string | null>
+  /** Writes the copy, and does with the one before what `last` says; when (ISO), or null when nothing is stored here */
+  write: (held: Held, last: LastCopy) => Promise<string | null>
   /** Moves a copy that could not be read out of the way */
   setAside: () => Promise<unknown>
 }
@@ -67,6 +71,9 @@ export function createAutoSave({ held, write, setAside }: AutoSaveDeps) {
   /** What the copy holds, as the window held it: an undo back to it needs no write */
   let copy: Held | null = null
   let unread = false
+  /** The project the copy is of, also where the copy is to be written once more; and those the window broke with */
+  let copied: Project | null = null
+  const broke = new WeakSet<Project>()
   /** Since when a change waits to be written */
   let since: number | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -101,6 +108,13 @@ export function createAutoSave({ held, write, setAside }: AutoSaveDeps) {
     writeIn(Math.min(QUIET_MS, since + LONGEST_WAIT_MS - Date.now()))
   }
 
+  /** What becomes of the copy before, now that `project` is written over it */
+  function lastFor(project: Project): LastCopy {
+    if (project === copied) return 'leave'
+    if (!broke.has(project)) return 'drop'
+    return copied && broke.has(copied) ? 'leave' : 'keep'
+  }
+
   /** Writes the copy now, unless it holds everything already. True when it holds what the window holds */
   async function store(): Promise<boolean> {
     if (!state.getState().ready) return false
@@ -113,9 +127,10 @@ export function createAutoSave({ held, write, setAside }: AutoSaveDeps) {
         await setAside()
         unread = false
       }
-      const at = await write(now)
+      const at = await write(now, lastFor(now.project))
       if (at === null) return false
       copy = now
+      copied = now.project
       state.setState({ at, current: isCurrent(), failed: null })
       // the window changed while the copy was written, also by an undo back to what the copy before held
       if (!isCurrent() && !timer) changed()
@@ -130,15 +145,22 @@ export function createAutoSave({ held, write, setAside }: AutoSaveDeps) {
     return isCurrent()
   }
 
+  /** The window broke with the project it holds: written at once, and the copy before it is kept beside */
+  function fault(): Promise<boolean> {
+    broke.add(held().project)
+    return store()
+  }
+
   /** The start has looked for the copy: from now on changes are written */
   function begin(found: Found): void {
     copy = found.asStored ? held() : null
+    copied = held().project
     unread = found.unread === true
     state.setState({ ready: true, at: found.at, failed: null })
     changed()
   }
 
-  return { state, changed, store, begin }
+  return { state, changed, store, fault, begin }
 }
 
 /** The window's one auto-save */
@@ -147,7 +169,7 @@ export const autoSave = createAutoSave({
     const { project, savedProject } = useProjectStore.getState()
     return { project, saved: savedProject, file: useUIStore.getState().projectFile }
   },
-  write: ({ project, saved, file }) => saveProjectToDB(project, saved, file),
+  write: ({ project, saved, file }, last) => saveProjectToDB(project, saved, file, last),
   setAside: backupAutoSave
 })
 

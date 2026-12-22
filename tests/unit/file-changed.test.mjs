@@ -280,6 +280,22 @@ test('startup: the remembered file and what it holds now; the window holds it wi
   assert.equal((await next.check()).token, observation.token, 'the change is reported with the same token')
 })
 
+test('startup, held with no version at all (an auto-save of no file, the project saved after it): a save is refused until the question is answered', async (t) => {
+  const { root, file, last } = await setup(t)
+  await writeFile(file, project())
+  await open(last, file)
+  last.stop()
+  const next = new LastFile(join(root, 'userData'), () => {}, { pollMs: 60_000 })
+  t.after(() => next.stop())
+  const { observation } = await next.restore()
+  await next.accept(observation.token, '')
+  assert.equal((await next.check()).token, observation.token, 'the file is asked about')
+  assert.equal(next.expectedFor(observation.revision.target).has(contentHash(project())), false, 'and not written over')
+  await next.keep(observation.token)
+  assert.equal(await next.check(), null)
+  assert.equal(next.expectedFor(observation.revision.target).has(contentHash(project())), true)
+})
+
 test('a memo of an older build (path and hash only) still reads', async (t) => {
   const { root, file, last } = await setup(t)
   await mkdir(join(root, 'userData'))
@@ -357,11 +373,12 @@ test('the question is a modal; Esc closes it undecided', () => {
 test('the question has German and English texts, and says "changed", not "newer"', async () => {
   const keys = ['title', 'question', 'changedAt', 'unsavedWarning', 'keep', 'load', 'invalid', 'later', 'compare',
     'compareByLoading', 'compareByKeeping', 'compareSame', 'otherProject', 'unavailable', 'reloaded', 'kept', 'again', 'stale',
-    'conflict_changed', 'conflict_busy', 'conflict_readback']
+    'conflict_changed', 'conflict_busy', 'conflict_readback', 'newerTitle', 'newerQuestion', 'newerAt']
   for (const lang of ['de', 'en']) {
     const { fileChanged } = JSON.parse(await readFile(new URL(`../../src/renderer/src/i18n/${lang}.json`, import.meta.url), 'utf8'))
     for (const k of keys) assert.ok(fileChanged?.[k], `${lang}: fileChanged.${k}`)
-    // the app knows only that the file differs, not which version is newer (E22)
+    // the app knows only that the file differs, not which version is newer (E22); where it does know, because it wrote or
+    // read this version itself after the auto-save, the question has words of its own (newer…, decision 0470)
     assert.doesNotMatch(fileChanged.question, /neuer|newer/i, `${lang}: fileChanged.question`)
   }
 })

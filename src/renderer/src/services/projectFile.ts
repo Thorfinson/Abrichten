@@ -3,7 +3,7 @@ import { useProjectStore, isProjectDirty } from '../store/useProjectStore'
 import { useUIStore } from '../store/useUIStore'
 import { autoSave } from './autoSave'
 import { hasUnsavedWork } from './unsavedWork'
-import { loadProjectFromDB, backupAutoSave, setAsideAutoSaves } from './storage'
+import { loadProjectFromDB, backupAutoSave, putBackStateBefore, setAsideAutoSaves } from './storage'
 import { validateProject } from '../utils/validateProject'
 import { checkChangedFile, checkFileContent, conflictOf, currentFileOf, fileNameOf, ipcErrorReason, refusalOf, safeFileName, type ChangedProjectFile } from '../utils/changedFile'
 import { fileFormatLine, formatLoadChange, type LoadChange } from '../utils/loadChanges'
@@ -67,6 +67,8 @@ let closingOwn = false
 let deferred: string | null = null
 /** After a refused save or answer the next change is asked about, never reloaded without a word */
 let askNext = false
+/** The revision the app itself last wrote or read, found at the start: newer than an auto-save that lacks it, and not changed outside */
+let ownRevision: string | null = null
 /** The last problem said about the file (missing, does not load), so the timer does not repeat it */
 let lastProblem: string | null = null
 
@@ -270,13 +272,14 @@ function notesText(notes: SaveNote[]): string[] {
  * plain browser. On success the project counts as saved (no unsaved changes).
  * Shared by toolbar, palette and Ctrl+S. Returns true when the file was written.
  * The main process writes only over the version the window read or wrote (or chose to keep its state
- * over); a file changed outside since is refused, and the change is then asked about.
+ * over); a file changed outside since is refused, and the change is then asked about. `canAsk` false: the
+ * crash screen's save (components/ErrorBoundary.tsx), where that question cannot be shown.
  */
-export function saveProjectFile(): Promise<boolean> {
-  return transaction('save', false, saveFile)
+export function saveProjectFile({ canAsk = true }: { canAsk?: boolean } = {}): Promise<boolean> {
+  return transaction('save', false, () => saveFile(canAsk))
 }
 
-async function saveFile(): Promise<boolean> {
+async function saveFile(canAsk: boolean): Promise<boolean> {
   try {
     await checking
     const project = store().project
@@ -344,7 +347,7 @@ async function saveFile(): Promise<boolean> {
       ? [i18n.t(refused.key, { name: refused.name, folder: refused.folder }),
           refused.leftBehind ? i18n.t('func.tempLeftBehind', { name: refused.leftBehind }) : ''].filter(Boolean).join(' ')
       : conflict
-        ? i18n.t(`fileChanged.conflict_${conflict.reason}`, { name: conflict.name })
+        ? i18n.t(!canAsk && conflict.reason === 'changed' ? 'ui.crashFileChanged' : `fileChanged.conflict_${conflict.reason}`, { name: conflict.name })
         : i18n.t('func.saveFailed', { reason: bundleRefusalText(err) ?? ipcErrorReason(err) }))
     return false
   }
@@ -363,6 +366,8 @@ export function confirmDiscardChanges(action?: 'new' | 'open'): boolean {
 let restoring: Promise<void> | null = null
 /** The project as the start restored it from the auto-save */
 let restored: Project | null = null
+/** The auto-save from before the window broke with the restored one, when there is one (services/storage.ts) */
+let before: { name: string; at: string } | null = null
 
 /**
  * Startup restore from the IndexedDB auto-save. An auto-save that no longer
@@ -401,6 +406,7 @@ async function restore(): Promise<void> {
       // design-lock-ok: only the saved copy (for the unsaved marker), not the project
       if (entry.unsaved) useProjectStore.setState({ savedProject: entry.saved ? validateProject(entry.saved) : null })
       restored = store().project
+      before = entry.before
     }
     // a copy that loading had to change, or whose build did not record its time, is written once more
     autoSave.begin({ at: entry?.at ?? null, asStored: entry ? !changes.length && !!entry.at : store().project === fresh })
@@ -425,6 +431,19 @@ async function restore(): Promise<void> {
 /** The window shows the project as the start restored it: a fault now comes back with every start */
 export const isAsRestored = (): boolean => restored !== null && store().project === restored
 
+/** While the window shows the project as restored: the auto-save from before it broke the window, or null */
+export const stateBefore = (): { name: string; at: string } | null => isAsRestored() ? before : null
+
+/**
+ * "Stand von davor öffnen" (components/ErrorBoundary.tsx, decision 0470), offered beside "Ohne dieses Projekt starten":
+ * the auto-save from before the fault takes its place again, and the one that breaks the window is set aside. The
+ * caller reloads the window then, so it is opened as at every start, with its file. False: nothing has changed.
+ */
+export function takeStateBefore(): Promise<boolean> {
+  return transaction('without', false, () =>
+    putBackStateBefore().catch((err) => { console.error('Going back to the auto-save before the fault failed:', err); return false }))
+}
+
 /**
  * "Ohne dieses Projekt starten" (components/ErrorBoundary.tsx, decision 0470), offered while the window shows the
  * project as restored: the stored project makes the window fail at every start. Its copy is set aside, never deleted
@@ -436,6 +455,7 @@ export function startWithoutProject(): Promise<boolean> {
     const key = await backupAutoSave().catch((err) => { console.error('Setting the auto-save aside failed:', err); return null })
     if (!key) return false
     restored = null
+    before = null
     store().resetProject()
     autoSave.begin({ at: null, asStored: true })
     say(i18n.t('store.startedWithout'))
@@ -447,8 +467,9 @@ export function startWithoutProject(): Promise<boolean> {
  * The file the restored auto-save belongs to, held again, so ⌘S suggests it and the title names it.
  * The entry records the file (path and the hash of its saved version); the main process confirms the
  * path from its own memory. An entry of an older build recorded nothing: then, once, the file last held
- * counts when it holds the same project id, as the older build had it. When the file changed since, the
- * startup question asks (assess).
+ * counts when it holds the same project id, as the older build had it. An entry of no file, when the app itself
+ * saved this project into the file after it: the app could not write the auto-save any more (decision 0470). When the
+ * file is not the entry's version, the startup question asks (assess).
  */
 async function reconnect(entry: NonNullable<Awaited<ReturnType<typeof loadProjectFromDB>>>): Promise<void> {
   const api = window.electronAPI
@@ -458,10 +479,13 @@ async function reconnect(entry: NonNullable<Awaited<ReturnType<typeof loadProjec
   const { known, observation } = await api.restoreFile()
   if (!known || !observation || store().project !== restored || generation !== gen) return
   let baseline: string | null = null
+  const asLeft = observation.kind === 'file' && observation.revision.hash === known.hash
   if (entry.binding) {
     if (entry.binding.path === known.path) baseline = entry.binding.hash
-  } else if (entry.binding === undefined && observation.kind === 'file') {
-    if (checkChangedFile(restored.id, observation.content).kind === 'ask') baseline = known.hash
+  } else if (observation.kind === 'file' && checkChangedFile(restored.id, observation.content).kind === 'ask') {
+    if (entry.binding === undefined) baseline = known.hash
+    // '' is no version: until the question is answered, a save is refused and asks again
+    else if (asLeft && entry.at && observation.modifiedAt > Date.parse(entry.at)) baseline = ''
   }
   if (baseline === null) return
   if (observation.kind === 'unavailable') {
@@ -475,6 +499,7 @@ async function reconnect(entry: NonNullable<Awaited<ReturnType<typeof loadProjec
   }
   ui().setProjectFile(revision)
   await autoSave.store()
+  if (asLeft) ownRevision = observation.token
   if (observation.revision.hash !== baseline) await assess(observation, true)
 }
 
@@ -560,7 +585,7 @@ async function assess(observed: FileObservation | null, startup: boolean): Promi
   try {
     ui().setChangedFile({
       path: revision.path, token, hash: revision.hash, modifiedAt, project: check.project, raw: check.raw,
-      startup: startup || open?.startup === true
+      startup: startup || open?.startup === true, newer: token === ownRevision
     })
   } finally {
     closingOwn = false

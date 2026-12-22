@@ -41,6 +41,9 @@ export interface ChangedProjectFile {
   raw?: unknown
   /** Asked at startup (the app shows its auto-save), not while running */
   startup?: boolean
+  /** Not changed outside: the app itself last wrote or read this version, after the auto-save it shows (decision 0470).
+   *  Only then may the question say "newer"; else the app knows no more than that the file differs (E22) */
+  newer?: boolean
 }
 
 /**
