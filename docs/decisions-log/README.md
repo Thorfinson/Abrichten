@@ -346,6 +346,8 @@ The CHANGELOG says *what* changed and links here for *why*. The code keeps each 
 | [0465](0465-the-ways-of-the-parts-are-a-run-of-their-own-and-an-early-replay-is-kept.md) | The insertion and reach check run by themselves ahead of the build states, so a step's motion is there at once; a step or replay asked for too early plays once the ways are known | fix, 2026-12-15 |
 | [0466](0466-a-bench-step-without-a-part-is-where-the-glued-pieces-are-made.md) | A step built on the bench that installs no part shows the glued pieces of the later steps being made | feature, 2026-12-17 |
 | [0467](0467-what-is-written-on-a-cut-piece-is-kept-on-its-part.md) | What a person wrote on a cut piece ("3b") is a field of the part: it stands behind the part's number in the window, in place of it on the model, and in a column of the printed parts tables | feature, 2026-12-22 |
+| [0468](0468-fasteners-of-two-joints-that-meet-in-the-wood-are-said-and-a-fastener-may-state-its-place-across-the-joint.md) | Fasteners of two joints that meet in the wood are a critical note of the drilling list, too little wood between them a warning; a fastener may state its place across the joint | feature, 2026-12-22 |
+| [0469](0469-a-drilling-paper-says-every-measure-and-draws-no-hole-at-a-place-nobody-knows.md) | A hole into an edge says its measure across the thickness; a runner whose height is not known gets a note instead of holes; the scale on a drawing is the one on paper | fix, 2026-12-22 |
 
 ## When to write one
 

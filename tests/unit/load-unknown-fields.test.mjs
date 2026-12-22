@@ -19,7 +19,7 @@ registerHooks({
 const { validateProject, KNOWN_FIELDS, FIELD_KINDS, MAP_KINDS } = await import('../../src/renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await import('../../src/renderer/src/utils/loadChanges.ts')
 
-const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', fastenFrom: 'each', intoA: 1 })
+const fastener = () => ({ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 3, headType: 'pan', material: 'stainless', positions: [40, 150, 260], positionsFrom: 'max', positionsAcross: [6], fastenFrom: 'each', intoA: 1 })
 // a bracket with the side of the joint it sits on (decision 0376): the field is kept only on a fastener with a body
 const bracket = () => ({ id: 'f2', type: 'angle_bracket', diameter: 40, length: 40, quantity: 1, headType: 'countersunk', material: 'steel', seat: '-y' })
 const full = () => ({
@@ -136,7 +136,7 @@ test('the fixture holds every known field of the file format (a new field must b
 test('the fields of the release, key dimensions, plan sets, wall fixings and fastener places are named in words in the load report', () => {
   // German words differ from the field names, so a field without a word shows as its raw name
   const kinds = ['release', 'keyDimension', 'keyDimensionEnd', 'planSets', 'planSetRevision', 'planSetChange', 'wallFixing']
-  const fields = [...kinds.flatMap((kind) => [...KNOWN_FIELDS[kind]]), 'positions', 'positionsFrom', 'keyDimensions', 'wallFixings']
+  const fields = [...kinds.flatMap((kind) => [...KNOWN_FIELDS[kind]]), 'positions', 'positionsFrom', 'positionsAcross', 'keyDimensions', 'wallFixings']
   const raw = fields.filter((k) => formatLoadChange({ kind: 'removed', where: 'Regal', field: k, before: 1 }, 'de').startsWith(`Regal: ${k} `))
   assert.deepEqual(raw.filter((k) => k !== 'id'), [])
 })

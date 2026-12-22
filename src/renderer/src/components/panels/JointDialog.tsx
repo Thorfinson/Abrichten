@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useUIStore } from '../../store/useUIStore'
 import { computeJointPosition } from '../../utils/geometry'
-import { MAX_MM, MAX_QUANTITY, cleanPositions } from '../../utils/validateProject'
+import { MAX_MM, MAX_QUANTITY, cleanAcross, cleanPositions } from '../../utils/validateProject'
 import { fastenerPlaces, jointContact, jointDrillings } from '../../utils/drillings'
 import { isSeatSide, seatEnd, type SeatCandidate } from '../../utils/fastenerSeat'
 import { seatWhereText } from '../../utils/fastenerBodyText'
@@ -71,9 +71,11 @@ function cleanFastener(f: Fastener): Fastener {
     Number.isFinite(v) && v > 0 ? Math.min(MAX_FASTENER_MM, v) : fallback   // as typed: 3.25 stays 3.25
   const d = FASTENER_DEFAULTS[f.type]
   // stated places along the joint: as many pieces as places (utils/drillings fastenerPlaces)
-  const { positions: _p, positionsFrom: _pf, intoA: _ia, seat: _st, ...rest } = f
+  const { positions: _p, positionsFrom: _pf, positionsAcross: _pa, intoA: _ia, seat: _st, ...rest } = f
   const positions = cleanPositions(f.positions)
   const quantity = positions ? positions.length : Number.isFinite(f.quantity) ? Math.min(MAX_QUANTITY, Math.max(1, Math.round(f.quantity))) : 1
+  // where they sit across it: one for all, or one per piece
+  const across = cleanAcross(f.positionsAcross, { type: f.type, quantity })
   // how many of the pieces fixed into each part go into part A: 0 up to the quantity, only on such a fastener
   const intoA = f.fastenFrom === 'each' && typeof f.intoA === 'number' && Number.isFinite(f.intoA) ? Math.min(quantity, Math.max(0, Math.round(f.intoA))) : undefined
   return {
@@ -82,6 +84,7 @@ function cleanFastener(f: Fastener): Fastener {
     length: size(f.length, d.length),
     quantity,
     ...(positions && { positions, positionsFrom: f.positionsFrom ?? 'min' }),
+    ...(across && { positionsAcross: across }),
     ...(intoA !== undefined && { intoA }),
     // the side a bracket or plate sits on: only on a fastener that has a body (utils/fastenerSeat)
     ...(isSeatSide(f.seat) && fastenerRule(f)?.body && { seat: f.seat })
@@ -468,6 +471,7 @@ function JointForm({ ownerId, joint }: JointFormProps) {
                 setPlaceBad((m) => ({ ...m, [f.id]: bad ?? '' }))
                 if (bad === null && values.length) updateFastener(f.id, { positions: values, quantity: values.length })
               }}
+              onAcross={(f, across) => updateFastener(f.id, { positionsAcross: across })}
             />
           )}
 
@@ -573,7 +577,7 @@ function JointSeats({ fasteners, jointType, boardA, boardB, onSeat }: {
  * stated distances from a named end of the contact (Fastener.positions, utils/drillings fastenerPlaces). The ends
  * are named in the room ("from the back") by the axis the contact runs along; the places follow the parts.
  */
-function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText }: {
+function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText, onAcross }: {
   fasteners: Fastener[]
   boardA?: Board
   boardB?: Board
@@ -581,6 +585,7 @@ function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText }
   bad: Record<string, string>
   onMode: (f: Fastener, mode: 'even' | 'min' | 'max', len: number, endMm: number) => void
   onText: (f: Fastener, value: string) => void
+  onAcross: (f: Fastener, across: number[] | undefined) => void
 }) {
   const { t } = useTranslation()
   const assemblies = useProjectStore((s) => s.project.assemblies)
@@ -590,6 +595,8 @@ function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText }
   // the ends of the contact named as seen from in front of part A (utils/partFront)
   const lineEnds = roomEnds(boardA ? partFront(boardWithFront(assemblies, boardA)) : '+z')
   const ends = touching ? lineEnds[contact.line].map((e) => t(`cutout.edge.${e}`)) : null
+  const wide = touching ? contact.crossRange[1] - contact.crossRange[0] : 0
+  const sides = touching ? lineEnds[contact.cross].map((e) => t(`cutout.edge.${e}`)) : null
   const fromWords = (mode: 'min' | 'max'): string =>
     ends ? t('joints.positionsFrom', { end: ends[mode === 'min' ? 0 : 1] }) : t(mode === 'min' ? 'joints.positionsFromMin' : 'joints.positionsFromMax')
   return (
@@ -632,6 +639,52 @@ function JointPositions({ fasteners, boardA, boardB, text, bad, onMode, onText }
         })}
       </div>
       <span className="block mt-1 text-[11px] text-chrome-muted">{t('joints.positionsHint')}</span>
+      {/* and across it: in the middle, or stated (a bracket or plate has its seat instead) */}
+      {fasteners.some((f) => !fastenerRule(f)?.body) && (
+        <div className="mt-2" data-testid="joint-across">
+          <span className="block text-xs text-chrome-secondary mb-1">{t('joints.across')}</span>
+          {touching && sides && (
+            <span className="block mb-1 text-[11px] text-chrome-muted">{t('joints.acrossContact', { mm: Math.round(wide * 10) / 10, from: sides[0], to: sides[1] })}</span>
+          )}
+          <div className="flex flex-col gap-1">
+            {fasteners.map((f, i) => (fastenerRule(f)?.body ? null : <AcrossField key={f.id} n={i + 1} fastener={f} onAcross={(v) => onAcross(f, v)} />))}
+          </div>
+          <span className="block mt-1 text-[11px] text-chrome-muted">{sides ? t('joints.acrossHint', { from: sides[0] }) : t('joints.acrossHintNoContact')}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One fastener row's place across the joint (Fastener.positionsAcross): empty for the middle, one number for every
+ *  piece, or one per piece. A list of another length is said and not taken. */
+function AcrossField({ n, fastener, onAcross }: { n: number; fastener: Fastener; onAcross: (across: number[] | undefined) => void }) {
+  const { t, i18n } = useTranslation()
+  const [text, setText] = useState(() => positionsText(fastener.positionsAcross, i18n.language))
+  const { values, bad } = parseNumberList(text, (v) => v >= 0 && v <= MAX_MM)
+  const pieces = fastener.positions?.length ?? (Number.isFinite(fastener.quantity) ? fastener.quantity : 1)
+  const wrong = bad !== null ? t('joints.positionsBad', { entry: bad })
+    : values.length > 1 && values.length !== pieces ? t('joints.acrossCount', { given: values.length, count: pieces }) : null
+  return (
+    <div>
+      <label className="grid grid-cols-[1fr_1fr] gap-1 items-center text-[11px] text-chrome-secondary">
+        <span className="min-w-0 truncate">{`${n} ${t(`joints.f_${fastener.type}`)}`}</span>
+        <input
+          type="text"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            const read = parseNumberList(e.target.value, (v) => v >= 0 && v <= MAX_MM)
+            if (read.bad === null) onAcross(read.values.length ? read.values : undefined)
+          }}
+          placeholder={t('joints.acrossMiddle')}
+          className={`min-w-0 ${INPUT} px-1 font-mono`}
+          aria-label={t('joints.acrossField', { n })}
+          aria-invalid={wrong ? true : undefined}
+          data-testid={`joint-across-${n - 1}`}
+        />
+      </label>
+      {wrong ? <span className="block text-[11px] text-danger" role="alert">{wrong}</span> : null}
     </div>
   )
 }

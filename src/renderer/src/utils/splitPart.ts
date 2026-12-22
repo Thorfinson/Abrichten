@@ -215,7 +215,10 @@ function along(c: BoardCutout, A: 'u' | 'v', start: number, size: number, ref: '
 
 /** A joint's fasteners shared between the two pieces by the length of the contact each has with the partner along the cut's axis */
 function shareFasteners(fasteners: Fastener[], share: number, second: boolean): Fastener[] {
-  return fasteners.map((f) => {
+  return fasteners.map((given) => {
+    // a place across the joint stated piece by piece goes with those pieces: a share of them keeps only one for all
+    const { positionsAcross, ...rest } = given
+    const f: Fastener = positionsAcross && (positionsAcross.length === 1 || (given.positions?.length && !second)) ? given : rest
     if (f.positions?.length) return second ? { ...f, id: `${f.id}-2`, positions: undefined, positionsFrom: undefined, quantity: Math.max(1, Math.round(f.quantity * share)) } : f
     const q = f.quantity === 0 ? 0 : Math.max(1, Math.round(f.quantity * (second ? share : 1 - share)))
     return { ...f, ...(second ? { id: `${f.id}-2` } : {}), quantity: q }

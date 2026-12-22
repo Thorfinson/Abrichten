@@ -60,8 +60,8 @@ export type BoringNoteReason =
   | 'noCupDepth'           // a project hinge: cup depth not given
   | 'hingeSideMissing'     // no hinge side stored (older files): cups shown on the left
   | 'runnerNoFront'        // a runner on a lying part, or one whose front edge cannot be told
-  | 'runnerLengthMissing'  // a project runner without a length: only the front hole
-  | 'runnerHeightGuessed'  // runner rows spread evenly: the drawer heights are not stored
+  | 'runnerHeightUnknown'  // a runner: its height on the side is not stored, so nothing is drilled; the places from the front edge
+  | 'runnerLengthMissing'  // the same for a project runner without a length: only the front place is known
   | 'handleNotPlaced'      // handles: where they sit is not modelled
   | 'camLockNotPlaced'     // cam locks: they belong to a joint, which has no drilling data
   | 'pinsWithoutPanel'     // a shelf on pins with no standing panel at its ends (shelfPinPanels)
@@ -74,6 +74,8 @@ export interface BoringNote {
   reason: BoringNoteReason
   /** Hole spacing of a handle (mm), when the item gives one */
   spacingMm?: number
+  /** A runner's screw holes as distances from the front edge of the part (mm), front hole first */
+  fromFrontMm?: number[]
 }
 
 /** The attached item: catalogue first, then the project's own (the order the cost list uses). A runner's
@@ -87,8 +89,8 @@ type BoringItem = { name: string; nameEn: string; category: string; drillingDiam
 /**
  * The bores a board's attached hardware needs, on the part as drawn (sheetOf), origin at its
  * bottom-left, and a note for every item that gives fewer or none (BoringNoteReason). Catalogue
- * and project hardware alike. Hinges: cups at the shared edge distance; runners: screw holes on
- * the 32 mm grid from the front edge.
+ * and project hardware alike. Hinges: cups at the shared edge distance. Runners: no holes, their
+ * height is not known; the note gives the distances from the front edge on the 32 mm grid.
  */
 export function hardwareBoring(board: Board, customHardware?: CustomHardwareItem[]): { bores: InferredBore[]; notes: BoringNote[] } {
   const bores: InferredBore[] = []
@@ -119,30 +121,18 @@ export function hardwareBoring(board: Board, customHardware?: CustomHardwareItem
         bores.push({ x, y, diameter: hw.drillingDiameter, depth: cupDepth, side: 'face', source, hardwareId: attached.hardwareId })
       }
     } else if (hw.category === 'slides') {
-      // Runner screw holes in the 32 mm system: front hole 37 mm from the front edge
-      // (frontSideAsDrawn: on an unrotated side panel the right side of the drawing, the left
-      // is the wall side), rear hole on the 32 mm grid as far back as the runner reaches.
-      // The attachment does not store drawer heights, so one row per runner, spread evenly
-      // from 37 mm above the bottom to 37 mm below the top (and the list says so).
-      const front = frontSideAsDrawn(board)
-      if (!front) { note('runnerNoFront'); continue }
-      const holeDia = 5
-      const holeDepth = 12
+      // Runner screw holes in the 32 mm system: front hole 37 mm from the front edge, rear hole on
+      // the 32 mm grid as far back as the runner reaches. How high the runner sits is not stored: a
+      // height that is not known is no hole on a drawing (decision 0469), so the note says how far
+      // from the front edge, and the height comes from the drawer and the maker's sheet.
+      if (!frontSideAsDrawn(board)) { note('runnerNoFront'); continue }
       const fromFront = [SYSTEM_EDGE_MM]
-      if (hw.length === undefined) note('runnerLengthMissing')
-      else {
+      if (hw.length !== undefined) {
         const length = Math.min(hw.length, face.x)
         const rear = SYSTEM_EDGE_MM + SYSTEM_PITCH_MM * Math.max(0, Math.floor((length - SYSTEM_EDGE_MM - 10) / SYSTEM_PITCH_MM))
         if (rear > SYSTEM_EDGE_MM) fromFront.push(rear)
       }
-      const rows = Math.min(Math.max(1, Math.round(attached.quantity) || 1), 10)
-      note('runnerHeightGuessed')
-      for (let i = 0; i < rows; i++) {
-        const y = rows === 1 ? SYSTEM_EDGE_MM : SYSTEM_EDGE_MM + (i * (face.y - 2 * SYSTEM_EDGE_MM)) / (rows - 1)
-        for (const d of fromFront) {
-          bores.push({ x: front === 'right' ? face.x - d : d, y, diameter: holeDia, depth: holeDepth, side: 'face', source, hardwareId: attached.hardwareId })
-        }
-      }
+      note(hw.length === undefined ? 'runnerLengthMissing' : 'runnerHeightUnknown', { fromFrontMm: fromFront })
     } else if (hw.category === 'handles') {
       note('handleNotPlaced', hw.holeSpacingMm ? { spacingMm: hw.holeSpacingMm } : {})
     } else if (hw.category === 'camLocks') {

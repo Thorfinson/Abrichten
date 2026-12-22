@@ -908,6 +908,13 @@
     "positionsBad": "„{{entry}}“ ist kein Abstand in mm – nicht übernommen",
     "positionsField": "Abstände {{n}}",
     "positionsMode": "Lage {{n}}",
+    "across": "Lage quer zur Verbindung",
+    "acrossContact": "Berührung {{mm}} mm breit, von {{from}} nach {{to}}",
+    "acrossField": "Lage quer {{n}}",
+    "acrossMiddle": "mittig",
+    "acrossHint": "Abstand in mm von {{from}}, bei Schrauben in jedes Teil vom Eck oder von der Fuge aus. Eine Zahl gilt für alle Stücke; mit „;“ getrennt eine je angegebener Stelle. Leer: in der Mitte. So gehen Schrauben von zwei Seiten aneinander vorbei.",
+    "acrossHintNoContact": "Abstand in mm vom Anfang der Berührung. Eine Zahl gilt für alle Stücke; mit „;“ getrennt eine je angegebener Stelle. Leer: in der Mitte.",
+    "acrossCount": "{{given}} Angaben für {{count}} Stück – eine für alle oder eine je Stück; nicht übernommen",
     "seat": "Wo Winkel und Platten sitzen",
     "seatMode": "Sitz von Verbindungsmittel {{n}}",
     "seatAuto": "wählt die App: {{where}}",
@@ -1156,8 +1163,8 @@
       "noCupDepth": "Topftiefe nicht angegeben – im Datenblatt des Herstellers nachsehen",
       "hingeSideMissing": "Anschlagseite fehlt – Töpfe links gesetzt; im Scharnierrechner oder Beschläge-Katalog festlegen",
       "runnerNoFront": "Vorderkante nicht bestimmbar (liegendes Teil oder ungewöhnlich gedreht) – keine Bohrungen",
-      "runnerLengthMissing": "Schienenlänge nicht angegeben – nur das vordere Loch",
-      "runnerHeightGuessed": "Höhe der Lochreihen geschätzt (gleichmäßig verteilt), weil die Schubkastenhöhen nicht gespeichert sind – vor dem Bohren prüfen",
+      "runnerHeightUnknown": "Höhe der Schiene nicht bekannt – keine Bohrungen; Schraubenlöcher {{positions}} mm von der Vorderkante (Richtwert, das Herstellerblatt geht vor), Höhe nach dem Schubkasten anreißen",
+      "runnerLengthMissing": "Höhe der Schiene nicht bekannt und ihre Länge nicht angegeben – keine Bohrungen; vorderes Schraubenloch {{positions}} mm von der Vorderkante (Richtwert, das Herstellerblatt geht vor)",
       "handleNotPlaced": "Lage des Griffs ist nicht modelliert – keine Bohrungen",
       "camLockNotPlaced": "ein Exzenterverbinder wird mit seiner Verbindung gebohrt: dort als Verbindungsmittel „Exzenterverbinder“ eintragen – hier keine Bohrungen",
       "pinsWithoutPanel": "keine zwei Wände an den Enden dieses Bodens gefunden, oder Wände in beiden Richtungen – keine Lochreihen"
@@ -1175,7 +1182,6 @@
     },
     "kind": {
       "cup": "Topf",
-      "runner": "Schienenloch",
       "row": "Lochreihe",
       "clearance": "Durchgangsloch",
       "pilot": "Vorbohrung",
@@ -1188,7 +1194,9 @@
     "into": {
       "face": "Fläche {{face}}",
       "faceUnknown": "Fläche nicht bekannt",
-      "edge": "Kante {{edge}}"
+      "edge": "Kante {{edge}}",
+      "edgeMiddle": "Kante {{edge}}, mittig ({{mm}} von {{face}})",
+      "edgeAt": "Kante {{edge}}, {{mm}} von {{face}}"
     },
     "through": "durch",
     "countersink": "Senkung Ø {{mm}}",
@@ -1216,6 +1224,9 @@
       "pitchLarge": "{{mm}} mm Abstand zwischen zwei Verbindungsmitteln, mehr als der Richtwert {{count}} mm",
       "overCutout": "ein Verbindungsmittel bei {{mm}} mm träfe einen Ausschnitt – nicht gesetzt",
       "positionOutside": "angegeben bei {{positions}} mm, hinter dem Ende der Berührung ({{mm}} mm lang) – nicht gesetzt",
+      "acrossOutside": "quer angegeben bei {{positions}} mm, neben der Berührung oder dem Schenkel ({{mm}} mm breit) – nicht gesetzt",
+      "fastenersMeet": "trifft im Holz auf ein anderes Verbindungsmittel ({{count}} ×): {{other}} der Verbindung {{parts}} – so nicht einzudrehen, eine der beiden Verbindungen braucht eine andere Lage",
+      "fastenersClose": "nur {{mm}} mm Holz bis zu einem anderen Verbindungsmittel ({{count}} ×): {{other}} der Verbindung {{parts}} – eine der beiden Verbindungen besser versetzen",
       "positionNearEnd": "bei {{positions}} mm näher am Ende der Berührung als der Randabstand {{mm}} mm",
       "jig": "{{count}} Taschenbohrungen mit der Bohrlehre, bei {{positions}} mm",
       "noDrilling": "{{count}} Stück, ohne Bohrung befestigt",

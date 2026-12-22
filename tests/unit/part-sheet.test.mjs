@@ -2,7 +2,7 @@
 // dimensions. Before, the part drawing was a card of 200 px among others, also when one part was drawn alone or
 // written as a file of its own by the export command. Known answers on an invented shelf unit "Musterregal":
 //  - one part drawn alone is its sheet: a page of its own, the face up to 620 px and never larger than life (a board
-//    of 564 × 300 at 1:1 instead of 1:4, a side of 720 at 620 px), with its 100 mm bar, cutouts, drillings and the
+//    of 564 × 300 at 620 px instead of 141, a small block at life size), with its 100 mm bar, cutouts, drillings and the
 //    key dimension that names it;
 //  - all parts are cards as before, unless sheets are asked for: then every part has its own page;
 //  - the export set's file per part is the part sheet.
@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { app, translator } from '../../scripts/lib/app.mjs'
 
-const { shopDrawingsHtml, drawnParts } = await app('renderer/src/utils/binderDrawings.ts')
+const { shopDrawingsHtml, drawnParts, paperScaleText } = await app('renderer/src/utils/binderDrawings.ts')
 const { workshopOutput } = await app('renderer/src/utils/machiningOutput.ts')
 const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
@@ -42,7 +42,7 @@ test('one part drawn alone is its sheet: a page of its own, at a larger scale, w
   const sheet = shopDrawingsHtml(p, ctx(p), 'boden')
   assert.equal(count(sheet, /data-part-sheet/g), 1)
   assert.match(sheet, /<h2>Teilblätter<\/h2>/)
-  assert.match(sheet, />1:1</, 'a board of 564 mm is drawn at 1:1 (px per mm)')
+  assert.match(sheet, />1:3,4</, 'a board of 564 mm over 620 px: 164 mm on paper at 96 px to the inch (decision 0469)')
   assert.match(sheet, />100 mm</, 'with its 100 mm bar')
   assert.ok(svgWidth(sheet) > 600, 'the drawing takes the page\'s width')
   assert.ok(count(sheet, /data-drilling/g) >= 2, 'its drillings, listed below')
@@ -50,7 +50,7 @@ test('one part drawn alone is its sheet: a page of its own, at a larger scale, w
   assert.match(sheet, /break-after:page/)
   // a tall part is fitted to the page, never larger than life
   const side = shopDrawingsHtml(p, ctx(p), 'seite-l')
-  assert.match(side, />1:1</)
+  assert.match(side, />1:4,4</)
   const shelf = shopDrawingsHtml(p, ctx(p), 'fach')
   assert.match(shelf, /60 × 40|60 x 40|Ausschnitt/i, 'its cutout is said')
 })
@@ -61,12 +61,29 @@ test('all parts are cards as before; with sheets asked for, every part has its o
   assert.equal(count(cards, /data-part-sheet/g), 0)
   // one name for the shop drawings in the dialog, the binder and here (decision 0269); it was "Bauteilzeichnungen"
   assert.match(cards, /<h2>Werkstattzeichnungen<\/h2>/)
-  assert.match(cards, />1:4</)
+  assert.match(cards, />1:15</)
   assert.ok(svgWidth(cards) < 300)
   const sheets = shopDrawingsHtml(p, ctx(p, { sheets: true }))
   assert.equal(count(sheets, /data-part-sheet/g), drawnParts(p).length)
   assert.match(sheets, /<h2>Teilblätter<\/h2>/)
-  assert.doesNotMatch(sheets, />1:4</)
+  assert.doesNotMatch(sheets, />1:15</)
+})
+
+test('the scale written on a drawing is the one on paper, as its 100 mm bar is', () => {
+  // 96 px of a printed page are one inch, 25.4 mm: 3.78 px per mm is life size
+  assert.equal(paperScaleText(96 / 25.4, 'de'), '1:1')
+  assert.equal(paperScaleText(1, 'de'), '1:3,8')
+  assert.equal(paperScaleText(1, 'en'), '1:3.8')
+  assert.equal(paperScaleText(0.25, 'de'), '1:15')
+  const p = musterregal()
+  const sheet = shopDrawingsHtml(p, ctx(p), 'boden')
+  const bar = /<line x1="30" y1="([\d.]+)" x2="([\d.]+)" y2="\1" stroke="#666"/.exec(sheet)
+  const barOnPaper = (Number(bar[2]) - 30) * 25.4 / 96
+  assert.ok(Math.abs(100 / barOnPaper - 3.4) < 0.05, 'the bar and the number say the same')
+  // a small part is drawn at life size, not larger
+  const small = musterregal()
+  small.assemblies[0].boards.push({ ...small.assemblies[0].boards[0], id: 'klotz', name: 'Klotz', partNo: 9, width: 18, height: 60, depth: 40, position: { x: 900, y: 0, z: 0 } })
+  assert.match(shopDrawingsHtml(small, ctx(small), 'klotz'), />1:1</)
 })
 
 test('the export set\'s file per part is the part sheet', () => {

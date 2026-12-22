@@ -80,7 +80,7 @@ test.describe('Joint editing and fasteners', () => {
     await dialog.getByRole('button', { name: /^\+ (Verbindungsmittel|Fastener)$/ }).click()
     await dialog.getByRole('combobox', { name: /Art 2|Type 2/ }).selectOption('dowel_pin')
     await dialog.getByRole('spinbutton', { name: /Anzahl 2|Quantity 2/ }).fill('6')
-    await dialog.getByRole('textbox').fill('verleimt')
+    await dialog.getByTestId('joint-note').getByRole('textbox').fill('verleimt')
     await dialog.getByRole('button', { name: /^(Speichern|Save)$/ }).click()
     await expect(dialog).toBeHidden()
 

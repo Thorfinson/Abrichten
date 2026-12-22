@@ -129,7 +129,7 @@ export const KNOWN_FIELDS = {
   load: fieldsOf<PlacedLoad>()(['id', 'x', 'z', 'kg', 'w', 'd']),
   hardware: fieldsOf<AttachedHardware>()(['hardwareId', 'quantity', 'edge']),
   joint: fieldsOf<Joint>()(['id', 'type', 'boardA', 'boardB', 'position', 'fasteners', 'note', 'fastenFrom', 'translations']),
-  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'fastenFrom', 'intoA', 'seat']),
+  fastener: fieldsOf<Fastener>()(['id', 'type', 'diameter', 'length', 'quantity', 'headType', 'material', 'positions', 'positionsFrom', 'positionsAcross', 'fastenFrom', 'intoA', 'seat']),
   material: fieldsOf<Material>()(['id', 'name', 'nameEn', 'category', 'density', 'eModul', 'bendingStrength', 'compressiveStrength',
     'eModulAcross', 'bendingStrengthAcross', 'kmod', 'kdef', 'defaultThickness', 'color', 'grain', 'look']),
   customHardware: fieldsOf<CustomHardwareItem>()(['id', 'name', 'nameEn', 'category', 'drillingDiameter', 'unitPrice', 'manufacturer', 'bridgesMm',
@@ -493,9 +493,13 @@ function validateFastener(f: unknown): Fastener[] {
   // on a fastener fixed into each part; else dropped (reported), and the pieces are split half and half as before
   // the side of the joint a bracket or plate sits on (decision 0376): a direction of the room, on a fastener that has
   // a body; else dropped (reported), and the app chooses the place as before
-  const { positions: _p, positionsFrom: _pf, fastenFrom: _ff, intoA: _ia, seat: _st, ...rest } = f
+  // where the pieces sit across the joint (decision 0468): cleanAcross
+  const { positions: _p, positionsFrom: _pf, positionsAcross: _pa, fastenFrom: _ff, intoA: _ia, seat: _st, ...rest } = f
   const positions = cleanPositions(f.positions)
   const quantity = positions ? positions.length : (f.quantity as number)
+  const across = Array.isArray(f.positions) && f.positions.length !== quantity && Array.isArray(f.positionsAcross) && f.positionsAcross.length > 1
+    ? undefined   // a place along the joint was dropped: which piece each place across belongs to is no longer known
+    : cleanAcross(f.positionsAcross, { type: f.type as FastenerType, quantity })
   const intoA = f.fastenFrom === 'each' && typeof f.intoA === 'number' && Number.isInteger(f.intoA) && f.intoA >= 0 && f.intoA <= quantity ? f.intoA : undefined
   const seat = isSeatSide(f.seat) && fastenerRule({ type: f.type as FastenerType })?.body ? f.seat : undefined
   return [{
@@ -509,6 +513,7 @@ function validateFastener(f: unknown): Fastener[] {
     material: FASTENER_MATERIALS.includes(f.material as FastenerMaterial) ? (f.material as FastenerMaterial) : 'steel',
     ...(positions && { positions }),
     ...(positions && (f.positionsFrom === 'min' || f.positionsFrom === 'max') && { positionsFrom: f.positionsFrom }),
+    ...(across && { positionsAcross: across }),
     ...((f.fastenFrom === 'a' || f.fastenFrom === 'b' || f.fastenFrom === 'each') && { fastenFrom: f.fastenFrom }),
     ...(intoA !== undefined && { intoA }),
     ...(seat !== undefined && { seat })
@@ -546,6 +551,17 @@ export function cleanPositions(v: unknown): number[] | undefined {
   if (!Array.isArray(v)) return undefined
   const kept = v.filter((p): p is number => isFiniteNum(p) && p >= 0 && p <= MAX_MM).slice(0, MAX_POSITIONS)
   return kept.length ? kept : undefined
+}
+
+/**
+ * Where a fastener's pieces sit across its joint (Fastener.positionsAcross, decision 0468): one number for every piece or
+ * one per piece, each a distance of 0 up to MAX_MM. A list of another length, or with an entry that is none, is dropped
+ * whole (reported): which piece an entry is for would be a guess. A bracket or plate has its seat instead and states none.
+ */
+export function cleanAcross(v: unknown, f: { type: FastenerType; quantity: number }): number[] | undefined {
+  if (!Array.isArray(v) || v.length === 0 || (v.length !== 1 && v.length !== f.quantity)) return undefined
+  if (fastenerRule(f)?.body || v.some((p) => !isFiniteNum(p) || p < 0 || p > MAX_MM)) return undefined
+  return v as number[]
 }
 
 function validateCutout(c: unknown): BoardCutout[] {

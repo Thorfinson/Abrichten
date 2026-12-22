@@ -30,7 +30,7 @@ const rows = { ...DEFAULT_ROWS, mode: 'off' }
 
 test('where two parts touch: the plane, the line along it, which part touches with its face', () => {
   const c = jointContact(bottom, side)
-  assert.deepEqual([c.normal, c.plane, c.line, c.lineRange, c.cross, c.crossMid, c.faceA, c.faceB], ['x', 18, 'z', [0, 300], 'y', 9, false, true])
+  assert.deepEqual([c.normal, c.plane, c.line, c.lineRange, c.cross, c.crossRange, c.faceA, c.faceB], ['x', 18, 'z', [0, 300], 'y', [0, 18], false, true])
   assert.equal(jointContact(bottom, board('far', 100, 400, 0, 18, 300, 300)), 'noContact')
   assert.equal(jointContact(bottom, { ...side, rotation: { x: 0, y: 20, z: 0 } }), 'turned')
   assert.deepEqual(spreadAlong(300, 3, 50), { at: [50, 150, 250], endShort: false })

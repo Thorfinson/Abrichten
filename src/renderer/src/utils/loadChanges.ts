@@ -310,7 +310,7 @@ const WORDS_DE: Record<string, string> = {
   // the file's format (decision 0170)
   formatVersion: 'Dateiformat',
   // workshop documents: fastener places stated per joint
-  positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von', intoA: 'davon in Teil A',
+  positions: 'Lage entlang der Verbindung', positionsFrom: 'Lage gemessen von', positionsAcross: 'Lage quer zur Verbindung', intoA: 'davon in Teil A',
   // where a bracket or plate sits at its joint (decision 0376)
   seat: 'Sitz des Winkels oder der Platte',
   // an end of a part sawn at an angle (decision 0379)
@@ -390,7 +390,7 @@ const WORDS_EN: Record<string, string> = {
   // the file's format (decision 0170)
   formatVersion: 'file format',
   // workshop documents: fastener places stated per joint
-  positions: 'place along the joint', positionsFrom: 'places measured from', intoA: 'pieces into part A',
+  positions: 'place along the joint', positionsFrom: 'places measured from', positionsAcross: 'place across the joint', intoA: 'pieces into part A',
   seat: 'where the angle or plate sits',
   // an end of a part sawn at an angle (decision 0379)
   endCuts: 'end cut', end: 'end', across: 'cut across', cuts: 'cut', angle: 'angle', long: 'side of the long point', ridge: 'ridge',

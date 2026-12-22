@@ -40,7 +40,7 @@ export interface HoleGroup {
   partners: string[]
 }
 
-const intoKey = (d: Drilling): string => ('edge' in d.into ? `e:${d.into.edge}` : `f:${d.into.face}`)
+const intoKey = (d: Drilling): string => ('edge' in d.into ? `e:${d.into.edge}:${d.across?.mm ?? ''}` : `f:${d.into.face}`)
 const sourceKey = (d: Drilling): string => {
   const s = d.source
   return s.kind === 'row' ? `row:${s.side}` : s.kind === 'hardware' ? `hw:${s.hardwareId}` : `j:${s.fastenerType}:${s.jointType}`
@@ -106,7 +106,7 @@ export interface PartHoleNote {
 
 /** What two notes of a part must share to be one line: everything but the other part */
 const noteKey = (n: DrillingNote): string =>
-  [n.source, n.reason, n.hardwareId ?? n.name ?? '', n.spacingMm ?? '', n.jointType ?? '', n.fastenerType ?? '', n.count ?? '', n.mm ?? '', (n.positions ?? []).join(',')].join('|')
+  [n.source, n.reason, n.hardwareId ?? n.name ?? '', n.spacingMm ?? '', n.jointType ?? '', n.fastenerType ?? '', n.count ?? '', n.mm ?? '', (n.positions ?? []).join(','), n.other?.jointId ?? ''].join('|')
 
 /** The notes of a part (what is not drilled, or not fully, and why), each with its state, the worst first; notes
  *  that differ only in the other part of their joint are one line that names those parts */
@@ -125,7 +125,7 @@ export function partHoleNotes(plan: Pick<DrillingPlan, 'notes'>, partId: string,
     const severity = drillingSeverity(note)
     return {
       note, count, ...(severity === 'critical' || severity === 'warning' ? { state: severity } : {}),
-      body: segments(drillingNoteText(note, t, lang, () => partsMark(partners), pair))
+      body: segments(drillingNoteText(note, t, lang, (id) => partsMark(note.other && id !== note.partnerId ? [id] : partners), pair))
     }
   }).sort((a, b) => rank(a) - rank(b))
 }

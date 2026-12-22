@@ -69,7 +69,7 @@ test('on a part sheet the holes are a compact table: number, hole, X, Y, where, 
   assert.match(sheet, /<thead><tr><th class="n">Loch<\/th><th>Bohrung<\/th><th class="n">X \(mm\)<\/th><th class="n">Y \(mm\)<\/th><th>Wo<\/th><th>Herkunft<\/th><\/tr><\/thead>/)
   assert.equal(count(sheet, /<tr data-drilling[ >]/g), 4, 'a row per hole')
   // holes that follow each other and are the same but for their place say what they share once, beside their rows
-  assert.match(sheet, /<tr data-drilling class="g"><td class="n">1<\/td><td rowspan="2">Vorbohrung Ø 2\.5 × 22<\/td><td class="n">0<\/td><td class="n">250<\/td><td rowspan="2">Kante E3 links<\/td><td rowspan="2">Holzschraube · Schraubenverbindung mit Regal 1 Musterseite links<\/td><\/tr><tr data-drilling><td class="n">2<\/td><td class="n">0<\/td><td class="n">50<\/td><\/tr>/)
+  assert.match(sheet, /<tr data-drilling class="g"><td class="n">1<\/td><td rowspan="2">Vorbohrung Ø 2\.5 × 22<\/td><td class="n">0<\/td><td class="n">250<\/td><td rowspan="2">Kante E3 links, mittig \(9 von oben\)<\/td><td rowspan="2">Holzschraube · Schraubenverbindung mit Regal 1 Musterseite links<\/td><\/tr><tr data-drilling><td class="n">2<\/td><td class="n">0<\/td><td class="n">50<\/td><\/tr>/)
   assert.equal(count(sheet, /<tr data-drilling class="g">/g), 2, 'two joints, two groups of rows')
   // every number and word of the lines it replaces is in the table: each hole's number and place in its row, what it
   // shares with its neighbours in the first row of their group
@@ -97,7 +97,7 @@ test('the overview\'s cards and the binder keep a line per hole: a card is too n
   const cards = shopDrawingsHtml(project, ctx())
   assert.equal(count(cards, /data-drillings/g), 0)
   assert.equal(count(cards, /<div style="color:#374151;text-align:left" data-drilling>/g), 8)
-  assert.match(cards, /data-drilling>1 Vorbohrung Ø 2\.5 × 22 · X 0 Y 250 · Kante E3 links · Holzschraube · Schraubenverbindung mit Regal 1 Musterseite links<\/div>/)
+  assert.match(cards, /data-drilling>1 Vorbohrung Ø 2\.5 × 22 · X 0 Y 250 · Kante E3 links, mittig \(9 von oben\) · Holzschraube · Schraubenverbindung mit Regal 1 Musterseite links<\/div>/)
   // the binder draws its parts as cards (utils/binder): its pages hold what they held
   assert.equal(count(partDrawingsSection(project, ctx()), /data-drillings/g), 0)
   // the table's styles go only with a document of part sheets: the overview and the binder carry none of them

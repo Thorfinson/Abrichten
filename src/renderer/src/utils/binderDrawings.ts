@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next'
 import { activeAssemblies } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import { escapeHtml } from './textSafety'
+import { formatPlain } from './units'
 import { getMaterialById } from '../data/materials'
 import { boardFace } from './boardFace'
 import { cuttingDims, grainText as grainWords, isSawn } from './cuttingDims'
@@ -43,12 +44,21 @@ import { DEFAULT_CUT_LIST_VIEW, cutList, cutListBodyHtml, cutListBodyStyle, cutL
 type T = (key: string, options?: Record<string, unknown>) => string
 export type { WorkshopOutput }
 
-const SCALE = 0.25          // 1mm → 0.25px (approx 1:4 for print preview)
+/** One millimetre on paper in px: a printed page has 96 px to the inch */
+const PAPER_PX_PER_MM = 96 / 25.4
+const SCALE = 0.25          // px per mm of the part: 1:15 on paper
 const MAX_BOARD_PX = 200    // max rendered board face in px
 /** A part sheet (decision 0207): one part a page, its face up to this size in px (a portrait A4 page less its margins
- *  is about 680 px wide), and never larger than life */
+ *  is about 680 px wide), and never larger than life on paper (decision 0469) */
 const SHEET_BOARD_PX = 620
-const SHEET_SCALE = 1
+const SHEET_SCALE = PAPER_PX_PER_MM
+
+/** The scale of a drawing as it comes out of the printer, "1:3,4": `scale` in px per mm of the part. The 100 mm bar
+ *  under every drawing is what a print is checked against: a print fitted to the page has another scale. */
+export function paperScaleText(scale: number, lang: 'de' | 'en'): string {
+  const n = PAPER_PX_PER_MM / scale
+  return `1:${formatPlain(n, lang, { digits: n < 9.95 ? 1 : 0 })}`
+}
 
 /** Material name for print, in the print's language (its tag where it has none there); unknown ids fall back to the raw
  *  id. Not escaped. */
@@ -85,7 +95,6 @@ function boardSvg(board: Board, names: { part: string; project: string; material
   const w = rawW * scale
   const h = rawH * scale
   const dateStr = day
-  const scaleN = Math.round(1 / scale)
 
   // Title block: strip below the drawing, two rows
   const tbY = top + h + (showSides ? 34 : 28)
@@ -232,7 +241,7 @@ function boardSvg(board: Board, names: { part: string; project: string; material
   <line x1="${sbX}" y1="${sbY - 3}" x2="${sbX}" y2="${sbY + 3}" stroke="#666" stroke-width="1"/>
   <line x1="${sbX + sbLen}" y1="${sbY - 3}" x2="${sbX + sbLen}" y2="${sbY + 3}" stroke="#666" stroke-width="1"/>
   <text x="${sbX + sbLen / 2}" y="${sbY - 5}" font-size="6" text-anchor="middle" fill="#666">100 mm</text>
-  <text x="${sbX + sbLen + 4}" y="${sbY + 2}" font-size="5" fill="#999">1:${scaleN}</text>
+  <text x="${sbX + sbLen + 4}" y="${sbY + 2}" font-size="5" fill="#999">${paperScaleText(scale, lang)}</text>
   <!-- Title block: part | rev, then project and material | date -->
   <rect x="0" y="${tbY}" width="${svgW}" height="${tbH}" fill="#f8f8f8" stroke="#333" stroke-width="0.5"/>
   <line x1="0" y1="${tbY + tbH / 2}" x2="${svgW}" y2="${tbY + tbH / 2}" stroke="#ccc" stroke-width="0.4"/>

@@ -12,6 +12,7 @@ import { faceToDrawn, roomAxisOfDim, shownFace, squareToRoom, toFace } from './m
 import type { RoomAxis } from './cutoutPlace'
 import { fastenerPath, passesThrough, type FastenerPath } from './fastenerPath'
 import { bracketCorner, firstBody, jointSeat, type JointSeat } from './fastenerSeat'
+import { crossingNotes } from './fastenerCrossing'
 
 export { bracketCorner }
 
@@ -24,7 +25,7 @@ export { bracketCorner }
  * bottom side; a joint's drillings are placed from where the two parts touch now, so they follow the parts.
  */
 
-export type DrillingKind = 'cup' | 'runner' | 'row' | HoleKind
+export type DrillingKind = 'cup' | 'row' | HoleKind
 
 export type DrillingSource =
   | { kind: 'hardware'; hardwareId: string; name: string; nameEn: string }
@@ -44,6 +45,9 @@ export interface Drilling {
   through: boolean
   /** Into a face ('min' at the start of the thickness axis, 'max' the far one; null: not known which, said), or into an edge E1–E4 */
   into: { face: 'min' | 'max' | null } | { edge: EdgeKey; side: SheetSide }
+  /** Into an edge: where its middle lies across the part's thickness, in mm from the face the drawing shows (`from`),
+   *  and whether that is the middle of the thickness (decision 0468). x and y say the place along the edge only. */
+  across?: { mm: number; from: 'min' | 'max'; middle: boolean }
   /** On the face the drawing shows (true), the other one (false), or not known / into an edge (null) */
   shown: boolean | null
   kind: DrillingKind
@@ -66,6 +70,9 @@ export type JointNoteReason =
   | 'overCutout'        // a fastener over a cutout: into air, not placed
   | 'positionOutside'   // a stated position past the end of the contact: not placed
   | 'positionNearEnd'   // a stated position closer to an end of the contact than the guide end distance
+  | 'acrossOutside'     // a stated place across the joint past the contact (or the bracket's leg): not placed
+  | 'fastenersMeet'     // two fasteners would lie in the same place of the wood (utils/fastenerCrossing): neither goes in as entered
+  | 'fastenersClose'    // two fasteners pass each other with less wood between than the guide value
   | 'jig'               // pocket holes: drilled with a jig; positions only
   | 'noDrilling'        // drilled nowhere (a nail, a bracket with its own screws); for the record
   | 'eachFaceToFace'    // fixed into each part, but the parts touch face to face: where the bracket sits is not known
@@ -93,7 +100,10 @@ export interface DrillingNote {
   partnerId?: string
   count?: number
   mm?: number
+  /** joint: the places along it; hardware: a runner's screw holes from the front edge */
   positions?: number[]
+  /** joint: the other joint whose fastener is in the way, by its id and its two parts (utils/fastenerCrossing) */
+  other?: { jointId: string; boardA: string; boardB: string; fastenerType: FastenerType }
 }
 
 /** Where a fastener of a joint sits, in the room: for the 3D bodies and the assembly check (utils/drillingReach). */
@@ -121,6 +131,10 @@ export interface FastenerPlace {
    *  into `firstId` only, and the tool comes from `from` on `axis` going `dir` away from the part (utils/drillingReach);
    *  null: which face it goes into is not known (a plate across a seam), so its reach is not checked */
   tool?: { axis: RoomAxis; from: number; dir: 1 | -1 } | null
+  /** Where its body lies in the wood: from its head's (or first) end to its tip along `axis`, square to the room, through
+   *  `point` (utils/fastenerCrossing). Missing: not known as a straight line there — a pocket screw, a biscuit, a bracket's
+   *  or plate's body, a screw whose face is not known, a piece that is not placed. */
+  span?: { axis: RoomAxis; from: number; to: number; diameter: number }
 }
 
 // ── Where two parts touch ─────────────────────────────────────────────────────
@@ -137,7 +151,8 @@ export interface Contact {
   line: RoomAxis
   cross: RoomAxis
   lineRange: [number, number]
-  crossMid: number
+  /** where the contact starts and ends across its line */
+  crossRange: [number, number]
   /** the side of the plane each part lies on */
   sideA: 1 | -1
   sideB: 1 | -1
@@ -165,7 +180,7 @@ function meeting(a: Board, b: Board): (Contact & { gap: number }) | 'noContact' 
   const thick = (bd: Board): RoomAxis => roomAxisOfDim(bd, boardFace(bd).thicknessAxis).room
   const [c0, c1] = range(cross)
   return {
-    normal, plane, line, cross, lineRange: range(line), crossMid: (c0 + c1) / 2,
+    normal, plane, line, cross, lineRange: range(line), crossRange: [c0, c1],
     sideA: sideOf(A, normal, plane), sideB: sideOf(B, normal, plane),
     faceA: thick(a) === normal, faceB: thick(b) === normal,
     gap: o[normal] < -TOUCH_MM ? -o[normal] : 0
@@ -266,17 +281,34 @@ export function spreadAlong(len: number, count: number, endMm: number): { at: nu
  * Contact.lineRange[0]): the positions the fastener states (Fastener.positions, from the end `positionsFrom`
  * names), or else its quantity spread evenly between the end distances (spreadAlong). Stated positions past the
  * contact are `outside` (as typed) and not placed; those closer to an end than the end distance are `nearEnd`.
+ * `pieces`: which piece each place is, by its number in `positions` (its place across: acrossAt).
  */
-export function fastenerPlaces(f: Pick<Fastener, 'quantity' | 'positions' | 'positionsFrom'>, len: number, endMm: number): { at: number[]; endShort: boolean; stated: boolean; outside: number[]; nearEnd: number[] } {
-  if (!f.positions?.length) return { ...spreadAlong(len, f.quantity, endMm), stated: false, outside: [], nearEnd: [] }
-  const at: number[] = [], outside: number[] = [], nearEnd: number[] = []
-  for (const p of f.positions) {
+export function fastenerPlaces(f: Pick<Fastener, 'quantity' | 'positions' | 'positionsFrom'>, len: number, endMm: number): { at: number[]; pieces: number[]; endShort: boolean; stated: boolean; outside: number[]; nearEnd: number[] } {
+  if (!f.positions?.length) {
+    const spread = spreadAlong(len, f.quantity, endMm)
+    return { ...spread, pieces: spread.at.map((_, i) => i), stated: false, outside: [], nearEnd: [] }
+  }
+  const at: number[] = [], pieces: number[] = [], outside: number[] = [], nearEnd: number[] = []
+  for (const [i, p] of f.positions.entries()) {
     const s = f.positionsFrom === 'max' ? len - p : p
     if (s < -1e-6 || s > len + 1e-6) { outside.push(p); continue }
     if (Math.min(s, len - s) < Math.min(endMm, len / 2) - 1e-6) nearEnd.push(p)
     at.push(Math.max(0, Math.min(len, s)))
+    pieces.push(i)
   }
-  return { at, endShort: false, stated: true, outside, nearEnd }
+  return { at, pieces, endShort: false, stated: true, outside, nearEnd }
+}
+
+/**
+ * Where the pieces sit across a joint `width` mm wide there (Fastener.positionsAcross, decision 0468), in mm from its
+ * start: the one number stated for all, or the piece's own by its place in `positions`; not stated: the middle. A place
+ * past the width is none (null): the piece is not placed, and said.
+ */
+export function acrossAt(f: Pick<Fastener, 'positionsAcross'>, width: number, piece: number): number | null {
+  const list = f.positionsAcross
+  const v = list?.length === 1 ? list[0] : list?.[piece]
+  if (v === undefined) return width / 2
+  return v < -1e-6 || v > width + 1e-6 ? null : Math.max(0, Math.min(width, v))
 }
 
 /** Without a bracket or plate on the joint, a screw fixed into each part sits this far from the seam (mm): the middle
@@ -328,6 +360,18 @@ function drawnAt(board: Board, p: Vec3): { x: number; y: number } {
   const u = Math.min(f.u, Math.max(0, q.u)), v = Math.min(f.v, Math.max(0, q.v))
   const d = faceToDrawn(board, u, u, v, v)
   return { x: r1(d.x), y: r1(d.y) }
+}
+
+/** Where a point of the room lies across a part's thickness, for a hole into its edge: from the face its drawing shows
+ *  (decision 0468). x and y of a drilling say the place on the drawn face, so for an edge only the place along it. */
+function acrossThickness(board: Board, p: Vec3): NonNullable<Drilling['across']> {
+  const { room, sign } = roomAxisOfDim(board, boardFace(board).thicknessAxis)
+  const box = boardBox(board)
+  const thick = box.max[room] - box.min[room]
+  const fromMin = sign > 0 ? p[room] - box.min[room] : box.max[room] - p[room]
+  const from = shownFace(board)
+  const mm = r1(Math.max(0, Math.min(thick, from === 'min' ? fromMin : thick - fromMin)))
+  return { mm, from, middle: Math.abs(fromMin - thick / 2) < 0.05 }
 }
 
 /** True when the point of the room lies over a cutout of the part (a fastener there goes into air). */
@@ -430,10 +474,11 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
   const isFace = (bd: Board): boolean => (bd.id === a.id ? contact.faceA : contact.faceB)
   const partAt = (bd: Board): PartAt => ({ edge: !isFace(bd), along: along(bd), sheet: boardFace(bd).thickness })
   const [l0, l1] = contact.lineRange
-  const point = (s: number, offsetAlongNormal = 0): Vec3 => {
+  const [c0, c1] = contact.crossRange
+  const point = (s: number, offsetAlongNormal = 0, c = (c1 - c0) / 2): Vec3 => {
     const p = { x: 0, y: 0, z: 0 }
     p[contact.line] = l0 + s
-    p[contact.cross] = contact.crossMid
+    p[contact.cross] = c0 + c
     p[contact.normal] = contact.plane + offsetAlongNormal
     return p
   }
@@ -451,7 +496,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
   // leg that lies on the part. Over a gap the leg starts at the face part, so on the edge part that middle is still
   // half a leg from the middle of the gap; a plate across a seam lies half on each part
   const body = firstBody(joint)
-  const eachOffset = eachLeg(joint) / 2
+  const eachLegMm = eachLeg(joint)
   // the place of the first bracket or plate, where it is known: an angle's corner, or the face the joint states for a
   // plate. Null: as before — from which part meets with its face, or across a seam with the face not known
   const taken = body ? seats.get(body.id)?.taken?.seat : undefined
@@ -484,14 +529,14 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     // else half (the one more of an odd count into A)
     const pieces = f.positions?.length ? f.positions.length : Math.max(1, Math.min(100, Math.round(f.quantity)))
     const statedA = typeof f.intoA === 'number' && Number.isFinite(f.intoA) ? Math.max(0, Math.min(pieces, Math.round(f.intoA))) : null
-    const into: { bd: Board; s: number }[] = []
+    const into: { bd: Board; s: number; piece: number }[] = []
     if (f.positions?.length) {
       const outside: number[] = [], nearEnd: number[] = []
       f.positions.forEach((pos, i) => {
         const s = f.positionsFrom === 'max' ? len - pos : pos
         if (s < -1e-6 || s > len + 1e-6) { outside.push(pos); return }
         if (Math.min(s, len - s) < Math.min(rule.endMm, len / 2) - 1e-6) nearEnd.push(pos)
-        into.push({ bd: (statedA === null ? i % 2 === 0 : i < statedA) ? a : b, s: Math.max(0, Math.min(len, s)) })
+        into.push({ bd: (statedA === null ? i % 2 === 0 : i < statedA) ? a : b, s: Math.max(0, Math.min(len, s)), piece: i })
       })
       if (outside.length) note('positionOutside', { ...fx, mm: r1(len), positions: outside.map(r1) })
       if (nearEnd.length) note('positionNearEnd', { ...fx, mm: rule.endMm, positions: nearEnd.map(r1) })
@@ -502,7 +547,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       const none = { at: [] as number[], endShort: false }
       const sA = nA ? spreadAlong(len, nA, rule.endMm) : none, sB = nB ? spreadAlong(len, nB, rule.endMm) : none
       if (sA.endShort || sB.endShort) note('endDistance', { ...fx, mm: rule.endMm })
-      into.push(...sA.at.map((s) => ({ bd: a, s })), ...sB.at.map((s) => ({ bd: b, s })))
+      into.push(...sA.at.map((s, i) => ({ bd: a, s, piece: i })), ...sB.at.map((s, i) => ({ bd: b, s, piece: nA + i })))
     }
     for (const bd of [a, b]) {
       const gap = largestGap(into.filter((x) => x.bd === bd).map((x) => x.s))
@@ -513,7 +558,12 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     else if (!sized) note('noSize', fx)
     const told = new Set<string>()
     const source: DrillingSource = { kind: 'joint', jointId: joint.id, jointType: joint.type, fastenerId: f.id, fastenerType: f.type, partnerId: b.id }
-    for (const { bd, s } of into) {
+    const pastLeg = into.filter((x) => acrossAt(f, eachLegMm, x.piece) === null)
+    if (pastLeg.length) note('acrossOutside', { ...fx, mm: r1(eachLegMm), positions: pastLeg.map((x) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : x.piece])) })
+    for (const { bd, s, piece } of into) {
+      // how far from the corner or the seam along the leg: stated, else its middle
+      const eachOffset = acrossAt(f, eachLegMm, piece)
+      if (eachOffset === null) continue
       const other = bd.id === a.id ? b : a
       const p = pointAt(s)
       let faceName: 'min' | 'max' | null = null
@@ -571,7 +621,8 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       const place = (placed: boolean): FastenerPlace => ({
         jointId: joint.id, fastenerId: f.id, type: f.type, firstId: bd.id, secondId: other.id, point: p,
         normal: tool?.axis ?? contact.normal, firstSide: (tool ? -tool.dir : sideOfPart(bd)) as 1 | -1, firstAlong: thick,
-        line: contact.line, length: f.length, placed, tool
+        line: contact.line, length: f.length, placed, tool,
+        ...(placed && tool && fastenerSized(f) ? { span: { axis: tool.axis, from: tool.from, to: tool.from - tool.dir * f.length, diameter: f.diameter } } : {})
       })
       if (rule.drilling === 'none') { places.push(place(true)); continue }
       if (!sized || !rule.intoEach) { places.push(place(false)); continue }
@@ -595,13 +646,13 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       for (const h of hole.holes) {
         drillings.push({
           boardId: bd.id, diameter: h.diameter, depth: r1(h.depth === 'through' || behind ? thick : h.depth), through: !!behind, kind: h.kind as DrillingKind,
-          source: { ...source, partnerId: behind?.id ?? other.id }, ...drawnAt(bd, p), into: intoEdge ?? { face: faceName }, shown: intoEdge || faceName === null ? null : faceName === shownFace(bd)
+          source: { ...source, partnerId: behind?.id ?? other.id }, ...drawnAt(bd, p), into: intoEdge ?? { face: faceName }, ...(intoEdge ? { across: acrossThickness(bd, p) } : {}), shown: intoEdge || faceName === null ? null : faceName === shownFace(bd)
         })
         if (!behind) continue
         const into = surfaceOf(behind, tool!.axis, -tool!.dir as 1 | -1)
         drillings.push({
           boardId: behind.id, diameter: h.diameter, depth: r1(f.length - thick), through: false, kind: h.kind as DrillingKind,
-          source: { ...source, partnerId: bd.id }, ...drawnAt(behind, p), into, shown: 'face' in into && into.face ? into.face === shownFace(behind) : null
+          source: { ...source, partnerId: bd.id }, ...drawnAt(behind, p), into, ...('edge' in into ? { across: acrossThickness(behind, p) } : {}), shown: 'face' in into && into.face ? into.face === shownFace(behind) : null
         })
       }
     }
@@ -643,31 +694,42 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     if (spread.nearEnd.length) note('positionNearEnd', { ...fx, mm: rule.endMm, positions: spread.nearEnd.map(r1) })
     const gap = largestGap(spread.at)
     if (spread.at.length > 1 && gap > rule.maxPitchMm + 1e-6) note('pitchLarge', { ...fx, mm: r1(gap), count: rule.maxPitchMm })
-    const placeAt = (s: number): Vec3 => {
-      if (!across) return point(s)
+    // where each piece sits across the contact: stated, else the middle; one past it is not placed. A body (a bracket, a
+    // plate) is laid across the joint by its seat
+    const crossOf = (piece: number): number | null => (rule.body ? (c1 - c0) / 2 : acrossAt(f, c1 - c0, piece))
+    const pastEdge = spread.pieces.filter((i) => crossOf(i) === null)
+    if (pastEdge.length) note('acrossOutside', { ...fx, mm: r1(c1 - c0), positions: pastEdge.map((i) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : i])) })
+    const at = spread.at.flatMap((s, i) => { const c = crossOf(spread.pieces[i]); return c === null ? [] : [{ s, c }] })
+    const placeAt = ({ s, c }: { s: number; c: number }): Vec3 => {
+      if (!across) return point(s, 0, c)
       const p = point((l1 - l0) / 2)
       p[across.along] = s0 + s
       return p
     }
-    const place = (s: number, placed: boolean): FastenerPlace => ({
-      jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: placeAt(s),
-      normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, length: f.length, placed
+    const place = (q: { s: number; c: number }, placed: boolean, span?: FastenerPlace['span']): FastenerPlace => ({
+      jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: placeAt(q),
+      normal: contact.normal, firstSide: sideOfPart(first), firstAlong: along(first), line: contact.line, length: f.length, placed, ...(placed && span ? { span } : {})
     })
+    // its body along the contact's normal: `inFirst` mm in the part it goes in through, `inSecond` in the other
+    const spanOf = (inFirst: number, inSecond: number, diameter = f.diameter): FastenerPlace['span'] => ({
+      axis: contact.normal, from: contact.plane + sideOfPart(first) * inFirst, to: contact.plane - sideOfPart(first) * inSecond, diameter
+    })
+    const driven = passesThrough(f) && fastenerSized(f) ? spanOf(along(first), f.length - along(first)) : undefined
     // a nail too short to reach into the second part holds nothing: the rule of a screw, which the statics reads too
     // (fastenerReaches, decision 0406)
     if (rule.drilling === 'none' && passesThrough(f) && fastenerSized(f) && reachRest(f.length, along(first)) <= 0) {
       note('tooShort', fx)
-      for (const s of spread.at) places.push(place(s, false))
+      for (const q of at) places.push(place(q, false))
       continue
     }
     if (rule.drilling === 'none') {
-      note('noDrilling', { ...fx, count: spread.at.length })
-      for (const s of spread.at) places.push(place(s, true))
+      note('noDrilling', { ...fx, count: at.length })
+      for (const q of at) places.push(place(q, true, driven))
       continue
     }
     if (rule.drilling === 'jig') {
-      note('jig', { ...fx, count: spread.at.length, positions: spread.at.map(r1) })
-      for (const s of spread.at) places.push(place(s, true))
+      note('jig', { ...fx, count: at.length, positions: at.map((q) => r1(q.s)) })
+      for (const q of at) places.push(place(q, true))
       continue
     }
     if (!fastenerSized(f)) { note('noSize', fx); continue }
@@ -676,19 +738,23 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       note(holes.problem, fx)
       // a short screw on a joint with a bracket or plate is likely the bracket's own: say how to enter it
       if (holes.problem === 'tooShort' && body && rule.intoEach && !f.fastenFrom) note('bracketScrews', fx)
-      for (const s of spread.at) places.push(place(s, false))
+      for (const q of at) places.push(place(q, false))
       continue
     }
+    // a dowel lies as deep in each part as its hole; a cam connector's bolt runs from the face part to its housing
+    const deep = (h: HoleSpec | undefined): number => (typeof h?.depth === 'number' ? h.depth : 0)
+    const span = driven ?? (f.type === 'dowel_pin' ? spanOf(deep(holes.first[0]), deep(holes.second[0])) : f.type === 'cam_lock' ? spanOf(deep(holes.first[0]), deep(holes.second[0]), holes.second[0].diameter) : undefined)
     const source: DrillingSource = { kind: 'joint', jointId: joint.id, jointType: joint.type, fastenerId: f.id, fastenerType: f.type, partnerId: b.id }
     const radius = f.diameter / 2
-    for (const s of spread.at) {
-      const p = point(s)
+    for (const q of at) {
+      const { s } = q
+      const p = placeAt(q)
       if (overCutout(a, p, radius) || overCutout(b, p, radius)) {
         note('overCutout', { ...fx, mm: r1(s) })
-        places.push(place(s, false))
+        places.push(place(q, false))
         continue
       }
-      places.push(place(s, true))
+      places.push(place(q, true, span))
       const put = (bd: Board, h: HoleSpec, isFirst: boolean): void => {
         const side = sideOfPart(bd)
         const face = isFace(bd)
@@ -706,8 +772,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
           const ownMid = (boxes[bd.id].min[tAxis.room] + boxes[bd.id].max[tAxis.room]) / 2
           const plus = otherMid >= ownMid
           const faceName: 'min' | 'max' = plus === (tAxis.sign > 0) ? 'max' : 'min'
-          const at = drawnAt(bd, point(s, side * f.length))
-          drillings.push({ ...base, ...at, into: { face: faceName }, shown: faceName === shownFace(bd) })
+          drillings.push({ ...base, ...drawnAt(bd, point(s, side * f.length, q.c)), into: { face: faceName }, shown: faceName === shownFace(bd) })
           return
         }
         if (face) {
@@ -717,7 +782,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
         } else {
           // the same on an edge: a clearance hole from the far edge through, everything else from the edge at the contact
           const edge = edgeAt(bd, contact.normal, isFirst && h.kind === 'clearance' ? -side as 1 | -1 : side)
-          drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, shown: null })
+          drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, across: acrossThickness(bd, p), shown: null })
         }
       }
       for (const h of holes.first) put(first, h, true)
@@ -772,9 +837,9 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
     // the planes the fastener crosses: from the first part into the one between, from it into the far part
     const entry = first === a ? toMidA : toMidB, exit = first === a ? toMidB : toMidA
     const sideOf = (bd: Board, plane: number): 1 | -1 => ((boxes[bd.id].min[n] + boxes[bd.id].max[n]) / 2 >= plane ? 1 : -1)
-    const point = (s: number, plane: number): Vec3 => {
+    const point = ({ s, c }: { s: number; c: number }, plane: number): Vec3 => {
       const q = { x: 0, y: 0, z: 0 }
-      q[line] = l0 + s; q[cross] = (c0 + c1) / 2; q[n] = plane
+      q[line] = l0 + s; q[cross] = c0 + c; q[n] = plane
       return q
     }
     const spread = fastenerPlaces(f, l1 - l0, rule.endMm)
@@ -782,19 +847,27 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
     if (spread.outside.length) note('positionOutside', { ...fx, mm: r1(l1 - l0), positions: spread.outside.map(r1) })
     if (spread.nearEnd.length) note('positionNearEnd', { ...fx, mm: rule.endMm, positions: spread.nearEnd.map(r1) })
     const stack = along(first) + along(mid)
-    const place = (s: number, placed: boolean): FastenerPlace => ({
-      jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: point(s, exit.plane),
-      normal: n, firstSide: sideOf(first, exit.plane), firstAlong: stack, line, length: f.length, placed
-    })
+    // across the three, as on a joint whose parts touch
+    const pastEdge = spread.pieces.filter((i) => acrossAt(f, c1 - c0, i) === null)
+    if (pastEdge.length) note('acrossOutside', { ...fx, mm: r1(c1 - c0), positions: pastEdge.map((i) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : i])) })
+    const at = spread.at.flatMap((s, i) => { const c = acrossAt(f, c1 - c0, spread.pieces[i]); return c === null ? [] : [{ s, c }] })
+    const place = (q: { s: number; c: number }, placed: boolean): FastenerPlace => {
+      const firstSide = sideOf(first, exit.plane)
+      return {
+        jointId: joint.id, fastenerId: f.id, type: f.type, firstId: first.id, secondId: second.id, point: point(q, exit.plane),
+        normal: n, firstSide, firstAlong: stack, line, length: f.length, placed,
+        ...(placed && fastenerSized(f) ? { span: { axis: n, from: exit.plane + firstSide * stack, to: exit.plane + firstSide * (stack - f.length), diameter: f.diameter } } : {})
+      }
+    }
     // a nail too short to reach through the part between into the far part (decision 0406)
     if (rule.drilling === 'none' && fastenerSized(f) && reachRest(f.length, stack) <= 0) {
       note('tooShort', fx)
-      for (const s of spread.at) places.push(place(s, false))
+      for (const q of at) places.push(place(q, false))
       continue
     }
     if (rule.drilling === 'none') {
-      note('noDrilling', { ...fx, count: spread.at.length })
-      for (const s of spread.at) places.push(place(s, true))
+      note('noDrilling', { ...fx, count: at.length })
+      for (const q of at) places.push(place(q, true))
       continue
     }
     if (!fastenerSized(f)) { note('noSize', fx); continue }
@@ -802,21 +875,21 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
     const holes = rule.holes!(f, { edge: !face(first), along: stack, sheet: boardFace(first).thickness }, { edge: !face(second), along: along(second), sheet: boardFace(second).thickness })
     if (holes.problem) {
       note(holes.problem, fx)
-      for (const s of spread.at) places.push(place(s, false))
+      for (const q of at) places.push(place(q, false))
       continue
     }
     const radius = f.diameter / 2
-    for (const s of spread.at) {
-      if ([a, b, mid].some((bd) => overCutout(bd, point(s, entry.plane), radius))) {
-        note('overCutout', { ...fx, mm: r1(s) })
-        places.push(place(s, false))
+    for (const q of at) {
+      if ([a, b, mid].some((bd) => overCutout(bd, point(q, entry.plane), radius))) {
+        note('overCutout', { ...fx, mm: r1(q.s) })
+        places.push(place(q, false))
         continue
       }
-      places.push(place(s, true))
+      places.push(place(q, true))
       // into a part at `plane`, from its side there (toward: the face on the plane; else the far one)
       const put = (bd: Board, h: HoleSpec, plane: number, toward: boolean, partner: Board): void => {
         const side = sideOf(bd, plane)
-        const p = point(s, plane)
+        const p = point(q, plane)
         const base = {
           boardId: bd.id, diameter: h.diameter, depth: r1(h.depth === 'through' ? along(bd) : h.depth), through: h.depth === 'through', kind: h.kind as DrillingKind,
           ...(h.countersink && bd.id === first.id ? { countersink: h.countersink } : {}),
@@ -827,7 +900,7 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
           drillings.push({ ...base, ...drawnAt(bd, p), into: { face: faceName }, shown: faceName === shownFace(bd) })
         } else {
           const edge = edgeAt(bd, n, toward ? side : (-side as 1 | -1))
-          drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, shown: null })
+          drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, across: acrossThickness(bd, p), shown: null })
         }
       }
       for (const h of holes.first) {
@@ -934,7 +1007,7 @@ export function collectDrillings(project: Pick<Project, 'assemblies' | 'customHa
   if (fromHardware) {
     for (const b of boards) {
       const r = hardwareBoring(b, custom)
-      for (const n of r.notes) notes.push({ boardId: b.id, source: 'hardware', reason: n.reason, name: n.name, nameEn: n.nameEn, hardwareId: n.hardwareId, ...(n.spacingMm ? { spacingMm: n.spacingMm } : {}) })
+      for (const n of r.notes) notes.push({ boardId: b.id, source: 'hardware', reason: n.reason, name: n.name, nameEn: n.nameEn, hardwareId: n.hardwareId, ...(n.spacingMm ? { spacingMm: n.spacingMm } : {}), ...(n.fromFrontMm ? { positions: n.fromFrontMm.map(r1) } : {}) })
       if (!r.bores.length) continue
       const face = insideFace(b, boards)
       const shown = face === null ? null : face === shownFace(b)
@@ -942,7 +1015,7 @@ export function collectDrillings(project: Pick<Project, 'assemblies' | 'customHa
         const item = hardwareById(h.hardwareId, custom)
         push({
           boardId: b.id, x: r1(h.x), y: r1(h.y), diameter: h.diameter, depth: h.depth, through: false, into: { face }, shown,
-          kind: item?.category === 'hinges' ? 'cup' : 'runner',
+          kind: 'cup',
           source: { kind: 'hardware', hardwareId: h.hardwareId, name: item?.name ?? h.source, nameEn: item?.nameEn ?? h.source }
         })
       }
@@ -951,7 +1024,8 @@ export function collectDrillings(project: Pick<Project, 'assemblies' | 'customHa
 
   // 3. the joints and their fasteners
   const places: FastenerPlace[] = []
-  for (const j of countingJoints(project.assemblies)) {
+  const joints = countingJoints(project.assemblies)
+  for (const j of joints) {
     const a = byId.get(j.boardA), b = byId.get(j.boardB)
     if (!a || !b || a.id === b.id) continue
     const r = jointDrillings(j, a, b, boards)
@@ -959,6 +1033,8 @@ export function collectDrillings(project: Pick<Project, 'assemblies' | 'customHa
     notes.push(...r.notes)
     places.push(...r.places)
   }
+  // every joint placed its fasteners on its own: do those of two joints meet in the wood?
+  notes.push(...crossingNotes(places, joints, byId))
 
   const byBoard = new Map<string, Drilling[]>()
   for (const [id, list] of raw) byBoard.set(id, list.map((d, i) => ({ ...d, n: i + 1 })))

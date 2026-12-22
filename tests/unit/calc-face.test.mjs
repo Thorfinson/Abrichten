@@ -88,36 +88,31 @@ test('hinge cups sit at the shared edge distance on the door face', () => {
   assert.deepEqual(bores.map((b) => b.y), hingePositionsMm(700, 2))
 })
 
-test('runner holes: 37 mm from the front edge and on the 32 mm grid within the runner length', () => {
-  // The drawing shows an unrotated side panel with the wall side (z = 0) on the left and the
-  // front on the right, so the front hole sits 37 mm from the right side of the drawing.
-  // (This test used to expect x = 37, which is 37 mm from the back edge.)
+test('a runner is not drilled: its height is not known, and the note says the holes from the front edge (decision 0469)', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
   const side = board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 2 }] })
-  const holes = inferBoringFromHardware(side).map((b) => [b.x, b.y])
-  // 500 runner: 37 + 14·32 = 485 from the front; one row per runner from 37 above the bottom to 37 below the top
-  assert.deepEqual(holes, [[523, 37], [75, 37], [523, 683], [75, 683]])
-  const lots = board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1e9 }] })
-  assert.ok(inferBoringFromHardware(lots).length <= 20, 'runner count is capped')
+  const { bores, notes } = hardwareBoring(side)
+  assert.deepEqual(bores, [], 'no hole at a height nobody stated')
+  // 500 runner: front hole 37 from the front, rear hole 37 + 14·32 = 485; one note for the pair
+  assert.deepEqual(notes.map((n) => [n.reason, n.fromFrontMm]), [['runnerHeightUnknown', [37, 485]]])
 })
 
-test('runner holes follow the front when the panel is turned', async () => {
-  const { frontSideAsDrawn } = await import('../../src/renderer/src/services/boring-calc.ts')
+test('which side of the drawing is the front of a panel, turned too: a runner is said from there', async () => {
+  const { frontSideAsDrawn, hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
   const runner = { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1 }] }
   // turned by 180°: its own depth now runs to the wall, the room's front is still +z
   const turned = board(18, 720, 560, { ...runner, rotation: { x: 0, y: 180, z: 0 } })
   assert.equal(frontSideAsDrawn(turned), 'right')
-  assert.deepEqual(inferBoringFromHardware(turned).map((b) => b.x), [523, 75])
   // a side panel of a cabinet turned 90° (its depth runs left–right in the room): the front is
   // the far end of its own depth (+x here, drawn on the right)
   const sideways = board(18, 720, 560, { ...runner, rotation: { x: 0, y: 90, z: 0 } })
   assert.equal(frontSideAsDrawn(sideways), 'right')
-  assert.deepEqual(inferBoringFromHardware(sideways).map((b) => b.x), [523, 75])
   const otherWay = board(18, 720, 560, { ...runner, rotation: { x: 0, y: -90, z: 0 } })
   assert.equal(frontSideAsDrawn(otherWay), 'left')
-  assert.deepEqual(inferBoringFromHardware(otherWay).map((b) => b.x), [37, 485])
+  for (const b of [turned, sideways, otherWay]) assert.deepEqual(hardwareBoring(b).notes.map((n) => n.reason), ['runnerHeightUnknown'])
   // a lying part has no front edge in the drawing's width: no runner holes guessed
   assert.equal(frontSideAsDrawn(board(564, 18, 500)), null)
-  assert.deepEqual(inferBoringFromHardware(board(564, 18, 500, runner)), [])
+  assert.deepEqual(hardwareBoring(board(564, 18, 500, runner)).notes.map((n) => n.reason), ['runnerNoFront'])
 })
 
 test('project hardware gives bores like catalogue hardware; what cannot be placed is a note', async () => {
@@ -141,17 +136,17 @@ test('project hardware gives bores like catalogue hardware; what cannot be place
   assert.equal(hardwareBoring({ ...board(500, 700, 19), hardware: [{ hardwareId: 'griff-bar-128', quantity: 1 }] }).notes[0].spacingMm, 128)
   assert.deepEqual(reasons([{ hardwareId: 'minifix-15', quantity: 4 }]), ['camLockNotPlaced'])
   assert.deepEqual(reasons([{ hardwareId: 'shelf-pin-5mm', quantity: 4 }]), [], 'shelf pins go into the rows of the side panels')
-  // a runner without a length: the front hole only, and it says so
+  // a runner without a length: only the front hole's distance is known, and it says so
   const ownRunner = hardwareBoring({ ...board(18, 720, 560), hardware: [{ hardwareId: 'my-runner', quantity: 1 }] }, custom)
-  assert.deepEqual(ownRunner.bores.map((b) => b.x), [523])
-  assert.deepEqual(ownRunner.notes.map((n) => n.reason), ['runnerLengthMissing', 'runnerHeightGuessed'])
+  assert.deepEqual(ownRunner.bores, [])
+  assert.deepEqual(ownRunner.notes.map((n) => [n.reason, n.fromFrontMm]), [['runnerLengthMissing', [37]]])
   // a runner on a lying part (a drawer bottom): no front edge to measure from, no guessed holes
   assert.deepEqual(reasons([{ hardwareId: 'blum-tandem-500', quantity: 1 }], board(564, 16, 500)), ['runnerNoFront'])
   // a quantity of 0 drills nothing and needs no note
   assert.deepEqual(hardwareBoring({ ...door, hardware: [{ hardwareId: 'gone', quantity: 0 }] }, custom), { bores: [], notes: [] })
 })
 
-test('a project runner is drilled to its nominal length, as a catalogue runner to its length (spec 04)', async () => {
+test('a project runner is measured to its nominal length, as a catalogue runner to its length (spec 04)', async () => {
   const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
   const { hardwareItems, ownCopyOf } = await import('../../src/renderer/src/data/hardware.ts')
   // a project runner gives its length as nominalLengthMm (the field "length" is the catalogue's)
@@ -159,13 +154,13 @@ test('a project runner is drilled to its nominal length, as a catalogue runner t
   const side = (hardwareId) => ({ ...board(18, 720, 560), hardware: [{ hardwareId, quantity: 1 }] })
   const own = hardwareBoring(side('muster-500'), custom)
   // 500 runner: front hole 37 from the front, rear hole 37 + 14·32 = 485 from the front, as for the catalogue's
-  assert.deepEqual(own.bores.map((b) => b.x), [523, 75])
-  assert.deepEqual(own.notes.map((n) => n.reason), ['runnerHeightGuessed'], 'no "length missing"')
-  assert.deepEqual(own.bores.map((b) => b.x), hardwareBoring(side('blum-tandem-500')).bores.map((b) => b.x))
+  const fromFront = (r) => r.notes.map((n) => [n.reason, n.fromFrontMm])
+  assert.deepEqual(fromFront(own), [['runnerHeightUnknown', [37, 485]]], 'no "length missing"')
+  assert.deepEqual(fromFront(own), fromFront(hardwareBoring(side('blum-tandem-500'))))
   // a catalogue runner copied as the project's own keeps its holes
   const tandem = hardwareItems.find((h) => h.id === 'blum-tandem-500')
   const copy = [{ ...ownCopyOf(tandem), id: 'copy' }]
-  assert.deepEqual(hardwareBoring(side('copy'), copy).bores.map((b) => b.x), [523, 75])
+  assert.deepEqual(fromFront(hardwareBoring(side('copy'), copy)), [['runnerHeightUnknown', [37, 485]]])
 })
 
 test('32 mm rows go only into the panels a shelf on pins rests in', async () => {

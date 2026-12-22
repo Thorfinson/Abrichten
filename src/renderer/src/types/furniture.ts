@@ -460,6 +460,12 @@ export interface Fastener {
   /** The end of the contact the positions are measured from: 'min' its start in the room (left, bottom,
    *  back), 'max' its far end (right, top, front). Missing: 'min'. */
   positionsFrom?: 'min' | 'max'
+  /** Where the pieces sit across the joint, in mm (decision 0468): from the start of the contact across its line in the
+   *  room (left, bottom, back); for a bracket's own screws (`fastenFrom` 'each') from the corner or the seam along the
+   *  leg. One number for every piece, or one per piece in the order of `positions`. Missing: in the middle, as before.
+   *  So two rows of screws that come from two sides can miss each other. An older build keeps the field unread and sets
+   *  the pieces in the middle. */
+  positionsAcross?: number[]
   /** How this fastener is driven, for a screw or nail (utils/drillings jointDrillings): 'a' or 'b' through that part
    *  first into the other, as Joint.fastenFrom says for the whole joint; 'each' fixed into each part on its own from
    *  outside the joint — the screws of an angle bracket or a plate, half of the pieces into each part (stated

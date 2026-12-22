@@ -321,8 +321,8 @@ export function withEntryFindings(list: FindingList, entries: readonly Finding[]
 
 /** Notes of the drilling list that are for the record, not a problem: drilled with a jig, nothing to drill, placed by a rule */
 const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'eachBridged', 'handleNotPlaced', 'camLockNotPlaced'])
-/** Notes that say a fastener does not work as entered: it does not reach, comes out or does not fit */
-const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough'])
+/** Notes that say a fastener does not work as entered: it does not reach, comes out, does not fit or meets another */
+const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough', 'fastenersMeet'])
 
 /** How much a note of the drilling list asks for: the one rule, read by the list of findings and by the drilling list's own rows */
 export const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
@@ -481,7 +481,7 @@ export function collectFindings(project: Project, w: FindingWords, sources: Find
     // a fitting's name in the list's language, counted once (utils/drillingText pairSayOf)
     const pair = pairSayOf(tx)
     for (const n of drillings.notes) {
-      add({ key: `drilling:${n.boardId}:${n.jointId ?? n.hardwareId ?? n.source}:${n.reason}`, kind: 'drilling', severity: drillingSeverity(n),
+      add({ key: `drilling:${n.boardId}:${n.jointId ?? n.hardwareId ?? n.source}:${n.reason}${n.other ? `:${n.other.jointId}` : ''}`, kind: 'drilling', severity: drillingSeverity(n),
         partIds: n.partnerId ? [n.boardId, n.partnerId] : [n.boardId], text: `${w.part(n.boardId)}: ${drillingNoteText(n, t, lang, w.part, pair)}`, detail: { view: 'drillings' } })
     }
   }

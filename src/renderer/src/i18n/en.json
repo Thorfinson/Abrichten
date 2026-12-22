@@ -908,6 +908,13 @@
     "positionsBad": "\"{{entry}}\" is no distance in mm – not taken",
     "positionsField": "Distances {{n}}",
     "positionsMode": "Places {{n}}",
+    "across": "Place across the joint",
+    "acrossContact": "contact {{mm}} mm wide, from the {{from}} to the {{to}}",
+    "acrossField": "Place across {{n}}",
+    "acrossMiddle": "middle",
+    "acrossHint": "Distance in mm from the {{from}}, for screws into each part from the corner or the seam. One number is for every piece; separated by \";\" one per stated place. Empty: in the middle. So screws from two sides pass each other.",
+    "acrossHintNoContact": "Distance in mm from the start of the contact. One number is for every piece; separated by \";\" one per stated place. Empty: in the middle.",
+    "acrossCount": "{{given}} numbers for {{count}} pieces – one for all or one per piece; not taken",
     "seat": "Where brackets and plates sit",
     "seatMode": "Seat of fastener {{n}}",
     "seatAuto": "chosen by the app: {{where}}",
@@ -1156,8 +1163,8 @@
       "noCupDepth": "cup depth not given – look it up in the maker's sheet",
       "hingeSideMissing": "hinge side missing – cups put on the left; set it in the hinge calculator or the hardware catalogue",
       "runnerNoFront": "the front edge cannot be told (a lying part, or turned oddly) – no holes",
-      "runnerLengthMissing": "runner length not given – only the front hole",
-      "runnerHeightGuessed": "row heights are guessed (spread evenly), because the drawer heights are not stored – check before drilling",
+      "runnerHeightUnknown": "height of the runner not known – no holes; screw holes {{positions}} mm from the front edge (guide value, the maker’s sheet comes first), mark the height from the drawer",
+      "runnerLengthMissing": "height of the runner not known and its length not given – no holes; front screw hole {{positions}} mm from the front edge (guide value, the maker’s sheet comes first)",
       "handleNotPlaced": "where the handle sits is not modelled – no holes",
       "camLockNotPlaced": "a cam connector is drilled with its joint: enter it there as the fastener “Cam connector” – no holes here",
       "pinsWithoutPanel": "no two panels found at the ends of this shelf, or panels both ways – no rows"
@@ -1175,7 +1182,6 @@
     },
     "kind": {
       "cup": "cup",
-      "runner": "runner hole",
       "row": "row hole",
       "clearance": "clearance hole",
       "pilot": "pilot hole",
@@ -1188,7 +1194,9 @@
     "into": {
       "face": "{{face}} face",
       "faceUnknown": "face not known",
-      "edge": "edge {{edge}}"
+      "edge": "edge {{edge}}",
+      "edgeMiddle": "edge {{edge}}, in the middle ({{mm}} from the {{face}})",
+      "edgeAt": "edge {{edge}}, {{mm}} from the {{face}}"
     },
     "through": "through",
     "countersink": "countersink Ø {{mm}}",
@@ -1216,6 +1224,9 @@
       "pitchLarge": "{{mm}} mm between two fasteners, more than the guide value of {{count}} mm",
       "overCutout": "a fastener at {{mm}} mm would hit a cut-out – not placed",
       "positionOutside": "given at {{positions}} mm, past the end of the contact ({{mm}} mm long) – not placed",
+      "acrossOutside": "given at {{positions}} mm across, beside the contact or the leg ({{mm}} mm wide) – not placed",
+      "fastenersMeet": "meets another fastener in the wood ({{count}} ×): {{other}} of the joint {{parts}} – cannot be driven like this, one of the two joints needs another place",
+      "fastenersClose": "only {{mm}} mm of wood to another fastener ({{count}} ×): {{other}} of the joint {{parts}} – better move one of the two joints’ fasteners",
       "positionNearEnd": "at {{positions}} mm closer to the end of the contact than the end distance of {{mm}} mm",
       "jig": "{{count}} pocket holes with the jig, at {{positions}} mm",
       "noDrilling": "{{count}} pieces, fixed without drilling",

@@ -52,13 +52,13 @@ test('the second level: holes that differ only in their place are one group, and
   assert.equal(top[0].source, 'joint')
   // the bottom stands between the sides: its holes go into two different edges, so they are two groups
   assert.deepEqual(of('bo').groups.map((g) => holeGroupText(g, word)), [
-    '2 × Vorbohrung Ø 2.5, 22 tief, Kante E3 links — Holzschraube · Schraubenverbindung mit Musterseite links',
-    '2 × Vorbohrung Ø 2.5, 22 tief, Kante E4 rechts — Holzschraube · Schraubenverbindung mit Musterseite rechts'
+    '2 × Vorbohrung Ø 2.5, 22 tief, Kante E3 links, mittig (9 von oben) — Holzschraube · Schraubenverbindung mit Musterseite links',
+    '2 × Vorbohrung Ø 2.5, 22 tief, Kante E4 rechts, mittig (9 von oben) — Holzschraube · Schraubenverbindung mit Musterseite rechts'
   ])
   // a side: clearance holes through its face for the bottom, pilot holes into its top edge for the top
   assert.deepEqual(of('sl').groups.map((g) => [g.holes.length, holeGroupSpec(g), g.partners]), [
     [2, 'Durchgangsloch Ø 4, Senkung Ø 8, durch (18), Fläche links', ['bo']],
-    [2, 'Vorbohrung Ø 2.5, 22 tief, Kante E4 oben', ['de']]
+    [2, 'Vorbohrung Ø 2.5, 22 tief, Kante E4 oben, mittig (9 von links)', ['de']]
   ])
   // no two groups of a part share a key, and every hole is in exactly one
   for (const p of tree) {

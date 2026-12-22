@@ -45,7 +45,12 @@ export const drillingExtras = (d: Drilling, t: T): string[] => [
 ]
 
 export function drillingIntoText(board: Board, d: Drilling, t: T): string {
-  if ('edge' in d.into) return t('drilling.into.edge', { edge: `${d.into.edge.toUpperCase()} ${t(`cutout.edge.${edgeRoomNames(board)[d.into.edge]}`)}` })
+  if ('edge' in d.into) {
+    const edge = `${d.into.edge.toUpperCase()} ${t(`cutout.edge.${edgeRoomNames(board)[d.into.edge]}`)}`
+    // where across the thickness: the measure to mark on the edge, from a face named in the room (decision 0468)
+    return d.across ? t(d.across.middle ? 'drilling.into.edgeMiddle' : 'drilling.into.edgeAt', { edge, mm: d.across.mm, face: t(`cutout.edge.${faceRoomName(board, d.across.from)}`) })
+      : t('drilling.into.edge', { edge })
+  }
   if (d.into.face === null) return t('drilling.into.faceUnknown')
   return t('drilling.into.face', { face: t(`cutout.edge.${faceRoomName(board, d.into.face)}`) })
 }
@@ -62,11 +67,12 @@ export function drillingSourceText(d: Drilling, t: T, lang: 'de' | 'en', label: 
 
 /** A note on what is not drilled, in words, without the part it belongs to (the list puts that in front). */
 export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label: (id: string) => string, pair: PairSay = pairIn(lang)): string {
-  if (n.source === 'hardware') return `${pair({ name: n.name ?? '', nameEn: n.nameEn })}: ${t(`boring.note.${n.reason}`)}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
+  if (n.source === 'hardware') return `${pair({ name: n.name ?? '', nameEn: n.nameEn })}: ${t(`boring.note.${n.reason}`, { positions: n.positions?.join(' / ') })}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
   if (n.source === 'row') return `${t('hardware.shelfPins')}: ${t(`boring.note.${n.reason}`)}`
   const joint = t('drilling.jointWith', { type: t(`joints.${n.jointType}`), part: label(n.partnerId ?? '') })
   const fastener = n.fastenerType ? `${t(`joints.f_${n.fastenerType}`)}: ` : ''
-  return `${joint} · ${fastener}${t(`drilling.note.${n.reason}`, { mm: n.mm, count: n.count, positions: n.positions?.join(', ') })}`
+  const other = n.other && { other: t(`joints.f_${n.other.fastenerType}`), parts: `${label(n.other.boardA)} – ${label(n.other.boardB)}` }
+  return `${joint} · ${fastener}${t(`drilling.note.${n.reason}`, { mm: n.mm, count: n.count, positions: n.positions?.join(', '), ...other })}`
 }
 
 /** What is drilled, without its place: "Durchgangsloch Ø 4 × durch (18), Senkung Ø 8" — a line's middle, and the hole

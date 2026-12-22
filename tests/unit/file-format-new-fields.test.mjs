@@ -39,7 +39,7 @@ const NEW_IN_FORMAT_2 = [
   // added after the format was named: the model's and the manufacturing output's fields
   ['board', 'carriesNothing'], ['board', 'pieceOf'], ['finish', 'faces'], ['keyDimension', 'limit'],
   ['project', 'tolerances'], ['project', 'measured'],
-  ['fastener', 'intoA'], ['planSets', 'roomHash'], ['project', 'stockOnHand'],
+  ['fastener', 'intoA'], ['fastener', 'positionsAcross'], ['planSets', 'roomHash'], ['project', 'stockOnHand'],
   ['stockForm', 'allowanceMm'], ['stockForm', 'lengthAllowanceMm'], ['stockForm', 'oneOff'],
   ['project', 'findingNotes'], ['project', 'workshopSettings'],
   // the state of the assembly order (decision 0338)
@@ -105,7 +105,7 @@ const musterregal = () => validateProject({
     board('ofen', 'Musterofen', 560, 590, 550, [700, 0, 0], { weightKg: 34, weightBasis: { status: 'estimated', source: 'Datenblatt Musterofen' },
       installation: { source: 'Datenblatt Musterofen', status: 'estimated', gaps: [{ side: '+y', mm: 5 }] } })
   ], joints: [{ id: 'j1', type: 'screw', boardA: 'boden', boardB: 'seite', position: { x: 19, y: 409, z: 200 },
-    fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1 }],
+    fasteners: [{ id: 'f1', type: 'wood_screw', diameter: 4, length: 40, quantity: 4, headType: 'countersunk', material: 'steel', fastenFrom: 'each', intoA: 1, positionsAcross: [10, 10, 20, 20] }],
     note: 'vorbohren', translations: en('note', 'pre-drill') }] }],
   assemblySteps: [{ id: 's1', title: 'Korpus', boardIds: ['fuss', 'seite', 'boden'], bench: true, view: { from: { x: -1, y: 0.8, z: 1.35 }, frame: 'step' }, translations: en('title', 'Carcass') }],
   assemblyOrderState: 'suggested',
@@ -134,6 +134,7 @@ test('the project keeps every field that came with format 2', () => {
   assert.equal(schenkel.pieceOf, 'winkel')
   assert.deepEqual(seite.finish, { kind: 'oiled', faces: { min: 'raw' } })
   assert.equal(p.assemblies[0].joints[0].fasteners[0].intoA, 1)
+  assert.deepEqual(p.assemblies[0].joints[0].fasteners[0].positionsAcross, [10, 10, 20, 20])
   assert.equal(p.keyDimensions[0].limit, 'atLeast')
   assert.equal(p.planSets.roomHash, '0123abcd')
   assert.equal(p.planSets.revisions[1].changes[0].id, 'boden')
@@ -185,6 +186,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
   assert.equal('pieceOf' in file.assemblies[0].boards[5], false)
   assert.deepEqual(seite.finish, { kind: 'oiled' }, 'the finish stays, without its faces')
   assert.equal('intoA' in file.assemblies[0].joints[0].fasteners[0], false)
+  assert.equal('positionsAcross' in file.assemblies[0].joints[0].fasteners[0], false)
   assert.equal('limit' in file.keyDimensions[0], false)
   assert.equal('roomHash' in file.planSets, false)
   assert.equal('id' in file.planSets.revisions[1].changes[0], false)
@@ -219,6 +221,7 @@ test('a copy for format 1 leaves each of them out and names it, and nothing else
     ['Musterofen', 'assemblies[0].boards[6].installation.status'],
     ['Musterofen', 'assemblies[0].boards[6].weightBasis'],
     ['Regal', 'assemblies[0].joints[0].fasteners[0].intoA'],
+    ['Regal', 'assemblies[0].joints[0].fasteners[0].positionsAcross'],
     ['Regal', 'assemblies[0].joints[0].translations'],
     ['Regal', 'assemblies[0].translations'],
     ['Projekt', 'assemblyOrderState'],

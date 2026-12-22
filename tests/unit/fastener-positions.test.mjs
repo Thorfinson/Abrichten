@@ -32,7 +32,7 @@ const project = (j, boards = [side, bottom]) => ({ assemblies: [{ id: 'a', name:
 const rows = { ...DEFAULT_ROWS, mode: 'off' }
 
 test('stated places: from the start or the far end of the contact; past it they are not placed', () => {
-  assert.deepEqual(fastenerPlaces({ quantity: 3 }, 300, 50), { ...spreadAlong(300, 3, 50), stated: false, outside: [], nearEnd: [] }, 'no positions: the even spread, as before')
+  assert.deepEqual(fastenerPlaces({ quantity: 3 }, 300, 50), { ...spreadAlong(300, 3, 50), pieces: [0, 1, 2], stated: false, outside: [], nearEnd: [] }, 'no positions: the even spread, as before')
   assert.deepEqual(fastenerPlaces({ quantity: 3, positions: [40, 120] }, 300, 50).at, [40, 120])
   assert.deepEqual(fastenerPlaces({ quantity: 3, positions: [40, 120], positionsFrom: 'max' }, 300, 50).at, [260, 180])
   const odd = fastenerPlaces({ quantity: 1, positions: [20, 150, 320] }, 300, 50)
