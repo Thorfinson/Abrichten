@@ -11,6 +11,7 @@ const { holeGroups, holeGroupSpec } = await app('renderer/src/utils/drillingTree
 const { validateProject, cleanAcross } = await app('renderer/src/utils/validateProject.ts')
 const { describeLoadChanges, formatLoadChange, isLoadChange } = await app('renderer/src/utils/loadChanges.ts')
 const { splitPlan, applySplit } = await app('renderer/src/utils/splitPart.ts')
+const { drillingMarks } = await app('renderer/src/utils/drillingDiagram.ts')
 const de = await translator('de')
 
 const rows = { ...DEFAULT_ROWS, mode: 'off' }
@@ -160,4 +161,32 @@ test('a part cut in two along the joint: a stated place goes with the piece it l
   const each = run(screw({ quantity: 4, length: 50, positions: [100, 300, 500, 700], positionsAcross: [40, 200, 60, 260] }))
   assert.deepEqual(each.places.map((p) => [p.firstId, p.point.x, p.point.z]), [['top', 100, 40], ['top', 500, 60], ['top2', 300, 200], ['top2', 700, 260]])
   assert.equal([...one.notes, ...each.notes].filter((n) => n.reason === 'acrossOutside').length, 0)
+})
+
+test('a hole through a part\'s width lies on the edge it is drilled from, and its stroke runs into the wood', () => {
+  // an invented rail 20 thick stands on edge, 60 high, on a base; the screws go down through its 60
+  const rail = board('rail', 0, 40, 0, 600, 60, 20), base = board('base', 0, 0, 0, 600, 40, 60)
+  const j = { id: 'j', type: 'screw', boardA: 'rail', boardB: 'base', position: { x: 0, y: 40, z: 0 }, fastenFrom: 'a', fasteners: [screw({ positions: [100, 500] })] }
+  const plan = collectDrillings(project(j, [rail, base]), rows)
+  const holes = plan.byBoard.get('rail')
+  assert.deepEqual(holes.map((d) => [d.x, d.y, d.into.side, d.through, d.depth]), [[100, 60, 'top', true, 60], [500, 60, 'top', true, 60]], 'from the top edge, not where they come out')
+  const [m] = drillingMarks(rail, holes, 1)
+  assert.deepEqual([m.cy, m.stroke.y2], [0, 60], 'from the outline to the outline')
+})
+
+test('holes at one place of the drawing carry their numbers together', () => {
+  // two screws one above the other through the thickness of the post's end: one place on its face
+  const plan = collectDrillings(project(joint(screw({ positions: [30, 30], positionsAcross: [12, 28] }))), rows)
+  const onSill = drillingMarks(sill, plan.byBoard.get('sill'), 1).map((m) => [m.d.n, m.label])
+  const same = plan.byBoard.get('sill').every((d, _, all) => d.x === all[0].x && d.y === all[0].y)
+  assert.deepEqual(onSill, same ? [[1, '1, 2'], [2, '']] : [[1, '1'], [2, '2']])
+  const twice = drillingMarks(post, [{ ...plan.byBoard.get('post')[0], n: 9 }, { ...plan.byBoard.get('post')[0], n: 10 }], 1)
+  assert.deepEqual(twice.map((m) => m.label), ['9, 10', ''])
+})
+
+test('a place past the contact is said once however many pieces it is for, and a joint with no piece placed says no "0 pieces"', () => {
+  const past = collectDrillings(project(joint(screw({ quantity: 4, positionsAcross: [50] }))), rows)
+  assert.deepEqual(past.notes.filter((n) => n.reason === 'acrossOutside').map((n) => n.positions), [[50]])
+  const nails = collectDrillings(project(joint(screw({ type: 'nail', diameter: 3, positionsAcross: [50] }))), rows)
+  assert.equal(nails.notes.filter((n) => n.reason === 'noDrilling').length, 0)
 })

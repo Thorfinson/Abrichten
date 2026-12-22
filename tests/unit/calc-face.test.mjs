@@ -299,3 +299,13 @@ test('a part may name its thickness; without one the smallest dimension stays th
   assert.deepEqual(p.assemblies[0].boards.map((b) => b.thicknessAxis), ['depth', undefined])
   assert.deepEqual(describeLoadChanges(raw, p).map((c) => [c.kind, c.field, c.before]), [['removed', 'thicknessAxis', 'dicke']])
 })
+
+test('a runner entered on a part of the drawer says the holes in the cabinet\'s wall, and how many runners it is for', async () => {
+  const { hardwareBoring } = await import('../../src/renderer/src/services/boring-calc.ts')
+  // the drawer's side is 450 long, the runner 500: its rear hole sits in the wall, not at the end of the drawer
+  const drawer = board(16, 120, 450, { role: 'drawer', hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1 }] })
+  assert.deepEqual(hardwareBoring(drawer).notes.map((n) => [n.reason, n.fromFrontMm, n.count]), [['runnerOnDrawer', [37, 485], undefined]])
+  // a drawer's bottom has no front edge in its drawing, and needs none: the wall is measured
+  assert.deepEqual(hardwareBoring(board(500, 16, 450, { role: 'drawer', hardware: [{ hardwareId: 'blum-tandem-500', quantity: 1 }] })).notes.map((n) => n.reason), ['runnerOnDrawer'])
+  assert.deepEqual(hardwareBoring(board(18, 720, 560, { hardware: [{ hardwareId: 'blum-tandem-500', quantity: 3 }] })).notes.map((n) => [n.reason, n.count]), [['runnerHeightUnknown', 3]])
+})

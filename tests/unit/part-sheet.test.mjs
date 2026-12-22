@@ -1,8 +1,8 @@
 // The part sheet (decision 0207): one part per page at a larger scale, with its drawing, its drillings and its key
 // dimensions. Before, the part drawing was a card of 200 px among others, also when one part was drawn alone or
 // written as a file of its own by the export command. Known answers on an invented shelf unit "Musterregal":
-//  - one part drawn alone is its sheet: a page of its own, the face up to 620 px and never larger than life (a board
-//    of 564 × 300 at 620 px instead of 141, a small block at life size), with its 100 mm bar, cutouts, drillings and the
+//  - one part drawn alone is its sheet: a page of its own, the face up to 610 px and never larger than life (a board
+//    of 564 × 300 at 610 px instead of 141, a small block at life size), with its 100 mm bar, cutouts, drillings and the
 //    key dimension that names it;
 //  - all parts are cards as before, unless sheets are asked for: then every part has its own page;
 //  - the export set's file per part is the part sheet.
@@ -42,7 +42,7 @@ test('one part drawn alone is its sheet: a page of its own, at a larger scale, w
   const sheet = shopDrawingsHtml(p, ctx(p), 'boden')
   assert.equal(count(sheet, /data-part-sheet/g), 1)
   assert.match(sheet, /<h2>Teilblätter<\/h2>/)
-  assert.match(sheet, />1:3,4</, 'a board of 564 mm over 620 px: 164 mm on paper at 96 px to the inch (decision 0469)')
+  assert.match(sheet, />1:3,5</, 'a board of 564 mm over 610 px: 161 mm on paper at 96 px to the inch (decision 0469)')
   assert.match(sheet, />100 mm</, 'with its 100 mm bar')
   assert.ok(svgWidth(sheet) > 600, 'the drawing takes the page\'s width')
   assert.ok(count(sheet, /data-drilling/g) >= 2, 'its drillings, listed below')
@@ -50,7 +50,7 @@ test('one part drawn alone is its sheet: a page of its own, at a larger scale, w
   assert.match(sheet, /break-after:page/)
   // a tall part is fitted to the page, never larger than life
   const side = shopDrawingsHtml(p, ctx(p), 'seite-l')
-  assert.match(side, />1:4,4</)
+  assert.match(side, />1:4,5</)
   const shelf = shopDrawingsHtml(p, ctx(p), 'fach')
   assert.match(shelf, /60 × 40|60 x 40|Ausschnitt/i, 'its cutout is said')
 })
@@ -79,7 +79,7 @@ test('the scale written on a drawing is the one on paper, as its 100 mm bar is',
   const sheet = shopDrawingsHtml(p, ctx(p), 'boden')
   const bar = /<line x1="30" y1="([\d.]+)" x2="([\d.]+)" y2="\1" stroke="#666"/.exec(sheet)
   const barOnPaper = (Number(bar[2]) - 30) * 25.4 / 96
-  assert.ok(Math.abs(100 / barOnPaper - 3.4) < 0.05, 'the bar and the number say the same')
+  assert.ok(Math.abs(100 / barOnPaper - 3.5) < 0.05, 'the bar and the number say the same')
   // a small part is drawn at life size, not larger
   const small = musterregal()
   small.assemblies[0].boards.push({ ...small.assemblies[0].boards[0], id: 'klotz', name: 'Klotz', partNo: 9, width: 18, height: 60, depth: 40, position: { x: 900, y: 0, z: 0 } })
@@ -93,4 +93,27 @@ test('the export set\'s file per part is the part sheet', () => {
   assert.equal(perPart.length, 4)
   for (const f of perPart) assert.equal(count(f.content, /data-part-sheet/g), 1, f.file)
   assert.equal(count(set.files.find((f) => f.document === 'shopDrawings').content, /data-part-sheet/g), 0)
+})
+
+test('nothing on a portrait page is wider than it, and the parts list has landscape pages of its own', () => {
+  // the browser prints a document with one box wider than its page smaller as a whole: every scale on it would be wrong
+  const p = musterregal()
+  for (const html of [shopDrawingsHtml(p, ctx(p)), shopDrawingsHtml(p, ctx(p, { sheets: true })), shopDrawingsHtml(p, ctx(p), 'seite-l')]) {
+    for (const m of html.matchAll(/<svg[^>]*\swidth="([\d.]+)"/g)) assert.ok(Number(m[1]) <= 680, `a drawing of ${m[1]} px`)
+    assert.match(html, /@media print\{.*body\{margin:0\}\.parts-page\{page:landscape\}/)
+    assert.ok(html.indexOf('<section class="parts-page">') < html.indexOf('data-parts-list>'), 'the list is in its section')
+  }
+})
+
+test('a part\'s own paper says what is not drilled on it: on its sheet, on its card and in the DXF', async () => {
+  const p = musterregal()
+  // a screw too short to reach the second part, and a nail, which needs no hole and no line
+  p.assemblies[0].joints[0].fasteners[0].length = 12
+  p.assemblies[0].joints[1].fasteners.push({ ...screw('n1'), type: 'nail', diameter: 2, length: 50, quantity: 3 })
+  const said = /<div style="color:[^"]*font-weight:bold;text-align:left" data-hole-note>Schraubenverbindung mit [^<]*Regal 1 Seite links[^<]*<\/div>/
+  assert.match(shopDrawingsHtml(p, ctx(p), 'boden'), said)
+  assert.match(shopDrawingsHtml(p, ctx(p)), said)
+  assert.equal(count(shopDrawingsHtml(p, ctx(p), 'boden'), /data-hole-note/g), 1, 'the nail is not said')
+  const lines = ctx(p).workshop.dxf.lines.get('boden')
+  assert.equal(lines.filter((l) => l.startsWith('! Schraubenverbindung mit')).length, 1)
 })

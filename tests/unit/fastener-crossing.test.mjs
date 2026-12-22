@@ -8,7 +8,9 @@ const { collectDrillings, DEFAULT_ROWS } = await app('renderer/src/utils/drillin
 const { fastenerCrossings, WOOD_BETWEEN_MM } = await app('renderer/src/utils/fastenerCrossing.ts')
 const { drillingNoteText } = await app('renderer/src/utils/drillingText.ts')
 const { partHoleNotes, segmentsText } = await app('renderer/src/utils/drillingTree.ts')
-const { drillingSeverity } = await app('renderer/src/utils/findings.ts')
+const { drillingSeverity, noteGroups } = await app('renderer/src/utils/drillingNotes.ts')
+const { drillingListCsv, drillingListPrintHtml } = await app('renderer/src/utils/drillingDocument.ts')
+const { releaseMarkOf } = await app('renderer/src/utils/releaseText.ts')
 const { findingsOfProject, DEFAULT_FINDINGS_SETTINGS } = await app('renderer/src/utils/findingsDocument.ts')
 const { validateProject } = await app('renderer/src/utils/validateProject.ts')
 const de = await translator('de')
@@ -106,4 +108,19 @@ test('two kinds of fastener of one other joint are two lines under the part', ()
   const plan = collectDrillings({ assemblies: [{ id: 'a', name: 'Rahmen', visible: true, boards: [post, beam, cross], joints: [down, back] }] }, rows)
   const lines = partHoleNotes(plan, 'beam', de, 'de').filter((n) => n.note.other)
   assert.deepEqual(lines.map((n) => n.note.other.fastenerType).sort(), ['dowel_pin', 'wood_screw'])
+})
+
+test('on paper the screws that meet stand first, under a heading that does not call them undrilled', () => {
+  const p = validateProject(project(screw({ positions: [15, 45] }), screw({ quantity: 1, positions: [20] })))
+  p.assemblies[0].joints.push({ ...joint('none', 'post', 'cross', screw()), fasteners: [] })
+  const plan = collectDrillings(p, rows)
+  assert.deepEqual(noteGroups(plan.notes, de).map((g) => [g.title, g.notes.map((n) => n.reason)]), [
+    ['Verbindungsmittel, die sich im Holz treffen oder zu nahe kommen', ['fastenersMeet']],
+    ['Nicht oder nicht ganz gebohrt', plan.notes.filter((n) => !n.other).map((n) => n.reason)]
+  ])
+  const ctx = { t: de, lang: 'de', csvDelimiter: ';', release: releaseMarkOf(p, de, 'de') }
+  for (const text of [drillingListCsv(p, plan, ctx), drillingListPrintHtml(p, plan, ctx)]) {
+    const meet = text.indexOf('die sich im Holz treffen'), said = text.indexOf('trifft im Holz auf'), rest = text.indexOf('Nicht oder nicht ganz gebohrt')
+    assert.ok(meet > 0 && meet < said && said < rest)
+  }
 })

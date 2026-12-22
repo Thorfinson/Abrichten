@@ -2,6 +2,7 @@ import type { Board, Project } from '../types/furniture'
 import { activeAssemblies } from './activeParts'
 import { collectDrillings, type DrillingPlan, type RowSettings } from './drillings'
 import { drillingLine, pairSayOf } from './drillingText'
+import { partPaperNotes } from './drillingNotes'
 import { describeMachining, jointMachining, type JointMachining } from './machining'
 import { partLabelsIn, partTitle } from './partLabel'
 import { textsOf, type Texts } from './texts'
@@ -58,7 +59,9 @@ function workshopWords(project: Project, plan: DrillingPlan, joints: JointMachin
     for (const b of boards) {
       const l = [
         ...machiningText(b.id).map((m) => `M${m.n} ${m.text}`),
-        ...(plan.byBoard.get(b.id) ?? []).map((d) => drillingLine(b, d, t, lang, name, pair))
+        ...(plan.byBoard.get(b.id) ?? []).map((d) => drillingLine(b, d, t, lang, name, pair)),
+        // what is not drilled or in another fastener's way: the file goes to the machine without the list
+        ...partPaperNotes(plan, b.id, t, lang, name, pair).map((n) => `! ${n.text}`)
       ]
       if (l.length) lines.set(b.id, l)
     }

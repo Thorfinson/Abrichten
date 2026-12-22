@@ -1,8 +1,8 @@
 import type { Board } from '../types/furniture'
 import type { Drilling, DrillingNote, DrillingPlan } from './drillings'
+import { lineNames, partNoteLinesOf } from './drillingNotes'
 import { drillingDepthText, drillingExtras, drillingIntoText, drillingNoteText, drillingSourceText, type PairSay } from './drillingText'
 import { partsMark, segments, type LineSeg } from './assemblyInstructions'
-import { drillingSeverity } from './findings'
 import { faceDrawing } from './faceDrawing'
 import type { DrillingPart } from './drillingDocument'
 import type { UiState } from './stateColors'
@@ -99,35 +99,18 @@ export interface PartHoleNote {
   /** how many notes of the plan the line stands for */
   count: number
   /** critical: a fastener does not work as entered; warning: not drilled, or not fully; none: for the record
-   *  (the one rule of utils/findings drillingSeverity, which the list of findings reads too) */
+   *  (the one rule of utils/drillingNotes drillingSeverity, which the list of findings reads too) */
   state?: Extract<UiState, 'critical' | 'warning'>
   body: LineSeg[]
 }
 
-/** What two notes of a part must share to be one line: everything but the other part */
-const noteKey = (n: DrillingNote): string =>
-  [n.source, n.reason, n.hardwareId ?? n.name ?? '', n.spacingMm ?? '', n.jointType ?? '', n.fastenerType ?? '', n.count ?? '', n.mm ?? '', (n.positions ?? []).join(','), n.other?.jointId ?? '', n.other?.fastenerType ?? ''].join('|')
-
 /** The notes of a part (what is not drilled, or not fully, and why), each with its state, the worst first; notes
  *  that differ only in the other part of their joint are one line that names those parts */
 export function partHoleNotes(plan: Pick<DrillingPlan, 'notes'>, partId: string, t: T, lang: 'de' | 'en', pair?: PairSay): PartHoleNote[] {
-  const rank = (n: PartHoleNote): number => (n.state === 'critical' ? 0 : n.state === 'warning' ? 1 : 2)
-  const groups = new Map<string, { note: DrillingNote; partners: string[]; count: number }>()
-  for (const note of plan.notes) {
-    if (note.boardId !== partId) continue
-    const key = noteKey(note)
-    const prev = groups.get(key)
-    if (!prev) { groups.set(key, { note, partners: note.partnerId ? [note.partnerId] : [], count: 1 }); continue }
-    prev.count++
-    if (note.partnerId && !prev.partners.includes(note.partnerId)) prev.partners.push(note.partnerId)
-  }
-  return [...groups.values()].map(({ note, partners, count }): PartHoleNote => {
-    const severity = drillingSeverity(note)
-    return {
-      note, count, ...(severity === 'critical' || severity === 'warning' ? { state: severity } : {}),
-      body: segments(drillingNoteText(note, t, lang, (id) => partsMark(note.other && id !== note.partnerId ? [id] : partners), pair))
-    }
-  }).sort((a, b) => rank(a) - rank(b))
+  return partNoteLinesOf(plan, partId).map((l): PartHoleNote => ({
+    note: l.note, count: l.count, ...(l.severity === 'critical' || l.severity === 'warning' ? { state: l.severity } : {}),
+    body: segments(drillingNoteText(l.note, t, lang, lineNames(l, partsMark), pair))
+  }))
 }
 
 /** The state of a part's worst note, and how many of its notes ask for attention (as the list of findings counts

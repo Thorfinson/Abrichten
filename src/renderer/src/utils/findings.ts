@@ -7,7 +7,8 @@ import { overlapDepth, projectCollisionUnknowns, projectCollisions } from './col
 import { isCutoutProblem, isCutoutUnknown, roomReport } from './roomChecks'
 import { cutoutCheckText, roomFindingText } from './roomText'
 import { drillingNoteText, pairSayOf } from './drillingText'
-import type { DrillingPlan, DrillingNote } from './drillings'
+import { drillingSeverity } from './drillingNotes'
+import type { DrillingPlan } from './drillings'
 import { describeMachining, jointMachining, machiningRefs } from './machining'
 import { cutoutWarnings } from './geometry'
 import { glueProblemText, glueProblems, isOpenEdgeWarning, openCutEdges, openCutEdgesText } from './surfaceFinish'
@@ -318,14 +319,6 @@ export function withEntryFindings(list: FindingList, entries: readonly Finding[]
   const added = entries.filter((f) => f.kind === 'design').sort((a, b) => byWords(a.key, b.key))
   return { findings: [...list.findings.filter((f) => f.kind !== 'design'), ...added].sort(byRank), pending: list.pending, absent: list.absent.filter((k) => k !== 'design') }
 }
-
-/** Notes of the drilling list that are for the record, not a problem: drilled with a jig, nothing to drill, placed by a rule */
-const RECORD_NOTES = new Set(['jig', 'noDrilling', 'eachOdd', 'eachGuidePlace', 'eachBridged', 'handleNotPlaced', 'camLockNotPlaced'])
-/** Notes that say a fastener does not work as entered: it does not reach, comes out, does not fit or meets another */
-const BROKEN_NOTES = new Set(['tooShort', 'comesThrough', 'tooLong', 'eachComesThrough', 'fastenersMeet'])
-
-/** How much a note of the drilling list asks for: the one rule, read by the list of findings and by the drilling list's own rows */
-export const drillingSeverity = (n: DrillingNote): Severity => (RECORD_NOTES.has(n.reason) ? 'info' : BROKEN_NOTES.has(n.reason) ? 'critical' : 'warning')
 
 /** What an appliance's installation requirements are not met by, and what is not known, in the card's words (a zone by
  *  its name in the list's language: `from`, utils/installationText) */

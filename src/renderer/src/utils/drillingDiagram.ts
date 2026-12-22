@@ -17,19 +17,26 @@ export interface DiagramMark {
   r: number
   dashed: boolean
   stroke?: { x2: number; y2: number }
+  /** The number beside it: its own, or of all holes drawn at this place, "9, 10" on the first of them and '' on the others */
+  label: string
 }
 
 /** The marks of a part's drillings at `scale` px per mm (one rule for the drilling panel and the shop drawing). */
 export function drillingMarks(board: Board, drillings: Drilling[], scale: number, minR = 1.5): DiagramMark[] {
   const H = faceDrawing(board).height
+  // holes into an edge one above the other through the thickness, or into both faces, lie at one place of the drawing
+  const at = new Map<string, number[]>()
+  for (const d of drillings) at.set(`${d.x}|${d.y}`, [...(at.get(`${d.x}|${d.y}`) ?? []), d.n])
   return drillings.map((d) => {
+    const here = at.get(`${d.x}|${d.y}`)!
+    const label = here[0] === d.n ? here.join(', ') : ''
     const cx = d.x * scale, cy = (H - d.y) * scale
     const r = Math.max(minR, (d.diameter * scale) / 2)
     if ('edge' in d.into) {
       const len = Math.max(3, (d.depth ?? 0) * scale)
       const dir = d.into.side === 'left' ? [1, 0] : d.into.side === 'right' ? [-1, 0] : d.into.side === 'top' ? [0, 1] : [0, -1]
-      return { d, cx, cy, r: Math.max(minR, r / 2), dashed: false, stroke: { x2: cx + dir[0] * len, y2: cy + dir[1] * len } }
+      return { d, cx, cy, label, r: Math.max(minR, r / 2), dashed: false, stroke: { x2: cx + dir[0] * len, y2: cy + dir[1] * len } }
     }
-    return { d, cx, cy, r, dashed: d.shown === false }
+    return { d, cx, cy, label, r, dashed: d.shown === false }
   })
 }

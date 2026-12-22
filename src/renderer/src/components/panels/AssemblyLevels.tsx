@@ -19,6 +19,7 @@ import { renderStepPicture } from '../../utils/assemblySnapshots'
 import { collectDrillings } from '../../utils/drillings'
 import { currentRowSettings } from '../../utils/drillingRows'
 import { drillingNoteText } from '../../utils/drillingText'
+import { drillingSeverity, saysCrossing } from '../../utils/drillingNotes'
 import { wayIn, type PartInsertion } from '../../utils/insertionPaths'
 import { handMoveSvg } from '../../utils/assemblyLinePictures'
 import { drawsFixing, stepFixings } from '../../utils/stepFixings'
@@ -312,8 +313,12 @@ export function AssemblyHandgrip({ project, plan, index, focus, state, insertion
   } else {
     const jointIds = new Set(joints.map((j) => j.id))
     checks.push(...reachLines(reach.filter((x) => jointIds.has(x.jointId) && (line!.kind !== 'fastener' || x.fastenerType === line!.type)), index, tr))
-    // what the drilling list does not drill for these joints: its part as a chip, the reason in the list's words
-    for (const n of notes) checks.push(stepLine(undefined, 'warning', undefined, t('montage.grip.notDrilled', { line: `${partsMark([n.boardId])}: ${drillingNoteText(n, tr, lang, (id) => partsMark([id]))}` })))
+    // what the drilling list says about these joints: its part as a chip, the reason in the list's words and how much it
+    // asks for; two fasteners in each other's way are drilled, so nothing in front says they are not
+    for (const n of notes) {
+      const line = `${partsMark([n.boardId])}: ${drillingNoteText(n, tr, lang, (id) => partsMark([id]))}`
+      checks.push(stepLine(undefined, drillingSeverity(n) === 'critical' ? 'critical' : 'warning', undefined, saysCrossing(n) ? line : t('montage.grip.notDrilled', { line })))
+    }
   }
   const glued = line?.kind === 'joint' && ['glued', 'dowel', 'biscuit', 'dovetail', 'lap'].includes(line.jointType)
   const tips = board

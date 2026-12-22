@@ -62,6 +62,7 @@ export type BoringNoteReason =
   | 'runnerNoFront'        // a runner on a lying part, or one whose front edge cannot be told
   | 'runnerHeightUnknown'  // a runner: its height on the side is not stored, so nothing is drilled; the places from the front edge
   | 'runnerLengthMissing'  // the same for a project runner without a length: only the front place is known
+  | 'runnerOnDrawer'       // a runner entered on a part of the drawer's box: its holes are in the cabinet's wall
   | 'handleNotPlaced'      // handles: where they sit is not modelled
   | 'camLockNotPlaced'     // cam locks: they belong to a joint, which has no drilling data
   | 'pinsWithoutPanel'     // a shelf on pins with no standing panel at its ends (shelfPinPanels)
@@ -74,8 +75,11 @@ export interface BoringNote {
   reason: BoringNoteReason
   /** Hole spacing of a handle (mm), when the item gives one */
   spacingMm?: number
-  /** A runner's screw holes as distances from the front edge of the part (mm), front hole first */
+  /** A runner's screw holes as distances from the front edge of the part (mm), front hole first; for a runner entered on
+   *  the drawer from the front edge of the cabinet's wall */
   fromFrontMm?: number[]
+  /** How many runners the note stands for, when more than one */
+  count?: number
 }
 
 /** The attached item: catalogue first, then the project's own (the order the cost list uses). A runner's
@@ -125,14 +129,17 @@ export function hardwareBoring(board: Board, customHardware?: CustomHardwareItem
       // the 32 mm grid as far back as the runner reaches. How high the runner sits is not stored: a
       // height that is not known is no hole on a drawing (decision 0469), so the note says how far
       // from the front edge, and the height comes from the drawer and the maker's sheet.
-      if (!frontSideAsDrawn(board)) { note('runnerNoFront'); continue }
+      // Entered on a part of the drawer's box, the distances are the cabinet wall's: its holes are not in this part.
+      const onDrawer = board.role === 'drawer'
+      if (!onDrawer && !frontSideAsDrawn(board)) { note('runnerNoFront'); continue }
       const fromFront = [SYSTEM_EDGE_MM]
       if (hw.length !== undefined) {
-        const length = Math.min(hw.length, face.x)
+        const length = onDrawer ? hw.length : Math.min(hw.length, face.x)
         const rear = SYSTEM_EDGE_MM + SYSTEM_PITCH_MM * Math.max(0, Math.floor((length - SYSTEM_EDGE_MM - 10) / SYSTEM_PITCH_MM))
         if (rear > SYSTEM_EDGE_MM) fromFront.push(rear)
       }
-      note(hw.length === undefined ? 'runnerLengthMissing' : 'runnerHeightUnknown', { fromFrontMm: fromFront })
+      note(onDrawer ? 'runnerOnDrawer' : hw.length === undefined ? 'runnerLengthMissing' : 'runnerHeightUnknown',
+        { fromFrontMm: fromFront, ...(attached.quantity > 1 ? { count: attached.quantity } : {}) })
     } else if (hw.category === 'handles') {
       note('handleNotPlaced', hw.holeSpacingMm ? { spacingMm: hw.holeSpacingMm } : {})
     } else if (hw.category === 'camLocks') {

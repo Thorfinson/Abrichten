@@ -32,3 +32,32 @@ test('the choices above the preview, the footer one row, one name', async ({ pag
   await expect(toolbar.getByTestId('shop-drawings-sheets')).toHaveCount(0)
   await expect(toolbar.getByTestId('shop-edit-cutouts')).toBeVisible()
 })
+
+test('on paper nothing is wider than its page, so the scales on the drawings are true (decision 0469)', async ({ page, context }) => {
+  await bootWithSample(page)
+  await page.evaluate(() => window.__uiStore.getState().setShowShopDrawingsPanel(true))
+  const dialog = page.getByRole('dialog', { name: 'Werkstattzeichnungen' })
+  const preview = page.locator('iframe[title="Vorschau der Werkstattzeichnungen"]')
+  const paper = await context.newPage()
+  await paper.emulateMedia({ media: 'print' })
+  // the widest thing in the drawings on a portrait page (A4 less 15 mm a side) and in the parts list on a landscape one
+  const measure = async () => {
+    await paper.setContent((await preview.getAttribute('srcdoc'))!)
+    const right = async (width: number, list: boolean) => {
+      await paper.setViewportSize({ width, height: 900 })
+      return paper.evaluate((inList) => [...document.querySelectorAll('body *')].filter((e) => !!e.closest('.parts-page') === inList && !e.closest('svg *'))
+        .reduce((m, e) => Math.max(m, e.getBoundingClientRect().right), 0), list)
+    }
+    expect(await right(680, false), 'the drawings').toBeLessThanOrEqual(680.5)
+    expect(await right(1008, true), 'the parts list').toBeLessThanOrEqual(1008.5)
+  }
+  // a part alone on its sheet, all parts as cards, one part per page
+  await expect(preview).toHaveAttribute('srcdoc', /data-part-sheet/)
+  await measure()
+  await dialog.getByTestId('shop-drawings-part').selectOption('')
+  await expect(preview).not.toHaveAttribute('srcdoc', /data-part-sheet/)
+  await measure()
+  await dialog.getByTestId('shop-drawings-sheets').check()
+  await expect(preview).toHaveAttribute('srcdoc', /data-part-sheet/)
+  await measure()
+})

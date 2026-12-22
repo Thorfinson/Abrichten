@@ -334,6 +334,8 @@ const largestGap = (at: number[]): number => {
 // ── Joint drillings ───────────────────────────────────────────────────────────
 
 const r1 = (n: number): number => Math.round(n * 10) / 10
+/** Places said once each, in their order: a whole row at one place is one number */
+const eachOnce = (at: number[]): number[] => [...new Set(at)]
 
 /** The face of a part toward the contact plane (or away from it), as 'min' / 'max' of its thickness. */
 function faceAt(board: Board, side: 1 | -1, toward: boolean): 'min' | 'max' {
@@ -562,7 +564,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     // pieces on the leg that would stand beside the part instead of in it: past its end, in a gap, or half over an edge
     const beside = new Map<string, { reach: number; at: number[] }>()
     const pastLeg = into.filter((x) => acrossAt(f, eachLegMm, x.piece) === null)
-    if (pastLeg.length) note('acrossOutside', { ...fx, mm: r1(eachLegMm), positions: pastLeg.map((x) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : x.piece])) })
+    if (pastLeg.length) note('acrossOutside', { ...fx, mm: r1(eachLegMm), positions: eachOnce(pastLeg.map((x) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : x.piece]))) })
     for (const { bd, s, piece } of into) {
       // how far from the corner or the seam along the leg: stated, else its middle
       const eachOffset = acrossAt(f, eachLegMm, piece)
@@ -727,7 +729,7 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
     // plate) is laid across the joint by its seat
     const crossOf = (piece: number): number | null => (rule.body ? (c1 - c0) / 2 : acrossAt(f, c1 - c0, piece))
     const pastEdge = spread.pieces.filter((i) => crossOf(i) === null)
-    if (pastEdge.length) note('acrossOutside', { ...fx, mm: r1(c1 - c0), positions: pastEdge.map((i) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : i])) })
+    if (pastEdge.length) note('acrossOutside', { ...fx, mm: r1(c1 - c0), positions: eachOnce(pastEdge.map((i) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : i]))) })
     const at = spread.at.flatMap((s, i) => { const c = crossOf(spread.pieces[i]); return c === null ? [] : [{ s, c }] })
     const placeAt = ({ s, c }: { s: number; c: number }): Vec3 => {
       if (!across) return point(s, 0, c)
@@ -752,12 +754,12 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
       continue
     }
     if (rule.drilling === 'none') {
-      note('noDrilling', { ...fx, count: at.length })
+      if (at.length) note('noDrilling', { ...fx, count: at.length })
       for (const q of at) places.push(place(q, true, driven))
       continue
     }
     if (rule.drilling === 'jig') {
-      note('jig', { ...fx, count: at.length, positions: at.map((q) => r1(q.s)) })
+      if (at.length) note('jig', { ...fx, count: at.length, positions: at.map((q) => r1(q.s)) })
       for (const q of at) places.push(place(q, true))
       continue
     }
@@ -811,7 +813,9 @@ export function jointDrillings(joint: Joint, a: Board, b: Board, others?: Board[
         } else {
           // the same on an edge: a clearance hole from the far edge through, everything else from the edge at the contact
           const edge = edgeAt(bd, contact.normal, isFirst && h.kind === 'clearance' ? -side as 1 | -1 : side)
-          drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, across: acrossThickness(bd, p), shown: null })
+          // on the edge it is drilled from, not where it comes out: the drawing's stroke then runs into the wood
+          const from = isFirst && h.kind === 'clearance' ? point(s, side * along(bd), q.c) : p
+          drillings.push({ ...base, ...drawnAt(bd, from), into: { edge, side: edgeSides(bd)[edge] }, across: acrossThickness(bd, p), shown: null })
         }
       }
       for (const h of holes.first) put(first, h, true)
@@ -878,7 +882,7 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
     const stack = along(first) + along(mid)
     // across the three, as on a joint whose parts touch
     const pastEdge = spread.pieces.filter((i) => acrossAt(f, c1 - c0, i) === null)
-    if (pastEdge.length) note('acrossOutside', { ...fx, mm: r1(c1 - c0), positions: pastEdge.map((i) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : i])) })
+    if (pastEdge.length) note('acrossOutside', { ...fx, mm: r1(c1 - c0), positions: eachOnce(pastEdge.map((i) => r1(f.positionsAcross![f.positionsAcross!.length === 1 ? 0 : i]))) })
     const at = spread.at.flatMap((s, i) => { const c = acrossAt(f, c1 - c0, spread.pieces[i]); return c === null ? [] : [{ s, c }] })
     const place = (q: { s: number; c: number }, placed: boolean): FastenerPlace => {
       const firstSide = sideOf(first, exit.plane)
@@ -895,7 +899,7 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
       continue
     }
     if (rule.drilling === 'none') {
-      note('noDrilling', { ...fx, count: at.length })
+      if (at.length) note('noDrilling', { ...fx, count: at.length })
       for (const q of at) places.push(place(q, true))
       continue
     }
@@ -929,7 +933,9 @@ function throughDrillings(joint: Joint, a: Board, b: Board, path: FastenerPath, 
           drillings.push({ ...base, ...drawnAt(bd, p), into: { face: faceName }, shown: faceName === shownFace(bd) })
         } else {
           const edge = edgeAt(bd, n, toward ? side : (-side as 1 | -1))
-          drillings.push({ ...base, ...drawnAt(bd, p), into: { edge, side: edgeSides(bd)[edge] }, across: acrossThickness(bd, p), shown: null })
+          // on the edge it is drilled from (as in jointDrillings)
+          const from = toward ? p : point(q, plane + side * along(bd))
+          drillings.push({ ...base, ...drawnAt(bd, from), into: { edge, side: edgeSides(bd)[edge] }, across: acrossThickness(bd, p), shown: null })
         }
       }
       for (const h of holes.first) {
@@ -1036,7 +1042,7 @@ export function collectDrillings(project: Pick<Project, 'assemblies' | 'customHa
   if (fromHardware) {
     for (const b of boards) {
       const r = hardwareBoring(b, custom)
-      for (const n of r.notes) notes.push({ boardId: b.id, source: 'hardware', reason: n.reason, name: n.name, nameEn: n.nameEn, hardwareId: n.hardwareId, ...(n.spacingMm ? { spacingMm: n.spacingMm } : {}), ...(n.fromFrontMm ? { positions: n.fromFrontMm.map(r1) } : {}) })
+      for (const n of r.notes) notes.push({ boardId: b.id, source: 'hardware', reason: n.reason, name: n.name, nameEn: n.nameEn, hardwareId: n.hardwareId, ...(n.spacingMm ? { spacingMm: n.spacingMm } : {}), ...(n.fromFrontMm ? { positions: n.fromFrontMm.map(r1) } : {}), ...(n.count ? { count: n.count } : {}) })
       if (!r.bores.length) continue
       const face = insideFace(b, boards)
       const shown = face === null ? null : face === shownFace(b)

@@ -19,6 +19,7 @@ import type { Drilling } from './drillings'
 import { drillingColor, drillingMarks } from './drillingDiagram'
 import { drillingIntoText, drillingLine, drillingSizeText, drillingSourceText, pairSayOf } from './drillingText'
 import { isBuilt, partMachining, type JointMachining, type MiterMark } from './machining'
+import { partPaperNotes } from './drillingNotes'
 import { workshopFor, type WorkshopOutput } from './machiningOutput'
 import { shownFace } from './machiningFace'
 import { clipOutline, faceCuts } from './endCuts'
@@ -48,9 +49,10 @@ export type { WorkshopOutput }
 const PAPER_PX_PER_MM = 96 / 25.4
 const SCALE = 0.25          // px per mm of the part: 1:15 on paper
 const MAX_BOARD_PX = 200    // max rendered board face in px
-/** A part sheet (decision 0207): one part a page, its face up to this size in px (a portrait A4 page less its margins
- *  is about 680 px wide), and never larger than life on paper (decision 0469) */
-const SHEET_BOARD_PX = 620
+/** A part sheet (decision 0207): one part a page, its face up to this size in px, and never larger than life on paper
+ *  (decision 0469). A portrait A4 page less its margins is 680 px wide; the drawing adds 60 px beside the face. What is
+ *  wider than the page makes the browser print the whole document smaller, and then no scale on it is true. */
+const SHEET_BOARD_PX = 610
 const SHEET_SCALE = PAPER_PX_PER_MM
 
 /** The scale of a drawing as it comes out of the printer, "1:3,4": `scale` in px per mm of the part. The 100 mm bar
@@ -149,7 +151,7 @@ function boardSvg(board: Board, names: { part: string; project: string; material
     const x = 30 + m.cx, y = top + m.cy, c = drillingColor(m.d)
     const stroke = m.stroke ? `<line x1="${x}" y1="${y}" x2="${30 + m.stroke.x2}" y2="${top + m.stroke.y2}" stroke="${c}" stroke-width="0.8"/>` : ''
     return `${stroke}<circle cx="${x}" cy="${y}" r="${m.r}" fill="none" stroke="${c}" stroke-width="0.8"${m.dashed ? ' stroke-dasharray="1.5 1"' : ''}/>` +
-      `<text x="${x + m.r + 0.8}" y="${y - m.r - 0.4}" font-size="4" fill="${c}">${m.d.n}</text>`
+      (m.label ? `<text x="${x + m.r + 0.8}" y="${y - m.r - 0.4}" font-size="4" fill="${c}">${m.label}</text>` : '')
   }).join('')
   // Machining (grooves and rebates as their outline, chamfers and rounds as the line where they start; dashed on
   // the face not shown) and miters (their cut line), numbered as listed below the drawing
@@ -387,6 +389,9 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
       ? holeTable(drillings.map((d) => ({ d, size: drillingSizeText(d, t), into: drillingIntoText(board, d, t), source: drillingSourceText(d, t, lang, workshop.name, pair) })),
         [t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', t('drilling.col.into'), t('drilling.col.source')])
       : drillings.map((d) => `<div style="color:#374151;text-align:left" data-drilling>${escapeHtml(drillingLine(board, d, t, lang, workshop.name, pair))}</div>`).join('')
+    // what is not drilled and which fasteners are in each other's way: whoever drills has this paper, not the list
+    const holeNotes = partPaperNotes(workshop.plan, board.id, t, lang, workshop.name, pair)
+      .map((n) => `<div style="color:${n.severity === 'critical' ? `${STATE_COLORS.critical.print};font-weight:bold` : n.severity === 'warning' ? STATE_COLORS.warning.print : '#374151'};text-align:left" data-hole-note>${escapeHtml(n.text)}</div>`).join('')
     const cuts = describeCutouts(board, t, purposeOf(board))
     // cutouts a resize cut back or left out: said under the drawing, not dropped silently
     const warnings = cutoutWarnings(board).map((w) => t('cutout.warning', { n: w.n, text: t(cutoutProblemKey(w), { n: w.other }) }))
@@ -419,7 +424,7 @@ export function partDrawingsSection(project: Project, ctx: DrawingContext, only?
     ${cuts.map((c) => `<div style="color:#c2410c;text-align:left">${c.n} ${escapeHtml(c.text)}</div>`).join('')}
     ${warnings.map((w) => `<div style="color:${STATE_COLORS.critical.print};font-weight:bold;text-align:left" data-cutout-warning>${escapeHtml(w)}</div>`).join('')}
     ${machining.map((m) => `<div style="color:${m.warn ? STATE_COLORS.critical.print : '#7c3aed'};text-align:left" data-machining>M${m.n} ${escapeHtml(m.text)}</div>`).join('')}
-    ${drillList}
+    ${drillList}${holeNotes}
     ${keys.map(({ check }) => `<div style="color:${check.state === 'out' ? STATE_COLORS.critical.print : '#0f766e'};text-align:left" data-key-dimension>${escapeHtml(keyDimensionLine(check, t, tx, workshop.name))}</div>`).join('')}
     ${design.lines.map((l) => `<div style="color:${design.warn ? STATE_COLORS.warning.print : '#374151'};text-align:left" data-design-note>${escapeHtml(l)}</div>`).join('')}
   </div>
@@ -468,6 +473,8 @@ export const HOLE_TABLE_STYLE = `
  * (partsListSection), with the release mark on top, at the foot of every printed page
  * and in each drawing's title block (utils/releaseText). Every user string is escaped;
  * the page needs no scripts or external resources (printHtml, preview iframe).
+ * On paper the drawings stand on portrait pages and the parts list on landscape ones, and nothing is wider than its
+ * page: the browser would print the whole document smaller, and the scales on the drawings would be wrong.
  * `only`: a part's id — the shop drawing of that one part, with its row of the list (the panel's choice of a part, and
  * a script's sheet per part); its title names the part.
  */
@@ -497,7 +504,7 @@ export function shopDrawingsHtml(project: Project, ctx: DrawingContext, only?: s
   h1{font-size:16px;margin-bottom:4px}
   h2{font-size:13px;margin-top:20px;border-bottom:2px solid #333;padding-bottom:4px}${DRAWING_STYLE}${ctx.sheets ?? only !== undefined ? HOLE_TABLE_STYLE : ''}
   ${cutListBodyStyle('[data-parts-list]')}
-  @media print{@page{size:A4;margin:15mm}}
+  @media print{@page{size:A4;margin:15mm}@page landscape{size:A4 landscape;margin:15mm}body{margin:0}.parts-page{page:landscape}}
 </style>
 </head>
 <body>
@@ -508,9 +515,10 @@ ${ctx.notes?.problem ? `<p style="color:${STATE_COLORS.unknown.print};font-weigh
 <h2>${escapeHtml(ctx.sheets ?? only !== undefined ? t('shopDrawings.partSheets') : t('shopDrawings.title'))}</h2>
 <p style="color:#666;font-size:8px">${escapeHtml(t('drilling.hidden'))} · ${escapeHtml(t('drilling.sourceGuide'))}</p>
 <div>${drawings}</div>
-${ctx.sheets ?? only !== undefined ? '' : '<div style="page-break-before:always"></div>'}
+<section class="parts-page">
 <h2>${escapeHtml(t('cutting.title'))}</h2>
 ${list}${texts.foot ? `\n${texts.foot}` : ''}
+</section>
 </body>
 </html>`, ctx.release)
 }

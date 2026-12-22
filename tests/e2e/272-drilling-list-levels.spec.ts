@@ -113,7 +113,7 @@ test('parts, then like holes, then coordinates: folded as it starts, and the pri
   expect(['rgb(245, 158, 11)', 'rgb(252, 211, 77)'], 'the note is no amber paragraph').not.toContain(colour)
   expect(await note.locator('[data-state-dot="warning"]').evaluate((dot) => getComputedStyle(dot).backgroundColor)).toBe('rgb(245, 158, 11)')
   // said once above the list, with a filter for the parts with notes
-  await expect(list.getByTestId('boring-noted-summary')).toHaveText('1 von 5 Teilen hat Hinweise (nicht oder nicht ganz gebohrt)')
+  await expect(list.getByTestId('boring-noted-summary')).toHaveText('1 von 5 Teilen hat Hinweise zu den Bohrungen')
   await list.getByTestId('boring-noted-only').check()
   await expect(list.getByTestId('drilling-part')).toHaveCount(1)
   await list.getByTestId('boring-noted-only').uncheck()

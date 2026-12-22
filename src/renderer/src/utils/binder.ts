@@ -17,6 +17,7 @@ import { orderList } from './orderList'
 import { orderFieldsOf, orderListBodyHtml, orderListBodyStyle } from './orderListDocument'
 import type { PartNotesInput } from './partNotes'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, pairSayOf } from './drillingText'
+import { noteGroups } from './drillingNotes'
 import { reachProblems } from './drillingReach'
 import { fastenerLines, hardwareLines, lineNote, partLines, partsAtStep, planAssembly, type PartLine } from './assemblySteps'
 import { checksCoverHtml, orderStateHtml, fastenerLabel, hardwareLabel, instructionChecks, instructionPicture, linePrintHtml, printPartName, reachLines, stepChecksHtml, writtenMarksColumn, type InstructionChecks, type InstructionImages, type PrintNames } from './assemblyInstructions'
@@ -254,9 +255,9 @@ ${g.tooLong.length ? `<p class="warn">${e(barTooLongText(g, f, t))}</p>` : ''}`)
         return `<h2>${e(partTitle(labels.get(b.id), partName(b)))}</h2><table data-drilling-part><thead><tr>${[t('drilling.col.nr'), t('drilling.col.kind'), 'X (mm)', 'Y (mm)', 'Ø (mm)', t('boring.depth'), t('drilling.col.into'), t('drilling.col.source')].map((h, i) => `<th${i >= 2 && i <= 5 ? ' class="n"' : ''}>${e(h)}</th>`).join('')}</tr></thead><tbody>${
           list.map((d) => `<tr><td class="n">${d.n}</td><td>${e(drillingKindText(d, t))}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td class="n">${d.diameter}</td><td class="n">${e(drillingDepthText(d, t))}</td><td>${e(drillingIntoText(b, d, t))}</td><td>${e(drillingSourceText(d, t, lang, name, pair))}</td></tr>`).join('')}</tbody></table>`
       }).join('')
-      const notes = plan.notes.map((n) => `<li>${e(`${name(n.boardId)}: ${drillingNoteText(n, t, lang, name, pair)}`)}</li>`).join('')
+      const notes = noteGroups(plan.notes, t).map((g) => `<h2>${e(g.title)}</h2><ul class="fx" data-drilling-notes>${g.notes.map((n) => `<li>${e(`${name(n.boardId)}: ${drillingNoteText(n, t, lang, name, pair)}`)}</li>`).join('')}</ul>`).join('')
       return `<p class="muted">${e(t('binder.drillingAxes'))} · ${e(t('drilling.sourceGuide'))}</p>${parts || `<p class="muted">${e(t('binder.noDrillings'))}</p>`}
-${notes ? `<h2>${e(t('drilling.notesTitle'))}</h2><ul class="fx" data-drilling-notes>${notes}</ul>` : ''}`
+${notes}`
     },
 
     // the order list as its own print holds it (utils/orderListDocument orderListBodyHtml, decision 0391), for the sheet

@@ -67,7 +67,7 @@ export function drillingSourceText(d: Drilling, t: T, lang: 'de' | 'en', label: 
 
 /** A note on what is not drilled, in words, without the part it belongs to (the list puts that in front). */
 export function drillingNoteText(n: DrillingNote, t: T, lang: 'de' | 'en', label: (id: string) => string, pair: PairSay = pairIn(lang)): string {
-  if (n.source === 'hardware') return `${pair({ name: n.name ?? '', nameEn: n.nameEn })}: ${t(`boring.note.${n.reason}`, { positions: n.positions?.join(' / ') })}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
+  if (n.source === 'hardware') return `${n.count ? `${n.count} × ` : ''}${pair({ name: n.name ?? '', nameEn: n.nameEn })}: ${t(`boring.note.${n.reason}`, { positions: n.positions?.join(' / ') })}${n.spacingMm ? ` (${t('boring.holeSpacing', { mm: n.spacingMm })})` : ''}`
   if (n.source === 'row') return `${t('hardware.shelfPins')}: ${t(`boring.note.${n.reason}`)}`
   const joint = t('drilling.jointWith', { type: t(`joints.${n.jointType}`), part: label(n.partnerId ?? '') })
   const fastener = n.fastenerType ? `${t(`joints.f_${n.fastenerType}`)}: ` : ''

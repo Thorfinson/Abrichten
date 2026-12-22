@@ -47,7 +47,7 @@ const drawingCtx = (p, t, lang, extra = {}) => ({ lang, t, workshop: workshopOut
 /** The parts list of a shop drawings document: what stands in its box, the last thing of the page */
 const listOf = (html) => {
   const open = '<div data-parts-list>'
-  const from = html.indexOf(open), to = html.lastIndexOf('</div>\n</body>')
+  const from = html.indexOf(open), to = html.lastIndexOf('</div>\n</section>\n</body>')
   assert.ok(from > 0 && to > from, 'the document holds the parts list as its last box')
   return html.slice(from + open.length, to)
 }

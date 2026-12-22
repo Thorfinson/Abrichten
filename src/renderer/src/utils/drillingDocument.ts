@@ -3,6 +3,7 @@ import { activeAssemblies } from './activeParts'
 import { assemblyPath } from './assemblyTree'
 import type { Drilling, DrillingPlan } from './drillings'
 import { drillingDepthText, drillingIntoText, drillingKindText, drillingNoteText, drillingSourceText, pairSayOf, type PairSay } from './drillingText'
+import { noteGroups } from './drillingNotes'
 import { drillingColor, drillingMarks } from './drillingDiagram'
 import { faceDrawing } from './faceDrawing'
 import { partLabelsIn, partTitle } from './partLabel'
@@ -77,10 +78,9 @@ export function drillingListCsv(project: Project, plan: DrillingPlan, ctx: Drill
     [part.label, part.assemblyName, part.shownName, d.n, drillingKindText(d, t),
      d.x, d.y, d.diameter, drillingDepthText(d, t), drillingIntoText(part, d, t), drillingSourceText(d, t, lang, partWord, pair)].map(csvCell).join(sep)
   )
-  // what is not drilled, after the holes
-  const noteRows = plan.notes.length
-    ? ['', csvCell(t('boring.notesTitle')), ...plan.notes.map((n) => { const p = byId.get(n.boardId); return [p?.label ?? '', '', p?.shownName ?? '', drillingNoteText(n, t, lang, partWord, pair)].map(csvCell).join(sep) })]
-    : []
+  // fasteners in each other's way and what is not drilled, after the holes
+  const noteRows = noteGroups(plan.notes, t).flatMap((g) =>
+    ['', csvCell(g.title), ...g.notes.map((n) => { const p = byId.get(n.boardId); return [p?.label ?? '', '', p?.shownName ?? '', drillingNoteText(n, t, lang, partWord, pair)].map(csvCell).join(sep) })])
   // what the list said in the other language and what no person read (decision 0425)
   const texts = listTextsLines(tx.tally(), t)
   const textRows = texts.head ? ['', csvCell(texts.head), ...(texts.foot ? [csvCell(texts.foot)] : [])] : []
@@ -113,9 +113,8 @@ export function drillingListPrintHtml(project: Project, plan: DrillingPlan, ctx:
   const groups = drilledParts(parts, plan).map((part) => ({ part, holes: plan.byBoard.get(part.id) ?? [] })).map(({ part, holes }) => `<h2 data-drilling-part>${e(partTitle(part.label, part.shownName))} <small>${e(part.assemblyName)} · ${e(t('boring.holesOfPart', { count: holes.length }))}</small></h2>
 <table><thead><tr>${head.map((h) => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${holes.map((d) =>
     `<tr><td class="n">${d.n}</td><td>${e(drillingKindText(d, t))}</td><td class="n">${d.x}</td><td class="n">${d.y}</td><td class="n">${d.diameter}</td><td>${e(drillingDepthText(d, t))}</td><td>${e(drillingIntoText(part, d, t))}</td><td>${e(drillingSourceText(d, t, lang, partWord, pair))}</td></tr>`).join('')}</tbody></table>`).join('\n')
-  const notes = plan.notes.length
-    ? `<h2>${e(t('boring.notesTitle'))}</h2><ul>${plan.notes.map((n) => { const p = byId.get(n.boardId); return `<li>${e(p ? partTitle(p.label, p.shownName) : n.boardId)} · ${e(drillingNoteText(n, t, lang, partWord, pair))}</li>` }).join('')}</ul>`
-    : ''
+  const notes = noteGroups(plan.notes, t).map((g) =>
+    `<h2>${e(g.title)}</h2><ul>${g.notes.map((n) => { const p = byId.get(n.boardId); return `<li>${e(p ? partTitle(p.label, p.shownName) : n.boardId)} · ${e(drillingNoteText(n, t, lang, partWord, pair))}</li>` }).join('')}</ul>`).join('\n')
   // the project's name in the list's language, counted with its texts in the head line (decision 0425)
   const title = { name: tx('project', project, 'name') }
   const texts = listTextsHtml(tx.tally(), t)
