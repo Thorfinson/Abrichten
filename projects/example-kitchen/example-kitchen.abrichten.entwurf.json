@@ -37455,9 +37455,1465 @@
           }
         }
       }
+    },
+    {
+      "id": "E180",
+      "kind": "decision",
+      "groups": [
+        "carpentry",
+        "statics"
+      ],
+      "statement": "Every screw of the frame has a place of its own, and no two meet in the wood any more. All go in straight, not angled towards each other. Two screws into one batten end sit side by side, 15 and 40 mm from the edge of the 55 mm side. Where three pieces meet in one point, one direction goes down to one screw: from above into the corner post, into the two posts C and into the two end posts; from behind into each cross beam; from the sink wall rail into the corner. Three single screws at the corners of the bottom frame are left out. The screws of the shear walls, the tie blocks and the sink posts sit at different heights. The seven angles at the post tops have a place, with 2 + 2 screws 4 × 30 instead of 5 × 40, which would come out of a 35 mm batten. Where the bought holes of an angle sit too near the edge of a 35 mm face or would meet another screw, two holes of 4.5 mm are drilled on the middle line of its leg; the step names the place, mostly 16 and 38 mm from the bend. The holes of the three corner angles lie 30 mm apart along the batten and 20 across it by the picture of the maker: the measurement asked for in E167 is not needed. In the sink bay the head of the diagonal gets one screw 5 × 120 and one 5 × 100, one above the other. The aluminium angles under the oven floor get screws 3.5 × 16. In the end frame the foot of the diagonal gets 5 × 50 instead of 5 × 60. Changes the screw places of E176 and the screws of E160.",
+      "reason": "The check of all screws found 72 pairs that touched and 11 more closer than 7.5 mm. After the change no two touch; the nearest pair keeps 4 mm of wood. No batten changes and none has to be cut again.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "5kk5806e",
+          "seen": {
+            "size": "04a56fc9f386e3",
+            "position": "0e957887158df9",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0ca4249f81ad5a",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "avtft5ii",
+          "seen": {
+            "size": "13727bb8b11b7f",
+            "position": "197b90b50a6712",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "162d7b7a673ccd",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "fedqe5c9",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "16b2e4b70e97b1",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "03b21e03010be6",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "cjffi6jz",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "07742ce6e7b24f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0a6a3aa1ea4be2",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "biasls8m",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1f727e7d7b3199",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0bc9c186fdb2fc",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lq7tfayx",
+          "seen": {
+            "size": "129e0e2b0a5074",
+            "position": "1bc9b8c75f1769",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1479ed5f608dcf",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "yxfogw5a",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "06c14fc76db9f4",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "19f90a6be1751e",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "wc025r3u",
+          "seen": {
+            "size": "03c0d2c78add68",
+            "position": "0a9bbb42deef0f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "0b396095448000",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "hb1g54yi",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "025048b4053ebf",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "17bdb230eb8140",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6uufwgym",
+          "seen": {
+            "size": "02d533df8279a4",
+            "position": "0fd96ccf865336",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1e771494ed12c9",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "0dae59a1f4c292"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E176"
+        },
+        {
+          "kind": "concerns",
+          "to": "E122"
+        },
+        {
+          "kind": "concerns",
+          "to": "E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E167"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Jede Schraube des Gestells hat ihren eigenen Platz, und keine zwei treffen sich mehr im Holz. Alle gehen gerade hinein, nicht schräg gegeneinander. Zwei Schrauben in ein Lattenende sitzen nebeneinander, 15 und 40 mm vom Rand der 55-mm-Seite. Wo drei Stücke in einem Punkt zusammenkommen, bleibt in einer Richtung nur eine Schraube: von oben in den Eckpfosten, in die zwei Pfosten C und in die zwei Endpfosten; von hinten in jeden Querbalken; von der Wandleiste der Spülenwand in die Ecke. Drei einzelne Schrauben an den Ecken des Bodenrahmens entfallen. Die Schrauben der Schubwände, der Verbindungsklötze und der Spülstein-Pfosten sitzen auf verschiedenen Höhen. Die sieben Winkel an den Pfostenköpfen haben einen Platz, mit 2 + 2 Schrauben 4 × 30 statt 5 × 40, die aus einer 35-mm-Latte herauskämen. Wo die vorhandenen Löcher eines Winkels zu nah am Rand einer 35-mm-Fläche sitzen oder eine andere Schraube träfen, werden zwei Löcher von 4,5 mm auf der Mittellinie seines Schenkels gebohrt; der Schritt nennt die Stelle, meist 16 und 38 mm vom Knick. Die Löcher der drei Eckwinkel liegen nach dem Bild des Herstellers entlang der Latte 30 mm und quer dazu 20 mm auseinander: Das Nachmessen aus E167 entfällt. Im Spülenfach bekommt der Kopf der Diagonale eine Schraube 5 × 120 und eine 5 × 100 übereinander. Die Alu-Winkel unter dem Ofenboden bekommen Schrauben 3,5 × 16. Im Endrahmen bekommt der Fuß der Diagonale 5 × 50 statt 5 × 60. Ändert die Schraubenplätze aus E176 und die Schrauben aus E160.",
+            "of": "0baf41e4",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Die Prüfung aller Schrauben fand 72 Paare, die sich berührten, und 11 weitere unter 7,5 mm. Nach der Änderung berühren sich keine zwei mehr; das engste Paar behält 4 mm Holz. Keine Latte ändert sich, und keine muss neu gesägt werden.",
+            "of": "0271fdaa",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E181",
+      "kind": "decision",
+      "groups": [
+        "statics",
+        "carpentry"
+      ],
+      "statement": "A support block sits under the front beams in the inner corner: an offcut of 55 × 35 × 250 mm, from below under the front beams of both sides, glued and screwed with 2 + 3 screws 5 × 80; the two into the beam of the hob side each get a washer of 18 mm under the head. The angle that holds the front beams of the sink side there gets 4 × 5×40 per leg, because two battens lie behind each leg.",
+      "reason": "Calculated (E190): with a person of 100 kg on the corner of the bare frame the angle alone would be at twice its limit. With the block and the washers the screws are at 0.75 of the limit, without the washers at 1.54, because the heads pull into the wood. The glue is not counted. In the finished kitchen the corner holds even without the block.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "k180-klotz-innenecke",
+          "seen": {
+            "size": "1430bcd1985336",
+            "position": "0177fbe91768cb",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1c1a81e0a6b559",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vitoiitu",
+          "seen": {
+            "size": "02278e21435e7c",
+            "position": "03bf2e2dd117eb",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "06d47a351bd839",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "lff1326v",
+          "seen": {
+            "size": "16549c64cad1af",
+            "position": "011dbba51829e1",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0480cff4c1e01b",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "r9ddwutn",
+          "seen": {
+            "size": "16549c64cad1af",
+            "position": "0008c253937b07",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0f8da451ccf065",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "1608c379ebb3ad"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E150"
+        },
+        {
+          "kind": "concerns",
+          "to": "E167"
+        },
+        {
+          "kind": "concerns",
+          "to": "S09"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Unter den Frontbalken in der Innenecke sitzt ein Tragklotz: ein Reststück 55 × 35 × 250 mm, von unten unter die Frontbalken beider Seiten geleimt und mit 2 + 3 Schrauben 5 × 80 verschraubt; die zwei in den Balken der Herdseite bekommen je eine Unterlegscheibe 18 mm unter den Kopf. Der Winkel, der dort die Frontbalken der Spülenseite hält, bekommt je Schenkel 4 × 5×40, weil hinter jedem Schenkel zwei Latten liegen.",
+            "of": "0d28b305",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Gerechnet (E190): Mit einem Menschen von 100 kg auf der Ecke des nackten Gestells wäre der Winkel allein beim Doppelten seiner Grenze. Mit Klotz und Unterlegscheiben liegen die Schrauben bei 0,75 der Grenze, ohne die Scheiben bei 1,54, weil sich die Köpfe ins Holz ziehen. Der Leim ist nicht mitgezählt. In der fertigen Küche hält die Ecke auch ohne den Klotz.",
+            "of": "17631471",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E182",
+      "kind": "decision",
+      "groups": [
+        "installation",
+        "manufacturer"
+      ],
+      "statement": "The oven niche is 602 mm high, 600 to 604 allowed, instead of 595. The floor of the oven bay lies 7 mm lower, its top 228 mm above the floor of the room. The two aluminium angles are screwed on only when the front beams are on: a gauge stick of 602 mm plus the thickness of the floor, 620 mm with 18 mm, held against the underside of the front beams, shows their top. The oven drawer below gets lower: front 120 mm high, sides 80, front and back piece 55. Changes E75, E90, E147 and the drawer sizes of E159.",
+      "reason": "The maker’s data sheet of this oven, page 3, asks for at least 600 mm, up to 604, under a worktop; the 585 to 595 mm are for a tall cabinet. In the old niche the oven front would have touched the front beam with 0 mm of air. Only boards and aluminium change, no batten.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "4s45yzkc",
+          "seen": {
+            "size": "144d747086b3d1",
+            "position": "1f61aa54d7e3e8",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1b9fb95d6a8c18",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "9z386uki",
+          "seen": {
+            "size": "0060d99507258d",
+            "position": "0531adf20c107c",
+            "material": "0f99aabb0a6eec",
+            "role": "0136bfa06e6d49",
+            "joints": "178437d7fb9eb4",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "5y6g7eb6",
+          "seen": {
+            "size": "018db244cea9a6",
+            "position": "17a95b90733731",
+            "material": "0f99aabb0a6eec",
+            "role": "0136bfa06e6d49",
+            "joints": "145b00cb4a35c0",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k90-ofenprofil-links",
+          "seen": {
+            "size": "04e683a6f0e280",
+            "position": "1fbbb86a8c62f8",
+            "material": "107ce713fff778",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1bfd7996f95a0d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k90-ofenprofil-rechts",
+          "seen": {
+            "size": "04e683a6f0e280",
+            "position": "0441e3576e25b0",
+            "material": "107ce713fff778",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1894fdbbb6ddd7",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "1v8p7nuz",
+          "seen": {
+            "size": "0f2016d0d27731",
+            "position": "105001b5f0dc0f",
+            "material": "1e9e006f350788",
+            "role": "0dd9f0b1d73fc6",
+            "joints": "19e9e7b9ed09c4",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vdoa0wvk",
+          "seen": {
+            "size": "123acaeea66054",
+            "position": "0ea549f107f63e",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "07abb8434a66fd",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "upxe8yu8",
+          "seen": {
+            "size": "123acaeea66054",
+            "position": "19e15f9879969e",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "190666078f7cfb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "wd3ftwwp",
+          "seen": {
+            "size": "1f585e97306dce",
+            "position": "10d59b0bc584be",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "0b40944b1d71e1",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "9z46fc5y",
+          "seen": {
+            "size": "1f585e97306dce",
+            "position": "168e19979dfe55",
+            "material": "176aae34c12af6",
+            "role": "01f7066026f26a",
+            "joints": "0baf93a675df60",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "1fc38e00cac586"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E75"
+        },
+        {
+          "kind": "concerns",
+          "to": "E90"
+        },
+        {
+          "kind": "concerns",
+          "to": "E138"
+        },
+        {
+          "kind": "concerns",
+          "to": "E147"
+        },
+        {
+          "kind": "concerns",
+          "to": "E159"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die Nische des Backofens ist 602 mm hoch, erlaubt sind 600 bis 604, statt 595. Der Boden des Herdfachs liegt 7 mm tiefer, seine Oberseite 228 mm über dem Fußboden. Die zwei Alu-Winkel werden erst angeschraubt, wenn die Frontbalken sitzen: Ein Messstab von 602 mm plus der Dicke des Bodens, 620 mm bei 18 mm, an die Unterkante der Frontbalken gehalten, zeigt ihre Oberkante. Der Schubkasten darunter wird niedriger: Front 120 mm hoch, Seiten 80, Vorder- und Rückstück 55. Ändert E75, E90, E147 und die Schubkastenmaße aus E159.",
+            "of": "1bcca7d4",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Das Datenblatt dieses Backofens verlangt auf Seite 3 unter einer Arbeitsplatte mindestens 600 mm, bis 604; die 585 bis 595 mm gelten für einen Hochschrank. In der alten Nische hätte die Ofenfront den Frontbalken mit 0 mm Luft berührt. Es ändern sich nur Platten und Aluminium, keine Latte.",
+            "of": "13f52c2c",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E183",
+      "kind": "decision",
+      "groups": [
+        "ordering",
+        "carpentry"
+      ],
+      "statement": "Boards that had no air get some. Lower floor of the corner bay 1200 × 600 mm (was 1205), lower floor of bay 1 600 × 450 (was 455). Loose shelves of the corner bay: level B 1220 mm long (was 1245), level A 1075 (were 1095 and 1080), so that they can be tilted out; a small stop holds each at its far end. Rear panel at the corner of the sink wall 1075 mm wide (was 1078). Side walls of the oven bay 725 mm high (was 730). Shear walls of the sink bay 780 (was 785), the 5 mm above them filled with silicone. Plinth strips and plinth tiles 95 mm high (was 100), 3 mm above the floor; their final height is measured on the levelled frame.",
+      "reason": "Cut to the old sizes the floors would jam, the shelves would not come out again, and the walls and the plinth would lift the worktop and the floors when the spruce dries. None of these boards is cut yet.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "mnk6bu6z",
+          "seen": {
+            "size": "19cdb80e0e0093",
+            "position": "0a47aa6bd45495",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "15202279b28c9e",
+            "machining": "026ea78a300262"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "v464dh7t",
+          "seen": {
+            "size": "015931aacb7b13",
+            "position": "0a740651257e5d",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "15202279b28c9e",
+            "machining": "12571109010057"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "7q74r08g",
+          "seen": {
+            "size": "01dcd90129e38f",
+            "position": "09a4e27ec41635",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "03b105e677dcd8",
+            "machining": "0c17453a7f7966"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zp89t1fs",
+          "seen": {
+            "size": "147f5514607e22",
+            "position": "12f2f4e842bb8c",
+            "material": "1e9e006f350788",
+            "role": "11c5cb51cd1a3e",
+            "joints": "133ff629ff0f4d",
+            "machining": "1a35cf5bac7078"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "u6tpscn9",
+          "seen": {
+            "size": "18067cde7132b8",
+            "position": "164fc2c4947818",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "0ddb1634f5da99",
+            "machining": "10bcbb2955980d"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "e6s92i6c",
+          "seen": {
+            "size": "0002b498c080bb",
+            "position": "1320180bae61d0",
+            "material": "0ae9cc839f5088",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1d569e9351256f",
+            "machining": "12571109010057"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ddn8ly9h",
+          "seen": {
+            "size": "0bad61e34fc4ae",
+            "position": "1b36bf2c28855a",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "117d3b161366c5",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "x5encq3a",
+          "seen": {
+            "size": "0bad61e34fc4ae",
+            "position": "052df77bb897e1",
+            "material": "0aa6c15fa923e0",
+            "role": "11c5cb51cd1a3e",
+            "joints": "060aeda471d061",
+            "machining": "114dd3c303b6eb"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "6uc53bod",
+          "seen": {
+            "size": "15bce1b94273f5",
+            "position": "0c466d5d4a0a81",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "03c2b4ca7ebb6d",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "n02q4pgw",
+          "seen": {
+            "size": "15bce1b94273f5",
+            "position": "18355901f2f831",
+            "material": "176aae34c12af6",
+            "role": "11c5cb51cd1a3e",
+            "joints": "1f81e5d4b03f13",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "qj0u3290",
+          "seen": {
+            "size": "1859713473f27b",
+            "position": "1f8aebe7d7b554",
+            "material": "12dd2f495faf05",
+            "role": "156249272c86eb",
+            "joints": "13a1b3edc95069",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "0jfzg4ei",
+          "seen": {
+            "size": "1ed9e381495d86",
+            "position": "0b4cb279241f31",
+            "material": "12dd2f495faf05",
+            "role": "156249272c86eb",
+            "joints": "12218b191ca9cb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "m3j6ieme",
+          "seen": {
+            "size": "17ad0db05c88b0",
+            "position": "077422422d4f21",
+            "material": "1df4c663e44b75",
+            "role": "156249272c86eb",
+            "joints": "1cb5195ed9bd69",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zn6m1yje",
+          "seen": {
+            "size": "1c62c317ab863d",
+            "position": "1a679362f69fc4",
+            "material": "1df4c663e44b75",
+            "role": "156249272c86eb",
+            "joints": "167e9f9c039bda",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "0b2d388709d40f"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E42"
+        },
+        {
+          "kind": "concerns",
+          "to": "E94"
+        },
+        {
+          "kind": "concerns",
+          "to": "E133"
+        },
+        {
+          "kind": "concerns",
+          "to": "E166"
+        },
+        {
+          "kind": "concerns",
+          "to": "E174"
+        },
+        {
+          "kind": "concerns",
+          "to": "E178"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Platten ohne Luft bekommen welche. Unterer Boden des Eckfachs 1200 × 600 mm (vorher 1205), unterer Boden von Fach 1 600 × 450 (vorher 455). Lose Böden des Eckfachs: Ebene B 1220 mm lang (vorher 1245), Ebene A 1075 (vorher 1095 und 1080), damit man sie herauskippen kann; ein kleiner Anschlag hält jeden am äußeren Ende. Rückwand an der Ecke der Spülenwand 1075 mm breit (vorher 1078). Seitenwände des Herdfachs 725 mm hoch (vorher 730). Schubwände des Spülenfachs 780 (vorher 785), die 5 mm darüber mit Silikon gefüllt. Sockelstreifen und Sockelfliesen 95 mm hoch (vorher 100), 3 mm über dem Fußboden; ihre endgültige Höhe wird am ausgerichteten Gestell gemessen.",
+            "of": "04d78615",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Nach den alten Maßen würden die Böden klemmen, die losen Böden kämen nicht mehr heraus, und Wände und Sockel würden Arbeitsplatte und Böden anheben, wenn die Fichte trocknet. Keine dieser Platten ist schon zugeschnitten.",
+            "of": "13054c98",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E184",
+      "kind": "decision",
+      "groups": [
+        "installation",
+        "statics"
+      ],
+      "statement": "The joint of the fibre cement in the corner lies on the front beams of the hob side instead of across the open corner bay: the piece of the hob side reaches to the sink wall, the piece of the sink side starts 565 mm from the hob wall. There is no cork under the two narrow slate strips in front of the hob and to its right: they are bedded in natural-stone silicone on 3 mm spacers over their whole support. Three boards are bought, the order list counts one: board 1 gives 1215 × 605, two strips 1250 × 95 and their two rests; board 2 705 × 605 and 730 × 605; board 3 605 × 555. Changes the division of E170 and, for these two strips, E21.",
+      "reason": "At the old joint both board edges hung free over 495 mm: a hand or a knee could have broken them. All pieces still come out of three boards. The strip in front of the hob, 5.3 kg, lay loose on cork with its weight almost over the edge and could tip. The strip to the right is only 115 mm wide: loose, it starts to rock at 25 to 40 kg on its front corner (calculated, E190).",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "pjt1od01",
+          "seen": {
+            "size": "073564c17b8c35",
+            "position": "1e396cc3804451",
+            "material": "12dd2f495faf05",
+            "role": "03b9516b6348ac",
+            "joints": "0bb7f30f93fb4b",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zvxs9dfu",
+          "seen": {
+            "size": "0f53abb372dda0",
+            "position": "17cb3cacb62cae",
+            "material": "12dd2f495faf05",
+            "role": "03b9516b6348ac",
+            "joints": "0a554d56e926ec",
+            "machining": "0c5fa59b16f7f4"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vad94uq4",
+          "seen": {
+            "size": "01b165b240dc01",
+            "position": "0dca2226444e81",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "119464f63cd54c",
+            "machining": "1bb970a7349771"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ftchrhj7",
+          "seen": {
+            "size": "021c2fe7fbdee8",
+            "position": "0747f7fd1aa397",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "05b1337ee4aab3",
+            "machining": "1bb970a7349771"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "0a536b5fa3a54c"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E21"
+        },
+        {
+          "kind": "concerns",
+          "to": "E150"
+        },
+        {
+          "kind": "concerns",
+          "to": "E170"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Der Stoß der Zementfaser in der Ecke liegt auf den Frontbalken der Herdseite statt quer über dem offenen Eckfach: Das Stück der Herdseite reicht bis zur Spülenwand, das Stück der Spülenseite beginnt 565 mm von der Herdwand. Unter den zwei schmalen Schieferstreifen vor dem Kochfeld und rechts davon liegt kein Kork: Sie kommen auf Abstandhaltern von 3 mm in Natursteinsilikon, auf ihrer ganzen Auflage. Gekauft werden drei Platten, die Bestellliste zählt eine: Platte 1 gibt 1215 × 605, zwei Streifen 1250 × 95 und deren zwei Reste; Platte 2 705 × 605 und 730 × 605; Platte 3 605 × 555. Ändert die Aufteilung aus E170 und für diese zwei Streifen E21.",
+            "of": "0b6fdb55",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Am alten Stoß hingen beide Plattenkanten über 495 mm frei: Eine Hand oder ein Knie hätte sie brechen können. Alle Stücke kommen weiterhin aus drei Platten. Der Streifen vor dem Kochfeld, 5,3 kg, lag lose auf Kork, sein Gewicht fast über der Kante, und konnte kippen. Der Streifen rechts ist nur 115 mm breit: Lose wippt er ab 25 bis 40 kg auf seiner vorderen Ecke (gerechnet, E190).",
+            "of": "1b7d24a8",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E185",
+      "kind": "decision",
+      "groups": [
+        "statics"
+      ],
+      "statement": "No hold-down straps at the post feet, also not as a reserve: the calculation (E190) shows that the frame holds without them. The pull test is no longer needed as proof. Whoever wants to check the work does it after the rear panels and the fibre cement, with the feet held against sliding, always away from the walls. With 50 kg: middle of the hob side 1 mm along the wall and 3.5 mm into the room; inner corner 1 mm and 1.5 mm; post frame B 2 mm into the room and 1.5 mm along the wall. With 20 kg: end of the hob side 2.5 mm into the room, post frame C 2.5 mm into the room. No pull at the dishwasher end. A foot may lift a little. Until the fibre cement is on, one batten is clamped diagonally across the front of each side, and nobody pulls or leans at the two free ends. Changes E179, and the straps of E122 and E160.",
+      "reason": "The feet stand loose on their blocks, so a strap has nothing to hold on to; it would change the movement by at most 0.2 mm. The old test, 1 mm on the frame without panels, would have failed a sound frame: calculated, it moves several millimetres there.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "vitoiitu",
+          "seen": {
+            "size": "02278e21435e7c",
+            "position": "03bf2e2dd117eb",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "06d47a351bd839",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "r9ddwutn",
+          "seen": {
+            "size": "16549c64cad1af",
+            "position": "0008c253937b07",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "0f8da451ccf065",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "1b1833861db22f"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E179"
+        },
+        {
+          "kind": "concerns",
+          "to": "E160"
+        },
+        {
+          "kind": "concerns",
+          "to": "E122"
+        },
+        {
+          "kind": "concerns",
+          "to": "S09"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Keine Zuganker an den Pfostenfüßen, auch nicht als Reserve: Die Rechnung (E190) zeigt, dass das Gestell ohne sie hält. Die Zugprobe ist als Nachweis nicht mehr nötig. Wer die Arbeit kontrollieren will, prüft nach den Rückwänden und der Zementfaser, die Füße gegen Rutschen gehalten, immer von den Wänden weg. Mit 50 kg: Mitte der Herdseite 1 mm entlang der Wand und 3,5 mm in den Raum; Innenecke 1 mm und 1,5 mm; Pfostenrahmen B 2 mm in den Raum und 1,5 mm entlang der Wand. Mit 20 kg: Ende der Herdseite 2,5 mm in den Raum, Pfostenrahmen C 2,5 mm in den Raum. Kein Zug am Ende beim Geschirrspüler. Ein Fuß darf etwas abheben. Bis die Zementfaser sitzt, ist über die Front jeder Seite eine Latte schräg gezwungen, und niemand zieht an den zwei freien Enden oder lehnt sich an. Ändert E179 und die Zuganker aus E122 und E160.",
+            "of": "04c97763",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Die Füße stehen lose auf ihren Klötzen, ein Zuganker hat also nichts, woran er hält; er würde die Bewegung um höchstens 0,2 mm ändern. Die alte Probe, 1 mm am Gestell ohne Platten, hätte ein gutes Gestell durchfallen lassen: Gerechnet bewegt es sich dort um mehrere Millimeter.",
+            "of": "00f90767",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E186",
+      "kind": "decision",
+      "groups": [
+        "installation",
+        "carpentry"
+      ],
+      "statement": "The sink counts with the sizes of its handbook, 895 × 630 × 220 mm, and it fits. Nothing at it is measured before building. Post frame C stays where it is drawn, and the sink posts are cut as drawn: one of 526 mm at wall post B, three of 495 mm. Replaces the measuring of the real sink in E84, E146 and E178.",
+      "reason": "The owner says it is the real sink and that it fits. With 220 mm of height the joint between slate and sink comes out at 6 mm.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "fedzhf2y",
+          "seen": {
+            "size": "0a3dddc626997c",
+            "position": "0d6bd5bdf18356",
+            "material": "1df4c663e44b75",
+            "role": "0136bfa06e6d49",
+            "joints": "1dad12b6df0b27",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "7ch0d587",
+          "seen": {
+            "size": "05144fed08753c",
+            "position": "0cb55bf4f76cbc",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1053c05df45bb6",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "5cp3yas9",
+          "seen": {
+            "size": "1e482216492068",
+            "position": "0f9d3196d7266c",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1c98ea8d693782",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "sy266mny",
+          "seen": {
+            "size": "1e482216492068",
+            "position": "109e0a17778fb5",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1018a1bb96d150",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "fei1fnmn",
+          "seen": {
+            "size": "1e482216492068",
+            "position": "070a47f14e242f",
+            "material": "1331bd70e8fb4d",
+            "role": "1401c672e7e5cd",
+            "joints": "1d8b6ecbdec1b1",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "decided",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        },
+        {
+          "status": "decided",
+          "agent": "person",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "person",
+        "via": "script",
+        "seen": "181fc99a17e0db"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E84"
+        },
+        {
+          "kind": "concerns",
+          "to": "E146"
+        },
+        {
+          "kind": "concerns",
+          "to": "E178"
+        }
+      ],
+      "acceptedByWord": {
+        "via": "script",
+        "seen": "181fc99a17e0db",
+        "texts": {
+          "de": {
+            "statement": "0e035aef",
+            "reason": "11705ccf"
+          }
+        }
+      },
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Der Spülstein zählt mit den Maßen aus seinem Handbuch, 895 × 630 × 220 mm, und er passt. Vor dem Bau wird an ihm nichts gemessen. Pfostenrahmen C bleibt, wo er gezeichnet ist, und die Spülstein-Pfosten werden wie gezeichnet abgelängt: einer 526 mm am Wandpfosten B, drei 495 mm. Ersetzt das Messen des echten Spülsteins in E84, E146 und E178.",
+            "of": "1d502092"
+          },
+          "reason": {
+            "text": "Der Bauherr sagt, dass es der echte Spülstein ist und dass er passt. Mit 220 mm Höhe bleibt zwischen Schiefer und Spülstein eine Fuge von 6 mm.",
+            "of": "0b307ba2"
+          }
+        }
+      }
+    },
+    {
+      "id": "E187",
+      "kind": "decision",
+      "groups": [
+        "ordering"
+      ],
+      "statement": "The seven slate pieces have their joints taken off already: 630 × 565, 630 × 587, 627 × 630, 554 × 50, 554 × 100, 115 × 630 and 630 × 775 mm, with 3 mm between them. The drip groove at the front lies 48 mm from the joint (was 51, E142). The stonemason gets the sizes only after they have been measured on the standing frame.",
+      "reason": "The list gave the sizes without the joints: cut like that, the row along the hob wall would have been 9 mm too long.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "vjpisq98",
+          "seen": {
+            "size": "00cb92b43633d2",
+            "position": "108b963ed9c8ce",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "1c95c0cffa50cb",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "eicc7vat",
+          "seen": {
+            "size": "138c514d61baf1",
+            "position": "1f658833bc0543",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "0620ca08387ac1",
+            "machining": "140334154e3a0b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "nyeznjbl",
+          "seen": {
+            "size": "05000d466d609d",
+            "position": "0d354675903122",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "054438757029de",
+            "machining": "1bb970a7349771"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "148ms04l",
+          "seen": {
+            "size": "137e6f6d515422",
+            "position": "06180ebb496697",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "1514075a45fdd3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "vad94uq4",
+          "seen": {
+            "size": "01b165b240dc01",
+            "position": "0dca2226444e81",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "119464f63cd54c",
+            "machining": "1bb970a7349771"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ftchrhj7",
+          "seen": {
+            "size": "021c2fe7fbdee8",
+            "position": "0747f7fd1aa397",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "05b1337ee4aab3",
+            "machining": "1bb970a7349771"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "47o9nah1",
+          "seen": {
+            "size": "02684fbd82ec5d",
+            "position": "1cf68ababefbe3",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "01e6017bd833ed",
+            "machining": "14924d39a43340"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "0c7e6b83bf3e15"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E64"
+        },
+        {
+          "kind": "concerns",
+          "to": "E142"
+        },
+        {
+          "kind": "concerns",
+          "to": "E146"
+        },
+        {
+          "kind": "concerns",
+          "to": "E156"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die sieben Schieferstücke haben ihre Fugen schon abgezogen: 630 × 565, 630 × 587, 627 × 630, 554 × 50, 554 × 100, 115 × 630 und 630 × 775 mm, mit 3 mm dazwischen. Die Tropfnut vorn liegt 48 mm von der Fuge (vorher 51, E142). Der Steinmetz bekommt die Maße erst, wenn sie am stehenden Gestell nachgemessen sind.",
+            "of": "1caaa5d8",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Die Liste nannte die Maße ohne Fugen: So geschnitten, wäre die Reihe an der Herdwand 9 mm zu lang geworden.",
+            "of": "1251666e",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E188",
+      "kind": "decision",
+      "groups": [
+        "ordering"
+      ],
+      "statement": "Also to buy: the steam plate for the dishwasher with two small angles, unless they are in its box, and the hose extension set SZ72010; two long drill bits of 3 and 5.5 mm, about 150 mm long; oil for the spruce as well, about twice the amount in the order list; 3 cartridges of natural-stone silicone and 3 of MS polymer; tile adhesive S1 and grout for about 2.9 m of plinth tiles; backing cord for the joint at the sink. The two washers M6 (DIN 9021) are in the order list. The order list counts by the piece where one bar or board gives several: one sheet of MDF is enough. Aluminium: angle 20 × 10 × 2, 2 pieces of 490; angle 100 × 100 × 3, legs of 1940, 1155 and 775; angle 50 × 50 × 3, 2 pieces of 630. Before the two sets for push-to-open are bought, the full waste bins and the baking trays are weighed: up to 40 kg in the waste pull-out and up to 20 kg in the oven drawer lighter sets fit better.",
+      "reason": "The way of the inlet hose is about 1370 mm and the hose 1200 mm long. The order list counts oil for the boards only. Empty, the waste pull-out weighs about 22 kg and the oven drawer about 4.5 kg, while the chosen sets need at least 35 and 15 kg to open properly.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "9zueq3vh",
+          "seen": {
+            "size": "0e0654f97148c7",
+            "position": "12c7a6e250165a",
+            "material": "0f99aabb0a6eec",
+            "role": "0136bfa06e6d49",
+            "joints": "15202279b28c9e",
+            "machining": "0057b6684d8e6b"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "11aa0fb32db23e"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E95"
+        },
+        {
+          "kind": "concerns",
+          "to": "E103"
+        },
+        {
+          "kind": "concerns",
+          "to": "E141"
+        },
+        {
+          "kind": "concerns",
+          "to": "E159"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Außerdem zu kaufen: das Dampfschutzblech für den Geschirrspüler mit zwei kleinen Winkeln, falls sie nicht im Karton liegen, und das Schlauch-Verlängerungsset SZ72010; zwei lange Bohrer, 3 und 5,5 mm, etwa 150 mm lang; auch Öl für die Fichte, etwa das Doppelte der Bestellliste; 3 Kartuschen Natursteinsilikon und 3 MS-Polymer; Fliesenkleber S1 und Fugenmörtel für etwa 2,9 m Sockelfliesen; Hinterfüllschnur für die Fuge am Spülstein. Die zwei Unterlegscheiben M6 (DIN 9021) stehen in der Bestellliste. Die Bestellliste zählt nach Stück, wo eine Stange oder Platte mehrere gibt: Eine MDF-Platte reicht. Aluminium: Winkel 20 × 10 × 2, 2 Stück zu 490; Winkel 100 × 100 × 3, Schenkel 1940, 1155 und 775; Winkel 50 × 50 × 3, 2 Stück zu 630. Bevor die zwei Sätze für das Öffnen durch Antippen gekauft werden, die vollen Müllbehälter und die Backbleche wiegen: Bis 40 kg im Müll-Auszug und bis 20 kg im Schubkasten passen leichtere Sätze besser.",
+            "of": "0470889b",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Der Weg des Zulaufschlauchs ist etwa 1370 mm lang, der Schlauch 1200 mm. Die Bestellliste rechnet Öl nur für die Platten. Leer wiegt der Müll-Auszug etwa 22 kg und der Schubkasten etwa 4,5 kg; die gewählten Sätze brauchen aber mindestens 35 und 15 kg, um richtig zu öffnen.",
+            "of": "1e781b80",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E189",
+      "kind": "decision",
+      "groups": [
+        "carpentry",
+        "installation"
+      ],
+      "statement": "The order of assembly has four new steps: let the battens rest, plane them and cut them to length before gluing; oil after gluing; level the light bottom frame once in the corner and fix its stacks of shims; connect the water and test it before the waste pull-out goes in. A gas fitter settles hose and openings before the right oven wall and the right end panel are cut, and connects and tests the hob before the oven goes in. The pieces are found by the mark written on the wood, not by a newer bar plan.",
+      "reason": "These things were decided, but no step said them, and later some of them can no longer be done: the rear blocks are out of reach once the floors are in.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "1bd1de37d31b42"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E103"
+        },
+        {
+          "kind": "concerns",
+          "to": "E125"
+        },
+        {
+          "kind": "concerns",
+          "to": "E175"
+        },
+        {
+          "kind": "concerns",
+          "to": "E177"
+        },
+        {
+          "kind": "concerns",
+          "to": "F13"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Die Montage hat vier neue Schritte: die Latten vor dem Leimen ruhen lassen, hobeln und ablängen; nach dem Leimen ölen; den leichten Bodenrahmen einmal in der Ecke ausrichten und seine Plättchenstapel festmachen; das Wasser anschließen und prüfen, bevor der Müll-Auszug hineinkommt. Ein Gasinstallateur legt Schlauch und Öffnungen fest, bevor die rechte Wand des Herdfachs und die rechte Abschlusswange zugeschnitten werden, und schließt das Kochfeld an und prüft es, bevor der Backofen hineinkommt. Die Stücke findet man nach dem Zeichen auf dem Holz, nicht nach einem neueren Stangenplan.",
+            "of": "1b3d8e19",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Das alles war entschieden, stand aber in keinem Schritt, und später geht manches nicht mehr: An die hinteren Klötze kommt man nicht mehr heran, wenn die Böden liegen.",
+            "of": "0e49b4ce",
+            "unread": "script"
+          }
+        }
+      }
+    },
+    {
+      "id": "E190",
+      "kind": "decision",
+      "groups": [
+        "statics",
+        "installation"
+      ],
+      "statement": "The whole frame is calculated as a three-dimensional structure, in four states: bare frame, with rear panels, with fibre cement, finished with slate. Loads: a person of 100 kg on one foot at the worst place, a level pull of 50 kg, the full sink of 112 kg, everything filled. A figure is the share of the design strength; 1 is the limit. Finished kitchen: all battens, posts, sills, shelves and sink supports are at 0.88 or below, their joints at 0.96 or below, the bracing at 1.01 when its joints have shared the load. One glue line can open at its right end, the one of the third batten under the front beam of the hob side; the pair beside it holds without that batten. It does not tip, even with everything open; factor 6.5. C14 would be enough for every batten, C16 stays. While building, three rules cover what does not hold yet. First: from the first cross beam until the slate lies, nobody steps, kneels or sits on the cross beams or on the bare fibre cement; a plank from the front beam to the wall beam carries a person. Second: until the fibre cement is on, nobody pulls or leans at the two free ends, and the clamped diagonals stay. Third: the corner block gets its washers (E181). Later, too, nobody stands or kneels on the worktop, and on the narrow strip behind the hob nobody leans with more than 40 kg. Replaces the hand calculation in E150 and the rule for the bare boards there.",
+      "reason": "The owner asked for a calculation instead of estimates. Two independent calculations made by an AI, with the loads and strengths of Eurocode 1 and 5 with the German annex and the makers’ data sheets, compared and recalculated where they differed; no licensed structural engineer has checked them. What does not hold for a person while building, in shares of the limit: bare fibre cement 4.1, the ends of the cross beams 2.9, the two flat cross beams over the dishwasher 1.2. In the finished kitchen a standing person puts the slate behind the hob at 2.4 and right of it at 1.5 of its cautious working limit. The free end at the dishwasher moves 5 to 8 mm at 50 kg while the cupboards are empty and 3 to 5 mm when they are filled: that can be felt, but it is not a question of strength. Assumed, because no paper names it: the kind of slate and the maker of the screws.",
+      "provenance": {
+        "agent": "ai",
+        "via": "script"
+      },
+      "links": [
+        {
+          "kind": "part",
+          "id": "vitoiitu",
+          "seen": {
+            "size": "02278e21435e7c",
+            "position": "03bf2e2dd117eb",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "06d47a351bd839",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "k180-klotz-innenecke",
+          "seen": {
+            "size": "1430bcd1985336",
+            "position": "0177fbe91768cb",
+            "material": "1d62192533aa44",
+            "role": "1401c672e7e5cd",
+            "joints": "1c1a81e0a6b559",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "10z5wr6x",
+          "seen": {
+            "size": "1ed7b7c5183f5d",
+            "position": "16f1361be01987",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "040f28f2959003",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "0601cwy6",
+          "seen": {
+            "size": "1ed7b7c5183f5d",
+            "position": "19d7a5881bc690",
+            "material": "1258bff7853e0e",
+            "role": "1401c672e7e5cd",
+            "joints": "18e8716559ca39",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "ftchrhj7",
+          "seen": {
+            "size": "021c2fe7fbdee8",
+            "position": "0747f7fd1aa397",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "05b1337ee4aab3",
+            "machining": "1bb970a7349771"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "148ms04l",
+          "seen": {
+            "size": "137e6f6d515422",
+            "position": "06180ebb496697",
+            "material": "0fcd02de5e8050",
+            "role": "03b9516b6348ac",
+            "joints": "1514075a45fdd3",
+            "machining": "0057b6684d8e6b"
+          }
+        },
+        {
+          "kind": "part",
+          "id": "zvxs9dfu",
+          "seen": {
+            "size": "0f53abb372dda0",
+            "position": "17cb3cacb62cae",
+            "material": "12dd2f495faf05",
+            "role": "03b9516b6348ac",
+            "joints": "0a554d56e926ec",
+            "machining": "0c5fa59b16f7f4"
+          }
+        }
+      ],
+      "status": "proposed",
+      "history": [
+        {
+          "status": "proposed",
+          "agent": "ai",
+          "via": "script"
+        }
+      ],
+      "entered": {
+        "agent": "ai",
+        "via": "script",
+        "seen": "18d85a1af4a154"
+      },
+      "relations": [
+        {
+          "kind": "concerns",
+          "to": "E150"
+        },
+        {
+          "kind": "concerns",
+          "to": "E170"
+        },
+        {
+          "kind": "concerns",
+          "to": "E171"
+        },
+        {
+          "kind": "concerns",
+          "to": "S07"
+        },
+        {
+          "kind": "concerns",
+          "to": "S09"
+        }
+      ],
+      "translations": {
+        "de": {
+          "statement": {
+            "text": "Das ganze Gestell ist als räumliches Tragwerk gerechnet, in vier Zuständen: nacktes Gestell, mit Rückwänden, mit Zementfaser, fertig mit Schiefer. Lasten: ein Mensch von 100 kg auf einem Fuß an der ungünstigsten Stelle, ein waagerechter Zug von 50 kg, der volle Spülstein mit 112 kg, alles gefüllt. Eine Zahl ist der Anteil der Bemessungsfestigkeit; 1 ist die Grenze. Fertige Küche: alle Latten, Pfosten, Schwellen, Böden und Spülstein-Auflagen liegen bei 0,88 oder darunter, ihre Verbindungen bei 0,96 oder darunter, die Aussteifung bei 1,01, wenn sich die Verbindungen die Last geteilt haben. Eine Leimfuge kann sich am rechten Ende öffnen, die der dritten Latte unter dem Frontbalken der Herdseite; das Paar daneben hält auch ohne diese Latte. Sie kippt nicht, auch nicht, wenn alles offen steht; Faktor 6,5. C14 würde für jede Latte reichen, C16 bleibt. Beim Bauen decken drei Regeln ab, was noch nicht hält. Erstens: Vom ersten Querbalken an, bis der Schiefer liegt, tritt, kniet oder sitzt niemand auf den Querbalken oder der blanken Zementfaser; ein Brett vom Frontbalken zum Wandbalken trägt einen Menschen. Zweitens: Bis die Zementfaser sitzt, zieht niemand an den zwei freien Enden oder lehnt sich an, und die schrägen Hilfslatten bleiben. Drittens: Der Klotz in der Ecke bekommt seine Unterlegscheiben (E181). Auch später steht oder kniet niemand auf der Arbeitsplatte, und auf den schmalen Streifen hinter dem Kochfeld lehnt sich niemand mit mehr als 40 kg. Ersetzt die Handrechnung in E150 und die Regel für die blanken Platten dort.",
+            "of": "00872203",
+            "unread": "script"
+          },
+          "reason": {
+            "text": "Der Bauherr wollte eine Rechnung statt Schätzungen. Zwei unabhängige Rechnungen einer KI, mit den Lasten und Festigkeiten aus Eurocode 1 und 5 mit deutschem Anhang und den Datenblättern der Hersteller, verglichen und dort nachgerechnet, wo sie voneinander abwichen; kein zugelassener Statiker hat sie geprüft. Was beim Bauen einen Menschen nicht trägt, als Anteil der Grenze: blanke Zementfaser 4,1, die Enden der Querbalken 2,9, die zwei flachen Querbalken über dem Geschirrspüler 1,2. In der fertigen Küche bringt ein stehender Mensch den Schiefer hinter dem Kochfeld auf 2,4 und rechts davon auf 1,5 seiner vorsichtigen Arbeitsgrenze. Das freie Ende am Geschirrspüler bewegt sich bei 50 kg um 5 bis 8 mm, solange die Schränke leer sind, und um 3 bis 5 mm, wenn sie gefüllt sind: Das spürt man, es ist aber keine Frage der Festigkeit. Angenommen, weil kein Papier es nennt: die Schiefersorte und der Hersteller der Schrauben.",
+            "of": "110fb575",
+            "unread": "script"
+          }
+        }
+      }
     }
   ],
-  "lastEntryNo": 179,
+  "lastEntryNo": 190,
   "freeEntryNos": [
     [
       2,
